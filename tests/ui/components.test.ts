@@ -1,0 +1,333 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { createRawSnippet, tick } from 'svelte';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { ApiError } from '../../src/lib/api/types.ts';
+import { hidden } from '../../src/lib/data/hidden.svelte.ts';
+import { library } from '../../src/lib/data/library.svelte.ts';
+import { fakes } from '../../src/lib/native/fake/index.ts';
+import {
+	CollectionPicker, Field, LinkSheet, overlay, Picture, PinActions, PinTile, savePin, sharePin, downloadPin, shareLink, Sheet, State, Switch, toast
+} from '../../src/lib/ui/index.ts';
+import { samplePin } from '../../src/routes/dev-kit/data.ts';
+
+// jsdom has no animations; this one ends at once.
+Element.prototype.animate = function () {
+	const a = { cancel() {}, onfinish: null as null | (() => void), currentTime: 0, startTime: 0, playState: 'finished' };
+	queueMicrotask(() => a.onfinish?.());
+	return a as unknown as Animation;
+};
+
+beforeEach(() => fakes.reset());
+afterEach(async () => {
+	vi.restoreAllMocks();
+	while (overlay.pop());
+	for (const s of [...library.pins]) await library.remove(s.pin.id);
+	for (const c of [...library.collections]) await library.deleteCollection(c.id);
+	for (const p of [...hidden.pins]) await hidden.unhide('pin', p.id);
+	document.body.replaceChildren();
+});
+
+const text = (html: string) => createRawSnippet(() => ({ render: () => html }));
+
+test('a sheet takes the focus, blocks the page, closes by back and Escape, and returns the focus', async () => {
+	const before = document.createElement('button');
+	document.body.append(before);
+	before.focus();
+	const onclose = vi.fn();
+	const props = { title: 'Actions', onclose, children: text('<button>Inside</button>') };
+	const view = render(Sheet, { ...props, open: false });
+	expect(overlay.depth).toBe(0);
+
+	await view.rerender({ open: true });
+	const dialog = screen.getByRole('dialog', { name: 'Actions' });
+	expect(document.activeElement).toBe(dialog);
+	expect(overlay.depth).toBe(1);
+	expect(before.hasAttribute('inert')).toBe(true);
+	expect(dialog.parentElement).toBe(document.body);
+
+	await fireEvent.keyDown(within(dialog).getByText('Inside'), { key: 'Escape' });
+	expect(onclose).toHaveBeenCalledTimes(1);
+	expect(overlay.pop()).toBe(true);
+	expect(onclose).toHaveBeenCalledTimes(2);
+
+	await view.rerender({ open: false });
+	expect(before.hasAttribute('inert')).toBe(false);
+	expect(document.activeElement).toBe(before);
+	expect(overlay.depth).toBe(0);
+	expect(overlay.pop()).toBe(false);
+	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+test('with two sheets, back closes the inner one first and only the inner one is usable', async () => {
+	const [outer, inner] = [vi.fn(), vi.fn()];
+	const a = render(Sheet, { open: true, title: 'Outer', onclose: outer, children: text('<i>a</i>') });
+	const b = render(Sheet, { open: true, title: 'Inner', onclose: inner, children: text('<i>b</i>') });
+	await tick();
+	expect(document.querySelector('[role=dialog][inert]')?.textContent).toContain('Outer');
+	overlay.pop();
+	expect([inner.mock.calls.length, outer.mock.calls.length]).toEqual([1, 0]);
+	await b.rerender({ open: false });
+	expect(screen.getByRole('dialog', { name: 'Outer' }).hasAttribute('inert')).toBe(false);
+	a.unmount();
+	expect(document.documentElement.style.overflow).toBe('');
+});
+
+test('one message at a time, 5 s or 10 s with an action', async () => {
+	vi.useFakeTimers();
+	try {
+		toast('First');
+		toast('Second');
+		await tick();
+		expect(document.body.textContent).not.toContain('First');
+		await vi.advanceTimersByTimeAsync(4900);
+		expect(document.querySelector('.toast')?.textContent).toContain('Second');
+		expect(document.querySelector('[role=status]')?.textContent).toBe('Second');
+		await vi.advanceTimersByTimeAsync(200);
+		expect(document.querySelector('.toast')).toBeNull();
+		const run = vi.fn();
+		toast('Third', { label: 'Undo', run });
+		await vi.advanceTimersByTimeAsync(9900);
+		(document.querySelector('.toast button') as HTMLElement).click();
+		await tick();
+		expect(run).toHaveBeenCalledOnce();
+		expect(document.querySelector('.toast')).toBeNull();
+	} finally {
+		vi.useRealTimers();
+	}
+});
+
+test('fields ask the keyboard not to learn, name themselves and tie the error to the input', async () => {
+	const onsubmit = vi.fn();
+	const view = render(Field, { label: 'Search pictures', type: 'search', value: 'jug', onsubmit });
+	const input = screen.getByRole('searchbox', { name: 'Search pictures' });
+	for (const [k, v] of [['autocomplete', 'off'], ['autocorrect', 'off'], ['autocapitalize', 'off'], ['spellcheck', 'false']]) {
+		expect(input.getAttribute(k)).toBe(v);
+	}
+	await fireEvent.keyDown(input, { key: 'Enter' });
+	expect(onsubmit).toHaveBeenCalledWith('jug');
+	await fireEvent.click(screen.getByRole('button', { name: 'Clear the field' }));
+	expect((input as HTMLInputElement).value).toBe('');
+	await view.rerender({ error: 'Bad address' });
+	expect(document.getElementById(input.getAttribute('aria-describedby')!)?.textContent).toBe('Bad address');
+	expect(input.getAttribute('aria-invalid')).toBe('true');
+});
+
+test('a switch moves only when the setting has changed', async () => {
+	const onchange = vi.fn();
+	const view = render(Switch, { label: 'App lock', checked: false, onchange });
+	const s = screen.getByRole('switch', { name: 'App lock' });
+	await fireEvent.click(s);
+	expect(onchange).toHaveBeenCalledWith(true);
+	expect(s.getAttribute('aria-checked')).toBe('false');
+	await view.rerender({ checked: true });
+	expect(s.getAttribute('aria-checked')).toBe('true');
+});
+
+test('states: unreadable is not empty, a dead Tor is named, offline retries by itself', async () => {
+	const onretry = vi.fn();
+	const view = render(State, { error: new ApiError('unreadable', 200), onretry });
+	expect(screen.getByRole('alert').textContent).toContain('cannot read it');
+	expect(screen.getByRole('button', { name: 'Copy details' })).toBeTruthy();
+
+	const { Router } = await import('../../src/lib/native/index.ts');
+	await Router.setRoute({ config: { mode: 'tor', port: 9050 } });
+	await view.rerender({ error: new ApiError('route-down') });
+	await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Tor is not running. Nothing was sent.'));
+	expect(screen.getByRole('link', { name: 'Connection settings' }).getAttribute('href')).toBe('/settings/privacy');
+
+	await fireEvent(window, new Event('online'));
+	expect(onretry).not.toHaveBeenCalled();
+	await view.rerender({ error: new ApiError('offline') });
+	await fireEvent(window, new Event('online'));
+	expect(onretry).toHaveBeenCalledOnce();
+
+	await view.rerender({ error: new ApiError('refused', 429, 60_000) });
+	expect((screen.getByRole('button', { name: /Try again in/ }) as HTMLButtonElement).disabled).toBe(true);
+	await view.rerender({ error: null, empty: { text: 'Nothing for "x".' } });
+	expect(screen.getByRole('status').textContent).toContain('Nothing for');
+});
+
+test('waiting for 8 seconds offers Cancel', async () => {
+	vi.useFakeTimers();
+	try {
+		const oncancel = vi.fn();
+		render(State, { loading: true, oncancel });
+		await vi.advanceTimersByTimeAsync(7900);
+		expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+		await vi.advanceTimersByTimeAsync(200);
+		await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		expect(oncancel).toHaveBeenCalledOnce();
+	} finally {
+		vi.useRealTimers();
+	}
+});
+
+test('a picture tries twice more, the last time in another size, then waits for a tap', async () => {
+	vi.useFakeTimers();
+	try {
+		const { container } = render(Picture, { set: samplePin(1).image, width: 168, alt: 'Jug' });
+		const seen: (string | null)[] = [];
+		const fail = async () => {
+			const img = container.querySelector('img')!;
+			seen.push(img.getAttribute('src'));
+			await fireEvent.error(img);
+			expect(container.querySelector('img')).toBeNull();
+			await vi.advanceTimersByTimeAsync(3000);
+		};
+		await vi.advanceTimersByTimeAsync(0);
+		for (let i = 0; i < 3; i++) await fail();
+		expect(seen).toEqual([236, 236, 736].map((w) => `/_pf/i.pinimg.com/${w}x/aa/bb/cc/sample1.jpg`));
+		await fireEvent.click(screen.getByRole('button', { name: /Tap to retry/ }));
+		await vi.advanceTimersByTimeAsync(0);
+		const img = container.querySelector('img')!;
+		Object.defineProperty(img, 'naturalWidth', { value: 236 });
+		await fireEvent.load(img);
+		expect(img.className).toMatch(/shown/);
+		expect(screen.queryByRole('button')).toBeNull();
+	} finally {
+		vi.useRealTimers();
+	}
+});
+
+test('six pictures load at the same time; leaving gives the place to the next', async () => {
+	const views = Array.from({ length: 9 }, (_, i) => render(Picture, { set: samplePin(20 + i).image, width: 168 }));
+	const loading = () => document.querySelectorAll('img').length;
+	await waitFor(() => expect(loading()).toBe(6));
+	views[0].unmount();
+	await waitFor(() => expect(loading()).toBe(6));
+	expect(views[6].container.querySelector('img')).not.toBeNull();
+	expect(views[7].container.querySelector('img')).toBeNull();
+	for (const v of views.slice(1)) v.unmount();
+	const after = render(Picture, { set: samplePin(40).image, width: 168 });
+	await waitFor(() => expect(after.container.querySelector('img')).not.toBeNull());
+});
+
+test('an address outside the picture hosts is never used', async () => {
+	const { container } = render(Picture, { set: { sizes: [{ url: 'https://evil.example/a.jpg', w: 1, h: 1 }], original: null } });
+	await tick();
+	expect(container.querySelector('img')).toBeNull();
+	expect(container.textContent).toContain('Picture missing');
+});
+
+test('a tile is a named link; long press opens the actions and swallows the click after it', async () => {
+	vi.useFakeTimers();
+	try {
+		const [onopen, onmenu] = [vi.fn(), vi.fn()];
+		const pin = samplePin(3);
+		render(PinTile, { pin, onopen, onmenu, width: 168 });
+		const link = screen.getByRole('link', { name: 'Three towers, number 4, video, 20 seconds' });
+		expect(link.getAttribute('href')).toBe(`/pin/${pin.id}`);
+		await fireEvent.click(link, { detail: 1 });
+		expect(onopen).toHaveBeenCalledWith(pin);
+
+		await fireEvent.pointerDown(link, { isPrimary: true, button: 0 });
+		await vi.advanceTimersByTimeAsync(500);
+		await fireEvent.contextMenu(link);
+		await fireEvent.pointerUp(link);
+		await fireEvent.click(link, { detail: 1 });
+		expect(onmenu).toHaveBeenCalledTimes(1);
+		expect(onopen).toHaveBeenCalledTimes(1);
+		await fireEvent.click(link, { detail: 1 });
+		expect(onopen).toHaveBeenCalledTimes(2);
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Actions for Three towers, number 4' }));
+		expect(onmenu).toHaveBeenCalledTimes(2);
+	} finally {
+		vi.useRealTimers();
+	}
+});
+
+test('the tile follows the library, wherever the pin was saved', async () => {
+	const pin = samplePin(1);
+	const { container } = render(PinTile, { pin, onopen() {}, onmenu() {}, width: 168 });
+	expect(container.querySelector('.saved')).toBeNull();
+	await library.save(pin);
+	await tick();
+	expect(container.querySelector('.saved')).not.toBeNull();
+	expect(screen.getByRole('link').getAttribute('aria-label')).toMatch(/, saved$/);
+});
+
+test('a save that fails says so and shows nothing as saved', async () => {
+	vi.spyOn(library, 'save').mockResolvedValue({ ok: false, reason: 'full' });
+	expect(await savePin(samplePin(1))).toBe(false);
+	await tick();
+	expect(document.querySelector('.toast')?.textContent).toContain("Not saved. The phone's storage is full.");
+	expect(library.isSaved(samplePin(1).id)).toBe(false);
+});
+
+test('the actions sheet saves, hides and offers Undo; the row changes with the state', async () => {
+	const pin = samplePin(1);
+	const onclose = vi.fn();
+	const view = render(PinActions, { pin, onclose });
+	await tick();
+	expect(screen.getByRole('button', { name: 'Hide everything from Birch' })).toBeTruthy();
+	await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+	await waitFor(() => expect(library.isSaved(pin.id)).toBe(true));
+	expect(onclose).toHaveBeenCalled();
+	expect(screen.getByRole('button', { name: 'Remove from Library' })).toBeTruthy();
+	await fireEvent.click(screen.getByRole('button', { name: 'Hide this picture' }));
+	await waitFor(() => expect(hidden.allows(pin)).toBe(false));
+	await fireEvent.click(await screen.findByText('Undo'));
+	expect(hidden.allows(pin)).toBe(true);
+	await view.rerender({ canHide: false });
+	expect(screen.queryByText('Hide this picture')).toBeNull();
+});
+
+test('the collection sheet adds, removes and creates, and refuses an empty or repeated name', async () => {
+	const pin = samplePin(1);
+	await library.createCollection('Kitchen');
+	const onclose = vi.fn();
+	render(CollectionPicker, { pin, onclose });
+	await tick();
+	const kitchen = () => screen.getByRole('button', { name: /Kitchen/ });
+	await fireEvent.click(kitchen());
+	await waitFor(() => expect(kitchen().getAttribute('aria-pressed')).toBe('true'));
+	expect(library.isSaved(pin.id)).toBe(true);
+	await fireEvent.click(kitchen());
+	await waitFor(() => expect(kitchen().getAttribute('aria-pressed')).toBe('false'));
+	expect(library.isSaved(pin.id)).toBe(true);
+
+	await fireEvent.click(screen.getByRole('button', { name: 'New collection' }));
+	const name = screen.getByRole('textbox', { name: 'Name of the collection' });
+	const create = screen.getByRole('button', { name: 'Create and save' });
+	await fireEvent.click(create);
+	expect(screen.getByRole('alert').textContent).toMatch(/Give the collection a name/);
+	await fireEvent.input(name, { target: { value: ' kitchen ' } });
+	await fireEvent.click(create);
+	expect(screen.getByRole('alert').textContent).toMatch(/already/);
+	await fireEvent.input(name, { target: { value: 'Balcony' } });
+	await fireEvent.click(create);
+	await waitFor(() => expect(onclose).toHaveBeenCalled());
+	expect(library.collections.find((c) => c.name === 'Balcony')?.pinIds).toEqual([pin.id]);
+});
+
+test('a link is shown whole and without tracking before it opens', async () => {
+	render(LinkSheet, { url: 'http://example.com/a?utm_source=x&id=1', onclose() {} });
+	await tick();
+	const dialog = screen.getByRole('dialog');
+	expect(dialog.textContent).toContain('http://example.com/a?id=1');
+	expect(dialog.textContent).toContain('not encrypted');
+	expect(fakes.device.calls).toEqual([]);
+	await fireEvent.click(screen.getByRole('button', { name: 'Open in browser' }));
+	expect(fakes.device.calls).toEqual([{ method: 'openExternal', args: { url: 'http://example.com/a?id=1' } }]);
+});
+
+test('an unsafe address cannot be opened', async () => {
+	render(LinkSheet, { url: 'https://localhost/_capacitor_http_interceptor_?u=x', onclose() {} });
+	await tick();
+	expect(screen.queryByRole('button', { name: 'Open in browser' })).toBeNull();
+});
+
+test('sharing: numeric pins as a link, others as their source or the picture; downloads report failures', async () => {
+	const opaque = samplePin(1, { id: 'e1_abcdefghijkl', link: null });
+	expect(shareLink(samplePin(1))).toBe('https://www.pinterest.com/pin/700000000001/');
+	expect(shareLink({ ...opaque, link: 'https://example.com/a?utm_source=x' })).toBe('https://example.com/a');
+	expect(shareLink(opaque)).toBeNull();
+	await sharePin(opaque);
+	expect(fakes.device.calls[0].method).toBe('shareImage');
+	fakes.device.failWith = 'PERMISSION_DENIED';
+	expect(await downloadPin(opaque)).toBe(false);
+	await tick();
+	expect(document.querySelector('.toast')?.textContent).toContain('not allowed to write');
+});

@@ -1,0 +1,54 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import IconButton from './IconButton.svelte';
+
+	interface Props {
+		title: string;
+		/** Shows the back arrow and the smaller title. True goes back in history. */
+		back?: boolean | (() => void);
+		actions?: Snippet;
+		/** Stays at the top while the page scrolls. */
+		sticky?: boolean;
+	}
+	let { title, back = false, actions, sticky = false }: Props = $props();
+</script>
+
+<header class={{ sub: back, sticky }}>
+	{#if back}
+		<IconButton name="back" label="Go back" onclick={() => (typeof back === 'function' ? back() : window.history.back())} />
+	{/if}
+	<h1 class={back ? 'type-heading' : 'type-title'}>{title}</h1>
+	{@render actions?.()}
+</header>
+
+<style>
+	header {
+		display: flex;
+		align-items: center;
+		min-height: calc(64px + var(--safe-top));
+		padding: var(--safe-top) calc(4px + var(--safe-right)) 0 calc(16px + var(--safe-left));
+		background: var(--ground);
+		color: var(--ink);
+	}
+	.sub {
+		padding-inline-start: calc(4px + var(--safe-left));
+	}
+	.sticky {
+		position: sticky;
+		top: 0;
+		z-index: var(--layer-bar);
+	}
+	h1 {
+		flex: 1;
+		min-width: 0;
+		padding-block: 8px;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+	}
+	.sub h1 {
+		padding-inline-start: 4px;
+	}
+</style>
