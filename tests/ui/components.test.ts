@@ -59,6 +59,48 @@ test('a sheet takes the focus, blocks the page, closes by back and Escape, and r
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
 
+test('a late event of a picture that scrolled away neither counts for the next one nor stops the others', async () => {
+	vi.useFakeTimers();
+	const seen: ((near: boolean) => void)[] = [];
+	vi.stubGlobal('IntersectionObserver', class {
+		constructor(private readonly tell: IntersectionObserverCallback) {}
+		observe(target: Element) {
+			seen.push((isIntersecting) => this.tell([{ target, isIntersecting } as IntersectionObserverEntry], this as never));
+		}
+		unobserve() {}
+	});
+	const settled = () => vi.advanceTimersByTimeAsync(10);
+	try {
+		// One more round than there are places in the queue.
+		for (let n = 0; n < 7; n++) {
+			const view = render(Picture, { set: samplePin(50 + n).image, width: 168, quiet: true });
+			const near = seen.at(-1)!;
+			near(true);
+			await settled();
+			const old = view.container.querySelector('img')!;
+			near(false);
+			await settled();
+			near(true);
+			await settled();
+			const now = view.container.querySelector('img')!;
+			expect(now).not.toBe(old);
+			await fireEvent.error(old);
+			expect(now.isConnected).toBe(true);
+			await fireEvent.error(now);
+			await fireEvent.error(now);
+			view.unmount();
+			await vi.advanceTimersByTimeAsync(5000);
+		}
+		const last = render(Picture, { set: samplePin(60).image, width: 168 });
+		seen.at(-1)!(true);
+		await settled();
+		expect(last.container.querySelector('img')).not.toBeNull();
+	} finally {
+		vi.unstubAllGlobals();
+		vi.useRealTimers();
+	}
+});
+
 test('with two sheets, back closes the inner one first and only the inner one is usable', async () => {
 	const [outer, inner] = [vi.fn(), vi.fn()];
 	const a = render(Sheet, { open: true, title: 'Outer', onclose: outer, children: text('<i>a</i>') });

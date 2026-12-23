@@ -108,7 +108,11 @@
 		};
 	});
 
+	/** An <img> that was taken away goes on loading, and its late event must not count for the one after it. */
+	const current = (e: Event) => (e.currentTarget as HTMLImageElement).isConnected;
+
 	function onload(e: Event) {
+		if (!current(e)) return;
 		const img = e.currentTarget as HTMLImageElement;
 		if (img.naturalWidth === 0) return settle?.(false);
 		onsize?.(img.naturalWidth, img.naturalHeight);
@@ -124,7 +128,7 @@
 
 <div class={['picture', { fill: !ratio }]} bind:this={node} style:background-color={color} style:aspect-ratio={ratio ? `1 / ${ratio}` : undefined}>
 	{#if src}
-		<img {src} {alt} draggable="false" decoding="async" class={{ shown, fade }} {onload} onerror={() => settle?.(false)} />
+		<img {src} {alt} draggable="false" decoding="async" class={{ shown, fade }} {onload} onerror={(e) => current(e) && settle?.(false)} />
 	{:else if alt}
 		<span class="only-spoken" role="img" aria-label={alt}></span>
 	{/if}
