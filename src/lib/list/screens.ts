@@ -1,0 +1,27 @@
+export interface Snapshot<T> { items: T[]; cursor: string | null; scrollTop: number; topId: string | null }
+
+const KEEP = 5;
+const screens = new Map<string, Snapshot<unknown>>();
+
+/** key = history entry key. The five most recently used are kept, in memory only. */
+export function saveScreen(key: string, s: Snapshot<unknown>): void {
+	screens.delete(key);
+	screens.set(key, s);
+	for (const old of screens.keys()) {
+		if (screens.size <= KEEP) break;
+		screens.delete(old);
+	}
+}
+
+export function loadScreen<T>(key: string): Snapshot<T> | null {
+	const s = screens.get(key);
+	if (!s) return null;
+	screens.delete(key);
+	screens.set(key, s);
+	return s as Snapshot<T>;
+}
+
+/** For "Erase everything" and a change of route. */
+export function clearScreens(): void {
+	screens.clear();
+}

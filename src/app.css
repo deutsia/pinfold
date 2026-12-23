@@ -1,10 +1,244 @@
 @import 'tailwindcss';
 
-:root {
-	color-scheme: light dark;
+@font-face {
+	font-family: 'Bricolage Grotesque';
+	font-style: normal;
+	font-display: block;
+	font-weight: 200 800;
+	src: url('/fonts/bricolage-grotesque-vietnamese-opsz-normal.woff2') format('woff2');
+	unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304,
+		U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+	font-family: 'Bricolage Grotesque';
+	font-style: normal;
+	font-display: block;
+	font-weight: 200 800;
+	src: url('/fonts/bricolage-grotesque-latin-ext-opsz-normal.woff2') format('woff2');
+	unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+		U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+	font-family: 'Bricolage Grotesque';
+	font-style: normal;
+	font-display: block;
+	font-weight: 200 800;
+	src: url('/fonts/bricolage-grotesque-latin-opsz-normal.woff2') format('woff2');
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+		U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-body {
-	font-family: system-ui, sans-serif;
-	-webkit-tap-highlight-color: transparent;
+/* Colours. Themes and accents are chosen by data-theme and data-accent on <html>, see lib/ui/theme.ts. */
+:root {
+	color-scheme: light;
+	--ground: #f4f6f3;
+	--raised: #ffffff;
+	--sunk: #e8ece6;
+	--ink: #261c1b;
+	--ink-2: #5e5350;
+	--edge: #7f7672;
+	--line: #d3d9d1;
+	--danger: #a3123a;
+	--scrim: rgb(15 11 11 / 0.8);
+	--veil: rgb(15 11 11 / 0.5);
+	--accent: var(--accent-light);
+	--on-accent: #ffffff;
+	--sheet-edge: transparent;
+
+	--accent-light: #b5322a;
+	--accent-dark: #f2705f;
+
+	--safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+	--safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+	--safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+	--safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+	/* Set by BottomBar while it is on the screen, so that messages sit above it. */
+	--bar-height: 0px;
+
+	--ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--ease-in: cubic-bezier(0.3, 0, 0.8, 0.4);
+
+	--layer-bar: 10;
+	--layer-sheet: 20;
+	--layer-viewer: 30;
+	--layer-message: 40;
+}
+
+:root[data-accent='leaf'] { --accent-light: #33692f; --accent-dark: #93bf7d; }
+:root[data-accent='ochre'] { --accent-light: #7e5200; --accent-dark: #dda83f; }
+:root[data-accent='sea'] { --accent-light: #14657a; --accent-dark: #62b9ce; }
+:root[data-accent='iris'] { --accent-light: #5b47a8; --accent-dark: #ae9ef0; }
+:root[data-accent='ink'] { --accent-light: #261c1b; --accent-dark: #f3edea; }
+
+:root[data-theme='dark'],
+:root[data-theme='black'] {
+	color-scheme: dark;
+	--ground: #171211;
+	--raised: #241d1b;
+	--sunk: #2e2624;
+	--ink: #f3edea;
+	--ink-2: #b8aba7;
+	--edge: #8f827e;
+	--line: #3a302e;
+	--danger: #ff8fa0;
+	--accent: var(--accent-dark);
+	--on-accent: #1c0f0d;
+}
+:root[data-theme='black'] {
+	--ground: #000000;
+	--raised: #141010;
+	--sunk: #1f1918;
+	--edge: #857874;
+	--line: #2a2322;
+	--sheet-edge: var(--line);
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme]),
+	:root[data-theme='system'] {
+		color-scheme: dark;
+		--ground: #171211;
+		--raised: #241d1b;
+		--sunk: #2e2624;
+		--ink: #f3edea;
+		--ink-2: #b8aba7;
+		--edge: #8f827e;
+		--line: #3a302e;
+		--danger: #ff8fa0;
+		--accent: var(--accent-dark);
+		--on-accent: #1c0f0d;
+	}
+}
+
+/* The same tokens as utilities: bg-ground, text-ink-2, border-line, rounded-control and so on. */
+@theme inline {
+	--color-*: initial;
+	--color-transparent: transparent;
+	--color-current: currentColor;
+	--color-white: #ffffff;
+	--color-black: #000000;
+	--color-ground: var(--ground);
+	--color-raised: var(--raised);
+	--color-sunk: var(--sunk);
+	--color-ink: var(--ink);
+	--color-ink-2: var(--ink-2);
+	--color-edge: var(--edge);
+	--color-line: var(--line);
+	--color-danger: var(--danger);
+	--color-accent: var(--accent);
+	--color-on-accent: var(--on-accent);
+	--color-scrim: var(--scrim);
+	--radius-*: initial;
+	--radius-picture: 6px;
+	--radius-control: 10px;
+	--radius-sheet: 16px;
+	--font-sans: 'Bricolage Grotesque', system-ui, sans-serif;
+}
+
+@layer base {
+	html {
+		background: var(--ground);
+		overscroll-behavior-y: contain;
+	}
+	body {
+		min-height: 100dvh;
+		background: var(--ground);
+		color: var(--ink);
+		font: 450 1rem / 1.5rem var(--font-sans, 'Bricolage Grotesque', system-ui, sans-serif);
+		font-optical-sizing: auto;
+		-webkit-tap-highlight-color: transparent;
+		overflow-wrap: break-word;
+	}
+	:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+	}
+	[tabindex='-1']:focus-visible {
+		outline: none;
+	}
+	::selection {
+		background: var(--accent);
+		color: var(--on-accent);
+	}
+}
+
+@utility type-title {
+	font-size: 1.75rem;
+	line-height: 2rem;
+	font-weight: 650;
+	letter-spacing: -0.02em;
+}
+@utility type-heading {
+	font-size: 1.375rem;
+	line-height: 1.75rem;
+	font-weight: 650;
+	letter-spacing: -0.01em;
+}
+@utility type-section {
+	font-size: 1.125rem;
+	line-height: 1.5rem;
+	font-weight: 650;
+}
+@utility type-body {
+	font-size: 1rem;
+	line-height: 1.5rem;
+	font-weight: 450;
+}
+@utility type-label {
+	font-size: 1rem;
+	line-height: 1.25rem;
+	font-weight: 600;
+}
+@utility type-small {
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+	font-weight: 450;
+}
+@utility type-tiny {
+	font-size: 0.8125rem;
+	line-height: 1rem;
+	font-weight: 600;
+}
+/* Pictures and controls that only a screen reader or a keyboard needs to find. */
+@utility only-spoken {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* A 2 dp line while waiting. The only thing in the app that loops. */
+.pf-wait {
+	position: relative;
+	display: block;
+	height: 2px;
+	overflow: hidden;
+	border-radius: 2px;
+}
+.pf-wait::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: var(--accent);
+	transform-origin: left;
+	animation: pf-wait 1.4s var(--ease-out) infinite;
+}
+@keyframes pf-wait {
+	0% { transform: translateX(-100%) scaleX(0.4); }
+	100% { transform: translateX(100%) scaleX(0.6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		scroll-behavior: auto;
+	}
+	.pf-wait::after {
+		animation: none;
+		opacity: 0.6;
+	}
+}
+:root[data-motion='reduced'] .pf-wait::after {
+	animation: none;
+	opacity: 0.6;
 }

@@ -1,0 +1,175 @@
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import type { ImageSet } from '../api/types.ts';
+	import { mediaUrl, originalGuess, pickImage, type ImageUse } from '../api/urls.ts';
+	import { settings } from '../data/settings.svelte.ts';
+	import { markSeen, seenBefore, takeTurn, watchNear } from './image-queue.ts';
+	import Retry from './Retry.svelte';
+
+	interface Props {
+		set: ImageSet;
+		use?: ImageUse;
+		/** Empty when a link or button around the picture already has the name. */
+		alt?: string;
+		color?: string;
+		/** height / width. Without it the picture fills its parent. */
+		ratio?: number;
+		/** Width in dp, when the caller knows it. */
+		width?: number;
+		/** A failure leaves only the colour. For small pictures, and for callers that draw the retry themselves. */
+		quiet?: boolean;
+		failed?: boolean;
+		/** The real size of the file, once it has loaded. */
+		onsize?: (w: number, h: number) => void;
+	}
+	let {
+		set, use = 'tile', alt = '', color = 'var(--sunk)', ratio, width, quiet = false,
+		failed = $bindable(false), onsize
+	}: Props = $props();
+
+	const WAIT_MS = [0, 800, 2500];
+
+	let node: HTMLElement;
+	let near = $state(false);
+	let round = $state(0);
+	let src = $state<string | null>(null);
+	let shown = $state(false);
+	let fade = $state(false);
+	let settle: ((ok: boolean) => void) | null = null;
+
+	export function retry() {
+		round++;
+	}
+
+	/** One address per try: the chosen size twice, then another size if there is one. */
+	function addresses(cssWidth: number): string[] {
+		const less = settings.current.lessData;
+		const first = pickImage(set, cssWidth, window.devicePixelRatio || 1, use, less);
+		const guess = use === 'full' && !less && !set.original ? originalGuess(set) : null;
+		const chosen = mediaUrl(guess ?? first?.url ?? '');
+		const other = set.sizes.findLast((s) => s.url !== first?.url)?.url;
+		const last = mediaUrl(guess ? first.url : (other ?? '')) || chosen;
+		return chosen ? [chosen, guess ? last : chosen, last] : [];
+	}
+	const possible = $derived(set.sizes.some((s) => mediaUrl(s.url) !== ''));
+	const identity = $derived(set.sizes.map((s) => s.url).join(' ') + (set.original?.url ?? ''));
+
+	$effect(() => watchNear(node, (now) => (near = now)));
+
+	$effect(() => {
+		void identity;
+		void use;
+		void round;
+		src = null;
+		shown = false;
+		failed = false;
+	});
+
+	$effect(() => {
+		void identity;
+		void round;
+		if (!near || !possible || untrack(() => shown || failed)) return;
+		const urls = addresses(width ?? node.clientWidth);
+		let attempt = 0;
+		let release: (() => void) | undefined;
+		let timer: ReturnType<typeof setTimeout>;
+
+		const go = () => {
+			release = takeTurn(node, () => {
+				fade = !seenBefore(urls[attempt]);
+				src = urls[attempt];
+			});
+		};
+		settle = (ok) => {
+			release?.();
+			if (ok) {
+				markSeen(urls[attempt]);
+				shown = true;
+				settle = null;
+				return;
+			}
+			src = null;
+			attempt++;
+			if (attempt < urls.length) timer = setTimeout(go, WAIT_MS[attempt]);
+			else {
+				failed = true;
+				settle = null;
+			}
+		};
+		go();
+		return () => {
+			clearTimeout(timer);
+			release?.();
+			// A finished picture stays; one that was still loading is dropped.
+			if (settle) {
+				settle = null;
+				src = null;
+			}
+		};
+	});
+
+	function onload(e: Event) {
+		const img = e.currentTarget as HTMLImageElement;
+		if (img.naturalWidth === 0) return settle?.(false);
+		onsize?.(img.naturalWidth, img.naturalHeight);
+		settle?.(true);
+	}
+</script>
+
+<svelte:window
+	ononline={() => {
+		if (failed) retry();
+	}}
+/>
+
+<div class={['picture', { fill: !ratio }]} bind:this={node} style:background-color={color} style:aspect-ratio={ratio ? `1 / ${ratio}` : undefined}>
+	{#if src}
+		<img {src} {alt} draggable="false" decoding="async" class={{ shown, fade }} {onload} onerror={() => settle?.(false)} />
+	{:else if alt}
+		<span class="only-spoken" role="img" aria-label={alt}></span>
+	{/if}
+	{#if !quiet && !possible}
+		<span class="missing type-tiny">Picture missing</span>
+	{:else if !quiet && failed}
+		<Retry onclick={retry} />
+	{/if}
+</div>
+
+<style>
+	.picture {
+		position: relative;
+		overflow: hidden;
+		width: 100%;
+	}
+	.fill {
+		height: 100%;
+	}
+	img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		max-width: none;
+		object-fit: cover;
+		/* Long pictures are cut at the bottom. */
+		object-position: top;
+		opacity: 0;
+		-webkit-user-drag: none;
+	}
+	.shown {
+		opacity: 1;
+	}
+	.shown.fade {
+		transition: opacity 140ms linear;
+	}
+	.missing {
+		position: absolute;
+		inset: 50% auto auto 50%;
+		transform: translate(-50%, -50%);
+		padding: 4px 8px;
+		border-radius: 4px;
+		background: var(--raised);
+		color: var(--ink);
+		text-align: center;
+	}
+</style>

@@ -1,0 +1,345 @@
+<script lang="ts" module>
+	/** The tile that was opened last, per screen, so that the focus can go back to it. */
+	const openedFrom = new Map<string, string>();
+</script>
+
+<script lang="ts">
+	import { onMount, tick, untrack, type Snippet } from 'svelte';
+	import { goto } from '$app/navigation';
+	import type { Pin, PinId } from '../api/types.ts';
+	import { pickImage } from '../api/urls.ts';
+	import { hidden } from '../data/hidden.svelte.ts';
+	import { settings } from '../data/settings.svelte.ts';
+	import { columnCount, layout, mounted, visible, type Layout } from '../list/layout.ts';
+	import type { PagedList, PagedListExtras } from '../list/paged-list.svelte.ts';
+	import { loadScreen, saveScreen } from '../list/screens.ts';
+	import { Router } from '../native/index.ts';
+	import Button from './Button.svelte';
+	import { scrollRoot } from './image-queue.ts';
+	import PinActions from './PinActions.svelte';
+	import PinTile from './PinTile.svelte';
+	import { pinSize } from './pin-info.ts';
+	import State from './State.svelte';
+	import { fontScale } from './theme.ts';
+
+	interface Props {
+		list: PagedList<Pin> & Partial<PagedListExtras<Pin>>;
+		/** Default: opens /pin/<id> with the pin in the page state. */
+		onopen?: (pin: Pin) => void;
+		/** Default: opens the actions sheet. */
+		onmenu?: (pin: Pin) => void;
+		/** More rows for the default actions sheet. */
+		menuExtra?: Snippet<[Pin]>;
+		/** Key of the history entry. Items and position are kept for the way back; pass loadScreen(key) to pagedList. */
+		screenKey?: string;
+		empty?: { text: string; action?: string; onaction?: () => void; href?: string };
+		/** False for the library and the history, which are never filtered. */
+		filtered?: boolean;
+		/** Set while choosing several pictures. */
+		selected?: ReadonlySet<PinId> | null;
+		onselect?: (pin: Pin) => void;
+		/** Name of the list for screen readers. */
+		label?: string;
+	}
+	let {
+		list, onopen, onmenu, menuExtra, screenKey, empty = { text: 'Nothing here.' }, filtered = true,
+		selected = null, onselect, label = 'Pictures'
+	}: Props = $props();
+
+	const GAP = 8;
+	const MARGIN = 8;
+	const AHEAD = 1.5;
+	const FAST = 3;
+
+	let box: HTMLDivElement;
+	let width = $state(0);
+	let scale = $state(1);
+	let indices = $state.raw<number[]>([]);
+	let focused = $state<PinId | null>(null);
+	let menuPin = $state.raw<Pin | null>(null);
+	let news = $state('');
+
+	const cols = $derived(columnCount(width, settings.current.tileSize, scale));
+	const items = $derived(list.items);
+
+	// Not reactive: the layout before this one, which a longer list can go on from.
+	let before: { items: Pin[]; width: number; cols: number; layout: Layout } | null = null;
+	const placed = $derived.by(() => {
+		const old = before;
+		const goesOn =
+			old !== null && old.width === width && old.cols === cols && old.items.length <= items.length &&
+			old.items.every((p, i) => p.id === items[i].id);
+		const sizes = goesOn && old ? [...old.items.map(() => ({ w: 0, h: 0 })), ...items.slice(old.items.length).map(pinSize)] : items.map(pinSize);
+		const next = layout(sizes, { width, cols, gap: GAP, margin: MARGIN }, goesOn && old ? old.layout : undefined);
+		before = { items, width, cols, layout: next };
+		return next;
+	});
+	const tileWidth = $derived(placed.boxes[0]?.w ?? 0);
+
+	const shown = $derived.by(() => {
+		const inside = indices.filter((i) => i < items.length);
+		const at = focused === null ? -1 : items.findIndex((p) => p.id === focused);
+		if (at < 0 || inside.includes(at)) return inside;
+		return at < (inside[0] ?? 0) ? [at, ...inside] : [...inside, at];
+	});
+
+	const tiles = $derived(shown.map((i) => ({ i, pin: items[i], b: placed.boxes[i] })));
+
+	let root: HTMLElement | null = null;
+	let top = 0;
+	/** The page may already be scrolled elsewhere when this grid goes away. */
+	let lastScroll = 0;
+	let height = 0;
+	let lastTime = 0;
+	let planned = 0;
+	let settleTimer: ReturnType<typeof setTimeout>;
+	const asked = new Set<string>();
+
+	const scroller = () => root ?? document.scrollingElement ?? document.documentElement;
+
+	/** Where the visible part of the page starts, measured from the top of the grid. */
+	function measure() {
+		const edge = root ? root.getBoundingClientRect().top : 0;
+		height = root ? root.clientHeight : innerHeight;
+		return edge - box.getBoundingClientRect().top;
+	}
+
+	function look() {
+		planned = 0;
+		if (!box) return;
+		const now = performance.now();
+		const was = top;
+		top = measure();
+		lastScroll = scroller().scrollTop;
+		const speed = Math.abs(top - was) / Math.max(1, now - lastTime);
+		lastTime = now;
+		const next = mounted(placed, top, height);
+		if (next.length !== indices.length || next.some((n, i) => n !== indices[i])) indices = next;
+		if (speed < FAST) prefetch(top < was ? -1 : 1);
+		if (items.length > 0 && top + (1 + AHEAD) * height > placed.height) void list.more();
+	}
+	function plan() {
+		planned ||= requestAnimationFrame(look);
+	}
+
+	function prefetch(direction: 1 | -1) {
+		const [from, to] = direction > 0 ? [top + height, top + (1 + AHEAD) * height] : [top - AHEAD * height, top];
+		const urls: string[] = [];
+		for (const i of visible(placed, from, to)) {
+			if (indices.includes(i)) continue;
+			const { url } = pickImage(items[i].image, tileWidth, devicePixelRatio || 1, 'tile', settings.current.lessData) ?? {};
+			if (url && !asked.has(url)) {
+				asked.add(url);
+				urls.push(url);
+			}
+		}
+		if (urls.length > 0) Router.prefetch({ urls }).catch(() => {});
+	}
+
+	function onscroll() {
+		plan();
+		// One more look when a fling has ended, for what was skipped while it was fast.
+		clearTimeout(settleTimer);
+		settleTimer = setTimeout(plan, 120);
+	}
+
+	/** Lays out for a new width and keeps the first visible picture where it was. */
+	async function resize(next: number) {
+		if (next === width) return;
+		const at = top > 0 ? placed.boxes.findIndex((b) => b.y + b.h > top) : -1;
+		const offset = at >= 0 ? placed.boxes[at].y - top : 0;
+		scale = fontScale();
+		width = next;
+		if (at < 0) return plan();
+		await tick();
+		if (!box) return;
+		scroller().scrollTop += placed.boxes[at].y - offset - measure();
+		look();
+	}
+
+	onMount(() => {
+		root = scrollRoot(box);
+		scale = fontScale();
+		width = box.clientWidth;
+		const key = screenKey;
+		const back = key ? loadScreen<Pin>(key) : null;
+		const target = root ?? window;
+		target.addEventListener('scroll', onscroll, { passive: true });
+		window.addEventListener('resize', plan);
+		const sizes = new ResizeObserver(() => void resize(box.clientWidth));
+		sizes.observe(box);
+
+		void tick().then(() => {
+			if (!box) return;
+			if (back) {
+				scroller().scrollTop = back.scrollTop;
+				const at = items.findIndex((p) => p.id === back.topId);
+				const b = placed.boxes[at];
+				top = measure();
+				// Another width than before, so the old position shows other pictures.
+				if (b && back.scrollTop > 0 && (b.y > top + height || b.y + b.h < top)) scroller().scrollTop += b.y - top;
+			}
+			look();
+			const opened = key ? openedFrom.get(key) : undefined;
+			if (back && opened) {
+				openedFrom.delete(key!);
+				focusTile(opened);
+			}
+		});
+		void list.start();
+
+		return () => {
+			clearTimeout(settleTimer);
+			cancelAnimationFrame(planned);
+			target.removeEventListener('scroll', onscroll);
+			window.removeEventListener('resize', plan);
+			sizes.disconnect();
+			if (!key || !list.snapshot) return;
+			const first = placed.boxes.findIndex((b) => b.y + b.h > top);
+			const s = list.snapshot(lastScroll, items[first]?.id ?? null);
+			if (s) saveScreen(key, s);
+		};
+	});
+
+	$effect(() => {
+		void placed;
+		untrack(look);
+	});
+	$effect(() => {
+		// Ready for the next page: look again whether the end is still near.
+		void list.phase;
+		untrack(plan);
+	});
+
+	let counted = 0;
+	$effect(() => {
+		const n = items.length;
+		if (counted > 0 && n > counted) news = `${n - counted} more pictures loaded`;
+		counted = n;
+	});
+
+	async function focusTile(id: PinId) {
+		focused = id;
+		await tick();
+		box?.querySelector<HTMLElement>(`[data-pin="${CSS.escape(id)}"] .cover`)?.focus({ preventScroll: true });
+	}
+
+	function open(pin: Pin) {
+		if (screenKey) openedFrom.set(screenKey, pin.id);
+		if (onopen) onopen(pin);
+		else void goto(`/pin/${encodeURIComponent(pin.id)}`, { state: { pin } });
+	}
+	const menu = (pin: Pin) => (onmenu ? onmenu(pin) : (menuPin = pin));
+
+	function onfocusin(e: FocusEvent) {
+		focused = (e.target as Element).closest<HTMLElement>('[data-pin]')?.dataset.pin ?? null;
+	}
+
+	const allowed = (pin: Pin) => !filtered || hidden.allows(pin);
+	function undoHide(pin: Pin) {
+		if (hidden.pins.some((p) => p.id === pin.id)) void hidden.unhide('pin', pin.id);
+		else if (pin.author) void hidden.unhide('person', pin.author.username);
+	}
+</script>
+
+{#if list.error && items.length > 0}
+	<State error={list.error} compact onretry={() => list.retry()} />
+{/if}
+{#if list.refreshing}<span class="pf-wait refreshing"></span>{/if}
+
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="grid" bind:this={box} style:height="{items.length > 0 ? placed.height : 0}px" {onfocusin}>
+	{#if items.length > 0 && width > 0}
+		<ul aria-label={label}>
+			{#each tiles as { pin, b, i } (pin.id)}
+				<li
+					style="width:{b.w}px;height:{b.h}px;transform:translate({b.x}px,{b.y}px)"
+					aria-posinset={i + 1}
+					aria-setsize={list.phase === 'end' ? items.length : -1}
+				>
+					{#if allowed(pin)}
+						<PinTile {pin} width={b.w} onopen={open} onmenu={menu} selected={selected && selected.has(pin.id)} {onselect} />
+					{:else}
+						<div class="hidden type-small" data-pin={pin.id}>
+							<span>Hidden.</span>
+							<Button kind="quiet" onclick={() => undoHide(pin)}>Undo</Button>
+						</div>
+					{/if}
+				</li>
+			{/each}
+		</ul>
+	{/if}
+</div>
+
+{#if items.length === 0}
+	{#if list.phase === 'first'}
+		<State loading oncancel={list.cancel} />
+	{:else if list.error}
+		<State error={list.error} onretry={() => list.retry()} />
+	{:else if list.moreError}
+		<State error={list.moreError} onretry={() => list.retry()} />
+	{:else if list.stalled || (list.phase === 'more' && list.hiddenCount > 0)}
+		{#if list.phase === 'more'}
+			<State loading="line" oncancel={list.cancel} />
+		{:else}
+			<State empty={{ text: 'You have hidden everything found so far.', action: 'Look further', onaction: () => void list.retry() }} />
+		{/if}
+	{:else if list.phase === 'end' && list.hiddenCount > 0}
+		<State empty={{ text: 'You have hidden everything here.', action: 'See what is hidden', href: '/settings/hidden' }} />
+	{:else if list.phase === 'end'}
+		<State {empty} />
+	{/if}
+{:else}
+	<div class="end">
+		{#if list.phase === 'more'}
+			<span class="pf-wait"></span>
+		{:else if list.moreError}
+			<State error={list.moreError} compact onretry={() => list.retry()} />
+		{:else if list.stalled}
+			<Button kind="plain" wide onclick={() => list.retry()}>Look for more</Button>
+		{/if}
+	</div>
+{/if}
+
+<div class="only-spoken" role="status" aria-live="polite">{news}</div>
+
+{#if !onmenu}
+	<PinActions pin={menuPin} onclose={() => (menuPin = null)} canHide={filtered} inGrid extra={menuExtra} />
+{/if}
+
+<style>
+	.grid {
+		position: relative;
+		overflow-anchor: none;
+	}
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	li {
+		position: absolute;
+		top: 0;
+		left: 0;
+		contain: layout style;
+	}
+	.hidden {
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		overflow: hidden;
+		border-radius: 6px;
+		background: var(--sunk);
+		color: var(--ink-2);
+	}
+	.refreshing {
+		margin: 0 8px 6px;
+	}
+	/* Always the same height, so that nothing jumps when a page arrives. */
+	.end {
+		min-height: 64px;
+		padding: 24px 8px 16px;
+	}
+</style>

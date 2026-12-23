@@ -1,0 +1,107 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import Icon from './Icon.svelte';
+	import type { IconName } from './icons.ts';
+
+	interface Props {
+		title: string;
+		sub?: string | null;
+		icon?: IconName;
+		/** A link, a button or, with neither, plain text. */
+		href?: string;
+		onclick?: () => void;
+		/** Arrow at the end. On by default for links. */
+		arrow?: boolean;
+		danger?: boolean;
+		/** Marks the row as chosen and shows a check. Turns the button into a toggle. */
+		checked?: boolean;
+		/** Replaces the title, for text with marked parts. The title stays the name. */
+		words?: Snippet;
+		/** Before the text, such as a picture. */
+		lead?: Snippet;
+		/** A control of its own after the row, such as a remove button. */
+		end?: Snippet;
+	}
+	let { title, sub, icon, href, onclick, arrow = !!href, danger = false, checked, words, lead, end }: Props = $props();
+</script>
+
+{#snippet inside()}
+	{#if lead}{@render lead()}{:else if icon}<span class="icon"><Icon name={icon} size={22} /></span>{/if}
+	<span class="text">
+		<span class="title type-body">{#if words}{@render words()}{:else}{title}{/if}</span>
+		{#if sub}<span class="sub type-small">{sub}</span>{/if}
+	</span>
+	{#if checked}<span class="tick"><Icon name="check" /></span>{/if}
+	{#if arrow}<span class="icon"><Icon name="next" size={20} /></span>{/if}
+{/snippet}
+
+<div class={['row', { two: sub, danger }]}>
+	{#if href}
+		<a class="main" {href}>{@render inside()}</a>
+	{:else if onclick}
+		<button type="button" class="main" {onclick} aria-pressed={checked}>{@render inside()}</button>
+	{:else}
+		<div class="main">{@render inside()}</div>
+	{/if}
+	{@render end?.()}
+</div>
+
+<style>
+	.row {
+		display: flex;
+		align-items: center;
+		min-height: 56px;
+		border-bottom: 1px solid var(--line);
+	}
+	.two {
+		min-height: 64px;
+	}
+	.main {
+		flex: 1;
+		min-width: 0;
+		align-self: stretch;
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		padding-block: 8px;
+		text-align: start;
+		color: var(--ink);
+		text-decoration: none;
+	}
+	.main:is(a, button) {
+		cursor: pointer;
+		/* The pressed colour reaches the edge of the page. */
+		margin-inline: -16px;
+		padding-inline: 16px;
+		transition: background-color 80ms linear;
+	}
+	.main:is(a, button):active {
+		background: var(--sunk);
+	}
+	.main:not(:last-child) {
+		margin-inline-end: 0;
+	}
+	.main:focus-visible {
+		outline-offset: -4px;
+		border-radius: 10px;
+	}
+	.text {
+		flex: 1;
+		min-width: 0;
+	}
+	.title,
+	.sub {
+		display: block;
+	}
+	.sub,
+	.icon {
+		color: var(--ink-2);
+	}
+	.tick {
+		color: var(--accent);
+	}
+	.danger .main,
+	.danger .icon {
+		color: var(--danger);
+	}
+</style>

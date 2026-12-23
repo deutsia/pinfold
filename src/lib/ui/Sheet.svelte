@@ -1,0 +1,98 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import IconButton from './IconButton.svelte';
+	import { openLayer } from './layer.ts';
+	import { dim, rise } from './motion.ts';
+
+	interface Props {
+		open: boolean;
+		title: string;
+		onclose: () => void;
+		children: Snippet;
+		/** Stays at the bottom while the content scrolls. */
+		footer?: Snippet;
+		role?: 'dialog' | 'alertdialog';
+		/** Id of the text that explains an alertdialog. */
+		describedby?: string;
+	}
+	let { open, title, onclose, children, footer, role = 'dialog', describedby }: Props = $props();
+
+	const uid = $props.id();
+	let layer = $state<HTMLElement>();
+
+	$effect(() => {
+		if (open && layer) return openLayer(layer, () => onclose());
+	});
+</script>
+
+{#if open}
+	<div class="layer" bind:this={layer} {role} aria-modal="true" aria-labelledby="{uid}-title" aria-describedby={describedby} tabindex="-1">
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<div class="veil" onclick={onclose} in:dim|global={{ duration: 240 }} out:dim|global={{ duration: 180 }}></div>
+		<div class="sheet" in:rise|global={{ duration: 240 }} out:rise|global={{ duration: 180, leaving: true }}>
+			<div class="top">
+				<h2 class="type-section" id="{uid}-title">{title}</h2>
+				<IconButton name="close" label="Close" onclick={onclose} />
+			</div>
+			<div class="content">{@render children()}</div>
+			{#if footer}<div class="footer">{@render footer()}</div>{/if}
+		</div>
+	</div>
+{/if}
+
+<style>
+	.layer {
+		position: fixed;
+		inset: 0;
+		z-index: var(--layer-sheet);
+		display: flex;
+		align-items: flex-end;
+		justify-content: center;
+		outline: none;
+	}
+	.veil {
+		position: absolute;
+		inset: 0;
+		background: var(--veil);
+	}
+	.sheet {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		max-width: 560px;
+		max-height: calc(100% - var(--safe-top) - 32px);
+		padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+		border-radius: 16px 16px 0 0;
+		border: 1px solid var(--sheet-edge);
+		border-width: 1px 0 0;
+		background: var(--raised);
+		color: var(--ink);
+	}
+	.top {
+		display: flex;
+		align-items: center;
+		min-height: 64px;
+		padding-inline: 16px 4px;
+	}
+	h2 {
+		flex: 1;
+		min-width: 0;
+		padding-block: 8px;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+	}
+	.content {
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: 0 16px 16px;
+	}
+	.footer {
+		padding: 12px 16px;
+		border-top: 1px solid var(--line);
+	}
+</style>
