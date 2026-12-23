@@ -15,8 +15,8 @@ function silentRoute(config: RouteConfig | null): string {
 	if (config?.mode === 'tor') return 'Tor is not running. Nothing was sent.';
 	if (config?.mode === 'proxy') return 'The proxy does not answer. Nothing was sent.';
 	if (config?.mode === 'instance') {
-		if (/\.i2p(?:[:/]|$)/i.test(config.base)) return 'I2P is not running. Nothing was sent.';
-		if (/\.onion(?:[:/]|$)/i.test(config.base)) return 'Tor is not running. Nothing was sent.';
+		if (/\.i2p(?:[:/]|$)/i.test(config.base)) return 'I2P or the instance does not answer. Nothing was sent anywhere else.';
+		if (/\.onion(?:[:/]|$)/i.test(config.base)) return 'Tor or the instance does not answer. Nothing was sent anywhere else.';
 		return 'The instance does not answer. Nothing was sent anywhere else.';
 	}
 	return 'The connection is down. Nothing was sent.';

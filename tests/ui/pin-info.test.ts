@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ApiError } from '../../src/lib/api/types.ts';
 import { describe as failureText, lockedFor } from '../../src/lib/ui/failure.ts';
 import { clock, learnSize, pinLabel, pinMark, pinSize, spokenTime } from '../../src/lib/ui/pin-info.ts';
+import { nativeText } from '../../src/lib/ui/pin-actions.ts';
 import { samplePin } from '../../src/routes/dev-kit/data.ts';
 
 beforeEach(() => vi.useFakeTimers());
@@ -46,6 +47,7 @@ test('a route that is down is named, and a direct connection is never offered', 
 	expect(of('http://abc.onion')).toMatch(/^Tor/);
 	expect(of('http://abc.i2p/x')).toMatch(/^I2P/);
 	expect(of('https://bn.example.org')).toMatch(/^The instance/);
+	expect(nativeText(Object.assign(new Error('ROUTE_DOWN'), { code: 'ROUTE_DOWN' }), { mode: 'tor', port: 9050 })).toBe('Tor is not running. Nothing was sent.');
 	expect(JSON.stringify(failureText('route-down', null))).not.toMatch(/direct/i);
 });
 

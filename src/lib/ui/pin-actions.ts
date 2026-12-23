@@ -3,7 +3,8 @@ import { cleanLink, originalGuess } from '../api/urls.ts';
 import { hidden } from '../data/hidden.svelte.ts';
 import { library } from '../data/library.svelte.ts';
 import type { SaveResult } from '../data/model.ts';
-import { codeOf, Device } from '../native/index.ts';
+import { codeOf, Device, Router, type RouteConfig } from '../native/index.ts';
+import { describe } from './failure.ts';
 import { haptic } from './haptic.ts';
 import { chooseCollection } from './picker.svelte.ts';
 import { toast } from './toast.svelte.ts';
@@ -13,13 +14,13 @@ export function notSaved(r: SaveResult): string {
 	return !r.ok && r.reason === 'full' ? "Not saved. The phone's storage is full." : 'Not saved. The phone could not store it.';
 }
 
-/** One sentence for an error from a native plugin. */
-export function nativeText(e: unknown): string {
+/** One sentence for an error from a native plugin. With the route it can name what does not answer. */
+export function nativeText(e: unknown, route: RouteConfig | null = null): string {
 	switch (codeOf(e)) {
 		case 'BLOCKED':
 			return 'Choose a connection first. Nothing was sent.';
 		case 'ROUTE_DOWN':
-			return 'The connection is down. Nothing was sent.';
+			return describe('route-down', route).title;
 		case 'OFFLINE':
 			return 'No connection.';
 		case 'NOT_ON_ROUTE':
@@ -39,6 +40,11 @@ export function nativeText(e: unknown): string {
 		default:
 			return 'That did not work. Try again.';
 	}
+}
+
+async function tell(e: unknown) {
+	const state = codeOf(e) === 'ROUTE_DOWN' ? await Router.getRoute().catch(() => null) : null;
+	toast(nativeText(e, state?.config));
 }
 
 /** Largest first. The next one is used when one fails. */
@@ -81,7 +87,7 @@ export async function downloadPin(pin: Pin): Promise<boolean> {
 	try {
 		await Device.saveMedia(video ? { urls: [video], type: 'video' } : { urls: pictureUrls(pin), type: 'image' });
 	} catch (e) {
-		toast(nativeText(e));
+		await tell(e);
 		return false;
 	}
 	if (video) toast('Video saved to Movies, in Pinfold');
@@ -96,7 +102,7 @@ async function attempt(run: () => Promise<unknown>, done?: string): Promise<bool
 		if (done) toast(done);
 		return true;
 	} catch (e) {
-		if (codeOf(e) !== 'CANCELLED') toast(nativeText(e));
+		if (codeOf(e) !== 'CANCELLED') await tell(e);
 		return false;
 	}
 }
