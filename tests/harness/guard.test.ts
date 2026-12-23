@@ -20,6 +20,9 @@ test.each([
 	['src/routes/+page.svelte', '<img src="//i.pinimg.com/a.jpg">'],
 	['src/routes/+page.svelte', '<a href={`https://${host}/`}>'],
 	['src/routes/+page.svelte', '<div style="background: url(http://x.example/a)">'],
+	['src/lib/x.ts', 'URL.canParse(text)'],
+	['src/lib/x.ts', 'Object.groupBy(list, by)'],
+	['src/lib/x.ts', 'map.values().map(f)'],
 	['src/app.css', "@import 'https://fonts.example/a.css';"]
 ])('%s refuses %s', (path, text) => {
 	expect(check(path, text)).not.toEqual([]);

@@ -84,7 +84,7 @@
 	h2 {
 		flex: 1;
 		min-width: 0;
-		padding-block: 8px;
+		margin-block: 8px;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;

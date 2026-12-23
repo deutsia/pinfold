@@ -171,6 +171,11 @@ test('fields ask the keyboard not to learn, name themselves and tie the error to
 	}
 	await fireEvent.keyDown(input, { key: 'Enter' });
 	expect(onsubmit).toHaveBeenCalledWith('jug');
+	// The search key of a phone keyboard comes while the last word is still being composed.
+	await fireEvent.keyDown(input, { key: 'Enter', keyCode: 13, isComposing: true });
+	expect(onsubmit).toHaveBeenCalledTimes(2);
+	await fireEvent.keyDown(input, { key: 'Enter', keyCode: 229, isComposing: true });
+	expect(onsubmit).toHaveBeenCalledTimes(2);
 	await fireEvent.click(screen.getByRole('button', { name: 'Clear the field' }));
 	expect((input as HTMLInputElement).value).toBe('');
 	await view.rerender({ error: 'Bad address' });

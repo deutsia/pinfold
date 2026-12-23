@@ -29,6 +29,13 @@ const RULES = [
 		pattern: /\bregisterPlugin\b/
 	},
 	{
+		// capacitor.config.ts allows WebView 111 and later. The browser of the tests is far newer and hides these.
+		name: 'missing from the oldest WebView allowed',
+		applies: (p) => p.startsWith('src/'),
+		pattern:
+			/\bURL\.(?:canParse|parse)\(|\b(?:Object|Map)\.groupBy\b|\bPromise\.(?:withResolvers|try)\b|\bArray\.fromAsync\b|\.(?:union|intersection|difference|symmetricDifference|isSubsetOf|isSupersetOf|isDisjointFrom)\(|\.(?:values|keys|entries)\(\)\s*\.(?:map|filter|some|every|find|take|drop|reduce|flatMap|forEach|toArray)\(|\blight-dark\(|@starting-style\b/
+	},
+	{
 		name: 'remote address in markup',
 		applies: (p) => /^src\/.*\.(svelte|html)$/.test(p),
 		pattern: /\b(?:src|srcset|href|style|poster|action)\s*=\s*(?:"[^"]*?|'[^']*?|\{[^}]*?|)(?:https?:\/\/|(?<=["'`(=])\/\/)/i

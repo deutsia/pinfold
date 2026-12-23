@@ -11,8 +11,11 @@ export const I2P_PORT = 4444;
 
 /** Lower case, as the router stores it. Empty while the address is not one. */
 export function hostOf(base: string): string {
-	const text = base.trim();
-	return URL.canParse(text) ? new URL(text).hostname : '';
+	try {
+		return new URL(base.trim()).hostname;
+	} catch {
+		return '';
+	}
 }
 export function netOf(base: string): InstanceNet {
 	const host = hostOf(base);

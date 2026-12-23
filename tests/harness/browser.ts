@@ -113,6 +113,14 @@ export async function startHarness(): Promise<Harness> {
 			await context.exposeFunction('__reportProblem', (text: string) => void problems.push(text));
 			await context.addInitScript(
 				({ seed, textScale }) => {
+					// What WebView 111, the oldest one allowed, does not have. The browser here is much newer.
+					const later: [object, string[]][] = [
+						[URL, ['canParse', 'parse']], [Object, ['groupBy']], [Map, ['groupBy']],
+						[Promise, ['withResolvers', 'try']], [Array, ['fromAsync']],
+						[Set.prototype, ['union', 'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf', 'isDisjointFrom']],
+						[Object.getPrototypeOf(Object.getPrototypeOf([].values())), ['map', 'filter', 'some', 'every', 'find', 'take', 'drop', 'reduce', 'flatMap', 'forEach', 'toArray']]
+					];
+					for (const [owner, names] of later) for (const n of names) delete (owner as Record<string, unknown>)[n];
 					window.__pinfoldSeed = seed;
 					const report = (window as unknown as { __reportProblem(t: string): void }).__reportProblem;
 					addEventListener('securitypolicyviolation', (e) =>

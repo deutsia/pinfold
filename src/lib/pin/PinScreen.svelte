@@ -10,7 +10,7 @@
 	import { boardPath, personPath } from '../paths.ts';
 	import { allowPin, loadScreen, pagedList } from '../list/index.ts';
 	import {
-		downloadPin, Header, Icon, IconButton, LinkSheet, openAddress, PinGrid, pinName, reducedMotion, sharePicture, sharePin,
+		downloadLabel, downloadPin, Header, Icon, IconButton, LinkSheet, openAddress, PinGrid, pinName, reducedMotion, sharePicture, sharePin,
 		State
 	} from '../ui/index.ts';
 	import Clamped from './Clamped.svelte';
@@ -116,7 +116,7 @@
 					{#if has}
 						<IconButton
 							name="download"
-							label={pin.video?.type === 'mp4' ? 'Download video' : 'Download picture'}
+							label={downloadLabel(onlyPicture(pin, index))}
 							onclick={() => void downloadPin(onlyPicture(pin, index))}
 						/>
 					{/if}

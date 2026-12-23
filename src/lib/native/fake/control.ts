@@ -44,6 +44,8 @@ export interface FakeControl {
 		/** What importFile returns. Null = the user cancelled. */
 		importText: string | null;
 		exportSaved: boolean;
+		/** Videos have no file, as when Pinterest refuses the address. */
+		noVideoFile: boolean;
 		readonly calls: { method: string; args: unknown }[];
 		emitIncoming(i: Incoming): void;
 	};

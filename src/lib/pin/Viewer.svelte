@@ -7,7 +7,7 @@
 	import { settings } from '../data/settings.svelte.ts';
 	import { DEFAULT_RATIO } from '../list/layout.ts';
 	import {
-		chooseCollection, downloadPin, IconButton, openLayer, pinName, pinSize, savePin, sharePicture, sharePin
+		chooseCollection, downloadLabel, downloadPin, IconButton, openLayer, pinName, pinSize, savePin, sharePicture, sharePin
 	} from '../ui/index.ts';
 	import { dim } from '../ui/motion.ts';
 	import Layers from './Layers.svelte';
@@ -241,7 +241,7 @@
 				over
 				onclick={() => (saved ? chooseCollection(pin) : void savePin(pin))}
 			/>
-			<IconButton name="download" label="Download picture" over onclick={() => void downloadPin(current)} />
+			<IconButton name="download" label={downloadLabel(current)} over onclick={() => void downloadPin(current)} />
 			<IconButton name="share" label="Share" over onclick={() => void (sets.length > 1 ? sharePicture(current) : sharePin(pin))} />
 		</div>
 	</div>

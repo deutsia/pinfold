@@ -1,5 +1,5 @@
 import type { Pin } from '../api/types.ts';
-import { cleanLink, originalGuess } from '../api/urls.ts';
+import { cleanLink, originalGuess, videoFiles } from '../api/urls.ts';
 import { hidden } from '../data/hidden.svelte.ts';
 import { library } from '../data/library.svelte.ts';
 import type { SaveResult } from '../data/model.ts';
@@ -81,19 +81,40 @@ export async function removePin(pin: Pin): Promise<boolean> {
 	return true;
 }
 
+/** Puts one pin into the gallery. `still` means that a video had no file, so its picture was saved. */
+export async function toGallery(pin: Pin): Promise<'picture' | 'video' | 'still'> {
+	const files = videoFiles(pin.video);
+	if (files.length > 0) {
+		try {
+			await Device.saveMedia({ urls: files, type: 'video' });
+			return 'video';
+		} catch (e) {
+			// Not there, or something else. Other failures would hit the picture too, or are worth a new try.
+			if (codeOf(e) !== 'BAD_CONTENT') throw e;
+		}
+	}
+	await Device.saveMedia({ urls: pictureUrls(pin), type: 'image' });
+	return pin.video ? 'still' : 'picture';
+}
+
+const SAVED_AS = {
+	picture: 'Saved to Pictures, in Pinfold',
+	video: 'Video saved to Movies, in Pinfold',
+	still: 'Saved the picture. This video cannot be downloaded.'
+};
+
+/** What the download button gets. */
+export const downloadLabel = (pin: Pin) => (videoFiles(pin.video).length > 0 ? 'Download video' : 'Download picture');
+
 export async function downloadPin(pin: Pin): Promise<boolean> {
-	const video = pin.video?.type === 'mp4' ? pin.video.url : null;
 	toast('Downloading');
 	try {
-		await Device.saveMedia(video ? { urls: [video], type: 'video' } : { urls: pictureUrls(pin), type: 'image' });
+		toast(SAVED_AS[await toGallery(pin)]);
+		return true;
 	} catch (e) {
 		await tell(e);
 		return false;
 	}
-	if (video) toast('Video saved to Movies, in Pinfold');
-	else if (pin.video) toast('Saved the picture. This video cannot be downloaded.');
-	else toast('Saved to Pictures, in Pinfold');
-	return true;
 }
 
 async function attempt(run: () => Promise<unknown>, done?: string): Promise<boolean> {

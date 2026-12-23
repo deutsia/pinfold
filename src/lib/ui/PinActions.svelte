@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { Pin } from '../api/types.ts';
 	import { library } from '../data/library.svelte.ts';
-	import { downloadPin, hidePerson, hidePin, removePin, savePin, sharePin } from './pin-actions.ts';
+	import { downloadLabel, downloadPin, hidePerson, hidePin, removePin, savePin, sharePin } from './pin-actions.ts';
 	import { pinName } from './pin-info.ts';
 	import { chooseCollection } from './picker.svelte.ts';
 	import Row from './Row.svelte';
@@ -43,7 +43,7 @@
 			<Row title="Save" icon="save" onclick={then(savePin)} />
 			<Row title="Save to a collection" icon="library" onclick={then(chooseCollection)} />
 		{/if}
-		<Row title={shown.video?.type === 'mp4' ? 'Download video' : 'Download'} icon="download" onclick={then(downloadPin)} />
+		<Row title={downloadLabel(shown)} icon="download" onclick={then(downloadPin)} />
 		<Row title="Share" icon="share" onclick={then(sharePin)} />
 		{@render extra?.(shown)}
 		{#if canHide}

@@ -56,7 +56,9 @@
 			aria-describedby={described}
 			onkeydown={(e) => {
 				rest.onkeydown?.(e);
-				if (e.key === 'Enter' && !e.isComposing && !e.defaultPrevented && onsubmit) {
+				// Phone keyboards keep the last word "in composition", also while their search key is pressed, so
+				// isComposing says nothing here. 229 is an Enter that only picks a word in the keyboard.
+				if (e.key === 'Enter' && e.keyCode !== 229 && !e.defaultPrevented && onsubmit) {
 					e.preventDefault();
 					onsubmit(value);
 				}

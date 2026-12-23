@@ -21,6 +21,15 @@ const ONION = /^(?:.+\.)?[a-z2-7]{56}\.onion$/;
 const LOCAL = /^(?:.+\.)?(?:localhost|local|localdomain|internal|intranet|lan|home|corp|private|home\.arpa|test|invalid)$/;
 const BASE = /^https?:\/\/[^/\\?#@%\s]+(?:\/[A-Za-z0-9._~-]+)*\/?$/i;
 
+/** The browser tests take URL.canParse away, as in an old WebView. */
+function parse(text: string): URL | null {
+	try {
+		return new URL(text);
+	} catch {
+		return null;
+	}
+}
+
 function validHost(h: unknown): boolean {
 	if (typeof h !== 'string') return false;
 	const host = h.trim().toLowerCase();
@@ -29,8 +38,10 @@ function validHost(h: unknown): boolean {
 const validPort = (p: unknown) => Number.isInteger(p) && (p as number) > 0 && (p as number) < 65536;
 
 function validInstance(base: unknown): boolean {
-	if (typeof base !== 'string' || !BASE.test(base.trim()) || !URL.canParse(base.trim())) return false;
-	const { hostname, protocol } = new URL(base.trim());
+	if (typeof base !== 'string' || !BASE.test(base.trim())) return false;
+	const parsed = parse(base.trim());
+	if (!parsed) return false;
+	const { hostname, protocol } = parsed;
 	if (hostname.length > 253 || !NAME.test(hostname) || LOCAL.test(hostname)) return false;
 	if (hostname.endsWith('.onion')) return ONION.test(hostname);
 	return hostname.endsWith('.i2p') ? protocol === 'http:' : protocol === 'https:';
@@ -174,8 +185,8 @@ function createFakeRouter() {
 				const startEpoch = epoch;
 				running.set(id, (code) => reject(nativeError(code)));
 				const run = async () => {
-					if (!URL.canParse(url)) throw nativeError('NOT_ALLOWED');
-					const target = new URL(url);
+					const target = parse(url);
+					if (!target) throw nativeError('NOT_ALLOWED');
 					const refused = allowed(kind, target);
 					if (refused) throw nativeError(refused);
 					control.requests.push({ kind, url });

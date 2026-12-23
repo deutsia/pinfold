@@ -10,6 +10,7 @@ function createFakeDevice() {
 		failWith: null,
 		importText: null,
 		exportSaved: true,
+		noVideoFile: false,
 		calls: [],
 		emitIncoming(i) {
 			if (listeners.size === 0) waiting.push(i);
@@ -18,6 +19,7 @@ function createFakeDevice() {
 		reset() {
 			control.failWith = control.importText = null;
 			control.exportSaved = true;
+			control.noVideoFile = false;
 			control.calls.length = waiting.length = 0;
 		}
 	};
@@ -31,6 +33,7 @@ function createFakeDevice() {
 		async saveMedia(o) {
 			called('saveMedia', o);
 			if (o.urls.length === 0) throw nativeError('NOT_ALLOWED');
+			if (o.type === 'video' && control.noVideoFile) throw nativeError('BAD_CONTENT');
 			return { name: o.type === 'video' ? 'video-20261223-141502.mp4' : 'picture-20261223-141502.jpg', bytes: 120_000, usedIndex: 0 };
 		},
 		copyImage: async (o) => called('copyImage', o),

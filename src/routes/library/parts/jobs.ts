@@ -4,7 +4,7 @@ import { BackupError, exportCollection, FILE_MIME, fileName } from '$lib/data/ba
 import { library } from '$lib/data/library.svelte.ts';
 import type { Collection, SaveResult } from '$lib/data/model.ts';
 import { codeOf, Device, Router, type NativeCode } from '$lib/native/index.ts';
-import { nativeText, notSaved, pictureUrls, toast } from '$lib/ui/index.ts';
+import { nativeText, notSaved, toast, toGallery } from '$lib/ui/index.ts';
 import { number, pinCount } from './local.ts';
 
 type Undo = () => Promise<SaveResult>;
@@ -112,10 +112,8 @@ export async function downloadAll(pins: Pin[], step: Step = () => true): Promise
 			left.push(pin);
 			continue;
 		}
-		const video = pin.video?.type === 'mp4' ? pin.video.url : null;
 		try {
-			await Device.saveMedia(video ? { urls: [video], type: 'video' } : { urls: pictureUrls(pin), type: 'image' });
-			if (pin.video && !video) stills++;
+			if ((await toGallery(pin)) === 'still') stills++;
 		} catch (e) {
 			reason = e;
 			left.push(pin);

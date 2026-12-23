@@ -154,6 +154,16 @@ test('downloads count what was really saved', async () => {
 
 test('a video that has no file is saved as a picture, and the message says so', async () => {
 	const video = (type: 'mp4' | 'hls') => ({ url: `https://v1.pinimg.com/a.${type}`, type, durationMs: 1000, w: 1, h: 1 });
+	const stream = { ...video('hls'), url: 'https://v1.pinimg.com/videos/iht/hls/a/b.m3u8' };
+	await downloadAll([samplePin(1, { video: stream })]);
+	expect(last().text).toBe('Saved it to the gallery, in Pinfold.');
+	fakes.device.noVideoFile = true;
+	await downloadAll([samplePin(1, { video: stream })]);
+	expect(fakes.device.calls.map((c) => (c.args as { type: string }).type)).toEqual(['video', 'video', 'image']);
+	expect(last().text).toBe('Saved it to the gallery, in Pinfold. One video was saved as a picture.');
+
+	fakes.device.noVideoFile = false;
+	fakes.device.calls.length = 0;
 	await downloadAll([samplePin(1, { video: video('mp4') }), samplePin(2, { video: video('hls') })]);
 	expect(fakes.device.calls.map((c) => (c.args as { type: string }).type)).toEqual(['video', 'image']);
 	expect(last().text).toBe('Saved all 2 to the gallery, in Pinfold. One video was saved as a picture.');

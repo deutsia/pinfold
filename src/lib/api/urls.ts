@@ -1,5 +1,5 @@
 import { isNumericId, isOpaqueId } from './ids.ts';
-import type { ImageRef, ImageSet, PinId } from './types.ts';
+import type { ImageRef, ImageSet, PinId, VideoRef } from './types.ts';
 
 export type ImageUse = 'tile' | 'detail' | 'full';
 
@@ -74,6 +74,17 @@ export function originalGuess(set: ImageSet): string | null {
 	const sized = /^(https:\/\/i\.pinimg\.com)\/\d+x\/(.+)$/;
 	const from = set.sizes.findLast((s) => sized.test(s.url));
 	return from ? from.url.replace(sized, '$1/originals/$2') : null;
+}
+
+/**
+ * Files to download, best first. Most answers list only a stream, but Pinterest keeps the same video as a plain file
+ * beside it, under one of two names. A guess may be refused.
+ */
+export function videoFiles(video: VideoRef | null): string[] {
+	if (!video) return [];
+	if (video.type === 'mp4') return [video.url];
+	const m = /^(https:\/\/v1\.pinimg\.com\/videos\/[a-z]+)\/hls\/([\w/-]+)\.m3u8$/.exec(video.url);
+	return m ? [`${m[1]}/expMp4/${m[2]}_720w.mp4`, `${m[1]}/720p/${m[2]}.mp4`] : [];
 }
 
 export function safeColor(raw: unknown): string {

@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import type { ImageSet } from '../../src/lib/api/types.ts';
 import {
-	canonicalImageUrl, cleanLink, originalGuess, parsePinterestLink, pickImage, safeColor, safeLink, type PinterestTarget
+	canonicalImageUrl, cleanLink, originalGuess, parsePinterestLink, pickImage, safeColor, safeLink, videoFiles, type PinterestTarget
 } from '../../src/lib/api/urls.ts';
 import { LOOK_AROUND, TOPICS, topicsOfDay } from '../../src/lib/data/topics.ts';
 
@@ -20,6 +20,18 @@ test('pickImage takes the smallest that is large enough', () => {
 	expect(w(360, 3, 'detail', true)).toBe(474);
 	expect(w(360, 3, 'full', true)).toBe(736);
 	expect(w(NaN, 1, 'tile')).toBe(736);
+});
+
+test('a video that is only listed as a stream is looked for as a file, beside it and nowhere else', () => {
+	const video = (url: string, type: 'mp4' | 'hls') => ({ url, type, durationMs: 1, w: 1, h: 1 });
+	const at = 'https://v1.pinimg.com/videos/iht';
+	expect(videoFiles(video(`${at}/hls/v2/97/0f/aa/970f.m3u8`, 'hls'))).toEqual([
+		`${at}/expMp4/v2/97/0f/aa/970f_720w.mp4`, `${at}/720p/v2/97/0f/aa/970f.mp4`
+	]);
+	expect(videoFiles(video(`${at}/720p/a/b.mp4`, 'mp4'))).toEqual([`${at}/720p/a/b.mp4`]);
+	expect(videoFiles(video('https://v1.pinimg.com/other/b.m3u8', 'hls'))).toEqual([]);
+	expect(videoFiles(video('https://evil.example/videos/iht/hls/b.m3u8', 'hls'))).toEqual([]);
+	expect(videoFiles(null)).toEqual([]);
 });
 
 test('pickImage and originalGuess with migrated pins', () => {
