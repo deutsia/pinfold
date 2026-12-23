@@ -15,6 +15,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 @CapacitorPlugin(name = "Player")
 public class PlayerPlugin extends Plugin {
+    /** True once this process has opened the player itself. */
+    static boolean started;
     private boolean open;
 
     @PluginMethod
@@ -35,6 +37,7 @@ public class PlayerPlugin extends Plugin {
             return;
         }
         open = true;
+        started = true;
         startActivityForResult(call, request.into(new Intent(getContext(), PlayerActivity.class)), "closed");
     }
 

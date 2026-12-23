@@ -82,6 +82,7 @@ public class PlayerActivity extends Activity {
     private boolean playNext = true;
     private boolean muted;
     private boolean failed;
+    private int failure = R.string.player_failed;
     private boolean everReady;
     private boolean dragging;
 
@@ -102,7 +103,8 @@ public class PlayerActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        request = PlayerRequest.from(getIntent());
+        // Android ended the process and brings back only this screen: no app lock runs and nobody waits for the result.
+        request = saved != null && !PlayerPlugin.started ? null : PlayerRequest.from(getIntent());
         if (request == null) {
             failed = true;
             finish();
@@ -161,7 +163,7 @@ public class PlayerActivity extends Activity {
         try {
             calls = Router.get(this).mediaCalls();
         } catch (RouteException e) {
-            fail();
+            fail(e);
             return;
         }
         player = new ExoPlayer.Builder(this,
@@ -200,8 +202,9 @@ public class PlayerActivity extends Activity {
         return player.getPlaybackState() == Player.STATE_ENDED ? 0 : player.getCurrentPosition();
     }
 
-    private void fail() {
+    private void fail(Exception cause) {
         failed = true;
+        failure = FailureText.of(cause, Router.get(this).routeStateJson());
         stopPlayer();
         showState();
         showControls();
@@ -258,7 +261,7 @@ public class PlayerActivity extends Activity {
 
         @Override
         public void onPlayerError(@NonNull PlaybackException e) {
-            fail();
+            fail(e);
         }
     }
 
@@ -374,7 +377,7 @@ public class PlayerActivity extends Activity {
             // Set after it is visible, so a screen reader announces it.
             TextView text = findViewById(R.id.player_error_text);
             text.setText("");
-            text.setText(R.string.player_failed);
+            text.setText(failure);
         }
         bottom.setVisibility(failed ? View.INVISIBLE : View.VISIBLE);
 
