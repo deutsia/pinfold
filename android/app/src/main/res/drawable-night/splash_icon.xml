@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 288 dp canvas; the system shows only the middle circle of 192 dp. -->
+<!-- The splash screen scales this to 288 dp and shows only the middle circle of 192 dp. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="288dp"
-    android:height="288dp"
+    android:width="200dp"
+    android:height="200dp"
     android:viewportWidth="288"
     android:viewportHeight="288">
     <path
