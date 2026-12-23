@@ -1,33 +1,67 @@
 package com.deutsia.pinfold.net;
 
 import android.content.Context;
+import android.content.SharedPreferences;
+import android.net.ConnectivityManager;
 
 import java.io.IOException;
 
 import okhttp3.Call;
 
-/** Stand-in from W0: always blocked, opens no connection. N1 replaces it. */
+/** The only way from this app to the network. The rules are in RouterCore and Transport; this class connects them to Android. */
 public final class Router {
-    private static final Router INSTANCE = new Router();
+    private static volatile Router instance;
+    private final RouterCore core;
 
-    private Router() {}
+    private Router(Context app) {
+        ConnectivityManager connectivity = app.getSystemService(ConnectivityManager.class);
+        Env env = new Env();
+        env.online = () -> connectivity == null || connectivity.getActiveNetwork() != null;
+        core = new RouterCore(env, new StoredPrefs(app.getSharedPreferences("pinfold_router", Context.MODE_PRIVATE)), app.getCacheDir());
+    }
 
     public static Router get(Context c) {
-        return INSTANCE;
+        if (instance == null) {
+            synchronized (Router.class) {
+                if (instance == null) instance = new Router(c.getApplicationContext());
+            }
+        }
+        return instance;
+    }
+
+    RouterCore core() {
+        return core;
     }
 
     /** Streams to a temporary file in cacheDir/tmp after status, type, size and magic-byte checks. */
     public Fetched fetchToFile(String canonicalUrl, long maxBytes) throws IOException {
-        throw new RouteException("BLOCKED");
+        return core.fetchToFile(canonicalUrl, maxBytes);
     }
 
     /** Client for Media3. Enforces the same policy in an interceptor. Throws RouteException if video is not allowed now. */
     public Call.Factory mediaCalls() throws RouteException {
-        throw new RouteException("BLOCKED");
+        return core.mediaCalls();
     }
 
     public String routeStateJson() {
-        return "{\"config\":null,\"blocked\":\"unset\",\"epoch\":0,"
-            + "\"caps\":{\"search\":false,\"browse\":false,\"images\":false,\"video\":false}}";
+        return core.stateJson();
+    }
+
+    private static final class StoredPrefs implements RouterCore.Prefs {
+        private final SharedPreferences prefs;
+
+        StoredPrefs(SharedPreferences prefs) {
+            this.prefs = prefs;
+        }
+
+        @Override
+        public String get(String key) {
+            return prefs.getString(key, null);
+        }
+
+        @Override
+        public boolean put(String key, String value) {
+            return prefs.edit().putString(key, value).commit();
+        }
     }
 }
