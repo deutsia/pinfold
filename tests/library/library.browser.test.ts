@@ -1,0 +1,447 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import type { Page } from 'playwright-core';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { startHarness, type Harness, type OpenOptions } from '../harness/browser.ts';
+import { backupFile, collectionFile, SCREENS } from './screens.ts';
+import { collectionKey, idOf, mockLibrary, range, seedOf, type SeedPlan } from './seed.ts';
+
+const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+const KITCHEN = `/library/${collectionKey(0)}`;
+
+let app: Harness;
+beforeAll(async () => {
+	app = await startHarness();
+});
+afterAll(() => app?.close());
+
+const open = (path: string, plan: SeedPlan = mockLibrary, options: OpenOptions = {}) => app.open(path, { ...options, seed: seedOf(plan) });
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
+const message = (page: Page) => page.locator('.toast');
+const stored = (page: Page, ns: 'pin' | 'collection' | 'history') => page.evaluate((ns) => Object.keys(window.__pinfold.store.dump()[ns]), ns);
+const members = (page: Page, id: string) =>
+	page.evaluate((id) => (JSON.parse(window.__pinfold.store.dump().collection[id]) as { value: { pinIds: string[] } }).value.pinIds, id);
+const path = (page: Page) => new URL(page.url()).pathname;
+/** The page of a fresh load has the seed; going on inside the app keeps what was changed. */
+const go = (page: Page, name: string | RegExp) => page.getByRole('link', { name }).first().click();
+/** A sheet that is opened again while it still slides out stays dead, see Sheet.svelte. A finger is not that fast. */
+const closed = (page: Page) => page.locator('[role=dialog], [role=alertdialog]').waitFor({ state: 'detached' });
+const actionsOf = (page: Page, n: number) => button(page, /^Actions for/).nth(n).evaluate((b) => (b as HTMLElement).click());
+
+test('a new collection appears in the library, taken names are refused, a full phone says so', async () => {
+	const { page, problems, close } = await open('/library');
+	await button(page, 'New collection').click();
+	const field = page.getByLabel('Name of the collection');
+	await field.fill('kitchen');
+	await button(page, 'Create').click();
+	await page.getByText('There is already a collection with this name.').waitFor();
+	await field.fill('Garden');
+	await page.evaluate(() => (window.__pinfold.store.failWrites = 'STORAGE_FULL'));
+	await button(page, 'Create').click();
+	await message(page).getByText("Not saved. The phone's storage is full.").waitFor();
+	expect(await field.inputValue()).toBe('Garden');
+	expect(await page.getByRole('link', { name: 'Garden' }).count()).toBe(0);
+	await page.evaluate(() => (window.__pinfold.store.failWrites = null));
+	await button(page, 'Create').click();
+	await page.getByRole('link', { name: 'Garden' }).waitFor();
+	expect(await page.locator('main li a').nth(1).innerText()).toContain('Garden');
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('a library that cannot be read is not shown as empty, and trying again reads it', async () => {
+	const { page, close } = await open('/settings');
+	await page.addInitScript(() => {
+		// The reads of the page start right after the fakes are there.
+		Object.defineProperty(window, '__pinfold', {
+			configurable: true,
+			set(v: Window['__pinfold']) {
+				v.store.failReads = 'STORAGE_ERROR';
+				Object.defineProperty(window, '__pinfold', { value: v, writable: true });
+			}
+		});
+	});
+	for (const where of ['/library', KITCHEN, '/library/recent', '/import']) {
+		await page.goto(app.origin + where);
+		await page.getByText('Your library could not be read.').waitFor();
+		expect(await page.getByText(/appear here|no longer here/).count()).toBe(0);
+	}
+	await page.goto(`${app.origin}/library`);
+	await page.getByText('Your library could not be read.').waitFor();
+	await page.evaluate(() => (window.__pinfold.store.failReads = null));
+	await button(page, 'Try again').click();
+	await page.getByRole('link', { name: 'All saved' }).waitFor();
+	await close();
+});
+
+test('removing from a collection by the menu keeps the pin, and undo puts it back in its place', async () => {
+	const { page, problems, close } = await open(KITCHEN);
+	const before = await members(page, collectionKey(0));
+	await page.locator('main li').first().waitFor();
+	await actionsOf(page, 1);
+	await button(page, 'Remove from Kitchen').click();
+	await message(page).getByText('Removed from Kitchen. Still in All saved.').waitFor();
+	await page.getByText('30 pins').waitFor();
+	expect(await stored(page, 'pin')).toHaveLength(248);
+	await button(page, 'Undo').click();
+	await page.getByText('31 pins').waitFor();
+	expect(await members(page, collectionKey(0))).toEqual(before);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('selecting: back ends it, all can be chosen, removal asks first and can be undone', async () => {
+	const { page, problems, close } = await open('/library/all', { ...mockLibrary, pins: 60, collections: [['Kitchen', range(0, 20)]] });
+	await button(page, 'Select').click();
+	await page.getByRole('heading', { name: 'Select pins' }).waitFor();
+	expect(await button(page, 'Remove selected pins').isDisabled()).toBe(true);
+	await page.getByRole('checkbox').nth(1).click();
+	await page.getByRole('heading', { name: '1 selected' }).waitFor();
+	await button(page, 'Go back').click();
+	await page.getByRole('heading', { name: 'All saved' }).waitFor();
+	expect(path(page)).toBe('/library/all');
+
+	await button(page, 'Select').click();
+	await button(page, 'Select all').click();
+	await page.getByRole('heading', { name: '60 selected' }).waitFor();
+	await page.getByRole('checkbox').nth(0).click();
+	await button(page, 'Remove selected pins').click();
+	await button(page, 'Cancel').click();
+	await closed(page);
+	expect(await stored(page, 'pin')).toHaveLength(60);
+	const before = await page.evaluate(() => window.__pinfold.store.dump());
+	await button(page, 'Remove selected pins').click();
+	await button(page, 'Remove 59 pins').click();
+	await message(page).getByText('Removed 59 pins from Library').waitFor();
+	expect(await stored(page, 'pin')).toEqual([idOf(0)]);
+	expect(await members(page, collectionKey(0))).toEqual([idOf(0)]);
+	await button(page, 'Undo').click();
+	await message(page).getByText('Put back').waitFor();
+	const after = await page.evaluate(() => window.__pinfold.store.dump());
+	expect(after.pin).toEqual(before.pin);
+	expect(await members(page, collectionKey(0))).toEqual(range(0, 20).map(idOf));
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('downloads report failures truthfully and leave the failed pins selected', async () => {
+	const { page, close } = await open(KITCHEN);
+	await button(page, 'Select').click();
+	for (const n of [0, 1, 2]) await page.getByRole('checkbox').nth(n).click();
+	await page.evaluate(() => (window.__pinfold.device.failWith = 'BAD_CONTENT'));
+	await button(page, 'Download selected pins').click();
+	await message(page).getByText('Nothing was saved. The others did not load.', { exact: false }).waitFor();
+	await page.getByRole('heading', { name: '3 selected' }).waitFor();
+	await page.evaluate(() => (window.__pinfold.device.failWith = null));
+	await button(page, 'Download selected pins').click();
+	await message(page).getByText('Saved all 3 to the gallery, in Pinfold.').waitFor();
+	await page.getByRole('heading', { name: 'Kitchen' }).waitFor();
+	await close();
+});
+
+test('selected pins go to another collection or a new one', async () => {
+	const { page, close } = await open(KITCHEN);
+	await button(page, 'Select').click();
+	for (const n of [0, 1]) await page.getByRole('checkbox').nth(n).click();
+	await button(page, 'Add to a collection').click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Balcony' }).click();
+	await closed(page);
+	await message(page).getByText('Added 2 pins to Balcony').waitFor();
+	expect((await members(page, collectionKey(2))).slice(0, 3)).toEqual([1, 2, 4].map(idOf));
+
+	await button(page, 'Select').click();
+	await page.getByRole('checkbox').nth(0).click();
+	await button(page, 'Add to a collection').click();
+	await page.getByRole('dialog').getByRole('button', { name: 'New collection' }).click();
+	await page.getByLabel('Name of the collection').fill('Garden');
+	await button(page, 'Create and add').click();
+	await message(page).getByText('Added 1 pin to Garden').waitFor();
+	await close();
+});
+
+test('rename, share, and delete with undo', async () => {
+	const { page, problems, close } = await open('/library');
+	await go(page, 'Kitchen');
+	await button(page, 'More for this collection').click();
+	await button(page, 'Rename').click();
+	const field = page.getByLabel('Name of the collection');
+	expect(await field.inputValue()).toBe('Kitchen');
+	await field.fill('Cooking');
+	await button(page, 'Save name').click();
+	await page.getByRole('heading', { name: 'Cooking' }).waitFor();
+	await closed(page);
+
+	await button(page, 'More for this collection').click();
+	await button(page, /^Share as a file/).click();
+	await expect.poll(() => page.evaluate(() => window.__pinfold.device.calls.map((c) => c.method))).toEqual(['shareFile']);
+	await closed(page);
+
+	const before = await members(page, collectionKey(0));
+	await button(page, 'More for this collection').click();
+	await button(page, /^Delete collection/).click();
+	await message(page).getByText('Cooking is deleted. Its pins are still in All saved.').waitFor();
+	await expect.poll(() => path(page)).toBe('/library');
+	expect(await page.getByRole('link', { name: 'Cooking' }).count()).toBe(0);
+	await button(page, 'Undo').click();
+	await page.getByRole('link', { name: 'Cooking' }).waitFor();
+	expect(await members(page, collectionKey(0))).toEqual(before);
+	expect(await page.evaluate(() => window.__pinfold.router.requests)).toEqual([]);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('going back finds the same place, a new visit starts at the top', async () => {
+	const { page, close } = await open('/library');
+	const settled = () => page.waitForTimeout(250);
+	await go(page, 'All saved');
+	await page.locator('[data-screen=collection] li').first().waitFor();
+	await page.evaluate(() => scrollTo(0, 4000));
+	await settled();
+	const tile = page.locator('main li a').nth(12);
+	const id = await tile.evaluate((a) => a.closest<HTMLElement>('[data-pin]')!.dataset.pin);
+	await tile.evaluate((a) => (a as HTMLElement).click());
+	await expect.poll(() => path(page)).toBe(`/pin/${id}`);
+	await page.goBack();
+	await expect.poll(() => page.evaluate(() => scrollY)).toBe(4000);
+	await expect.poll(() => page.evaluate(() => document.activeElement?.closest<HTMLElement>('[data-pin]')?.dataset.pin)).toBe(id);
+	await page.goBack();
+	await go(page, 'All saved');
+	await page.locator('[data-screen=collection] li').first().waitFor();
+	await settled();
+	expect(await page.evaluate(() => scrollY)).toBe(0);
+	await close();
+});
+
+test('the order can be turned round, also for the way back', async () => {
+	const { page, close } = await open('/library');
+	const first = () => page.locator('main li[aria-posinset="1"] [data-pin]').getAttribute('data-pin');
+	await go(page, 'Kitchen');
+	expect(await first()).toBe(idOf(1));
+	await button(page, 'Sort: newest first').click();
+	await expect.poll(first).toBe(idOf(47));
+	await page.goBack();
+	await go(page, 'Kitchen');
+	expect(await first()).toBe(idOf(47));
+	await close();
+});
+
+test('search looks on the phone only and survives going to a pin and back', async () => {
+	const { page, problems, close } = await open('/library');
+	await go(page, 'Search the library');
+	const field = page.getByRole('searchbox', { name: 'Search the library' });
+	await expect.poll(() => field.evaluate((f) => f === document.activeElement)).toBe(true);
+	await field.fill('kitch');
+	await page.getByRole('link', { name: 'Kitchen' }).waitFor();
+	await field.fill('yellow tulips');
+	await page.getByRole('heading', { name: '31 pins' }).waitFor();
+	await page.locator('main li a').first().click();
+	await expect.poll(() => path(page)).toMatch(/^\/pin\//);
+	await page.goBack();
+	await page.getByRole('heading', { name: '31 pins' }).waitFor();
+	expect(await field.inputValue()).toBe('yellow tulips');
+	await field.fill('submarine');
+	await page.getByText('Nothing saved for “submarine”.').waitFor();
+	expect(await page.evaluate(() => window.__pinfold.router.requests)).toEqual([]);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('recently viewed: off records nothing until it is turned on; clearing asks; day names stay in sight', async () => {
+	const off = await open('/library/recent');
+	await off.page.getByText('This is off.', { exact: false }).waitFor();
+	await button(off.page, 'Turn on').click();
+	await off.page.getByText('Pins you open appear here.').waitFor();
+	expect(await off.page.evaluate(() => window.__pinfold.store.dump().setting.history)).toBe('"keep"');
+	await off.close();
+
+	const now = Date.now();
+	const viewed = range(0, 200).map((n): [number, number] => [n, now - n * 3 * 3_600_000]);
+	const { page, problems, close } = await open('/library/recent', { ...mockLibrary, settings: { history: 'keep', historyDays: 0 }, viewed });
+	await page.getByRole('heading', { name: 'Yesterday' }).waitFor({ state: 'attached' });
+	await page.evaluate(() => scrollTo(0, 3000));
+	await page.waitForTimeout(200);
+	expect(await page.evaluate(() => {
+		const bar = document.querySelector('.head')!.getBoundingClientRect().bottom;
+		return !!document.elementFromPoint(40, bar + 12)?.closest('section h2');
+	})).toBe(true);
+	expect(await page.locator('main li').count()).toBeLessThanOrEqual(40);
+	const tile = page.locator('main li a').nth(10);
+	const id = await tile.evaluate((a) => a.closest<HTMLElement>('[data-pin]')!.dataset.pin);
+	await tile.evaluate((a) => (a as HTMLElement).click());
+	await expect.poll(() => path(page)).toMatch(/^\/pin\//);
+	await page.goBack();
+	await expect.poll(() => page.evaluate(() => scrollY)).toBe(3000);
+	await expect.poll(() => page.evaluate(() => document.activeElement?.closest<HTMLElement>('[data-pin]')?.dataset.pin)).toBe(id);
+
+	await actionsOf(page, 0);
+	await button(page, 'Remove from Recently viewed').click();
+	await message(page).getByText('Removed from Recently viewed').waitFor();
+	expect(await stored(page, 'history')).toHaveLength(199);
+	await page.getByRole('button', { name: 'Clear', exact: true }).click();
+	await button(page, 'Cancel').click();
+	await closed(page);
+	expect(await stored(page, 'history')).toHaveLength(199);
+	await page.getByRole('button', { name: 'Clear', exact: true }).click();
+	await button(page, 'Clear the list').click();
+	await page.getByText('Pins you open appear here.').waitFor();
+	expect(await stored(page, 'history')).toEqual([]);
+	expect(await stored(page, 'pin')).toHaveLength(248);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('hidden pins and people still show in the library', async () => {
+	const seed = seedOf({ pins: 4 });
+	const person = { kind: 'person', person: { username: 'birch', name: 'Birch', avatar: null } };
+	seed.store!.push({ ns: 'hidden', k: 'person:birch', v: JSON.stringify({ order: 1, value: person }) });
+	const { page, close } = await app.open('/library/all', { seed });
+	await expect.poll(() => page.locator('main li a').count()).toBe(4);
+	expect(await page.getByText('Hidden.').count()).toBe(0);
+	await close();
+});
+
+test('a file is shown before anything is saved or sent, and lands in the library once', async () => {
+	const { page, problems, close } = await open('/library');
+	await go(page, 'Import');
+	await page.evaluate((t) => (window.__pinfold.device.importText = t), collectionFile(60, 'Kitchen'));
+	await button(page, 'Choose a file').click();
+	await page.getByText('60 pins, 12 of them new to your library.').waitFor();
+	expect(await page.getByLabel('Name of the collection').inputValue()).toBe('Kitchen 2');
+	expect(await page.locator('main img').count()).toBe(0);
+	expect(await stored(page, 'collection')).toHaveLength(5);
+	expect(await page.evaluate(() => [window.__pinfold.router.requests, window.__pinfold.router.prefetched].flat())).toEqual([]);
+
+	await page.evaluate(() => (window.__pinfold.store.failWrites = 'STORAGE_FULL'));
+	await button(page, 'Save the collection').click();
+	await message(page).getByText("Not saved. The phone's storage is full.").waitFor();
+	expect(await stored(page, 'pin')).toHaveLength(248);
+	await page.evaluate(() => (window.__pinfold.store.failWrites = null));
+	await button(page, 'Save the collection').click();
+	await page.getByRole('heading', { name: 'Kitchen 2' }).waitFor();
+	expect(await stored(page, 'pin')).toHaveLength(260);
+	await page.goBack();
+	await expect.poll(() => path(page)).toBe('/library');
+	expect(await stored(page, 'collection')).toHaveLength(6);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('a backup says what is in it, and its look is only taken when wanted', async () => {
+	const { page, close } = await open('/import');
+	await page.evaluate((t) => (window.__pinfold.device.importText = t), backupFile());
+	await button(page, 'Choose a file').click();
+	await page.getByRole('heading', { name: 'A Pinfold backup' }).waitFor();
+	expect((await page.locator('dl').innerText()).replace(/\n+/g, ' ')).toBe('Pins 60, 52 new Collections 1 Followed 1 Hidden people 1');
+	await page.getByText('1 entry is not usable and will be left out.').waitFor();
+	await page.getByRole('switch').click();
+	await button(page, 'Import all of it').click();
+	await page.getByRole('link', { name: 'Garden' }).waitFor();
+	const dump = await page.evaluate(() => window.__pinfold.store.dump());
+	expect(Object.keys(dump.pin)).toHaveLength(300);
+	expect(dump.setting).toEqual({});
+	await close();
+});
+
+test('a code from outside asks before each request, and the way back does not import again', async () => {
+	const { page, problems, close } = await open('/import?code=abcde');
+	await page.getByRole('heading', { name: 'Get this collection?' }).waitFor();
+	await page.getByText('see your internet address', { exact: false }).waitFor();
+	const requests = () => page.evaluate(() => window.__pinfold.router.requests.map((r) => r.kind));
+	await page.waitForTimeout(200);
+	expect(await requests()).toEqual([]);
+	await button(page, 'Get the collection').click();
+	await button(page, 'Save 2 pins').waitFor();
+	expect(await requests()).toEqual(['legacy-share', 'api', 'api']);
+	expect(await stored(page, 'collection')).toHaveLength(5);
+	await button(page, 'Save 2 pins').click();
+	await page.getByRole('heading', { name: 'Shared collage' }).waitFor();
+	expect(await stored(page, 'collection')).toHaveLength(6);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+const KINDS = [
+	['OFFLINE', 'No connection.'], ['ROUTE_DOWN', 'Tor is not running. Nothing was sent.'], ['TIMEOUT', 'The answer took too long.'],
+	['BLOCKED', 'Choose a connection first.'], ['NOT_ALLOWED', 'paste.rs sent something Pinfold cannot use.']
+] as const;
+test('every way the code can fail is named, over Tor too', async () => {
+	const { page, close } = await app.open('/import?code=abcde', {
+		seed: { ...seedOf({ pins: 1 }), route: { config: { mode: 'tor', port: 9050 } } }
+	});
+	await page.getByText('The requests go through Tor.', { exact: false }).waitFor();
+	for (const [code, text] of KINDS) {
+		await page.evaluate((c) => (window.__pinfold.router.failWith = c), code);
+		await button(page, /^(Get the collection|Try again)$/).click();
+		await page.getByText(text).first().waitFor();
+		if (code !== 'BLOCKED') continue;
+		await page.reload();
+		await button(page, 'Get the collection').waitFor();
+	}
+	await close();
+});
+
+test('pins of an old code: refused, unreadable and gone pins are told apart, nothing found is lost', async () => {
+	const { page, close } = await open('/import?code=abcde');
+	const answer = (status: number, body = '') => page.evaluate(([status, body]) => {
+		window.__pinfold.router.handler = ({ kind }) =>
+			kind === 'legacy-share' ? { status: 200, body: JSON.stringify({ n: 'Old', p: ['11', '12', '13', 'e1_short'] }) } : status === 0 ? null : { status: status as number, body: body as string };
+	}, [status, body] as const);
+	await answer(403);
+	await button(page, 'Get the collection').click();
+	await page.getByText('Pinterest is not answering this phone right now.').waitFor();
+	await page.getByText('0 of 3 pins').waitFor();
+	await button(page, 'Do not import').click();
+	await page.getByLabel('Link or code').fill('pinfold://import/abcde');
+	await answer(200, '{"x":1}');
+	await button(page, 'Continue').click();
+	await button(page, 'Get the collection').click();
+	await page.getByText('Pinterest changed something and Pinfold cannot read it.').waitFor();
+	await answer(0);
+	await button(page, 'Try again').click();
+	await button(page, 'Save 3 pins').waitFor();
+	await page.getByText('Found 3 of 4 pins.').waitFor();
+	await page.getByText('1 entry is not usable and will be left out.').waitFor();
+	await close();
+});
+
+test('an instance cannot fetch old codes, and that is said before anything is sent', async () => {
+	const { page, close } = await app.open('/import?code=abcde', {
+		seed: { ...seedOf({}), route: { config: { mode: 'instance', base: 'https://pins.example.org', images: 'query' } } }
+	});
+	await page.getByText('This connection cannot do that.').waitFor();
+	expect(await button(page, 'Get the collection').count()).toBe(0);
+	expect(await page.evaluate(() => window.__pinfold.router.requests)).toEqual([]);
+	await close();
+});
+
+test.each(['light', 'dark', 'black'].flatMap((theme) => [1, 2].map((textScale) => ({ theme, textScale }))))(
+	'$theme at $textScale x text: axe, names, control sizes, nothing wider than the screen',
+	async ({ theme, textScale }) => {
+		const queue = [...SCREENS];
+		const found: string[] = [];
+		const work = async () => {
+			for (let s = queue.shift(); s; s = queue.shift()) {
+				const { page, problems, close } = await s.open(app, theme, textScale);
+				await page.evaluate(AXE);
+				const bad = await page.evaluate(async () => {
+					const axe = (window as unknown as { axe: { run(o: object): Promise<{ violations: { id: string; impact: string; nodes: { html: string }[] }[] }> } }).axe;
+					const out = (await axe.run({ resultTypes: ['violations'] })).violations
+						.filter((v) => ['serious', 'critical'].includes(v.impact))
+						.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 160)).join(' | ')}`);
+					for (const el of document.querySelectorAll('button, a, input')) {
+						const { width, height, right } = el.getBoundingClientRect();
+						if (el.closest('[inert]') || width === 0) continue;
+						if (width < 47.5 || height < 47.5) out.push(`small ${Math.round(width)}x${Math.round(height)}: ${el.outerHTML.slice(0, 120)}`);
+						if (right > innerWidth + 1) out.push(`outside: ${el.outerHTML.slice(0, 120)}`);
+					}
+					if (document.documentElement.scrollWidth > innerWidth) out.push(`page is ${document.documentElement.scrollWidth} wide`);
+					return out;
+				});
+				found.push(...[...bad, ...problems].map((b) => `${s.name}: ${b}`));
+				await close();
+			}
+		};
+		await Promise.all([work(), work(), work()]);
+		expect(found).toEqual([]);
+	}
+);
