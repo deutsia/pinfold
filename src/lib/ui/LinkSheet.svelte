@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { cleanLink, safeLink } from '../api/urls.ts';
+	import { Device } from '../native/index.ts';
 	import Button from './Button.svelte';
 	import { openAddress } from './pin-actions.ts';
 	import Sheet from './Sheet.svelte';
@@ -24,7 +25,7 @@
 	async function copy() {
 		onclose();
 		try {
-			await navigator.clipboard.writeText(address);
+			await Device.copyText({ text: address });
 			toast('Link copied');
 		} catch {
 			toast('Could not copy the link.');

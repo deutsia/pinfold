@@ -11,6 +11,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -62,12 +63,15 @@ public class DevicePlugin extends Plugin {
     /** Main thread only. */
     private boolean pickerOpen;
     private boolean skipFirstIntent;
+    private Ground ground;
 
     @Override
     public void load() {
         Context app = getContext().getApplicationContext();
         TempFiles.cleanOnce(app);
         AppLock.get(getActivity());
+        ground = new Ground(getActivity());
+        ground.paintLater();
         // A recreated activity gets its first intent again. That link was already handed over.
         var saved = getActivity().getSavedStateRegistry();
         skipFirstIntent = saved.consumeRestoredStateForKey(RESTORED) != null;
@@ -76,6 +80,11 @@ public class DevicePlugin extends Plugin {
             mark.putBoolean(RESTORED, true);
             return mark;
         });
+    }
+
+    @Override
+    protected void handleOnConfigurationChanged(Configuration config) {
+        ground.paintLater();
     }
 
     @Override
@@ -131,6 +140,19 @@ public class DevicePlugin extends Plugin {
                 Gallery.Saved saved = Gallery.save(app, media);
                 return new JSObject().put("name", saved.name()).put("bytes", saved.bytes()).put("usedIndex", media.index());
             });
+        });
+    }
+
+    @PluginMethod
+    public void copyText(PluginCall call) {
+        onMain(call, () -> {
+            String text = call.getString("text", "");
+            if (text.isEmpty() || text.length() > MAX_SHARED_TEXT) {
+                call.reject("NOT_SUPPORTED", "NOT_SUPPORTED");
+                return;
+            }
+            getContext().getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("", text));
+            call.resolve();
         });
     }
 
@@ -298,6 +320,21 @@ public class DevicePlugin extends Plugin {
                 opened = false;
             }
             call.resolve(new JSObject().put("opened", opened));
+        });
+    }
+
+    @PluginMethod
+    public void setGround(PluginCall call) {
+        onMain(call, () -> {
+            JSObject o = call.getData();
+            if (o.opt("black") instanceof Boolean black) ground.black(black);
+            else if (o.isNull("color")) ground.keep(null);
+            else if (o.opt("color") instanceof String color && Ground.valid(color)) ground.keep(color);
+            else {
+                call.reject("NOT_SUPPORTED", "NOT_SUPPORTED");
+                return;
+            }
+            call.resolve();
         });
     }
 

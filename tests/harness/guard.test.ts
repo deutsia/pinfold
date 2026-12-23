@@ -13,6 +13,7 @@ test.each([
 	['src/lib/api/index.ts', "import { CapacitorHttp } from '@capacitor/core'"],
 	['src/lib/data/library.svelte.ts', "localStorage.getItem('x')"],
 	['src/lib/data/library.svelte.ts', 'console.log(x)'],
+	['src/lib/app/x.ts', 'navigator.clipboard.writeText(link)'],
 	['src/lib/app/x.ts', "registerPlugin('Router')"],
 	['src/routes/+page.svelte', '{@html pin.title}'],
 	['src/routes/+page.svelte', '<a href={x} target="_blank">'],

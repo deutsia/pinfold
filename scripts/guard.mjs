@@ -16,7 +16,7 @@ const RULES = [
 		name: 'forbidden browser API',
 		applies: (p) => p.startsWith('src/'),
 		pattern:
-			/\bCapacitorHttp\b|\bfetch\(|\bXMLHttpRequest\b|\bWebSocket\b|\bEventSource\b|\bsendBeacon\b|\{@html\b|target=["'{]*_blank|\bconsole\.log\b/
+			/\bCapacitorHttp\b|\bfetch\(|\bXMLHttpRequest\b|\bWebSocket\b|\bEventSource\b|\bsendBeacon\b|\{@html\b|target=["'{]*_blank|\bconsole\.log\b|\bnavigator\.clipboard\b/
 	},
 	{
 		name: 'localStorage outside data/migrate.ts',

@@ -234,6 +234,37 @@ public class PluginsTest {
         activity.onRequestPermissionsResult(question.requestCode, question.requestedPermissions, new int[] {answer});
     }
 
+    private int windowColor() {
+        shadowOf(Looper.getMainLooper()).idle();
+        return ((android.graphics.drawable.ColorDrawable) activity.getWindow().getDecorView().getBackground()).getColor();
+    }
+
+    @Test
+    public void theWindowBehindTheBarsHasTheColourOfThePage() throws Exception {
+        assertNull(ask("Device", "setGround", "{'color':'#171211'}").code);
+        assertEquals(0xFF171211, windowColor());
+        assertNull(ask("Device", "setGround", "{'black':true}").code);
+        assertEquals(0xFF000000, windowColor());
+        // Capacitor paints the colour of the phone's theme when the phone is turned.
+        activity.onConfigurationChanged(new android.content.res.Configuration(activity.getResources().getConfiguration()));
+        assertEquals(0xFF000000, windowColor());
+        ask("Device", "setGround", "{'black':false}");
+        activity.onConfigurationChanged(new android.content.res.Configuration(activity.getResources().getConfiguration()));
+        assertEquals("the chosen colour is back", 0xFF171211, windowColor());
+        assertEquals("and kept for the next start", 0xFF171211, Ground.kept(activity));
+        assertEquals("NOT_SUPPORTED", ask("Device", "setGround", "{'color':'red'}").code);
+        assertNull(ask("Device", "setGround", "{'color':null}").code);
+        assertEquals("follows the phone", activity.getColor(com.deutsia.pinfold.R.color.ground), windowColor());
+    }
+
+    @Test
+    public void copiesText() throws Exception {
+        assertNull(ask("Device", "copyText", "{'text':'https://www.pinterest.com/pin/1/'}").code);
+        var clips = RuntimeEnvironment.getApplication().getSystemService(android.content.ClipboardManager.class);
+        assertEquals("https://www.pinterest.com/pin/1/", clips.getPrimaryClip().getItemAt(0).getText().toString());
+        assertEquals("NOT_SUPPORTED", ask("Device", "copyText", "{'text':''}").code);
+    }
+
     @Test
     public void lockAndPrivacyAnswer() throws Exception {
         assertFalse(ask("Device", "setAppLock", "{'enabled':false}").data.getBoolean("enabled"));

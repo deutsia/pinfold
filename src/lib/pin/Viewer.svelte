@@ -5,6 +5,7 @@
 	import { mediaUrl, originalGuess } from '../api/urls.ts';
 	import { library } from '../data/library.svelte.ts';
 	import { settings } from '../data/settings.svelte.ts';
+	import { Device } from '../native/index.ts';
 	import { DEFAULT_RATIO } from '../list/layout.ts';
 	import {
 		chooseCollection, downloadLabel, downloadPin, IconButton, openLayer, pinName, pinSize, savePin, sharePicture, sharePin
@@ -93,6 +94,7 @@
 		const bar = root.style.getPropertyValue('--bar-height');
 		root.style.setProperty('--bar-height', 'calc(72px + var(--safe-bottom))');
 		if (Capacitor.isNativePlatform()) void SystemBars.hide().catch(() => {});
+		void Device.setGround({ black: true }).catch(() => {});
 		hideTimer = setTimeout(() => (controls = false), SHOW_MS);
 
 		const measure = () => {
@@ -112,6 +114,7 @@
 			if (bar) root.style.setProperty('--bar-height', bar);
 			else root.style.removeProperty('--bar-height');
 			if (Capacitor.isNativePlatform()) void SystemBars.show().catch(() => {});
+			void Device.setGround({ black: false }).catch(() => {});
 		};
 		return () => {
 			clearTimeout(hideTimer);

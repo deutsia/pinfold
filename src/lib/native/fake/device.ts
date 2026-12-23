@@ -36,6 +36,7 @@ function createFakeDevice() {
 			if (o.type === 'video' && control.noVideoFile) throw nativeError('BAD_CONTENT');
 			return { name: o.type === 'video' ? 'video-20261223-141502.mp4' : 'picture-20261223-141502.jpg', bytes: 120_000, usedIndex: 0 };
 		},
+		copyText: async (o) => called('copyText', o),
 		copyImage: async (o) => called('copyImage', o),
 		shareText: async (o) => called('shareText', o),
 		shareImage: async (o) => called('shareImage', o),
@@ -54,6 +55,7 @@ function createFakeDevice() {
 			if (!/^https?:\/\//i.test(o.url)) throw nativeError('NOT_ALLOWED');
 			return { opened: true };
 		},
+		setGround: async (o) => called('setGround', o),
 		async setWindowPrivacy(o) {
 			called('setWindowPrivacy', o);
 			return { hideNeedsScreenshotBlock: false };

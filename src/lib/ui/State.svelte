@@ -58,7 +58,7 @@
 			`Problem: ${error?.kind}, status ${error?.status}`
 		].join('\n');
 		try {
-			await navigator.clipboard.writeText(details);
+			await Device.copyText({ text: details });
 			toast('Details copied. They contain no search words.');
 		} catch {
 			toast('Could not copy the details.');

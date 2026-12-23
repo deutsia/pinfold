@@ -18,7 +18,7 @@ export async function copyDetails(problem: string, error?: unknown): Promise<voi
 		...frames(error)
 	];
 	try {
-		await navigator.clipboard.writeText(lines.join('\n'));
+		await Device.copyText({ text: lines.join('\n') });
 		toast('Details copied. They contain no search words.');
 	} catch {
 		toast('Could not copy the details.');

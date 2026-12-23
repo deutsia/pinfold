@@ -259,13 +259,15 @@ test('erase lists what goes and asks once; a failure is told', async () => {
 });
 
 test('appearance changes at once and Reset touches nothing else', async () => {
-	const { page, click, says, stored, problems, close } = await open('/settings', {}, [setting('hideAi', true)]);
+	const { page, click, says, stored, calls, problems, close } = await open('/settings', {}, [setting('hideAi', true)]);
 	const look = () => page.evaluate(() => ({ ...document.documentElement.dataset }) as Record<string, string>);
 	await click('Black', 'radio');
 	await click('Sea', 'radio');
 	await click('Large', 'radio');
 	await click('Less motion', 'switch');
 	await expect.poll(look).toMatchObject({ theme: 'black', accent: 'sea', motion: 'reduced' });
+	// The window behind the bars gets the same colour, in the one form the phone reads.
+	await expect.poll(async () => (await calls('setGround')).at(-1)).toEqual({ color: '#000000' });
 	expect(await stored('tileSize')).toBe('large');
 	await click('Reset appearance');
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Reset appearance' }).click();

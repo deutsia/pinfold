@@ -90,6 +90,15 @@ test('share gives a Pinterest link only for a number, else the source, else the 
 	expect((await args({ link: null })).method).toBe('shareImage');
 });
 
+test('Copy link goes through the phone, not through the clipboard of the page', async () => {
+	open({ id: NUMBER });
+	await fireEvent.click(button('More actions'));
+	await fireEvent.click(await screen.findByRole('button', { name: 'Copy link' }));
+	await waitFor(() =>
+		expect(fakes.device.calls).toEqual([{ method: 'copyText', args: { text: `https://www.pinterest.com/pin/${NUMBER}/` } }])
+	);
+});
+
 test('a very long title is text, not a heading; every page has one h1', () => {
 	const title = 'Mix the flour with water. '.repeat(8).trim();
 	open({ title });

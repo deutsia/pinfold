@@ -26,7 +26,7 @@
 
 	async function copyLink() {
 		try {
-			await navigator.clipboard.writeText(link ?? '');
+			await Device.copyText({ text: link ?? '' });
 			toast('Link copied');
 		} catch {
 			toast('Could not copy the link.');

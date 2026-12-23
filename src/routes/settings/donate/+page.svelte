@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Device } from '$lib/native/index.ts';
 	import { Button, Header, toast } from '$lib/ui/index.ts';
 
 	const MONERO =
@@ -6,7 +7,7 @@
 
 	async function copy() {
 		try {
-			await navigator.clipboard.writeText(MONERO);
+			await Device.copyText({ text: MONERO });
 			toast('Address copied');
 		} catch {
 			toast('Could not copy the address. Hold it to select it.');

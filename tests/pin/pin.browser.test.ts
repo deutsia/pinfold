@@ -142,6 +142,24 @@ test('opening the same place anew starts at the top', async () => {
 	await close();
 });
 
+test('turning the phone and back leaves the picture as it was', async () => {
+	const { page, close } = await openFromTile(app, rawPin(1));
+	const look = async () => {
+		const { width, height } = (await page.locator('.stage').boundingBox())!;
+		const picture = (await page.locator('.stage .picture').first().boundingBox())!;
+		return [width, height, Math.round(picture.width), Math.round(picture.height)];
+	};
+	await page.locator('.stage').waitFor();
+	const before = await look();
+	expect(before[0]).toBe(360);
+	await page.setViewportSize({ width: 780, height: 360 });
+	await expect.poll(async () => (await look())[0]).toBe(780);
+	await expect.poll(async () => (await look())[1]).toBeLessThan(360);
+	await page.setViewportSize({ width: 360, height: 780 });
+	await expect.poll(look).toEqual(before);
+	await close();
+});
+
 test('several pictures: swipe or buttons, and the viewer goes on at the same one', async () => {
 	const { page, context, problems, close } = await openFromTile(app, rawPin(1, { carousel_data: slides(1, 3, 5) }));
 	const stage = page.locator('.stage');
@@ -174,6 +192,8 @@ test('viewer: pinch, pan, two taps, one tap for the buttons, pulling down closes
 	await open();
 	await viewer.locator('img.shown').first().waitFor({ state: 'attached' });
 	expect(await page.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('dialog');
+	const ground = () => page.evaluate(() => window.__pinfold.device.calls.filter((c) => c.method === 'setGround').at(-1)?.args);
+	expect(await ground()).toEqual({ black: true });
 
 	// The picture lies in the middle of the screen.
 	const box = (await viewer.locator('[data-here] > .picture').boundingBox())!;
@@ -204,6 +224,7 @@ test('viewer: pinch, pan, two taps, one tap for the buttons, pulling down closes
 	await viewer.waitFor({ state: 'detached' });
 	expect(await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))).toBe('Open picture full screen');
 	expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('');
+	expect(await ground()).toEqual({ black: false });
 	expect(problems).toEqual([]);
 	await close();
 });

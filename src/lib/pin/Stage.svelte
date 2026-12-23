@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
-	import { innerHeight, innerWidth } from 'svelte/reactivity/window';
+	import { onMount, untrack } from 'svelte';
 	import type { ImageSet, Pin } from '../api/types.ts';
 	import { pickImage } from '../api/urls.ts';
 	import { settings } from '../data/settings.svelte.ts';
@@ -26,8 +25,19 @@
 	const WHOLE = 0.86;
 	const MOST = 0.78;
 
-	const width = $derived(innerWidth.current || 360);
-	const screen = $derived(innerHeight.current || 780);
+	// Not window.innerWidth: while the phone is turned a WebView can still give the old size there, and nothing follows.
+	let stage: HTMLElement;
+	let width = $state(document.documentElement.clientWidth || 360);
+	let screen = $state(document.documentElement.clientHeight || 780);
+	onMount(() => {
+		if (typeof ResizeObserver === 'undefined') return;
+		const sizes = new ResizeObserver(() => {
+			width = stage.clientWidth || width;
+			screen = document.documentElement.clientHeight || screen;
+		});
+		sizes.observe(stage);
+		return () => sizes.disconnect();
+	});
 	const alt = $derived(pinName(pin));
 
 	// Better data arrives while the picture is on the screen; the one that is shown does not change for it.
@@ -94,7 +104,7 @@
 	}
 </script>
 
-<div class={['stage', { missing }]} style:height="{height}px" style:background-color={missing ? undefined : pin.color}>
+<div bind:this={stage} class={['stage', { missing }]} style:height="{height}px" style:background-color={missing ? undefined : pin.color}>
 	{#if missing}
 		<p class="type-small">Picture missing</p>
 	{:else}

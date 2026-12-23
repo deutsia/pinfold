@@ -6,9 +6,9 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 
 import androidx.activity.EdgeToEdge;
-import androidx.core.content.ContextCompat;
 
 import com.deutsia.pinfold.device.DevicePlugin;
+import com.deutsia.pinfold.device.Ground;
 import com.deutsia.pinfold.media.PlayerPlugin;
 import com.deutsia.pinfold.net.MediaInterceptor;
 import com.deutsia.pinfold.net.RouterPlugin;
@@ -32,7 +32,7 @@ public class MainActivity extends BridgeActivity {
         // The page is parsed after this method returns, so no request of the page gets past the interceptor.
         bridge.setWebViewClient(new MediaInterceptor(bridge));
         WebView web = bridge.getWebView();
-        web.setBackgroundColor(ContextCompat.getColor(this, R.color.ground));
+        web.setBackgroundColor(Ground.kept(this));
         CookieManager.getInstance().setAcceptCookie(false);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         WebSettings settings = web.getSettings();
