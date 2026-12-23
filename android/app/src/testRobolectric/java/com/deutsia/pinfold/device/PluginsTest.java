@@ -1,0 +1,253 @@
+package com.deutsia.pinfold.device;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.Application;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.HandlerThread;
+import android.os.Looper;
+
+import com.deutsia.pinfold.MainActivity;
+import com.getcapacitor.Bridge;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.MessageHandler;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginResult;
+
+import org.json.JSONObject;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.SQLiteMode;
+import org.robolectric.shadows.ShadowActivity;
+import org.robolectric.util.ReflectionHelpers;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Calls as the page makes them, through Capacitor's bridge, with the answers as the page gets them. */
+@RunWith(RobolectricTestRunner.class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+@Config(sdk = {28, 36}, application = Application.class, shadows = AppLockTest.NoServiceWorkers.class)
+public class PluginsTest {
+    @Rule
+    public final TemporaryFolder tmp = new TemporaryFolder();
+
+    private MainActivity activity;
+    private Bridge bridge;
+    private int calls;
+
+    /** One answer. Stays empty until the plugin replies. */
+    private static final class Answer {
+        volatile JSONObject data;
+        volatile String code;
+        volatile int count;
+    }
+
+    @Before
+    public void start() {
+        AppLockTest.newProcess();
+        activity = Robolectric.buildActivity(MainActivity.class).setup().get();
+        bridge = activity.getBridge();
+    }
+
+    private Answer send(String plugin, String method, String options) throws Exception {
+        Answer answer = new Answer();
+        MessageHandler handler = new MessageHandler(bridge, bridge.getWebView()) {
+            @Override
+            public void sendResponseMessage(PluginCall call, PluginResult success, PluginResult error) {
+                try {
+                    if (error != null) answer.code = new JSONObject(error.toString()).getString("code");
+                    else answer.data = success == null ? new JSONObject() : new JSONObject(success.toString());
+                } catch (org.json.JSONException e) {
+                    throw new AssertionError(e);
+                }
+                answer.count++;
+            }
+        };
+        JSObject data = new JSObject(options.replace('\'', '"'));
+        bridge.callPluginMethod(plugin, method, new PluginCall(handler, plugin, "call" + calls++, method, data));
+        idle();
+        return answer;
+    }
+
+    private void idle() {
+        HandlerThread thread = ReflectionHelpers.getField(bridge, "handlerThread");
+        shadowOf(thread.getLooper()).idle();
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    private Answer wait(Answer answer) throws Exception {
+        for (int i = 0; i < 1000 && answer.count == 0; i++) {
+            Thread.sleep(5);
+            idle();
+        }
+        assertEquals("exactly one answer", 1, answer.count);
+        return answer;
+    }
+
+    private Answer ask(String plugin, String method, String options) throws Exception {
+        return wait(send(plugin, method, options));
+    }
+
+    @Test
+    public void storeAnswersAsTheContractSays() throws Exception {
+        Answer written = ask("Store", "write", "{'ops':[{'ns':'pin','k':'1','v':'{}'},{'ns':'pin','k':'2','v':'[]'}]}");
+        assertNull(written.code);
+        assertEquals("{\"rows\":[{\"k\":\"2\",\"v\":\"[]\"}]}", ask("Store", "read", "{'ns':'pin','after':'1'}").data.toString());
+        assertTrue(ask("Store", "size", "{}").data.getLong("bytes") > 0);
+        assertEquals("STORAGE_ERROR", ask("Store", "write", "{'ops':[{'ns':'pin','k':'1','v':null},{'ns':'pin','k':'2'}]}").code);
+        assertEquals("STORAGE_ERROR", ask("Store", "write", "{}").code);
+        assertEquals("STORAGE_ERROR", ask("Store", "read", "{'ns':'nope'}").code);
+        assertEquals(2, ask("Store", "read", "{'ns':'pin'}").data.getJSONArray("rows").length());
+        assertNull(ask("Store", "clear", "{'ns':['pin']}").code);
+        assertEquals(0, ask("Store", "read", "{'ns':'pin'}").data.getJSONArray("rows").length());
+        assertTrue(new File(activity.getNoBackupFilesDir(), "pinfold.db").exists());
+    }
+
+    @Test
+    public void cancellingAFileDialogIsNoError() throws Exception {
+        Answer imported = send("Device", "importFile", "{'maxBytes':100}");
+        answerDialog(Activity.RESULT_CANCELED, null);
+        assertTrue(wait(imported).data.has("text"));
+        assertTrue(imported.data.isNull("text"));
+
+        Answer exported = send("Device", "exportFile", "{'name':'a.json','mime':'application/json','text':'{}'}");
+        assertEquals("CANCELLED", ask("Device", "importFile", "{'maxBytes':100}").code);
+        answerDialog(Activity.RESULT_CANCELED, null);
+        assertFalse(wait(exported).data.getBoolean("saved"));
+    }
+
+    @Test
+    public void exportAndImportUseThePickedFile() throws Exception {
+        GalleryTest.Media.ROWS.clear();
+        GalleryTest.Media.target = tmp.newFile();
+        Robolectric.buildContentProvider(GalleryTest.Media.class).create("media");
+        android.content.ContentValues row = new android.content.ContentValues();
+        row.put("is_pending", 1);
+        Uri uri = activity.getContentResolver().insert(Uri.parse("content://media/x"), row);
+
+        Answer exported = send("Device", "exportFile", "{'name':'My pins.json','mime':'application/json','text':'[1,2]'}");
+        Intent dialog = answerDialog(Activity.RESULT_OK, uri);
+        assertEquals("My pins.json", dialog.getStringExtra(Intent.EXTRA_TITLE));
+        assertTrue(wait(exported).data.getBoolean("saved"));
+        assertEquals("[1,2]", Files.readString(GalleryTest.Media.target.toPath(), StandardCharsets.UTF_8));
+
+        Answer imported = send("Device", "importFile", "{'maxBytes':5}");
+        answerDialog(Activity.RESULT_OK, uri);
+        assertEquals("[1,2]", wait(imported).data.getString("text"));
+
+        Answer tooLarge = send("Device", "importFile", "{'maxBytes':4}");
+        answerDialog(Activity.RESULT_OK, uri);
+        assertEquals("TOO_LARGE", wait(tooLarge).code);
+
+        GalleryTest.Media.target = new File("/dev/full");
+        Answer full = send("Device", "exportFile", "{'name':'a','mime':'application/json','text':'[1,2]'}");
+        answerDialog(Activity.RESULT_OK, uri);
+        assertEquals("STORAGE_FULL", wait(full).code);
+    }
+
+    private Intent answerDialog(int result, Uri uri) {
+        ShadowActivity.IntentForResult dialog = shadowOf(activity).getNextStartedActivityForResult();
+        assertNotNull(dialog);
+        shadowOf(activity).receiveResult(dialog.intent, result, uri == null ? null : new Intent().setData(uri));
+        return dialog.intent;
+    }
+
+    @Test
+    public void sharingOffersACopyInOurOwnCache() throws Exception {
+        assertNull(ask("Device", "shareFile", "{'name':'../Trip.pinfold.json','mime':'application/json','text':'{}'}").code);
+        Intent chooser = shadowOf(activity).getNextStartedActivity();
+        assertEquals(Intent.ACTION_CHOOSER, chooser.getAction());
+        Intent sent = chooser.getParcelableExtra(Intent.EXTRA_INTENT);
+        Uri uri = sent.getParcelableExtra(Intent.EXTRA_STREAM);
+        assertEquals(activity.getPackageName() + ".fileprovider", uri.getAuthority());
+        assertEquals("_Trip.pinfold.json", uri.getLastPathSegment());
+        assertEquals(uri, sent.getClipData().getItemAt(0).getUri());
+        assertTrue((sent.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
+
+        assertNull(ask("Device", "shareText", "{'text':'hello'}").code);
+        assertNotNull(shadowOf(activity).getNextStartedActivity());
+        assertEquals("BAD_CONTENT", ask("Device", "shareText", "{}").code);
+    }
+
+    @Test
+    public void onlyWebAddressesAreOpened() throws Exception {
+        for (String url : List.of("javascript:alert(1)", "file:///data/x", "intent://x#Intent;end", "pinfold://import/x", "https:///x", "")) {
+            assertEquals(url, "NOT_ALLOWED", ask("Device", "openExternal", "{'url':'" + url + "'}").code);
+        }
+        assertNull(shadowOf(activity).getNextStartedActivity());
+        assertTrue(ask("Device", "openExternal", "{'url':'HTTPS://example.org/a'}").data.getBoolean("opened"));
+        assertEquals("https://example.org/a", shadowOf(activity).getNextStartedActivity().getDataString());
+        shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true);
+        assertFalse(ask("Device", "openExternal", "{'url':'https://example.org'}").data.getBoolean("opened"));
+    }
+
+    @Test
+    public void failuresOfTheRouterReachThePage() throws Exception {
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        for (String method : List.of("saveMedia", "copyImage", "shareImage")) {
+            assertEquals(method, "BLOCKED",
+                ask("Device", method, "{'type':'image','urls':['https://i.pinimg.com/736x/a.jpg']}").code);
+            assertEquals(method, "NOT_ALLOWED", ask("Device", method, "{'type':'image','urls':[]}").code);
+        }
+    }
+
+    @Test
+    @Config(sdk = 28)
+    public void onePermissionQuestionAnswersEveryWaitingDownload() throws Exception {
+        String options = "{'type':'image','urls':['https://i.pinimg.com/736x/a.jpg']}";
+        List<Answer> batch = new ArrayList<>();
+        for (int i = 0; i < 3; i++) batch.add(send("Device", "saveMedia", options));
+        answerPermission(-1);
+        for (Answer a : batch) assertEquals("PERMISSION_DENIED", wait(a).code);
+
+        batch.clear();
+        for (int i = 0; i < 3; i++) batch.add(send("Device", "saveMedia", options));
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        answerPermission(0);
+        for (Answer a : batch) assertEquals("the download starts and meets the closed router", "BLOCKED", wait(a).code);
+    }
+
+    private void answerPermission(int answer) {
+        ShadowActivity.PermissionsRequest question = shadowOf(activity).getLastRequestedPermission();
+        assertEquals(Manifest.permission.WRITE_EXTERNAL_STORAGE, question.requestedPermissions[0]);
+        // Android clears this before it hands over the answer. While it is set, every further question is refused.
+        ReflectionHelpers.setField(Activity.class, activity, "mHasCurrentPermissionsRequest", false);
+        activity.onRequestPermissionsResult(question.requestCode, question.requestedPermissions, new int[] {answer});
+    }
+
+    @Test
+    public void lockAndPrivacyAnswer() throws Exception {
+        assertFalse(ask("Device", "setAppLock", "{'enabled':false}").data.getBoolean("enabled"));
+        Answer on = send("Device", "setAppLock", "{'enabled':true}");
+        assertEquals("waits for the screen lock", 0, on.count);
+        shadowOf(RuntimeEnvironment.getApplication().getSystemService(android.app.KeyguardManager.class)).setIsDeviceSecure(false);
+        assertEquals("NOT_SUPPORTED", ask("Device", "setAppLock", "{'enabled':true}").code);
+        boolean needs = ask("Device", "setWindowPrivacy", "{'hideInRecents':true,'blockScreenshots':false}")
+            .data.getBoolean("hideNeedsScreenshotBlock");
+        assertEquals(android.os.Build.VERSION.SDK_INT < 33, needs);
+        JSONObject info = ask("Device", "info", "{}").data;
+        assertEquals("140.0.1.2", info.getString("webView"));
+        assertEquals(android.os.Build.VERSION.SDK_INT, info.getInt("sdk"));
+        assertEquals(1.0, info.getDouble("fontScale"), 0);
+        assertFalse(info.getString("version").isEmpty());
+    }
+}

@@ -1,70 +1,400 @@
 package com.deutsia.pinfold.device;
 
+import android.Manifest;
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.webkit.WebView;
+
+import androidx.activity.result.ActivityResult;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 
-/** Stand-in from W0: every method rejects with NOT_SUPPORTED. N2 replaces it. */
-@CapacitorPlugin(name = "Device")
+import com.deutsia.pinfold.R;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+@CapacitorPlugin(
+    name = "Device",
+    permissions = @Permission(alias = DevicePlugin.STORAGE, strings = Manifest.permission.WRITE_EXTERNAL_STORAGE)
+)
 public class DevicePlugin extends Plugin {
+    static final String STORAGE = "storage";
+    /** Larger texts do not fit through Android's binder. Files have no such limit. */
+    private static final int MAX_SHARED_TEXT = 100_000;
+    private static final String RESTORED = "pinfold.device";
+
+    private static final ExecutorService WORKERS = Executors.newFixedThreadPool(3, r -> new Thread(r, "device"));
+
+    private interface Work {
+        JSObject run() throws Exception;
+    }
+
+    /** Main thread only. Android answers a second permission request at once with "no" while the first is open. */
+    private final List<PluginCall> waitingForStorage = new ArrayList<>();
+    /** Main thread only. */
+    private boolean pickerOpen;
+    private boolean skipFirstIntent;
+
+    @Override
+    public void load() {
+        Context app = getContext().getApplicationContext();
+        TempFiles.cleanOnce(app);
+        AppLock.get(getActivity());
+        // A recreated activity gets its first intent again. That link was already handed over.
+        var saved = getActivity().getSavedStateRegistry();
+        skipFirstIntent = saved.consumeRestoredStateForKey(RESTORED) != null;
+        saved.registerSavedStateProvider(RESTORED, () -> {
+            Bundle mark = new Bundle();
+            mark.putBoolean(RESTORED, true);
+            return mark;
+        });
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        boolean skip = skipFirstIntent;
+        skipFirstIntent = false;
+        if (skip) return;
+        IncomingLinks.Incoming incoming = IncomingLinks.read(intent);
+        if (incoming == null) return;
+        JSObject event = new JSObject().put("kind", incoming.kind()).put("value", incoming.value());
+        // addListener runs on this thread too. From another one, an event could fall between its two steps and be lost.
+        bridge.execute(() -> notifyListeners("incoming", event, true));
+    }
+
+    /** The default keeps the options of an open file dialog, and a whole backup in there crashes the app. */
+    @Override
+    protected Bundle saveInstanceState() {
+        return null;
+    }
+
     @PluginMethod
     public void saveMedia(PluginCall call) {
-        call.reject("NOT_SUPPORTED", "NOT_SUPPORTED");
+        if (Build.VERSION.SDK_INT >= 29) {
+            save(call);
+            return;
+        }
+        onMain(call, () -> {
+            if (getPermissionState(STORAGE) == PermissionState.GRANTED) {
+                save(call);
+                return;
+            }
+            waitingForStorage.add(call);
+            if (waitingForStorage.size() == 1) requestPermissionForAlias(STORAGE, call, "storageAnswered");
+        });
+    }
+
+    @PermissionCallback
+    private void storageAnswered(PluginCall ignored) {
+        boolean granted = getPermissionState(STORAGE) == PermissionState.GRANTED;
+        for (PluginCall call : List.copyOf(waitingForStorage)) {
+            if (granted) save(call);
+            else call.reject("PERMISSION_DENIED", "PERMISSION_DENIED");
+        }
+        waitingForStorage.clear();
+    }
+
+    private void save(PluginCall call) {
+        Context app = getContext().getApplicationContext();
+        work(call, () -> {
+            String type = required(call, "type");
+            if (!type.equals("image") && !type.equals("video")) throw new DeviceException("NOT_SUPPORTED");
+            return Downloads.first(Downloads.router(app), urls(call), type.equals("video"), media -> {
+                Gallery.Saved saved = Gallery.save(app, media);
+                return new JSObject().put("name", saved.name()).put("bytes", saved.bytes()).put("usedIndex", media.index());
+            });
+        });
     }
 
     @PluginMethod
     public void copyImage(PluginCall call) {
-        call.reject("NOT_SUPPORTED", "NOT_SUPPORTED");
-    }
-
-    @PluginMethod
-    public void shareText(PluginCall call) {
-        call.reject("NOT_SUPPORTED", "NOT_SUPPORTED");
+        work(call, () -> {
+            ClipData clip = ClipData.newUri(getContext().getContentResolver(), "", fetchImage(call, TempFiles.CLIPBOARD));
+            onMain(call, () -> {
+                getContext().getSystemService(ClipboardManager.class).setPrimaryClip(clip);
+                call.resolve();
+            });
+            return null;
+        });
     }
 
     @PluginMethod
     public void shareImage(PluginCall call) {
-        call.reject("NOT_SUPPORTED", "NOT_SUPPORTED");
+        work(call, () -> {
+            Uri uri = fetchImage(call, TempFiles.SHARE);
+            shareStream(call, uri, getContext().getContentResolver().getType(uri));
+            return null;
+        });
     }
 
     @PluginMethod
     public void shareFile(PluginCall call) {
-        call.reject("NOT_SUPPORTED", "NOT_SUPPORTED");
+        work(call, () -> {
+            byte[] text = required(call, "text").getBytes(StandardCharsets.UTF_8);
+            Uri uri = TempFiles.create(
+                getContext(), TempFiles.SHARE, Names.clean(call.getString("name")), out -> out.write(text));
+            shareStream(call, uri, required(call, "mime"));
+            return null;
+        });
+    }
+
+    @PluginMethod
+    public void shareText(PluginCall call) {
+        work(call, () -> {
+            String text = required(call, "text");
+            if (text.length() > MAX_SHARED_TEXT) throw new DeviceException("TOO_LARGE");
+            share(call, new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text));
+            return null;
+        });
+    }
+
+    private Uri fetchImage(PluginCall call, String kind) throws IOException {
+        return Downloads.first(Downloads.router(getContext()), urls(call), false, media ->
+            TempFiles.create(getContext(), kind, Names.forMedia(media.type(), LocalDateTime.now()), media::writeTo));
+    }
+
+    private void shareStream(PluginCall call, Uri uri, String mime) {
+        Intent send = new Intent(Intent.ACTION_SEND)
+            .setType(mime)
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        // The permission to read goes to the chosen app through the clip.
+        send.setClipData(ClipData.newRawUri("", uri));
+        share(call, send);
+    }
+
+    private void share(PluginCall call, Intent send) {
+        onMain(call, () -> {
+            Intent chooser = Intent.createChooser(send, getContext().getString(R.string.share_with));
+            chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new ComponentName[] {getActivity().getComponentName()});
+            getActivity().startActivity(chooser);
+            call.resolve();
+        });
     }
 
     @PluginMethod
     public void exportFile(PluginCall call) {
-        call.reject("NOT_SUPPORTED", "NOT_SUPPORTED");
+        pick(call, "exportPicked", () -> {
+            required(call, "text");
+            return new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(required(call, "mime"))
+                .putExtra(Intent.EXTRA_TITLE, Names.clean(call.getString("name")));
+        });
+    }
+
+    @ActivityCallback
+    private void exportPicked(PluginCall call, ActivityResult result) {
+        pickerOpen = false;
+        Uri uri = picked(result);
+        if (call == null) {
+            // The app was ended while the dialog was open, and the text went with it. Do not leave an empty file.
+            Context app = getContext().getApplicationContext();
+            if (uri != null) WORKERS.execute(() -> Documents.discard(app.getContentResolver(), uri));
+            return;
+        }
+        if (uri == null) {
+            call.resolve(new JSObject().put("saved", false));
+            return;
+        }
+        work(call, () -> {
+            Documents.write(getContext().getContentResolver(), uri, required(call, "text"));
+            return new JSObject().put("saved", true);
+        });
     }
 
     @PluginMethod
     public void importFile(PluginCall call) {
-        call.reject("NOT_SUPPORTED", "NOT_SUPPORTED");
+        // Any type: file managers rarely know .json as application/json.
+        pick(call, "importPicked", () ->
+            new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"));
+    }
+
+    @ActivityCallback
+    private void importPicked(PluginCall call, ActivityResult result) {
+        pickerOpen = false;
+        if (call == null) return;
+        Uri uri = picked(result);
+        if (uri == null) {
+            // A plain null would drop the key.
+            call.resolve(new JSObject().put("text", JSONObject.NULL));
+            return;
+        }
+        work(call, () -> {
+            long max = call.getData().opt("maxBytes") instanceof Number n ? n.longValue() : 0;
+            return new JSObject().put("text", Documents.read(getContext().getContentResolver(), uri, max));
+        });
+    }
+
+    private interface IntentMaker {
+        Intent make() throws DeviceException;
+    }
+
+    private void pick(PluginCall call, String callback, IntentMaker maker) {
+        onMain(call, () -> {
+            try {
+                if (pickerOpen) throw new DeviceException("CANCELLED");
+                Intent intent = maker.make();
+                pickerOpen = true;
+                startActivityForResult(call, intent, callback);
+            } catch (ActivityNotFoundException e) {
+                pickerOpen = false;
+                call.reject("NO_APP", "NO_APP");
+            } catch (DeviceException e) {
+                call.reject(e.code, e.code);
+            }
+        });
+    }
+
+    private static Uri picked(ActivityResult result) {
+        Intent data = result.getData();
+        return result.getResultCode() == Activity.RESULT_OK && data != null ? data.getData() : null;
     }
 
     @PluginMethod
     public void openExternal(PluginCall call) {
-        call.reject("NOT_SUPPORTED", "NOT_SUPPORTED");
+        onMain(call, () -> {
+            Uri uri = Uri.parse(call.getString("url", ""));
+            String scheme = uri.getScheme();
+            boolean web = "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
+            if (!web || uri.getHost() == null || uri.getHost().isEmpty()) {
+                call.reject("NOT_ALLOWED", "NOT_ALLOWED");
+                return;
+            }
+            boolean opened = true;
+            try {
+                getActivity().startActivity(new Intent(Intent.ACTION_VIEW, uri.normalizeScheme())
+                    .addCategory(Intent.CATEGORY_BROWSABLE)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (ActivityNotFoundException e) {
+                opened = false;
+            }
+            call.resolve(new JSObject().put("opened", opened));
+        });
     }
 
     @PluginMethod
     public void setWindowPrivacy(PluginCall call) {
-        call.reject("NOT_SUPPORTED", "NOT_SUPPORTED");
+        onMain(call, () -> {
+            if (!(call.getData().opt("hideInRecents") instanceof Boolean hide)
+                || !(call.getData().opt("blockScreenshots") instanceof Boolean block)) {
+                call.reject("NOT_SUPPORTED", "NOT_SUPPORTED");
+                return;
+            }
+            AppLock lock = AppLock.get(getActivity());
+            boolean kept = lock.privacy.set(hide, block);
+            lock.applyPrivacy();
+            if (kept) call.resolve(new JSObject().put("hideNeedsScreenshotBlock", WindowPrivacy.hideNeedsScreenshotBlock()));
+            else call.reject("STORAGE_FULL", "STORAGE_FULL");
+        });
     }
 
     @PluginMethod
     public void setAppLock(PluginCall call) {
-        call.reject("NOT_SUPPORTED", "NOT_SUPPORTED");
+        onMain(call, () -> {
+            AppLock lock = AppLock.get(getActivity());
+            if (!(call.getData().opt("enabled") instanceof Boolean wanted)) {
+                call.reject("NOT_SUPPORTED", "NOT_SUPPORTED");
+            } else if (wanted == lock.isEnabled()) {
+                // Settings are applied at every start. Only a change asks.
+                call.resolve(new JSObject().put("enabled", wanted));
+            } else if (wanted && !lock.canAsk()) {
+                call.reject("NOT_SUPPORTED", "NOT_SUPPORTED");
+            } else {
+                lock.setEnabled(getActivity(), wanted, now -> call.resolve(new JSObject().put("enabled", now)));
+            }
+        });
     }
 
     @PluginMethod
     public void info(PluginCall call) {
-        call.reject("NOT_SUPPORTED", "NOT_SUPPORTED");
+        onMain(call, () -> {
+            PackageInfo web = WebView.getCurrentWebViewPackage();
+            String version;
+            try {
+                version = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0).versionName;
+            } catch (PackageManager.NameNotFoundException e) {
+                version = null;
+            }
+            call.resolve(new JSObject()
+                .put("version", version == null ? "" : version)
+                .put("sdk", Build.VERSION.SDK_INT)
+                .put("webView", web == null || web.versionName == null ? "" : web.versionName)
+                .put("fontScale", (double) getContext().getResources().getConfiguration().fontScale));
+        });
     }
 
     @PluginMethod
     public void eraseAll(PluginCall call) {
-        call.reject("NOT_SUPPORTED", "NOT_SUPPORTED");
+        onMain(call, () -> {
+            // On success the process ends here, so there is nobody left to answer.
+            if (!getContext().getSystemService(ActivityManager.class).clearApplicationUserData()) call.reject("IO", "IO");
+        });
+    }
+
+    private static List<String> urls(PluginCall call) throws DeviceException {
+        if (!(call.getData().opt("urls") instanceof JSONArray list)) throw new DeviceException("NOT_ALLOWED");
+        List<String> urls = new ArrayList<>();
+        for (int i = 0; i < list.length(); i++) urls.add(list.optString(i));
+        return urls;
+    }
+
+    private static String required(PluginCall call, String name) throws DeviceException {
+        String value = call.getString(name);
+        if (value == null || value.isEmpty()) throw new DeviceException("BAD_CONTENT");
+        return value;
+    }
+
+    /** Runs slow work apart from the bridge, so a download never holds up the store. A null result means: answered elsewhere. */
+    private void work(PluginCall call, Work work) {
+        WORKERS.execute(() -> {
+            try {
+                JSObject result = work.run();
+                if (result != null) call.resolve(result);
+            } catch (Exception | OutOfMemoryError e) {
+                String code = DeviceException.codeOf(e);
+                call.reject(code, code);
+            }
+        });
+    }
+
+    private void onMain(PluginCall call, Runnable work) {
+        bridge.executeOnMainThread(() -> {
+            try {
+                work.run();
+            } catch (ActivityNotFoundException e) {
+                call.reject("NO_APP", "NO_APP");
+            } catch (RuntimeException e) {
+                call.reject("IO", "IO");
+            }
+        });
     }
 }
