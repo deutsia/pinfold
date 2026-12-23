@@ -43,12 +43,15 @@ export interface Script {
 	related?: Record<string, unknown>[] | number | RouterCode;
 	/** Pictures that answer 404 from now on. */
 	broken?: RegExp;
+	/** How long every answer takes. */
+	delayMs?: number;
 }
 
 /** Decides what the fake Pinterest says about pins from now on. */
-export async function script(page: Page, { pin, related }: Script): Promise<void> {
+export async function script(page: Page, { pin, related, delayMs = 0 }: Script): Promise<void> {
 	await page.evaluate(
-		({ pin, related }) => {
+		({ pin, related, delayMs }) => {
+			window.__pinfold.router.delayMs = delayMs;
 			const say = (data: unknown): ReturnType<NonNullable<typeof window.__pinfold.router.handler>> => {
 				if (typeof data === 'string') return data as never;
 				if (typeof data === 'number') return { status: data, contentType: 'application/json', body: '{"resource_response":{"status":"failure","code":1}}' };
@@ -70,7 +73,7 @@ export async function script(page: Page, { pin, related }: Script): Promise<void
 				return null;
 			};
 		},
-		{ pin, related }
+		{ pin, related, delayMs }
 	);
 }
 

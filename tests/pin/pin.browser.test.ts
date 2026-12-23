@@ -52,7 +52,7 @@ test.each(['OFFLINE', 'ROUTE_DOWN', 'TIMEOUT', 'BLOCKED', 'NOT_ON_ROUTE', 404, 4
 test('an answer that cannot be read: the picture stays and the page says what happened', async () => {
 	const { page, problems, close } = await openFromTile(app, rawPin(1, { id: '700000000055' }), { pin: { images: 5 }, related: [] });
 	await page.getByText('Pinfold could not read the answer.').waitFor();
-	expect(await stageShows(page)).toBe(true);
+	await expect.poll(() => stageShows(page)).toBe(true);
 	expect(problems).toEqual([]);
 	await close();
 });
@@ -80,12 +80,29 @@ test('nothing loads at all: one tap tries again', async () => {
 	await close();
 });
 
-test('details that arrive later do not move or blank the picture', async () => {
+test('details that arrive later do not move or blank the picture, in any frame', async () => {
 	const { page, close } = await openFromTile(app, rawPin(1, { id: '700000000055', description: '' }), {
-		pin: rawPin(1, { description: 'Arrived later.' })
+		pin: rawPin(1, { description: 'Arrived later.' }),
+		delayMs: 700
+	});
+	await expect.poll(() => stageShows(page)).toBe(true);
+	expect(await page.getByText('Arrived later.').count()).toBe(0);
+	await page.evaluate(() => {
+		const seen: string[] = [];
+		Object.assign(window, { __frames: seen });
+		const look = () => {
+			const box = document.querySelector('.stage')!.getBoundingClientRect();
+			const painted = [...document.querySelectorAll<HTMLImageElement>('.stage img')].some((i) => i.complete && i.naturalWidth > 0 && getComputedStyle(i).opacity === '1');
+			seen.push(`${painted} ${box.top} ${box.height}`);
+			requestAnimationFrame(look);
+		};
+		look();
 	});
 	await page.getByText('Arrived later.').waitFor();
-	expect(await stageShows(page)).toBe(true);
+	await page.waitForTimeout(300);
+	const frames = await page.evaluate(() => (window as unknown as { __frames: string[] }).__frames);
+	expect(frames.length).toBeGreaterThan(5);
+	expect([...new Set(frames)]).toEqual(['true 0 432']);
 	await close();
 });
 
