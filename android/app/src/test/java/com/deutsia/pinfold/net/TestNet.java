@@ -235,6 +235,11 @@ final class TestNet implements Closeable {
             start(() -> {
                 while (true) {
                     Socket s = server.accept();
+                    // A thread waiting in accept() can still take one connection after the port was closed.
+                    if (server.isClosed()) {
+                        s.close();
+                        return;
+                    }
                     open.add(s);
                     start(() -> serve(s));
                 }
