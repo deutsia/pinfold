@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { Field, IconButton } from '../ui/index.ts';
-	import { useSearchField } from './search-field.ts';
 
 	interface Props {
 		text: string;
@@ -10,10 +9,6 @@
 	}
 	let { text = $bindable(), onsubmit, oninput, onback }: Props = $props();
 	let input = $state<HTMLInputElement>();
-
-	$effect(() => {
-		if (input) return useSearchField(input);
-	});
 </script>
 
 <div class={['top', { back: onback }]} role="search">
