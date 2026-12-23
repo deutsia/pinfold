@@ -1,24 +1,168 @@
-// Stand-in from W0 with the agreed signatures. J1 replaces the bodies.
+import { Router } from '../native/index.ts';
+import { isNumericId } from './ids.ts';
+import { instanceSearchUrl, isInstanceCursor, readInstancePage } from './instance.ts';
+import {
+	parseBoard, parsePin, parseProfile, readBoards, readOne, readPeople, readPins, readSections, readSuggestions
+} from './parse.ts';
+import { ask, path, searchPath, send, toApiError, type Opts } from './request.ts';
 import { ApiError, type Board, type BoardSection, type Page, type Pin, type PinId, type Profile } from './types.ts';
 
 export * from './types.ts';
+export { isNumericId } from './ids.ts';
+export { toApiError } from './request.ts';
+export type { Opts } from './request.ts';
 
-export interface Opts { signal?: AbortSignal; cursor?: string | null }
 export interface Topic { id: string | null; name: string }
 
-const missing = (): Promise<never> => Promise.reject(new ApiError('unreadable'));
+const PAGE_SIZE = 25;
+const MAX_SECTION_PAGES = 10;
 
-export function searchPins(_q: string, _o?: Opts & { videosOnly?: boolean }): Promise<Page<Pin>> { return missing(); }
-export function searchBoards(_q: string, _o?: Opts): Promise<Page<Board>> { return missing(); }
-export function searchPeople(_q: string, _o?: Opts): Promise<Page<Profile>> { return missing(); }
-export function suggest(_term: string, _o?: Opts): Promise<string[]> { return missing(); }
-export function getPin(_id: PinId, _o?: Opts): Promise<Pin> { return missing(); }
-export function getRelated(_pin: Pin, _o?: Opts): Promise<Page<Pin>> { return missing(); }
-export function getBoard(_username: string, _slug: string, _o?: Opts): Promise<Board> { return missing(); }
-export function getBoardPins(_boardId: string, _o?: Opts): Promise<Page<Pin>> { return missing(); }
-export function getBoardSections(_boardId: string, _o?: Opts): Promise<BoardSection[]> { return missing(); }
-export function getSectionPins(_sectionId: string, _o?: Opts): Promise<Page<Pin>> { return missing(); }
-export function getProfile(_username: string, _o?: Opts): Promise<Profile> { return missing(); }
-export function getProfileBoards(_username: string, _o?: Opts): Promise<Page<Board>> { return missing(); }
-export function getProfilePins(_username: string, _o?: Opts): Promise<Page<Pin>> { return missing(); }
-export function getTopicPins(_topic: Topic, _o?: Opts): Promise<Page<Pin>> { return missing(); }
+const missing = (): Promise<never> => Promise.reject(new ApiError('not-found'));
+
+async function currentConfig() {
+	try {
+		return (await Router.getRoute()).config;
+	} catch (e) {
+		throw toApiError(e);
+	}
+}
+
+function searchOptions(query: string, scope: string) {
+	return { query, scope, field_set_key: 'unauth_react', bookmarks: [''] };
+}
+
+export async function searchPins(q: string, o?: Opts & { videosOnly?: boolean }): Promise<Page<Pin>> {
+	const query = q.trim();
+	const cursor = o?.cursor ?? null;
+	const config = o?.videosOnly ? null : await currentConfig();
+	if (config?.mode === 'instance') {
+		const reply = await send('instance-search', instanceSearchUrl(config.base, query, cursor), o?.signal);
+		try {
+			return readInstancePage(reply);
+		} catch (e) {
+			throw toApiError(e);
+		}
+	}
+	// A cursor from before a change of route starts over; lists drop the repeats.
+	const own = cursor && isInstanceCursor(cursor) ? null : cursor;
+	const scope = o?.videosOnly ? 'videos' : 'pins';
+	return ask('BaseSearchResource', searchPath(scope, query), searchOptions(query, scope), { ...o, cursor: own }, readPins);
+}
+
+export async function searchBoards(q: string, o?: Opts): Promise<Page<Board>> {
+	const query = q.trim();
+	return ask('BaseSearchResource', searchPath('boards', query), searchOptions(query, 'boards'), o, readBoards);
+}
+
+export async function searchPeople(q: string, o?: Opts): Promise<Page<Profile>> {
+	const query = q.trim();
+	return ask('BaseSearchResource', searchPath('users', query), searchOptions(query, 'users'), o, readPeople);
+}
+
+export async function suggest(term: string, o?: Opts): Promise<string[]> {
+	const text = term.trim();
+	if (text === '') return [];
+	const options = { term: text, pin_scope: 'pins', count: 10 };
+	return ask('AdvancedTypeaheadResource', '/', options, { signal: o?.signal }, readSuggestions);
+}
+
+export async function getPin(id: PinId, o?: Opts): Promise<Pin> {
+	if (!isNumericId(id)) return missing();
+	const options = { id, field_set_key: 'unauth_react_main_pin' };
+	return ask('PinResource', path('pin', id), options, { signal: o?.signal }, readOne(parsePin));
+}
+
+/** Pinterest's own words for the picture come first: titles are often long, or advertising. */
+function similarWords(pin: Pin): string {
+	const text = pin.tags.slice(0, 2).join(' ') || pin.title || pin.alt || pin.description || pin.board?.name || '';
+	return text.split(/\s+/).slice(0, 10).join(' ').slice(0, 100);
+}
+
+export async function getRelated(pin: Pin, o?: Opts): Promise<Page<Pin>> {
+	if (isNumericId(pin.id)) {
+		const options = { pin: pin.id, field_set_key: 'unauth_react' };
+		return ask('RelatedPinFeedResource', path('pin', pin.id), options, o, readPins);
+	}
+	const words = similarWords(pin);
+	if (words === '') return { items: [], next: null };
+	const page = await searchPins(words, o);
+	return { items: page.items.filter((p) => p.id !== pin.id), next: page.next };
+}
+
+export async function getBoard(username: string, slug: string, o?: Opts): Promise<Board> {
+	if (!username || !slug) return missing();
+	const options = { username, slug, field_set_key: 'profile_grid_item' };
+	return ask('BoardResource', path(username, slug), options, { signal: o?.signal }, readOne(parseBoard));
+}
+
+export async function getBoardPins(boardId: string, o?: Opts): Promise<Page<Pin>> {
+	if (!isNumericId(boardId)) return missing();
+	const options = {
+		board_id: boardId, field_set_key: 'react_grid_pin', filter_section_pins: false, page_size: PAGE_SIZE
+	};
+	return ask('BoardFeedResource', '/', options, o, readPins);
+}
+
+export async function getBoardSections(boardId: string, o?: Opts): Promise<BoardSection[]> {
+	if (!isNumericId(boardId)) return missing();
+	const found = new Map<string, BoardSection>();
+	let cursor: string | null = null;
+	for (let n = 0; n < MAX_SECTION_PAGES; n++) {
+		const page: Page<BoardSection> = await ask(
+			'BoardSectionsResource', '/', { board_id: boardId }, { signal: o?.signal, cursor }, readSections
+		);
+		for (const s of page.items) found.set(s.id, s);
+		if (page.next === null || page.next === cursor) break;
+		cursor = page.next;
+	}
+	return [...found.values()];
+}
+
+export async function getSectionPins(sectionId: string, o?: Opts): Promise<Page<Pin>> {
+	if (!isNumericId(sectionId)) return missing();
+	const options = { section_id: sectionId, field_set_key: 'react_grid_pin', page_size: PAGE_SIZE };
+	return ask('BoardSectionPinsResource', '/', options, o, readPins);
+}
+
+export async function getProfile(username: string, o?: Opts): Promise<Profile> {
+	if (!username) return missing();
+	const options = { username, field_set_key: 'unauth_profile' };
+	return ask('UserResource', path(username), options, { signal: o?.signal }, readOne(parseProfile));
+}
+
+export async function getProfileBoards(username: string, o?: Opts): Promise<Page<Board>> {
+	if (!username) return missing();
+	const options = {
+		username, field_set_key: 'profile_grid_item', sort: 'last_pinned_to', filter_stories: false, page_size: PAGE_SIZE
+	};
+	return ask('BoardsFeedResource', path(username), options, o, readBoards);
+}
+
+export async function getProfilePins(username: string, o?: Opts): Promise<Page<Pin>> {
+	if (!username) return missing();
+	// With other field sets this resource answers with pins that have neither id nor picture.
+	const options = { username, field_set_key: 'mobile_grid_item', is_own_profile_pins: false, page_size: PAGE_SIZE };
+	return ask('UserPinsResource', path(username), options, o, readPins);
+}
+
+const TOPIC_SEARCH = 'search:';
+/** Reasons to look the topic up by name instead: its id is gone, the resource is, or an instance cannot do it. */
+const TOPIC_FALLBACK = new Set(['not-found', 'unreadable', 'not-on-route']);
+
+export async function getTopicPins(topic: Topic, o?: Opts): Promise<Page<Pin>> {
+	const name = topic.name.trim();
+	if (isNumericId(topic.id) && !o?.cursor) {
+		const options = { interest: topic.id, field_set_key: 'unauth_react', add_vase: true };
+		try {
+			const { items } = await ask('BestPinsFeedAltResource', '/', options, o, readPins);
+			// The topic feed has a single page, so the search takes over from its first one.
+			if (items.length > 0 || name === '') return { items, next: name === '' ? null : TOPIC_SEARCH };
+		} catch (e) {
+			if (name === '' || !TOPIC_FALLBACK.has(toApiError(e).kind)) throw e;
+		}
+	}
+	if (name === '') return missing();
+	const cursor = o?.cursor?.startsWith(TOPIC_SEARCH) ? o.cursor.slice(TOPIC_SEARCH.length) : '';
+	const page = await searchPins(name, { signal: o?.signal, cursor: cursor || null });
+	return { items: page.items, next: page.next === null ? null : TOPIC_SEARCH + page.next };
+}

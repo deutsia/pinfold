@@ -1,0 +1,120 @@
+import { beforeEach, expect, test } from 'vitest';
+import * as api from '../../src/lib/api/index.ts';
+import { fakes } from '../../src/lib/native/fake/index.ts';
+import { Router } from '../../src/lib/native/index.ts';
+import { answer, kindOf, sent, text } from './helpers.ts';
+
+const HASH = '207b17b09352c73c4086bcc1c0d3a453';
+const URL_ORIGINAL = `https://i.pinimg.com/originals/20/7b/17/${HASH}.webp`;
+const page = (inner: string) => `<html><body><div class='img-container'>${inner}</div></body></html>`;
+const result = (src: string, more = '') => `<div class='img-result'><a href='/x'><img loading='lazy' src='${src}'>${more}</a></div>`;
+
+beforeEach(async () => {
+	fakes.reset();
+	await Router.setRoute({ config: { mode: 'instance', base: 'https://b.example/sub/', images: 'query' } });
+});
+
+test('the recorded pages', async () => {
+	const first = await api.searchPins('a & b');
+	expect(sent().kind).toBe('instance-search');
+	expect(sent().url.href).toBe('https://b.example/sub/search.php?q=a+%26+b');
+	expect(first.items).toHaveLength(3);
+	expect(first.items[0]).toEqual({
+		id: `img_${HASH}`, title: '', description: '', alt: '',
+		image: { sizes: [{ url: URL_ORIGINAL, w: 0, h: 0 }], original: { url: URL_ORIGINAL, w: 0, h: 0 } },
+		slides: [], gif: null, video: null, color: '#808080', link: null, board: null,
+		author: { username: 'example_user', name: 'Example User', avatar: null },
+		createdAt: null, aiMarked: false, shopping: false, tags: []
+	});
+	const second = await api.searchPins('a & b', { cursor: first.next });
+	expect(Object.fromEntries(sent().url.searchParams)).toEqual({
+		q: 'a & b', bookmark: 'BOOKMARK_PLACEHOLDER', csrftoken: 'CSRF_PLACEHOLDER'
+	});
+	expect(second.items).toHaveLength(3);
+	expect(second.items[0].id).not.toBe(first.items[0].id);
+});
+
+test.each([
+	`/image_proxy.php?url=${URL_ORIGINAL}`,
+	`/image_proxy.php?url=${encodeURIComponent(URL_ORIGINAL)}`,
+	`https://other.example/image_proxy.php?a=1&amp;url=${encodeURIComponent(URL_ORIGINAL)}`,
+	`i.pinimg.com/originals/20/7b/17/${HASH}.webp`,
+	`/i.pinimg.com/originals/20/7b/17/${HASH}.webp`,
+	`https:&#47;&#x2f;i.pinimg.com/originals/20/7b/17/${HASH}.webp`
+])('picture address %s', async (src) => {
+	answer(page(result(src)));
+	expect((await api.searchPins('a')).items[0].image.sizes[0].url).toBe(URL_ORIGINAL);
+	answer(page(result(src).replaceAll("'", '"')));
+	expect((await api.searchPins('a')).items).toHaveLength(1);
+});
+
+test('a hostile instance cannot name another host', async () => {
+	const evil = [
+		'https://evil.example/t/pinimg.com.jpg', `https://i.pinimg.com.evil.example/${HASH}.jpg`,
+		`/image_proxy.php?url=https://evil.example/${HASH}.jpg`, `https://i.pinimg.com@evil.example/${HASH}.jpg`,
+		`https://s.pinimg.com/${HASH}.jpg`, 'javascript:alert(1)'
+	];
+	answer(page(evil.map((src) => result(src)).join('') + result(URL_ORIGINAL) + result(URL_ORIGINAL)));
+	expect((await api.searchPins('a')).items.map((p) => p.id)).toEqual([`img_${HASH}`]);
+	answer(page(evil.map((src) => result(src)).join('')));
+	expect(await kindOf(api.searchPins('a'))).toBe('unreadable');
+	answer(page(result(URL_ORIGINAL, "<p><a class='uploader' href='https://evil.example/bob'>&lt;b&gt;Bob</a></p>")));
+	expect((await api.searchPins('a')).items[0].author).toBeNull();
+});
+
+test('nothing found is empty; anything without result markup is refused', async () => {
+	answer(page('No results found.'));
+	expect(await api.searchPins('a')).toEqual({ items: [], next: null });
+
+	const check = `<!doctype html><html><title>Checking your browser</title><script>${'img-container;'.repeat(3500)}</script></html>`;
+	expect(check.length).toBeGreaterThan(48_000);
+	for (const body of [check, '<html>small</html>', '', '{"error":1}']) {
+		answer(body);
+		expect(await kindOf(api.searchPins('a'))).toBe('refused');
+	}
+	for (const status of [302, 403, 404, 429, 502]) {
+		answer(text('binternet_search_page1.html'), status);
+		expect(await kindOf(api.searchPins('a'))).toBe('refused');
+	}
+});
+
+test('a page built to stall the parser does not', async () => {
+	const start = performance.now();
+	for (const part of ['<a ', '<div ', "class='img-", 'class=', 'img-result ', '<a uploader ', '&#', "<a href='search.php?"]) {
+		answer(page(`<div class=img-result><img src='${URL_ORIGINAL}'>${part.repeat(200_000)}`));
+		expect((await api.searchPins('a')).items).toHaveLength(1);
+		answer(part.repeat(200_000));
+		await kindOf(api.searchPins('a'));
+	}
+	expect(performance.now() - start).toBeLessThan(4000);
+});
+
+test('what an instance cannot do is said, without a request', async () => {
+	const pin = (await api.searchPins('a')).items[0];
+	const before = fakes.router.requests.length;
+	for (const call of [
+		() => api.searchPins('a', { videosOnly: true }), () => api.searchBoards('a'), () => api.searchPeople('a'), () => api.suggest('a'), () => api.getPin('1'),
+		() => api.getBoard('a', 'b'), () => api.getBoardPins('1'), () => api.getProfile('a'), () => api.getRelated({ ...pin, id: '1' })
+	]) expect(await kindOf(call())).toBe('not-on-route');
+	expect(fakes.router.requests).toHaveLength(before);
+});
+
+test('topics and similar pins use the instance search', async () => {
+	const topic = { id: '925056443165', name: 'animals' };
+	const first = await api.getTopicPins(topic);
+	expect(sent()).toMatchObject({ kind: 'instance-search' });
+	expect(sent().url.searchParams.get('q')).toBe('animals');
+	await api.getTopicPins(topic, { cursor: first.next });
+	expect(sent().url.searchParams.get('bookmark')).toBe('BOOKMARK_PLACEHOLDER');
+	await api.getRelated({ ...first.items[0], tags: ['cats'] });
+	expect(sent().url.searchParams.get('q')).toBe('cats');
+});
+
+test('cursors do not cross over to another route', async () => {
+	const { next } = await api.searchPins('a');
+	await api.searchPins('a', { cursor: 'pinterest-bookmark' });
+	expect(sent().url.searchParams.has('bookmark')).toBe(false);
+	await Router.setRoute({ config: { mode: 'direct' }, confirmDirect: true });
+	await api.searchPins('a', { cursor: next });
+	expect(sent()).toMatchObject({ kind: 'api', options: { bookmarks: [''] } });
+});
