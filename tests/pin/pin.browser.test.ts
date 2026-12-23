@@ -1,0 +1,279 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import type { CDPSession, Page } from 'playwright-core';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { startHarness, type Harness } from '../harness/browser.ts';
+import { follow, idOf, openFromTile, rawPin, script, slides, START, video } from './raw.ts';
+
+const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+
+let app: Harness;
+beforeAll(async () => {
+	app = await startHarness();
+});
+afterAll(() => app?.close());
+
+/** True when a loaded picture is really painted in the stage. */
+const stageShows = (page: Page) =>
+	page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.stage img')].some((i) => i.complete && i.naturalWidth > 0 && getComputedStyle(i).opacity === '1'));
+const zoomOf = (page: Page) =>
+	page.evaluate(() => {
+		const m = new DOMMatrix(getComputedStyle(document.querySelector('[data-here] > .picture')!).transform);
+		return { s: Math.round(m.a * 100) / 100, x: Math.round(m.e), y: Math.round(m.f) };
+	});
+
+type P = [number, number];
+async function touch(cdp: CDPSession, frames: P[][], stepMs = 16) {
+	const points = (f: P[]) => f.map(([x, y], id) => ({ x, y, id }));
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(frames[0]) });
+	for (const f of frames.slice(1)) {
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(f) });
+		await new Promise((r) => setTimeout(r, stepMs));
+	}
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+const line = (a: P, b: P, n = 8): P[][] => Array.from({ length: n + 1 }, (_, i) => [[a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]]);
+
+test.each(['OFFLINE', 'ROUTE_DOWN', 'TIMEOUT', 'BLOCKED', 'NOT_ON_ROUTE', 404, 403, 500] as const)('%s for details and related pins: the picture of the tile is there', async (failure) => {
+	const tile = rawPin(1, { id: '700000000055' });
+	const { page, problems, close } = await openFromTile(app, tile, { pin: failure, related: failure });
+	await expect.poll(() => stageShows(page)).toBe(true);
+	expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Tulips in a stoneware jug');
+	const spoken = page.locator('main [role=alert], main [role=status]').filter({ hasText: /\w/ });
+	await expect.poll(() => spoken.count()).toBeGreaterThan(0);
+	// The same reason is not told twice.
+	expect(await page.getByRole('button', { name: /Try again/ }).count()).toBeLessThanOrEqual(1);
+	if (failure === 404) expect(await page.getByText('This pin is no longer on Pinterest.').count()).toBe(1);
+	expect(await stageShows(page)).toBe(true);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('an answer that cannot be read: the picture stays and the page says what happened', async () => {
+	const { page, problems, close } = await openFromTile(app, rawPin(1, { id: '700000000055' }), { pin: { images: 5 }, related: [] });
+	await page.getByText('Pinfold could not read the answer.').waitFor();
+	expect(await stageShows(page)).toBe(true);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('the larger picture fails: the one from the tile stays, without a retry sign over it', async () => {
+	const { page, close } = await openFromTile(app, rawPin(1), { broken: /\/(?:736|1500)x\// });
+	await expect.poll(() => stageShows(page)).toBe(true);
+	// All tries are over after 3.3 s.
+	await page.waitForTimeout(3800);
+	const sizes = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.stage img')].map((i) => /\d+x(?=\/)/.exec(i.src)?.[0]));
+	expect([...new Set(sizes)]).toEqual(['474x']);
+	expect(await stageShows(page)).toBe(true);
+	expect(await page.locator('.stage').getByRole('button', { name: /retry/ }).count()).toBe(0);
+	await close();
+});
+
+test('nothing loads at all: one tap tries again', async () => {
+	const { page, close } = await openFromTile(app, rawPin(1, { carousel_data: slides(1, 3) }), { broken: /sample3/ });
+	await page.getByRole('button', { name: 'Next picture' }).click();
+	const retry = page.locator('.stage').getByRole('button', { name: /retry/ });
+	await retry.waitFor({ timeout: 8000 });
+	await page.unroute(/sample3/);
+	await retry.click();
+	await page.locator('.place').nth(1).locator('img.shown').first().waitFor({ state: 'attached' });
+	await close();
+});
+
+test('details that arrive later do not move or blank the picture', async () => {
+	const { page, close } = await openFromTile(app, rawPin(1, { id: '700000000055', description: '' }), {
+		pin: rawPin(1, { description: 'Arrived later.' })
+	});
+	await page.getByText('Arrived later.').waitFor();
+	expect(await stageShows(page)).toBe(true);
+	await close();
+});
+
+test('from pin to pin and back: the same place in the list, without asking again', async () => {
+	const { page, problems, close } = await openFromTile(app, rawPin(1));
+	await page.locator('li').first().waitFor();
+	await page.evaluate(() => scrollTo(0, 700));
+	await page.waitForTimeout(200);
+	const before = await page.evaluate(() => ({ y: scrollY, asked: window.__pinfold.router.requests.length }));
+	const tile = page.locator('li .cover').nth(3);
+	const id = await tile.evaluate((a) => a.closest<HTMLElement>('[data-pin]')!.dataset.pin!);
+	await tile.evaluate((a) => (a as HTMLElement).click());
+	await page.waitForURL(`**/pin/${id}`);
+	await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+	await page.locator('li').first().waitFor();
+	const asked = await page.evaluate(() => window.__pinfold.router.requests.length);
+	await page.getByRole('button', { name: 'Go back' }).click();
+	await page.waitForURL(`**/pin/${idOf(1)}`);
+	await expect.poll(() => page.evaluate(() => scrollY)).toBe(before.y);
+	expect(await page.evaluate(() => window.__pinfold.router.requests.length)).toBe(asked);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('opening the same place anew starts at the top', async () => {
+	const { page, close } = await openFromTile(app, rawPin(1));
+	await page.locator('li').first().waitFor();
+	await page.evaluate(() => scrollTo(0, 700));
+	await page.waitForTimeout(200);
+	await page.goBack();
+	await page.waitForURL(`**/pin/${START}`);
+	await page.locator(`[data-pin="${idOf(1)}"] .cover`).evaluate((a) => (a as HTMLElement).click());
+	await page.waitForURL(`**/pin/${idOf(1)}`);
+	await page.locator('li').first().waitFor();
+	await page.waitForTimeout(150);
+	expect(await page.evaluate(() => scrollY)).toBe(0);
+	await close();
+});
+
+test('several pictures: swipe or buttons, and the viewer goes on at the same one', async () => {
+	const { page, context, problems, close } = await openFromTile(app, rawPin(1, { carousel_data: slides(1, 3, 5) }));
+	const stage = page.locator('.stage');
+	await stage.getByText('1 of 3').waitFor();
+	expect(await page.getByRole('button', { name: 'Previous picture' }).isDisabled()).toBe(true);
+	const cdp = await context.newCDPSession(page);
+	await touch(cdp, line([300, 200], [40, 205]));
+	await stage.getByText('2 of 3').waitFor();
+	await page.waitForTimeout(500);
+	await page.getByRole('button', { name: 'Open picture full screen' }).nth(1).click();
+	const viewer = page.getByRole('dialog', { name: 'Picture, full screen' });
+	await viewer.getByText('2 of 3').waitFor();
+	await touch(cdp, line([300, 400], [40, 405]));
+	await viewer.getByText('3 of 3').waitFor();
+	await viewer.getByRole('button', { name: 'Download picture' }).click();
+	const urls = await page.evaluate(() => (window.__pinfold.device.calls.at(-1)?.args as { urls: string[] }).urls);
+	expect(urls.every((u) => u.includes('sample5'))).toBe(true);
+	await page.keyboard.press('Escape');
+	await viewer.waitFor({ state: 'detached' });
+	await stage.getByText('3 of 3').waitFor();
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('viewer: pinch, pan, two taps, one tap for the buttons, pulling down closes', async () => {
+	const { page, context, problems, close } = await openFromTile(app, rawPin(1));
+	const cdp = await context.newCDPSession(page);
+	const open = () => page.getByRole('button', { name: 'Open picture full screen' }).click();
+	const viewer = page.getByRole('dialog', { name: 'Picture, full screen' });
+	await open();
+	await viewer.locator('img.shown').first().waitFor({ state: 'attached' });
+	expect(await page.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('dialog');
+
+	// The picture lies in the middle of the screen.
+	const box = (await viewer.locator('[data-here] > .picture').boundingBox())!;
+	expect([Math.round(box.x), Math.round(box.y)]).toEqual([0, Math.round((780 - box.height) / 2)]);
+
+	await touch(cdp, Array.from({ length: 9 }, (_, i): P[] => [[180 - 20 - i * 5, 390], [180 + 20 + i * 5, 390]]));
+	await expect.poll(() => zoomOf(page)).toEqual({ s: 3, x: 0, y: 0 });
+	await touch(cdp, line([100, 390], [160, 420]), 40);
+	const panned = await zoomOf(page);
+	expect(panned.x).toBeGreaterThan(30);
+	await page.waitForTimeout(400);
+	for (let i = 0; i < 2; i++) await page.touchscreen.tap(180, 390);
+	await expect.poll(() => zoomOf(page)).toEqual({ s: 1, x: 0, y: 0 });
+	await page.waitForTimeout(350);
+	for (let i = 0; i < 2; i++) await page.touchscreen.tap(180, 390);
+	await expect.poll(async () => (await zoomOf(page)).s).toBe(2.5);
+	await page.waitForTimeout(350);
+	for (let i = 0; i < 2; i++) await page.touchscreen.tap(180, 390);
+	await expect.poll(async () => (await zoomOf(page)).s).toBe(1);
+
+	const off = () => viewer.locator('.controls').evaluate((c) => c.classList.contains('off'));
+	await expect.poll(off, { timeout: 4000 }).toBe(true);
+	await page.waitForTimeout(350);
+	await page.touchscreen.tap(180, 390);
+	await expect.poll(off).toBe(false);
+	await page.waitForTimeout(350);
+	await touch(cdp, line([180, 300], [185, 600]));
+	await viewer.waitFor({ state: 'detached' });
+	expect(await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))).toBe('Open picture full screen');
+	expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('');
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('viewer: when the original fails the smaller picture stays and a note says so; a sheet opens above it', async () => {
+	const { page, close } = await openFromTile(app, rawPin(1));
+	await page.route(/1500x/, (r) => r.fulfill({ status: 404, body: '' }));
+	await page.getByRole('button', { name: 'Open picture full screen' }).click();
+	const viewer = page.getByRole('dialog', { name: 'Picture, full screen' });
+	await viewer.getByText('The original did not load. This is a smaller copy.').waitFor({ timeout: 8000 });
+	expect(await viewer.locator('img.shown').count()).toBeGreaterThan(0);
+	await viewer.getByRole('button', { name: 'Save', exact: true }).evaluate((b) => (b as HTMLElement).focus());
+	await page.keyboard.press('Enter');
+	await page.getByRole('button', { name: 'Choose collection', exact: true }).click();
+	const sheet = page.getByRole('dialog', { name: 'Choose collection' });
+	await sheet.waitFor();
+	await page.waitForTimeout(300);
+	expect(await sheet.evaluate((s) => {
+		const r = s.querySelector('h2')!.getBoundingClientRect();
+		return s.contains(document.elementFromPoint(r.x + 5, r.y + 5));
+	})).toBe(true);
+	await close();
+});
+
+test('a pin opened by its address: waits, shows, or tells why not', async () => {
+	const { page, problems, close } = await app.open('/welcome');
+	await script(page, { pin: 'TIMEOUT', related: [] });
+	await follow(page, `/pin/${START}`);
+	await page.getByText('The answer took too long.').waitFor();
+	await script(page, { pin: rawPin(1), related: [] });
+	await page.getByRole('button', { name: 'Try again' }).click();
+	await page.getByRole('heading', { name: 'Tulips in a stoneware jug' }).waitFor();
+	await page.getByText('Nothing similar found.').waitFor();
+	await script(page, { pin: 404 });
+	await follow(page, '/pin/700000000009');
+	await page.getByText('This pin is no longer on Pinterest.').waitFor();
+	expect(problems).toEqual([]);
+	await close();
+});
+
+const KINDS: Record<string, Record<string, unknown>> = {
+	plain: rawPin(1, { digital_media_source_type: 1, description: 'A quiet corner for the first flowers of the year. '.repeat(8) }),
+	slides: rawPin(1, { carousel_data: slides(1, 3, 5) }),
+	video: rawPin(3, { videos: video }),
+	gif: rawPin(2, { embed: { type: 'gif', src: 'https://i.pinimg.com/236x/aa/bb/cc/sample2.gif', width: 236, height: 236 } })
+};
+
+test.each(['light', 'dark', 'black'].flatMap((theme) => [1, 2].map((textScale) => ({ theme, textScale }))))(
+	'$theme at $textScale x text: axe, control sizes, nothing wider than the screen',
+	async ({ theme, textScale }) => {
+		const found: string[] = [];
+		const check = async (page: Page, name: string) => {
+			const bad = await page.evaluate(async () => {
+				const axe = (window as unknown as { axe: { run(o: object): Promise<{ violations: { id: string; impact: string; nodes: { html: string }[] }[] }> } }).axe;
+				const out = (await axe.run({ resultTypes: ['violations'] })).violations
+					.filter((v) => ['serious', 'critical'].includes(v.impact))
+					.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 160)).join(' | ')}`);
+				for (const el of document.querySelectorAll('button, a')) {
+					const { width, height } = el.getBoundingClientRect();
+					if (el.closest('[inert]') || width === 0) continue;
+					if (width < 47.5 || height < 47.5) out.push(`small ${Math.round(width)}x${Math.round(height)}: ${el.outerHTML.slice(0, 120)}`);
+				}
+				if (document.documentElement.scrollWidth > innerWidth) out.push(`page is ${document.documentElement.scrollWidth} wide`);
+				return out;
+			});
+			found.push(...bad.map((b) => `${name}: ${b}`));
+		};
+		await Promise.all(
+			Object.entries(KINDS).map(async ([name, tile]) => {
+				const { page, problems, close } = await openFromTile(app, tile, {}, { theme, textScale });
+				await page.waitForTimeout(300);
+				await page.evaluate(AXE);
+				await check(page, name);
+				if (name === 'slides' || name === 'plain') {
+					await page.getByRole('button', { name: 'More actions' }).click();
+					await page.waitForTimeout(300);
+					await check(page, `${name} menu`);
+					await page.keyboard.press('Escape');
+					await page.getByRole('dialog').waitFor({ state: 'detached' });
+					await page.getByRole('button', { name: 'Open picture full screen' }).first().click();
+					await page.waitForTimeout(300);
+					await check(page, `${name} viewer`);
+				}
+				found.push(...problems);
+				await close();
+			})
+		);
+		expect(found).toEqual([]);
+	}
+);
