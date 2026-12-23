@@ -52,6 +52,8 @@ test('profile to board to its last pin, and back to the same place each time wit
 	await link.click();
 
 	await page.getByRole('heading', { level: 1, name: 'Letters 19' }).waitFor();
+	await page.getByText('704 pins').waitFor();
+	expect(await page.getByRole('heading', { level: 1, name: 'Letters 19' }).count()).toBe(1);
 	expect(await y(page)).toBe(0);
 	const last = 25 * BOARD_PAGES;
 	await expect.poll(async () => {

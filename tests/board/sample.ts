@@ -50,7 +50,7 @@ const page = (make: (n: number) => Json, number: number, pages: number, size: nu
 
 export const BOARD_PAGES = 5;
 
-/** Answers in the shape of Pinterest's own, by "Resource" or "Resource bookmark". */
+/** Answers in the shape of Pinterest's own, by "Resource", "Resource slug" or "Resource bookmark". */
 export function answers() {
 	const all: Record<string, { status: number; body: string }> = {
 		UserResource: ok({
@@ -58,7 +58,7 @@ export function answers() {
 			about: 'Pots, jugs and the tables they stand on. Made slowly in a small workshop by the harbour, and photographed in the morning when the light is good.',
 			follower_count: 1_034_271, pin_count: 4820, board_count: 14
 		}),
-		BoardResource: ok(board(0, {
+		'BoardResource board-0': ok(board(0, {
 			description: 'Jugs, tulips and plain linen. Things for a long lunch in April, when the doors can stay open for the first time in the year.',
 			section_count: 4,
 			pin_count: 214
@@ -68,6 +68,7 @@ export function answers() {
 		),
 		BoardSectionPinsResource: page(pin, 1, 1, 9, 300)
 	};
+	for (let n = 1; n < 24; n++) all[`BoardResource board-${n}`] = ok(board(n));
 	for (let n = 1; n <= 2; n++) all[`BoardsFeedResource p${n}`] = page(board, n, 2, 12);
 	for (let n = 1; n <= BOARD_PAGES; n++) all[`BoardFeedResource p${n}`] = page(pin, n, BOARD_PAGES, 25);
 	for (let n = 1; n <= 3; n++) all[`UserPinsResource p${n}`] = page(pin, n, 3, 25, 200);
@@ -85,8 +86,8 @@ export async function steer(p: Page): Promise<void> {
 		window.__pinfold.router.handler = ({ url }) => {
 			const resource = url.pathname.split('/')[2];
 			if (resource in w.__fail) return w.__fail[resource] as never;
-			const { options } = JSON.parse(url.searchParams.get('data') ?? '{}') as { options: { bookmarks?: string[] } };
-			return all[resource] ?? all[`${resource} ${options.bookmarks?.[0] || 'p1'}`] ?? null;
+			const { options } = JSON.parse(url.searchParams.get('data') ?? '{}') as { options: { bookmarks?: string[]; slug?: string } };
+			return all[resource] ?? all[`${resource} ${options.slug ?? (options.bookmarks?.[0] || 'p1')}`] ?? null;
 		};
 	}, answers());
 }
