@@ -1,3 +1,136 @@
-<main data-screen="home">
-	<h1>Home</h1>
-</main>
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import EditSources from '$lib/feed/EditSources.svelte';
+	import { ALL, feed } from '$lib/feed/feed.svelte.ts';
+	import { Button, describe, Header, IconButton, PinGrid, PullRefresh, Row, Sheet, State, TabRow } from '$lib/ui/index.ts';
+
+	let editing = $state(false);
+	let showingFailures = $state(false);
+
+	const view = $derived(feed.view);
+	const sources = $derived(feed.sources);
+	const exploring = $derived(feed.exploring);
+	const active = $derived(view?.key ?? ALL);
+	const failed = $derived(sources.flatMap((s) => {
+		const error = feed.failures.get(s.key);
+		return error ? [{ ...s, error }] : [];
+	}));
+	const tabs = $derived([{ key: ALL, label: 'All' }, ...sources.map((s) => ({ key: s.key, label: short(s.name) }))]);
+	const today = $derived(new Intl.ListFormat('en-GB').format(sources.map((s) => s.name)));
+
+	const short = (name: string) => (name.length > 26 ? `${name.slice(0, 24).trimEnd()}…` : name);
+
+	onMount(() => void feed.open());
+
+	function select(key: string) {
+		// The grid of the other source then goes to its own place.
+		if (key !== active) scrollTo(0, 0);
+		feed.select(key);
+	}
+	function showNew() {
+		feed.showNew();
+		scrollTo(0, 0);
+	}
+	function doneEditing() {
+		editing = false;
+		void feed.open();
+	}
+</script>
+
+<svelte:head><title>{exploring ? 'Explore' : 'Home'}</title></svelte:head>
+
+<PullRefresh onrefresh={() => feed.refresh()}>
+	<Header title={exploring ? 'Explore' : 'Home'}>
+		{#snippet actions()}
+			{#if feed.newCount > 0 && active === ALL}
+				<Button kind="quiet" onclick={showNew}><span class="count">{feed.newCount} new</span></Button>
+			{:else}
+				<IconButton name="refresh" label="Refresh pictures" onclick={() => feed.refresh()} />
+			{/if}
+			<IconButton name="settings" label="Open settings" href="/settings" />
+		{/snippet}
+	</Header>
+	<main data-screen="home">
+		{#if view}
+			{#if exploring}
+				<div class="intro">
+					<p class="type-small">Today: {today}</p>
+					<Button kind="quiet" onclick={() => (editing = true)}>Choose topics</Button>
+				</div>
+			{:else}
+				<TabRow label="What to show" {tabs} {active} onselect={select}>
+					{#snippet end()}<span class="edit"><Button kind="quiet" onclick={() => (editing = true)}>Edit</Button></span>{/snippet}
+				</TabRow>
+			{/if}
+			{#if active === ALL}
+				{#if feed.quietError}<State error={feed.quietError} compact onretry={feed.retryQuietly} />{/if}
+				{#if failed.length > 0 && view.list.items.length > 0 && !view.list.error}
+					<div class="failed" role="status">
+						<p class="type-small">{failed.length} of {sources.length} sources did not load</p>
+						<Button kind="quiet" onclick={() => (showingFailures = true)}>Show</Button>
+					</div>
+				{/if}
+			{/if}
+			<div class="grid">
+				{#key view.screen}
+					<PinGrid
+						list={view.list}
+						screenKey={view.screen}
+						empty={{ text: 'No pictures here right now.', action: 'Search', href: '/search' }}
+					/>
+				{/key}
+			</div>
+		{/if}
+	</main>
+</PullRefresh>
+
+<EditSources open={editing} onclose={doneEditing} />
+
+<Sheet open={showingFailures} title="Did not load" onclose={() => (showingFailures = false)}>
+	{#each failed as f (f.key)}
+		<Row title={f.name} sub={describe(f.error.kind).short} />
+	{/each}
+	{#snippet footer()}
+		<Button
+			kind="main"
+			wide
+			onclick={() => {
+				showingFailures = false;
+				void feed.refresh();
+			}}
+		>
+			Try again
+		</Button>
+	{/snippet}
+</Sheet>
+
+<style>
+	.intro,
+	.failed {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		column-gap: 8px;
+		min-height: 48px;
+		padding-inline: calc(8px + var(--safe-left)) calc(8px + var(--safe-right));
+		color: var(--ink-2);
+	}
+	.intro p,
+	.failed p {
+		flex: 1 1 9rem;
+		/* A button that wraps below has the same margin inside. */
+		padding-inline-start: 8px;
+	}
+	/* Fits beside the title at 200% text. */
+	.count {
+		font-size: min(1rem, 26px);
+		white-space: nowrap;
+	}
+	.edit {
+		flex: none;
+	}
+	.grid {
+		padding-top: 4px;
+	}
+</style>

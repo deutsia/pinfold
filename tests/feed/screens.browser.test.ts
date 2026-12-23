@@ -1,0 +1,373 @@
+import { mkdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import type { Page } from 'playwright-core';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import type { CannedReply } from '../../src/lib/native/fake/control.ts';
+import type { RouterCode } from '../../src/lib/native/router.ts';
+import { startHarness, type Harness, type OpenApp } from '../harness/browser.ts';
+import { drawnPictures } from '../ui/art.ts';
+import { drawnAnswers, drawnPin, seed, topic, visit } from './screens.ts';
+
+const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+/** Set it to a folder to keep a picture of every screen that is checked. */
+const SHOTS = process.env.PINFOLD_SHOTS;
+
+let app: Harness;
+beforeAll(async () => {
+	app = await startHarness();
+	if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+});
+afterAll(() => app?.close());
+
+const main = (page: Page) => page.locator('main');
+const field = (page: Page) => page.getByRole('searchbox');
+const requests = (page: Page) => page.evaluate(() => window.__pinfold.router.requests.map((r) => r.url));
+const pins = (n: number, from = 0) => Array.from({ length: n }, (_, i) => drawnPin(from + i));
+
+test('a new user sees pictures on Home without typing, and more when scrolling', async () => {
+	const { page, problems, close } = await app.open('/', { seed: seed() });
+	await expect.poll(() => page.locator('main li img.shown').count()).toBeGreaterThan(3);
+	expect(await page.locator('h1').innerText()).toBe('Explore');
+	expect(await page.getByText(/trending/i).count()).toBe(0);
+	const first = (await requests(page)).length;
+	expect(first).toBeLessThanOrEqual(6);
+	await expect.poll(async () => {
+		await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+		return (await requests(page)).length;
+	}).toBeGreaterThan(first);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('choosing topics turns Explore into Home; removing one can be undone', async () => {
+	const { page, problems, close } = await app.open('/', { seed: seed() });
+	await page.getByRole('button', { name: 'Choose topics' }).click();
+	const sheet = page.getByRole('dialog');
+	await sheet.getByRole('button', { name: 'Add ceramics' }).click();
+	await sheet.getByLabel('Add a topic').fill('small  garden paths');
+	await sheet.getByLabel('Add a topic').press('Enter');
+	await sheet.getByRole('button', { name: 'Remove ceramics' }).click();
+	await page.getByRole('button', { name: 'Undo' }).click();
+	await sheet.getByRole('button', { name: 'Remove ceramics' }).waitFor();
+	await sheet.getByRole('button', { name: 'Close' }).click();
+	await expect.poll(() => page.locator('h1').innerText()).toBe('Home');
+	expect(await page.getByRole('tab').allInnerTexts()).toEqual(['All', 'ceramics', 'small garden paths']);
+	await page.getByRole('tab', { name: 'ceramics' }).click();
+	await expect.poll(async () => (await requests(page)).at(-1)).toMatch(/ceramics/);
+	await page.locator('main li').first().waitFor();
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('old pictures stay until the user asks for the new ones, also when the connection is gone', async () => {
+	const { page, problems, close } = await app.open('/search', { seed: seed({ follows: [topic('ceramics')], pins: pins(12), age: 7 * 3_600_000 }) });
+	await page.locator('main h1').waitFor({ state: 'attached' });
+	await page.evaluate(() => (window.__pinfold.router.failWith = 'OFFLINE'));
+	await visit(page, '/');
+	// Said once more at the end of the list when that is on the screen too.
+	await page.getByText('No connection. Showing what is on this phone.').first().waitFor();
+	expect(await page.locator('main li').count()).toBeGreaterThan(3);
+	await page.evaluate(() => (window.__pinfold.router.failWith = null));
+	const before = await page.locator('main li a').first().getAttribute('href');
+	await page.getByRole('button', { name: 'Try again' }).first().click();
+	const news = page.getByRole('button', { name: /^\d+ new$/ });
+	await news.waitFor();
+	expect(await page.locator('main li a').first().getAttribute('href')).toBe(before);
+	await news.click();
+	await expect.poll(() => page.locator('main li a').first().getAttribute('href')).not.toBe(before);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('one source that fails is named, and the others are shown', async () => {
+	const { page, close } = await app.open('/search', { seed: seed({ follows: [topic('ceramics'), topic('gif'), topic('linen')] }) });
+	await page.evaluate(() => {
+		window.__pinfold.router.handler = ({ url }) => (decodeURIComponent(url.search).includes('"query":"linen"') ? 'TIMEOUT' : null);
+	});
+	await visit(page, '/');
+	await page.getByText('1 of 3 sources did not load').waitFor();
+	expect(await page.locator('main li').count()).toBeGreaterThan(3);
+	await page.getByRole('button', { name: 'Show' }).click();
+	await page.getByRole('dialog').getByText('linen').waitFor();
+	await page.evaluate(() => (window.__pinfold.router.handler = null));
+	await page.getByRole('dialog').getByRole('button', { name: 'Try again' }).click();
+	await expect.poll(() => page.getByText('sources did not load').count()).toBe(0);
+	await close();
+});
+
+test('coming back to Home finds the same place', async () => {
+	const { page, close } = await app.open('/', { seed: seed({ follows: [topic('ceramics')], pins: pins(40) }) });
+	await page.locator('main li').first().waitFor();
+	await page.evaluate(() => scrollTo(0, 1500));
+	await page.waitForTimeout(200);
+	const n = (await requests(page)).length;
+	await visit(page, '/settings');
+	await page.goBack();
+	await expect.poll(() => page.evaluate(() => scrollY)).toBe(1500);
+	expect((await requests(page)).length).toBe(n);
+	await close();
+});
+
+const FAILURES: [string, { code?: RouterCode; reply?: CannedReply }, RegExp][] = [
+	['offline', { code: 'OFFLINE' }, /No connection/],
+	['route-down', { code: 'ROUTE_DOWN' }, /Nothing was sent/],
+	['route-blocked', { code: 'BLOCKED' }, /Choose a connection first/],
+	['not-on-route', { code: 'NOT_ON_ROUTE' }, /This connection cannot do that/],
+	['refused', { reply: { status: 200, body: '<html>Checking your browser</html>' } }, /not answering this phone/],
+	['not-found', { reply: { status: 404, body: '{"resource_response":{"error":{"http_status":404,"code":40}}}' } }, /no longer on Pinterest/],
+	['unreadable', { reply: { status: 200, body: '{"resource_response":{"data":{"other":[]}}}' } }, /cannot read it/],
+	['timeout', { code: 'TIMEOUT' }, /took too long/],
+	['cancelled', { code: 'CANCELLED' }, /Stopped/]
+];
+test.each(FAILURES)('%s is named on Home and for every kind of result, never as "nothing found"', async (_, { code, reply }, text) => {
+	const { page, problems, close } = await app.open('/search', { seed: seed() });
+	await page.evaluate(({ code, reply }) => {
+		window.__pinfold.router.failWith = code ?? null;
+		window.__pinfold.router.reply = reply ?? null;
+	}, { code, reply });
+	for (const path of ['/', ...['pins', 'videos', 'boards', 'people'].map((t) => `/search/results?q=cups&type=${t}`)]) {
+		await visit(page, path);
+		const alert = page.locator('main [role=alert]');
+		await alert.waitFor();
+		expect(await alert.innerText(), path).toMatch(text);
+		expect(await main(page).innerText()).not.toMatch(/Nothing for|No videos|No boards for|Nobody|No pictures here/);
+	}
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('an instance searches pictures and says plainly that it cannot search boards', async () => {
+	const { page, close } = await app.open('/search/results?q=cups', {
+		seed: seed({ route: { config: { mode: 'instance', base: 'https://pics.example.org', images: 'query' } } })
+	});
+	await page.locator('main li').first().waitFor();
+	await page.getByRole('tab', { name: 'Boards' }).click();
+	await page.getByText('This connection cannot do that.').waitFor();
+	await close();
+});
+
+test('nothing found is said only for a valid empty answer, with shorter searches', async () => {
+	const { page, close } = await app.open('/search/results?q=nothing', { seed: seed() });
+	await page.getByText('Nothing for “nothing”.').waitFor();
+	await page.evaluate(() => {
+		window.__pinfold.router.handler = ({ url }) =>
+			decodeURIComponent(url.search).includes('"query":"blue cup handle"')
+				? { status: 200, body: '{"resource_response":{"data":{"results":[]}}}' }
+				: null;
+	});
+	await visit(page, '/search/results?q=blue%20cup%20handle&type=pins');
+	await page.getByRole('button', { name: 'cup handle' }).click();
+	await page.locator('main li').first().waitFor();
+	expect(await page.locator('h1').innerText()).toBe('cup handle');
+	await close();
+});
+
+test('typing, results, kinds, and back to the same place', async () => {
+	const { page, problems, close } = await app.open('/search', { seed: seed({ settings: { recentSearches: true } }) });
+	await drawnAnswers(page);
+	await field(page).fill('cera');
+	expect(await requests(page)).toEqual([]);
+	await main(page).getByRole('button', { name: 'ceramics', exact: true }).click();
+	await page.locator('main li').first().waitFor();
+	await page.evaluate(() => scrollTo(0, 1800));
+	await page.waitForTimeout(1500);
+	const { y, n } = await page.evaluate(() => ({ y: scrollY, n: window.__pinfold.router.requests.length }));
+	await visit(page, '/settings');
+	await page.goBack();
+	await expect.poll(() => page.evaluate(() => scrollY)).toBe(y);
+	expect(await requests(page)).toHaveLength(n);
+
+	await page.evaluate(() => scrollTo(0, 0));
+	await page.getByRole('tab', { name: 'Boards' }).click();
+	await page.getByRole('link', { name: /Glazes to try/ }).first().waitFor();
+	await page.getByRole('tab', { name: 'People' }).click();
+	await page.getByRole('link', { name: /@person1,/ }).waitFor();
+	await expect.poll(async () => {
+		await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+		return page.locator('main li').count();
+	}, { timeout: 10_000 }).toBe(80);
+	await page.goBack();
+	await page.waitForURL('**/search');
+	await main(page).getByRole('button', { name: 'ceramics', exact: true }).waitFor();
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('changing the words in the results shows suggestions, and Go back returns to the results', async () => {
+	const { page, close } = await app.open('/search/results?q=cups', { seed: seed() });
+	await page.locator('main li').first().waitFor();
+	await field(page).fill('cera');
+	await page.getByRole('heading', { name: 'Suggestions' }).waitFor();
+	await page.getByRole('button', { name: 'Go back' }).click();
+	await page.locator('main li').first().waitFor();
+	expect(await field(page).inputValue()).toBe('cups');
+	await field(page).fill('linen shirts');
+	await field(page).press('Enter');
+	await expect.poll(() => page.locator('h1').innerText()).toBe('linen shirts');
+	await close();
+});
+
+test('recent searches: holding one does nothing special, one can be removed, all cleared and brought back', async () => {
+	const { page, context, close } = await app.open('/search', {
+		seed: seed({ settings: { recentSearches: true }, recent: ['small garden paths', 'film posters 1970s', 'linen shirts'] })
+	});
+	const row = page.getByRole('button', { name: 'film posters 1970s', exact: true });
+	await row.waitFor();
+	await page.getByRole('button', { name: 'Remove small garden paths' }).click();
+	await expect.poll(() => page.getByText('small garden paths').count()).toBe(0);
+	await page.getByRole('button', { name: 'Clear', exact: true }).click();
+	await expect.poll(() => row.count()).toBe(0);
+	await page.getByRole('button', { name: 'Undo' }).click();
+	await row.waitFor();
+	expect(await page.locator('section').first().getByRole('button', { name: /^Remove/ }).count()).toBe(2);
+
+	const b = (await row.boundingBox())!;
+	const at = { x: b.x + 40, y: b.y + b.height / 2 };
+	const touch = await context.newCDPSession(page);
+	await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+	await page.waitForTimeout(700);
+	await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+	await page.waitForTimeout(100);
+	if (new URL(page.url()).pathname === '/search') await page.touchscreen.tap(at.x, at.y);
+	await page.waitForURL('**/search/results?q=film%20posters%201970s&type=pins');
+	await close();
+});
+
+test('unfinished words go to Pinterest only after the user turned that on', async () => {
+	const { page, close } = await app.open('/search', { seed: seed() });
+	await field(page).fill('cottage');
+	await page.waitForTimeout(500);
+	expect(await requests(page)).toEqual([]);
+	await page.getByRole('button', { name: 'Turn on' }).click();
+	await expect.poll(async () => (await requests(page)).length).toBe(1);
+	await expect.poll(() => page.locator('main .row').count()).toBeGreaterThan(1);
+	await field(page).fill('https://example.com/private');
+	await page.waitForTimeout(500);
+	expect(await requests(page)).toHaveLength(1);
+	await close();
+});
+
+test('a pasted link becomes one row and is not searched', async () => {
+	const { page, close } = await app.open('/search', { seed: seed() });
+	await field(page).fill('https://pin.it/abc123');
+	await field(page).press('Enter');
+	expect(await requests(page)).toEqual([]);
+	await page.getByRole('button', { name: 'Look up this link?' }).click();
+	await page.waitForURL('**/pin/23292123068924021');
+	expect(await requests(page)).toContain('https://pin.it/abc123');
+	await visit(page, '/search');
+	await field(page).fill('https://www.pinterest.com/ann/nice-things/');
+	await field(page).press('Enter');
+	await page.waitForURL('**/board/ann/nice-things');
+	await close();
+});
+
+test('following a search is kept, and a failed save is told', async () => {
+	const { page, close } = await app.open('/search/results?q=ceramic%20vases', { seed: seed() });
+	await page.locator('main li').first().waitFor();
+	await page.evaluate(() => (window.__pinfold.store.failWrites = 'STORAGE_FULL'));
+	await page.getByRole('button', { name: 'Follow', exact: true }).click();
+	await page.getByText("Not saved. The phone's storage is full.").waitFor();
+	expect(await page.getByRole('button', { name: 'Following' }).count()).toBe(0);
+	await page.evaluate(() => (window.__pinfold.store.failWrites = null));
+	await page.getByRole('button', { name: 'Follow', exact: true }).click();
+	await page.getByRole('button', { name: 'Following' }).waitFor();
+	await visit(page, '/');
+	expect(await page.getByRole('tab').allInnerTexts()).toEqual(['All', 'ceramic vases']);
+	await close();
+});
+
+const FOLLOWS = ['gardens', 'film posters', 'ceramics', 'linen'].map(topic);
+const RECENT = ['small garden paths', 'film posters 1970s', 'linen shirts'];
+type Look = { path: string; seed: ReturnType<typeof seed>; then?: (o: OpenApp) => Promise<unknown> };
+const looks = (settings: object): Record<string, Look> => {
+	const s = (o: Parameters<typeof seed>[0] = {}) => seed({ ...o, settings });
+	return {
+		home: { path: '/', seed: s({ follows: FOLLOWS, pins: pins(24), saved: [drawnPin(1)] }) },
+		explore: { path: '/', seed: s({ pins: pins(24, 30), age: 7 * 3_600_000 }), then: ({ page }) => page.getByRole('button', { name: / new$/ }).waitFor() },
+		edit: {
+			path: '/', seed: s({ follows: FOLLOWS.slice(0, 2), pins: pins(12) }),
+			then: ({ page }) => page.getByRole('button', { name: 'Edit' }).click()
+		},
+		search: { path: '/search', seed: s({ recent: RECENT }) },
+		typing: { path: '/search', seed: s({ recent: ['ceramic vases', 'ceramic mugs handmade'] }), then: ({ page }) => field(page).fill('cera') },
+		link: { path: '/search', seed: s(), then: ({ page }) => field(page).fill('https://www.pinterest.com/alder/spring-table/') },
+		...Object.fromEntries(['pins', 'boards', 'people'].map((type) => [type, {
+			path: '/search', seed: s(),
+			then: async ({ page }: OpenApp) => {
+				await drawnAnswers(page);
+				await visit(page, `/search/results?q=ceramic%20vases&type=${type}`);
+				await page.locator('main li').first().waitFor();
+			}
+		}])),
+		nothing: {
+			path: '/search', seed: s(),
+			then: async ({ page }) => {
+				await page.evaluate(() => (window.__pinfold.router.reply = { status: 200, body: '{"resource_response":{"data":{"results":[]}}}' }));
+				await visit(page, '/search/results?q=blue%20ceramic%20vase&type=pins');
+				await page.getByText('Try fewer words').waitFor();
+			}
+		},
+		unreadable: {
+			path: '/search', seed: s(),
+			then: async ({ page }) => {
+				await page.evaluate(() => (window.__pinfold.router.reply = { status: 200, body: '{}' }));
+				await visit(page, '/search/results?q=vase&type=pins');
+				await page.getByRole('alert').waitFor();
+			}
+		},
+		failed: {
+			path: '/search', seed: s({ follows: FOLLOWS }),
+			then: async ({ page }) => {
+				await page.evaluate(() => {
+					window.__pinfold.router.handler = ({ url }) => (decodeURIComponent(url.search).includes('"query":"linen"') ? 'TIMEOUT' : null);
+				});
+				await visit(page, '/');
+				await page.getByText('1 of 4 sources').waitFor();
+			}
+		}
+	};
+};
+
+test.each(['light', 'dark', 'black'].flatMap((theme) => [1, 2].map((textScale) => ({ theme, textScale }))))(
+	'$theme at $textScale x text: axe, control sizes, nothing wider than the screen',
+	async ({ theme, textScale }) => {
+		const queue = Object.entries(looks({ theme, reduceMotion: true, recentSearches: true }));
+		const found: string[] = [];
+		const work = async () => {
+			for (let next = queue.shift(); next; next = queue.shift()) {
+				const [name, { path, seed, then }] = next;
+				const opened = await app.open(path, { seed, textScale });
+				const { page, problems, close } = opened;
+				await page.evaluate((theme) => {
+					document.documentElement.dataset.theme = theme;
+					document.documentElement.dataset.motion = 'reduced';
+				}, theme);
+				await drawnPictures(page);
+				await main(page).locator('*').first().waitFor();
+				await then?.(opened);
+				await page.waitForTimeout(400);
+				if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}-${theme}-${textScale}.png`) });
+				await page.evaluate(AXE);
+				const bad = await page.evaluate(async () => {
+					const axe = (window as unknown as { axe: { run(o: object): Promise<{ violations: { id: string; impact: string; nodes: { html: string }[] }[] }> } }).axe;
+					const out = (await axe.run({ resultTypes: ['violations'] })).violations
+						.filter((v) => ['serious', 'critical'].includes(v.impact))
+						.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 160)).join(' | ')}`);
+					for (const el of document.querySelectorAll('button, a, input')) {
+						const { width, height } = el.getBoundingClientRect();
+						if (el.closest('[inert]') || width === 0) continue;
+						if (width < 47.5 || height < 47.5) out.push(`small ${Math.round(width)}x${Math.round(height)}: ${el.outerHTML.slice(0, 120)}`);
+					}
+					if (document.documentElement.scrollWidth > innerWidth) out.push(`page is ${document.documentElement.scrollWidth} wide`);
+					return out;
+				});
+				found.push(...[...bad, ...problems].map((b) => `${name}: ${b}`));
+				await close();
+			}
+		};
+		await Promise.all([work(), work(), work()]);
+		expect(found).toEqual([]);
+	}
+);

@@ -1,0 +1,233 @@
+import type { ApiError, Pin } from '../api/index.ts';
+import * as cache from '../data/feed-cache.ts';
+import { follows } from '../data/follows.svelte.ts';
+import { settings } from '../data/settings.svelte.ts';
+import { allowPin, pagedList, type FullPagedList } from '../list/index.ts';
+import { blend, FIRST_ROUND, fromTheStart, type Round } from './blend.ts';
+import { dataReady } from './ready.ts';
+import { exploreSources, keysOfPin, sourceOf, type Source } from './sources.ts';
+
+export const MAX_AGE_MS = 6 * 60 * 60 * 1000;
+export const ALL = 'all';
+/** First of the stored source keys while nothing is followed, so that a new day is not taken for a change of follows. */
+const EXPLORE = 'explore';
+
+export interface View {
+	key: string;
+	list: FullPagedList<Pin>;
+	/** Changes when the list starts over. Also the key under which the grid keeps its position. */
+	screen: string;
+}
+
+const same = (a: string[], b: string[]) => a.length === b.length && a.every((k) => b.includes(k));
+
+/** Home's pictures. They outlive the screen, so that coming back shows what was there. */
+export class Feed {
+	/** Null until open() has read what is on the phone. */
+	view = $state.raw<View | null>(null);
+	/** Newer pictures wait here until the user asks for them. */
+	#waiting = $state.raw<FullPagedList<Pin> | null>(null);
+	newCount = $state(0);
+	/** The quiet refresh failed. The old pictures stay. */
+	quietError = $state.raw<ApiError | null>(null);
+	/** By source key, from the last time each one was asked. */
+	failures = $state.raw<ReadonlyMap<string, ApiError>>(new Map());
+
+	#all: View | null = null;
+	#tabs = new Map<string, { view: View; at: number }>();
+	#at = 0;
+	#shownKeys: string[] = [];
+	#filters = '';
+	/** Which source each pin came from. */
+	#origin = new Map<string, string>();
+	#refreshes = 0;
+	#screens = 0;
+	#opening: Promise<void> | null = null;
+	/** Being loaded without the user having asked. */
+	#quiet: FullPagedList<Pin> | null = null;
+
+	get exploring(): boolean {
+		return follows.list.length === 0;
+	}
+	get sources(): Source[] {
+		return this.exploring ? exploreSources() : follows.list.map(sourceOf);
+	}
+
+	/** Call it whenever Home appears or the follows may have changed. */
+	open(): Promise<void> {
+		this.#opening ??= this.#open().finally(() => (this.#opening = null));
+		return this.#opening;
+	}
+
+	async #open() {
+		await dataReady();
+		const keys = this.#keys();
+		const { hideAi, hideShopping } = settings.current;
+		const filters = `${hideAi} ${hideShopping}`;
+		if (!this.#all) {
+			const kept = await cache.load();
+			const pins = kept?.pins.filter(allowPin) ?? [];
+			this.#filters = filters;
+			if (!kept || pins.length === 0) {
+				this.#shownKeys = keys;
+				this.#all = this.#newView(ALL, this.#makeAll());
+				this.view = this.#all;
+				return;
+			}
+			this.#shownKeys = kept.sourceKeys;
+			this.#at = kept.at;
+			this.#all = this.#newView(ALL, this.#makeAll(pins));
+		}
+
+		const { list } = this.#all;
+		const bothExplore = keys[0] === EXPLORE && this.#shownKeys[0] === EXPLORE;
+		const refiltered = filters !== this.#filters;
+		const active = this.view?.key ?? ALL;
+		const age = Date.now() - this.#at;
+		if (refiltered) this.#tabs.clear();
+		for (const [key, { at }] of this.#tabs) {
+			if (Date.now() - at > MAX_AGE_MS || !keys.includes(key)) this.#tabs.delete(key);
+		}
+
+		if (refiltered || (!bothExplore && !same(keys, this.#shownKeys))) {
+			this.#filters = filters;
+			list.dispose();
+			this.#all = this.#newView(ALL, this.#makeAll(list.items.filter(allowPin)));
+			void this.#refreshAll();
+		} else if (list.error) {
+			// The connection may have been changed since. After a refusal only the user tries again.
+			if (list.error.kind !== 'refused') void list.retry();
+		} else if (list.items.length > 0 && (age > MAX_AGE_MS || age < 0 || !same(keys, this.#shownKeys))) {
+			void this.#refreshQuietly();
+		}
+		this.select(active);
+	}
+
+	select(key: string) {
+		const source = key === ALL ? undefined : this.sources.find((s) => s.key === key);
+		if (!source || this.exploring) {
+			this.view = this.#all;
+			return;
+		}
+		let tab = this.#tabs.get(key);
+		if (!tab) {
+			const load = (cursor: string | null, signal: AbortSignal) => source.load({ cursor, signal });
+			tab = { view: this.#newView(key, pagedList<Pin>({ load, allow: allowPin })), at: Date.now() };
+			this.#tabs.set(key, tab);
+		}
+		this.view = tab.view;
+	}
+
+	/** Asked for by the user. The old pictures stay until the new ones are here. */
+	async refresh(): Promise<void> {
+		const { view } = this;
+		if (!view) return;
+		if (view.key === ALL) return this.#refreshAll();
+		await view.list.refresh();
+		const tab = this.#tabs.get(view.key);
+		if (tab && !view.list.error) tab.at = Date.now();
+	}
+
+	/** Puts the waiting pictures on the screen. */
+	showNew() {
+		const list = this.#waiting;
+		this.#dropWaiting();
+		if (!list) return;
+		this.#all?.list.dispose();
+		this.#all = this.#newView(ALL, list);
+		this.view = this.#all;
+	}
+
+	async #refreshAll() {
+		this.#dropWaiting();
+		this.#refreshes++;
+		await this.#all?.list.refresh();
+	}
+
+	async #refreshQuietly() {
+		const shown = this.#all;
+		if (this.#quiet || this.#waiting || !shown) return;
+		this.#refreshes++;
+		const next = (this.#quiet = this.#makeAll());
+		this.quietError = null;
+		await next.start();
+		// The user was faster.
+		if (this.#quiet !== next) return;
+		this.#quiet = null;
+		if (next.error) {
+			this.quietError = next.error;
+			return;
+		}
+		const have = new Set(shown.list.items.map((p) => p.id));
+		const count = next.items.filter((p) => !have.has(p.id)).length;
+		if (count === 0) return;
+		this.#waiting = next;
+		this.newCount = count;
+	}
+
+	retryQuietly = () => this.#refreshQuietly();
+
+	#dropWaiting() {
+		this.#quiet?.dispose();
+		this.#quiet = null;
+		this.#waiting = null;
+		this.newCount = 0;
+		this.quietError = null;
+	}
+
+	#keys(): string[] {
+		const keys = this.sources.map((s) => s.key);
+		return this.exploring ? [EXPLORE, ...keys] : keys;
+	}
+
+	#newView(key: string, list: FullPagedList<Pin>): View {
+		return { key, list, screen: `home:${key}:${++this.#screens}` };
+	}
+
+	#makeAll(pins: Pin[] = []): FullPagedList<Pin> {
+		return pagedList<Pin>({
+			load: blend({
+				sources: () => this.#inOrder(),
+				old: (key) => this.#oldPins(key),
+				done: (round) => this.#done(round)
+			}),
+			allow: allowPin,
+			initial: pins.length > 0 ? { items: pins, cursor: fromTheStart(this.#inOrder()), scrollTop: 0, topId: null } : null
+		});
+	}
+
+	/** New follows first, then the others, starting somewhere else each time, so that everybody gets a turn. */
+	#inOrder(): Source[] {
+		const all = this.sources;
+		const isNew = (s: Source) => this.#shownKeys.length > 0 && !this.#shownKeys.includes(s.key);
+		const known = all.filter((s) => !isNew(s));
+		const start = known.length > FIRST_ROUND ? ((Math.floor(Date.now() / MAX_AGE_MS) + this.#refreshes) * FIRST_ROUND) % known.length : 0;
+		return [...all.filter(isNew), ...known.slice(start), ...known.slice(0, start)];
+	}
+
+	/** Pictures on the screen from this source. After a start of the app the source of a pin is only known from the pin. */
+	#oldPins(key: string): Pin[] {
+		const keys = this.#shownKeys;
+		return (this.#all?.list.items ?? []).filter((pin) => {
+			const from = this.#origin.get(pin.id) ?? keysOfPin(pin).find((k) => keys.includes(k));
+			return from ? from === key : key.startsWith('topic:') && keys.includes(key);
+		});
+	}
+
+	#done({ first, pins, asked }: Round) {
+		const failures = new Map(first ? [] : this.failures);
+		for (const { key, error, pins } of asked) {
+			if (error) failures.set(key, error);
+			else failures.delete(key);
+			for (const p of pins) if (!this.#origin.has(p.id)) this.#origin.set(p.id, key);
+		}
+		this.failures = failures;
+		if (!first) return;
+		this.#shownKeys = this.#keys();
+		this.#at = Date.now();
+		// Without the copy the next start loads again, so a failure needs no message.
+		void cache.save({ pins, sourceKeys: this.#shownKeys, at: this.#at });
+	}
+}
+
+export const feed = new Feed();
