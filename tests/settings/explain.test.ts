@@ -58,7 +58,7 @@ test('the note says who gets what', () => {
 	expect(note(PINTEREST)).toBe('Pictures come straight from Pinterest. Like any website, it can see your internet address and what you search for.');
 	expect(note(instance(WEB))).toMatch(/through bn\.opnxng\.com\. .* your searches and your internet address/);
 	expect(note(instance(ONION))).toMatch(/through a{10}….*\.onion\. .*not your internet address/);
-	expect(note(null)).toBe('Your saved instance setting no longer works. Pictures load again once you pick another one, or go on without.');
+	expect(note(null)).toBe('Your old setting for loading pictures no longer works. Pictures load again once you pick an instance, or go on without one.');
 	const on = { asYouType: true, follows: 3 };
 	expect(note(PINTEREST, on)).toMatch(/what you follow.*words you are typing/);
 	expect(note(instance(WEB), on)).not.toMatch(/follow|typ/);

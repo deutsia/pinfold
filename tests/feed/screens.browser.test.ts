@@ -52,7 +52,7 @@ test('choosing topics turns Explore into Home; removing one can be undone', asyn
 	await sheet.getByRole('button', { name: 'Remove ceramics' }).waitFor();
 	await sheet.getByRole('button', { name: 'Close' }).click();
 	await expect.poll(() => page.locator('h1').innerText()).toBe('Home');
-	expect(await page.getByRole('tab').allInnerTexts()).toEqual(['All', 'ceramics', 'small garden paths']);
+	expect(await page.getByRole('tab').allInnerTexts()).toEqual(['All', 'Ceramics', 'Small garden paths']);
 	await page.getByRole('tab', { name: 'ceramics' }).click();
 	await expect.poll(async () => (await requests(page)).at(-1)).toMatch(/ceramics/);
 	await page.locator('main li').first().waitFor();
@@ -363,7 +363,7 @@ test('following a search is kept, and a failed save is told', async () => {
 	await page.getByRole('button', { name: 'Follow', exact: true }).click();
 	await page.getByRole('button', { name: 'Following' }).waitFor();
 	await visit(page, '/');
-	expect(await page.getByRole('tab').allInnerTexts()).toEqual(['All', 'ceramic vases']);
+	expect(await page.getByRole('tab').allInnerTexts()).toEqual(['All', 'Ceramic vases']);
 	await close();
 });
 

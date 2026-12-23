@@ -326,11 +326,11 @@ test('storage for pictures: a limit and a way to empty it', async () => {
 test('following: topics and links are added, stopped, and Undo puts them back in place', async () => {
 	const { page, click, says, problems, close } = await open('/settings/following', {}, FULL);
 	const names = () => page.locator('main .title').allInnerTexts();
-	expect(await names()).toEqual(['ceramics', 'film posters', 'Spring table', 'Birch']);
-	await click('Stop following ceramics');
-	await expect.poll(names).toEqual(['film posters', 'Spring table', 'Birch']);
+	expect(await names()).toEqual(['Ceramics', 'Film posters', 'Spring table', 'Birch']);
+	await click('Stop following Ceramics');
+	await expect.poll(names).toEqual(['Film posters', 'Spring table', 'Birch']);
 	await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
-	await expect.poll(names).toEqual(['ceramics', 'film posters', 'Spring table', 'Birch']);
+	await expect.poll(names).toEqual(['Ceramics', 'Film posters', 'Spring table', 'Birch']);
 	const field = page.getByLabel(/Topic, or link/);
 	await field.fill('https://www.pinterest.com/willow/small-gardens/');
 	await click('Follow');

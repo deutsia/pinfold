@@ -40,7 +40,7 @@ test('from the first start to a collection, and all of it is there the next time
 	await page.waitForTimeout(300);
 	expect(await requests(page)).toEqual([]);
 	await button(page, 'Get started').click();
-	await button(page, 'ceramics').click();
+	await button(page, 'Ceramics').click();
 	await button(page, /^Continue/).click();
 	await page.getByRole('heading', { level: 1, name: 'Home' }).waitFor();
 

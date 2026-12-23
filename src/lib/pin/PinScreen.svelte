@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import type { Page, Pin, PinId } from '../api/types.ts';
-	import { isNumericId } from '../api/index.ts';
+	import { canFindRelated, isNumericId } from '../api/index.ts';
 	import { cleanLink } from '../api/urls.ts';
 	import { screenKey } from '../app/index.ts';
 	import { history } from '../data/history.svelte.ts';
@@ -154,8 +154,10 @@
 		</div>
 		{#if trouble}<State error={trouble} compact onretry={() => void details.start()} />{/if}
 
-		<h2 class="type-section">More like this</h2>
-		<PinGrid {list} screenKey={key} empty={{ text: 'Nothing similar found.' }} label="More like this" />
+		{#if canFindRelated(pin)}
+			<h2 class="type-section">More like this</h2>
+			<PinGrid {list} screenKey={key} empty={{ text: 'Nothing similar found.' }} label="More like this" />
+		{/if}
 	</main>
 
 	<PinMenu {pin} {index} open={menu} onclose={() => (menu = false)} />

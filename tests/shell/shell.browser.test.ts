@@ -305,8 +305,8 @@ test('an instance that can no longer be used is asked about, and never replaced'
 test('one tap goes on without an instance, or leads to picking another', async () => {
 	const { page, close } = await open('/', { ...USED, route: { config: null, blocked: 'damaged' } });
 	const sheet = page.getByRole('dialog', { name: 'Pinterest or an instance?' });
-	await sheet.getByText(/Your saved instance setting no longer works\..*Pinterest itself, which then sees your internet address/).waitFor();
-	await sheet.getByRole('button', { name: 'Pick another instance' }).click();
+	await sheet.getByText(/Your old setting for loading pictures no longer works\..*Pinterest itself, which then sees your internet address/).waitFor();
+	await sheet.getByRole('button', { name: 'Pick an instance' }).click();
 	await arrive(page, '/settings/instance');
 	await page.reload();
 	await page.getByRole('button', { name: 'Go on without' }).waitFor();

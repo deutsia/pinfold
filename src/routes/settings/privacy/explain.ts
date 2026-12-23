@@ -7,7 +7,7 @@ export function howItWorks(
 	{ config, blocked }: Pick<RouteState, 'config' | 'blocked'>,
 	{ asYouType, follows }: { asYouType: boolean; follows: number }
 ): string[] {
-	if (!config) return [WHY_ASK[blocked ?? 'damaged'], 'Pictures load again once you pick another one, or go on without.'];
+	if (!config) return [WHY_ASK[blocked ?? 'damaged'], 'Pictures load again once you pick an instance, or go on without one.'];
 	const base = instanceOf(config);
 	if (base) {
 		return [

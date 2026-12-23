@@ -281,4 +281,12 @@ public class PluginsTest {
         assertEquals(1.0, info.getDouble("fontScale"), 0);
         assertFalse(info.getString("version").isEmpty());
     }
+
+    @Test
+    public void theTextSizeOfThePhoneIsTheBaseSizeOfThePage() {
+        RuntimeEnvironment.setFontScale(2);
+        android.webkit.WebSettings web = Robolectric.buildActivity(MainActivity.class).setup().get().getBridge().getWebView().getSettings();
+        assertEquals(32, web.getDefaultFontSize());
+        assertEquals(100, web.getTextZoom());
+    }
 }

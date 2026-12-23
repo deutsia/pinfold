@@ -105,6 +105,7 @@ test('related: the feed for numeric ids, a search on tags or title for the other
 	const before = fakes.router.requests.length;
 	const silent = { ...opaque, title: '', description: '', alt: '', tags: [], board: null };
 	expect(await api.getRelated(silent)).toEqual({ items: [], next: null });
+	expect([silent, opaque, own].map(api.canFindRelated)).toEqual([false, true, true]);
 	expect(fakes.router.requests).toHaveLength(before);
 });
 

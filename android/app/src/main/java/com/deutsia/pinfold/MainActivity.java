@@ -40,5 +40,8 @@ public class MainActivity extends BridgeActivity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
+        // The phone's text size becomes the page's rem, so that columns and spaces grow along. Text zoom enlarges letters only.
+        settings.setTextZoom(100);
+        settings.setDefaultFontSize(Math.round(16 * getResources().getConfiguration().fontScale));
     }
 }

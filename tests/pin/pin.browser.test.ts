@@ -265,6 +265,15 @@ test('a pin opened by its address: waits, shows, or tells why not', async () => 
 	await close();
 });
 
+test('a picture without words, as instances send them: no empty list of similar ones', async () => {
+	const bare = rawPin(1, { title: '', auto_alt_text: '', board: null, pin_join: null });
+	const { page, problems, close } = await openFromTile(app, bare, {});
+	await expect.poll(() => stageShows(page)).toBe(true);
+	expect(await page.getByText(/More like this|Nothing similar/).count()).toBe(0);
+	expect(problems).toEqual([]);
+	await close();
+});
+
 const SHOW_AI = { store: [{ ns: 'setting' as const, k: 'hideAi', v: 'false' }] };
 const KINDS: Record<string, Record<string, unknown>> = {
 	plain: rawPin(1, { digital_media_source_type: 16, description: 'A quiet corner for the first flowers of the year. '.repeat(8) }),

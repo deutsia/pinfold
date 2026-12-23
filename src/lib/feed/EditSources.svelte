@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { followTopic, follows, topicKey } from '../data/follows.svelte.ts';
+	import { followName, followTopic, follows, topicKey } from '../data/follows.svelte.ts';
 	import type { Follow } from '../data/model.ts';
-	import { TOPICS } from '../data/topics.ts';
+	import { topicTitle, TOPICS } from '../data/topics.ts';
 	import { Button, Field, Icon, IconButton, notSaved, Row, Sheet, toast } from '../ui/index.ts';
 
 	let { open, onclose }: { open: boolean; onclose: () => void } = $props();
@@ -10,8 +10,6 @@
 	let text = $state('');
 	const ideas = $derived(TOPICS.filter((t) => !follows.isFollowed(topicKey(t.name))));
 
-	const nameOf = (f: Follow) =>
-		f.kind === 'topic' ? f.topic.name : f.kind === 'board' ? f.board.name || f.board.slug : f.person.name || f.person.username;
 	const kindOf = (f: Follow) =>
 		f.kind === 'topic' ? null : f.kind === 'board' ? `Board by @${f.board.username}` : `Person, @${f.person.username}`;
 
@@ -33,7 +31,7 @@
 		const before = follows.list;
 		const r = await follows.toggle(f);
 		if (!r.ok) return toast('Not removed. Try again.');
-		toast(`${nameOf(f)} removed`, {
+		toast(`${followName(f)} removed`, {
 			label: 'Undo',
 			run: async () => {
 				// Back to its old place, without undoing what was added since.
@@ -55,8 +53,8 @@
 	{#if follows.list.length > 0}
 		<h3 class="type-label">You follow</h3>
 		{#each follows.list as f (f.key)}
-			<Row title={nameOf(f)} sub={kindOf(f)}>
-				{#snippet end()}<span class="end"><IconButton name="close" size={18} label="Remove {nameOf(f)}" onclick={() => remove(f)} /></span>{/snippet}
+			<Row title={followName(f)} sub={kindOf(f)}>
+				{#snippet end()}<span class="end"><IconButton name="close" size={18} label="Remove {followName(f)}" onclick={() => remove(f)} /></span>{/snippet}
 			</Row>
 		{/each}
 	{/if}
@@ -65,8 +63,8 @@
 		<ul>
 			{#each ideas as t (t.name)}
 				<li>
-					<button type="button" class="type-body" aria-label="Add {t.name}" onclick={() => add(t)}>
-						<span class="name">{t.name}</span><Icon name="plus" size={18} />
+					<button type="button" class="type-body" aria-label="Add {topicTitle(t.name)}" onclick={() => add(t)}>
+						<span class="name">{topicTitle(t.name)}</span><Icon name="plus" size={18} />
 					</button>
 				</li>
 			{/each}
@@ -134,8 +132,5 @@
 	/* As on the welcome screen. */
 	.name {
 		display: block;
-	}
-	.name::first-letter {
-		text-transform: uppercase;
 	}
 </style>

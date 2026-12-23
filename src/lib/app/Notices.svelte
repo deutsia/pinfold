@@ -88,7 +88,7 @@
 </script>
 
 <Sheet open={askInstance} title="Pinterest or an instance?" onclose={() => (instanceSeen = true)}>
-	<p>{why} Pick another one, or load pictures from Pinterest itself, which then sees your internet address.</p>
+	<p>{why} Pick an instance, or load pictures from Pinterest itself, which then sees your internet address.</p>
 	<div class="buttons">
 		<Button kind="main" wide {busy} onclick={goWithout}>Use Pinterest</Button>
 		<Button
@@ -96,7 +96,7 @@
 			onclick={() => {
 				instanceSeen = true;
 				void openScreen('/settings/instance');
-			}}>Pick another instance</Button
+			}}>Pick an instance</Button
 		>
 	</div>
 </Sheet>

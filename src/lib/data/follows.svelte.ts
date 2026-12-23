@@ -4,6 +4,7 @@ import type { Follows } from './contracts.ts';
 import { save, type Change } from './db.ts';
 import type { Follow } from './model.ts';
 import { followTable, type Entry } from './tables.svelte.ts';
+import { topicTitle } from './topics.ts';
 import { uniqueBy } from './validate.ts';
 
 // Keys ignore case, and topics go by name because older follows have no topic id.
@@ -20,6 +21,17 @@ export const followBoard = (board: BoardRef, addedAt = Date.now()): Follow => ({
 export const followPerson = (person: PersonRef, addedAt = Date.now()): Follow => ({
 	kind: 'person', key: personKey(person.username), person, addedAt
 });
+
+export function followName(f: Follow): string {
+	switch (f.kind) {
+		case 'topic':
+			return topicTitle(f.topic.name);
+		case 'board':
+			return f.board.name || f.board.slug;
+		case 'person':
+			return f.person.name || f.person.username;
+	}
+}
 
 const list = $derived(followTable.entries.map((e) => e.value));
 

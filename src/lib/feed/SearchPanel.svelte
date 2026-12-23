@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import { searches } from '../data/searches.svelte.ts';
 	import { settings, settingsTable } from '../data/settings.svelte.ts';
+	import { topicTitle } from '../data/topics.ts';
 	import { Router } from '../native/index.ts';
 	import { Button, IconButton, notSaved, Row, toast } from '../ui/index.ts';
 	import { looksLikeAddress, pastedLink } from './links.ts';
@@ -90,7 +91,7 @@
 		<h2 class="type-section">Look around</h2>
 		<ul>
 			{#each LOOK_AROUND as { name } (name)}
-				<li><button type="button" class="type-body" onclick={() => onsearch(name)}>{name}</button></li>
+				<li><button type="button" class="type-body" onclick={() => onsearch(name)}>{topicTitle(name)}</button></li>
 			{/each}
 		</ul>
 	</section>

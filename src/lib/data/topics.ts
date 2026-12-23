@@ -3,6 +3,9 @@ import type { Topic } from '../api/index.ts';
 /** Most have no id: only ids seen in Pinterest's own answers are listed. The rest are found by search. */
 const topic = (name: string, id: string | null = null): Topic => ({ id, name });
 
+/** Topics are kept as people type them, mostly in lower case. */
+export const topicTitle = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
+
 /** Broad subjects for the first-run choice. The first 12 are also the "Look around" list in Search. */
 export const TOPICS: readonly Topic[] = [
 	topic('interior design'), topic('recipes'), topic('nature'), topic('illustration'),

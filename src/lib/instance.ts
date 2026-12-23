@@ -26,10 +26,10 @@ export function shortHost(base: string): string {
 /** The address while an instance is on, or null. */
 export const instanceOf = (config: RouteConfig | null | undefined): string | null => (config?.mode === 'instance' ? config.base : null);
 
-/** Why Pinfold asks where pictures should come from. `damaged` is also what the first preview's Tor and proxy settings turn into. */
+/** Why Pinfold asks where pictures should come from. `damaged` is also what the first preview's Tor and proxy settings turn into, so its text can't speak of an instance. */
 export const WHY_ASK: Record<BlockReason, string> = {
 	unset: 'Pinfold no longer knows if you use an instance.',
-	damaged: 'Your saved instance setting no longer works.',
+	damaged: 'Your old setting for loading pictures no longer works.',
 	'retired-instance': 'The instance you used no longer works.'
 };
 

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { parsePinterestLink } from '$lib/api/urls.ts';
-	import { followBoard, followPerson, follows, followTopic } from '$lib/data/follows.svelte.ts';
+	import { followBoard, followName, followPerson, follows, followTopic } from '$lib/data/follows.svelte.ts';
 	import type { Follow } from '$lib/data/model.ts';
 	import { Button, Field, Header, IconButton, PersonRow, Row, toast } from '$lib/ui/index.ts';
 	import { count } from '../change.ts';
@@ -10,8 +10,6 @@
 	const people = $derived(follows.list.filter((f) => f.kind === 'person'));
 
 	const NOT_STORED = 'Not changed. Try again.';
-	const nameOf = (f: Follow) =>
-		f.kind === 'topic' ? f.topic.name : f.kind === 'board' ? f.board.name || f.board.slug : f.person.name || f.person.username;
 
 	let text = $state('');
 	let error = $state<string | null>(null);
@@ -46,14 +44,14 @@
 		busy = false;
 		if (!r.ok) return void (error = NOT_STORED);
 		text = '';
-		toast(`Following ${nameOf(follow)}`);
+		toast(`Following ${followName(follow)}`);
 	}
 
 	async function remove(f: Follow) {
 		const at = follows.list.findIndex((x) => x.key === f.key);
 		const r = await follows.toggle(f);
 		if (!r.ok) return toast(NOT_STORED);
-		toast(`No longer following ${nameOf(f)}`, {
+		toast(`No longer following ${followName(f)}`, {
 			label: 'Undo',
 			run: async () => {
 				if (follows.isFollowed(f.key)) return;
@@ -66,7 +64,7 @@
 </script>
 
 {#snippet stop(f: Follow)}
-	<IconButton name="close" size={20} label="Stop following {nameOf(f)}" onclick={() => remove(f)} />
+	<IconButton name="close" size={20} label="Stop following {followName(f)}" onclick={() => remove(f)} />
 {/snippet}
 
 <svelte:head><title>Following</title></svelte:head>
@@ -92,7 +90,7 @@
 	{#if topics.length > 0}
 		<h2>{count(topics.length, 'topic')}</h2>
 		{#each topics as f (f.key)}
-			<Row title={f.topic.name} href="/search/results?q={encodeURIComponent(f.topic.name)}" arrow={false}>
+			<Row title={followName(f)} href="/search/results?q={encodeURIComponent(f.topic.name)}" arrow={false}>
 				{#snippet end()}{@render stop(f)}{/snippet}
 			</Row>
 		{/each}
@@ -101,7 +99,7 @@
 		<h2>{count(boards.length, 'board')}</h2>
 		{#each boards as f (f.key)}
 			<Row
-				title={nameOf(f)}
+				title={followName(f)}
 				sub="by {f.board.username}"
 				href="/board/{encodeURIComponent(f.board.username)}/{encodeURIComponent(f.board.slug)}"
 				arrow={false}

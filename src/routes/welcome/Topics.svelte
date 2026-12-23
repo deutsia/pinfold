@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { startAtHome } from '$lib/app/moves.svelte.ts';
 	import { followTopic, follows } from '$lib/data/follows.svelte.ts';
-	import { TOPICS } from '$lib/data/topics.ts';
+	import { topicTitle, TOPICS } from '$lib/data/topics.ts';
 	import { Button, notSaved, toast } from '$lib/ui/index.ts';
 	import { ART } from './art.ts';
 	import Print from './Print.svelte';
@@ -38,7 +38,7 @@
 			<li>
 				<button type="button" aria-pressed={chosen.has(name)} onclick={() => toggle(name)}>
 					<span class="art"><Print art={ART[name]} folded={chosen.has(name)} check /></span>
-					<span class="name type-small">{name}</span>
+					<span class="name type-small">{topicTitle(name)}</span>
 				</button>
 			</li>
 		{/each}
@@ -90,9 +90,6 @@
 		min-width: 0;
 		padding-block: 6px 4px;
 		hyphens: auto;
-	}
-	.name::first-letter {
-		text-transform: uppercase;
 	}
 	[aria-pressed='true'] .name {
 		font-weight: 650;

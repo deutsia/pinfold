@@ -122,7 +122,7 @@
 	{:else if now}
 		<p class="lead">
 			{#if ask}
-				{WHY_ASK[ask]} Pick another one, or go on without. Pictures then come from Pinterest, which sees your internet address.
+				{WHY_ASK[ask]} Pick one here, or go on without. Pictures then come from Pinterest, which sees your internet address.
 			{:else}
 				An instance is a website that gets pictures from Pinterest for you. Search works with it, but boards, people and videos
 				don't.

@@ -1,7 +1,7 @@
 import {
 	ApiError, getBoard, getBoardPins, getProfilePins, getTopicPins, isNumericId, toApiError, type Opts, type Page, type Pin
 } from '../api/index.ts';
-import { boardKey, personKey, topicKey } from '../data/follows.svelte.ts';
+import { boardKey, followName, personKey, topicKey } from '../data/follows.svelte.ts';
 import type { Follow } from '../data/model.ts';
 import { topicsOfDay } from '../data/topics.ts';
 
@@ -24,18 +24,19 @@ async function lookUp(key: string, username: string, slug: string, signal?: Abor
 
 export function sourceOf(follow: Follow): Source {
 	const { key } = follow;
+	const name = followName(follow);
 	switch (follow.kind) {
 		case 'topic':
-			return { key, name: follow.topic.name, load: (o) => getTopicPins(follow.topic, o) };
+			return { key, name, load: (o) => getTopicPins(follow.topic, o) };
 		case 'person': {
-			const { username, name } = follow.person;
-			return { key, name: name || username, load: (o) => getProfilePins(username, o) };
+			const { username } = follow.person;
+			return { key, name, load: (o) => getProfilePins(username, o) };
 		}
 		case 'board': {
-			const { id, name, username, slug } = follow.board;
+			const { id, username, slug } = follow.board;
 			return {
 				key,
-				name: name || slug,
+				name,
 				async load(o) {
 					const known = foundIds.get(key) ?? id;
 					if (!isNumericId(known)) return getBoardPins(await lookUp(key, username, slug, o.signal), o);

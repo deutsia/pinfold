@@ -78,6 +78,9 @@ function similarWords(pin: Pin): string {
 	return text.split(/\s+/).slice(0, 10).join(' ').slice(0, 100);
 }
 
+/** False for a picture without a pin of its own and without a word about it, as instances send them. */
+export const canFindRelated = (pin: Pin): boolean => isNumericId(pin.id) || similarWords(pin) !== '';
+
 export async function getRelated(pin: Pin, o?: Opts): Promise<Page<Pin>> {
 	if (isNumericId(pin.id)) {
 		const options = { pin: pin.id, field_set_key: 'unauth_react' };
