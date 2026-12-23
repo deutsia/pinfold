@@ -86,6 +86,7 @@ dependencies {
     implementation "androidx.core:core-splashscreen:$rootProject.ext.coreSplashScreenVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$rootProject.ext.androidxCoordinatorLayoutVersion"
     implementation project(':capacitor-android')
+    implementation "androidx.webkit:webkit:$rootProject.ext.androidxWebkitVersion"
     implementation "com.squareup.okhttp3:okhttp:$rootProject.ext.okhttpVersion"
     implementation "androidx.media3:media3-exoplayer:$rootProject.ext.media3Version"
     implementation "androidx.media3:media3-exoplayer-hls:$rootProject.ext.media3Version"

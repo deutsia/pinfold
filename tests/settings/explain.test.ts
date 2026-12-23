@@ -59,6 +59,7 @@ test('the texts agree with the native code they describe', () => {
 	const manifest = readFileSync(join(MAIN, 'AndroidManifest.xml'), 'utf8');
 	expect(manifest).toContain('android:allowBackup="false"');
 	expect(java('PrivateWebView')).toContain('IME_FLAG_NO_PERSONALIZED_LEARNING');
+	expect(java('PrivateWebView')).toContain('PageNetwork.close();');
 	expect(java('device/WindowPrivacy')).toContain('Build.VERSION.SDK_INT < 33');
 });
 
