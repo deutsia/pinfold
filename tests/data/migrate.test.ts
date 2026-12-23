@@ -3,6 +3,7 @@ import type { FakeSeed } from '../../src/lib/native/fake/index.ts';
 import { boot, hex, oldCollage, oldImages, oldPin, oldStorage, pin, pinUrl, type App } from './helpers.ts';
 
 const UNSET: FakeSeed = { route: { blocked: 'unset' } };
+const ONION = `${'abcdefg2'.repeat(7)}.onion`;
 const I2P = 'http://proxyrr4qmb46amdiufytunrs6joupqzedxgakcgddmbwbawjk7a.b32.i2p';
 const viaQuery = (u: string) => `https://bn.opnxng.com/image_proxy.php?url=${encodeURIComponent(u)}`;
 const viaPlainQuery = (u: string) => `https://binternet.lunar.icu/image_proxy.php?url=${u}`;
@@ -242,7 +243,8 @@ test.each([
 	['https://bn.opnxng.com', { mode: 'instance', base: 'https://bn.opnxng.com', images: 'query' }],
 	['https://binternet.ducks.party/', { mode: 'instance', base: 'https://binternet.ducks.party', images: 'query' }],
 	['https://my.example/binternet/', { mode: 'instance', base: 'https://my.example/binternet', images: 'query' }],
-	['HTTP://ABCDEFG.ONION', { mode: 'instance', base: 'http://abcdefg.onion', images: 'query' }],
+	[`HTTP://${ONION.toUpperCase()}`, { mode: 'instance', base: `http://${ONION}`, images: 'query' }],
+	['http://abcdefg.onion', 'damaged'],
 	[I2P, { mode: 'instance', base: I2P, images: 'path' }],
 	['https://binternet.privacyredirect.com', 'retired-instance'],
 	['https://binternet.lunar.icu/', 'retired-instance'],

@@ -31,7 +31,7 @@ function createFakeDevice() {
 		async saveMedia(o) {
 			called('saveMedia', o);
 			if (o.urls.length === 0) throw nativeError('NOT_ALLOWED');
-			return { name: `picture-20261223-141502.${o.type === 'video' ? 'mp4' : 'jpg'}`, bytes: 120_000, usedIndex: 0 };
+			return { name: o.type === 'video' ? 'video-20261223-141502.mp4' : 'picture-20261223-141502.jpg', bytes: 120_000, usedIndex: 0 };
 		},
 		copyImage: async (o) => called('copyImage', o),
 		shareText: async (o) => called('shareText', o),

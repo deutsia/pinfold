@@ -67,7 +67,7 @@ test('routes: invalid input keeps the old one, direct after Tor needs a yes, blo
 	const listener = await Router.addListener('route', (s) => changes.push(s.epoch));
 	const tor = await Router.setRoute({ config: { mode: 'tor', port: 9050 } });
 	expect(tor.caps).toEqual({ search: true, browse: true, images: true, video: true });
-	for (const base of ['abc.onion', 'http://plain.example', 'https://10.0.0.1', 'https://a.example/?x=1']) {
+	for (const base of ['abc.onion', 'http://plain.example', 'https://10.0.0.1', 'https://a.example/?x=1', 'http://abc.onion', 'https://a.i2p', 'https://nas.lan', 'https://a.example/a b']) {
 		expect(await refusal(Router.setRoute({ config: { mode: 'instance', base, images: 'query' } }))).toBe('INVALID_ROUTE');
 	}
 	expect((await Router.getRoute()).config).toEqual({ mode: 'tor', port: 9050 });
@@ -78,6 +78,21 @@ test('routes: invalid input keeps the old one, direct after Tor needs a yes, blo
 	expect(await refusal(search('a'))).toBe('BLOCKED');
 	expect(changes).toHaveLength(3);
 	await listener.remove();
+	for (const host of ['abc.onion', 'a.i2p', '1.2.3', 'a b']) {
+		const config = { mode: 'proxy' as const, type: 'socks5' as const, host, port: 1080 };
+		expect(await refusal(Router.setRoute({ config }))).toBe('INVALID_ROUTE');
+	}
+	await Router.setRoute({ config: { mode: 'proxy', type: 'http', host: '192.168.1.5', port: 8080 } });
+});
+
+test('once Tor was in use, blocking does not lift the question before direct', async () => {
+	await Router.setRoute({ config: { mode: 'direct' } });
+	await Router.setRoute({ config: { mode: 'tor', port: 9050 } });
+	await Router.block({ reason: 'unset' });
+	expect(await refusal(Router.setRoute({ config: { mode: 'direct' } }))).toBe('NEEDS_CONFIRM');
+	expect(await Router.testRoute({ config: { mode: 'direct' } })).toMatchObject({ ok: false, code: 'NEEDS_CONFIRM' });
+	await Router.setRoute({ config: { mode: 'direct' }, confirmDirect: true });
+	expect((await Router.testRoute({ config: { mode: 'direct' } })).ok).toBe(true);
 });
 
 test('an instance offers search and pictures only', async () => {

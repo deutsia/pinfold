@@ -10,22 +10,30 @@ function capsOf(config: RouteConfig | null): RouteState['caps'] {
 	return { search: all, browse: full, images: all, video: full };
 }
 
-const validHost = (h: unknown) => typeof h === 'string' && /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i.test(h);
+// The same rules as RouteConfig.java, so that a form tested here behaves the same on a phone.
+const LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
+const LAST = '[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?';
+const NAME = new RegExp(`^(?:${LABEL}\\.)+${LAST}$`);
+const SINGLE_NAME = new RegExp(`^${LAST}$`);
+const BYTE = '(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
+const IPV4 = new RegExp(`^(?:${BYTE}\\.){3}${BYTE}$`);
+const ONION = /^(?:.+\.)?[a-z2-7]{56}\.onion$/;
+const LOCAL = /^(?:.+\.)?(?:localhost|local|localdomain|internal|intranet|lan|home|corp|private|home\.arpa|test|invalid)$/;
+const BASE = /^https?:\/\/[^/\\?#@%\s]+(?:\/[A-Za-z0-9._~-]+)*\/?$/i;
+
+function validHost(h: unknown): boolean {
+	if (typeof h !== 'string') return false;
+	const host = h.trim().toLowerCase();
+	return (IPV4.test(host) || SINGLE_NAME.test(host) || NAME.test(host)) && host.length <= 253 && !/\.(?:onion|i2p)$/.test(host);
+}
 const validPort = (p: unknown) => Number.isInteger(p) && (p as number) > 0 && (p as number) < 65536;
 
 function validInstance(base: unknown): boolean {
-	if (typeof base !== 'string' || !/^https?:\/\//i.test(base) || !URL.canParse(base)) return false;
-	const u = new URL(base);
-	const hidden = /\.(onion|i2p)$/.test(u.hostname);
-	return (
-		(u.protocol === 'https:' || hidden) &&
-		u.username === '' &&
-		u.password === '' &&
-		u.search === '' &&
-		u.hash === '' &&
-		u.hostname.includes('.') &&
-		!/^[\d.]+$/.test(u.hostname)
-	);
+	if (typeof base !== 'string' || !BASE.test(base.trim()) || !URL.canParse(base.trim())) return false;
+	const { hostname, protocol } = new URL(base.trim());
+	if (hostname.length > 253 || !NAME.test(hostname) || LOCAL.test(hostname)) return false;
+	if (hostname.endsWith('.onion')) return ONION.test(hostname);
+	return hostname.endsWith('.i2p') ? protocol === 'http:' : protocol === 'https:';
 }
 
 function validRoute(c: RouteConfig | undefined): boolean {
@@ -46,6 +54,8 @@ function validRoute(c: RouteConfig | undefined): boolean {
 function createFakeRouter() {
 	let config: RouteConfig | null;
 	let blocked: BlockReason | null;
+	/** Set once a route other than direct was in use, until direct is confirmed. */
+	let guarded: boolean;
 	let epoch: number;
 	let cacheMax: number;
 	const listeners = new Set<(s: RouteState) => void>();
@@ -66,6 +76,7 @@ function createFakeRouter() {
 			const route = readSeed().route ?? {};
 			blocked = route.blocked ?? null;
 			config = blocked ? null : (route.config ?? { mode: 'direct' });
+			guarded = config ? config.mode !== 'direct' : blocked !== 'unset';
 			epoch = 1;
 			cacheMax = 250 * 1024 * 1024;
 			cancelAll();
@@ -142,13 +153,19 @@ function createFakeRouter() {
 		getRoute: async () => state(),
 		async setRoute({ config: next, confirmDirect }) {
 			if (!validRoute(next)) throw nativeError('INVALID_ROUTE');
-			const leaving = config ? config.mode !== 'direct' : blocked !== 'unset';
-			if (next.mode === 'direct' && leaving && confirmDirect !== true) throw nativeError('NEEDS_CONFIRM');
+			const direct = next.mode === 'direct';
+			if (direct && guarded && confirmDirect !== true) throw nativeError('NEEDS_CONFIRM');
+			guarded = !direct;
 			return change(next, null);
 		},
-		block: async ({ reason }) => change(null, reason),
+		async block({ reason }) {
+			guarded ||= reason !== 'unset';
+			return change(null, reason);
+		},
 		async testRoute({ config: tested }) {
 			if (!validRoute(tested)) return { ok: false, code: 'INVALID_ROUTE', ms: 0 };
+			// The test itself would show the real address.
+			if (tested.mode === 'direct' && guarded) return { ok: false, code: 'NEEDS_CONFIRM', ms: 0 };
 			await pause(control.delayMs);
 			return { ok: control.testCode === null, code: control.testCode, ms: control.delayMs };
 		},
