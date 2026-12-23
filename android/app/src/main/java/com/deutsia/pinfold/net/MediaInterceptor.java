@@ -22,6 +22,8 @@ public class MediaInterceptor extends BridgeWebViewClient {
     public MediaInterceptor(Bridge bridge) {
         super(bridge);
         Context context = bridge.getContext();
+        // Everything the page may load is answered below, so the WebView itself never needs the network.
+        bridge.getWebView().getSettings().setBlockNetworkLoads(true);
         core = Router.get(context).core();
         // Requests of a service worker do not pass through this client. The app has none, so none may load anything.
         ServiceWorkerController workers = ServiceWorkerController.getInstance();
