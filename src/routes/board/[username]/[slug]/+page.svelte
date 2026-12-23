@@ -1,3 +1,11 @@
-<main data-screen="board">
-	<h1>Board</h1>
-</main>
+<script lang="ts">
+	import { page } from '$app/state';
+	import BoardScreen from './BoardScreen.svelte';
+
+	const username = $derived(page.params.username ?? '');
+	const slug = $derived(page.params.slug ?? '');
+</script>
+
+{#key `${username}/${slug}`}
+	<BoardScreen {username} {slug} />
+{/key}
