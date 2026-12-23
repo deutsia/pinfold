@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { forgetDamaged, readDamaged } from '../data/migrate.ts';
+		import { forgetDamaged, readDamaged } from '../data/migrate.ts';
 	import { Device } from '../native/index.ts';
 	import { Button, Confirm, nativeText, Sheet, toast } from '../ui/index.ts';
 	import { app } from './app.svelte.ts';
+	import { openScreen } from './moves.svelte.ts';
 
 	/** Things to settle once the app is open: a connection to choose, old data that could not be read. */
 	let { onidle }: { onidle: (idle: boolean) => void } = $props();
@@ -86,7 +86,7 @@
 			wide
 			onclick={() => {
 				routeSeen = true;
-				void goto('/settings/privacy');
+				void openScreen('/settings/privacy');
 			}}>Choose a connection</Button
 		>
 		<Button wide onclick={() => (routeSeen = true)}>Later</Button>

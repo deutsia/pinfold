@@ -23,9 +23,10 @@
 <style>
 	.print {
 		position: relative;
-		width: 148px;
+		/* Smaller on short screens, so that Start stays in view. */
+		width: clamp(96px, 19dvh, 148px);
 		aspect-ratio: 148 / 184;
-		--fold: 30px;
+		--fold: 28px;
 	}
 	.paper {
 		position: absolute;

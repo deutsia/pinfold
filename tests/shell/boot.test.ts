@@ -120,7 +120,7 @@ test('storage that cannot be read is reported, and another try can succeed', asy
 	const s = await start({ store: [setting('onboarded', true)] });
 	s.fakes.store.failReads = 'STORAGE_ERROR';
 	await s.boot();
-	expect(['unreadable', 'move-failed']).toContain(s.app.phase);
+	expect(s.app.phase).toBe('unreadable');
 	s.fakes.store.failReads = null;
 	await s.boot();
 	expect([s.app.phase, s.app.firstRun]).toEqual(['ready', false]);

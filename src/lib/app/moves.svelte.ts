@@ -83,14 +83,19 @@ async function show(step: Step, replaceState: boolean) {
 }
 
 /** One move after another, so that a fast second tap starts from where the first one ended. */
-function move(find: (t: Trail) => { step: Step; replace: boolean } | null): Promise<void> {
-	const run = queue.then(async () => {
-		const next = trail && find(trail);
-		if (next) await show(next.step, next.replace);
-	});
+function inTurn(job: () => Promise<void>): Promise<void> {
+	const run = queue.then(job);
 	queue = run.catch(() => {});
 	return run;
 }
+const move = (find: (t: Trail) => { step: Step; replace: boolean } | null) =>
+	inTurn(async () => {
+		const next = trail && find(trail);
+		if (next) await show(next.step, next.replace);
+	});
+
+/** For moves that no tap on this screen started. SvelteKit drops a goto() that falls into a running move back. */
+export const openScreen = (path: string) => inTurn(() => goto(path));
 
 /** To the screen before this one, whatever is open on this one. */
 export const leaveScreen = () =>
@@ -127,6 +132,8 @@ export function followMoves(mayGo: (path: string) => boolean): void {
 		if (nav.type !== 'popstate' && !nav.willUnload) t.keep(scrollY, page.state);
 	});
 
+	const listening = App.addListener('backButton', () => void goBack());
+
 	$effect(() => {
 		const onchange = (e: Event) => {
 			const slot = slots().currentEntry.key;
@@ -139,7 +146,6 @@ export function followMoves(mayGo: (path: string) => boolean): void {
 		// The arrow in the header calls history.back(). The slot before this one can belong to another place, or be gone
 		// after 50 screens, so that call has to come here too. SvelteKit itself only uses history.go().
 		history.back = () => void leaveScreen();
-		const listening = App.addListener('backButton', () => void goBack());
 		return () => {
 			slots().removeEventListener('currententrychange', onchange);
 			Reflect.deleteProperty(history, 'back');
@@ -148,6 +154,7 @@ export function followMoves(mayGo: (path: string) => boolean): void {
 	});
 	$effect(() => {
 		// Switched off where Back leaves the app, so that Android can show its own preview of that.
-		App.toggleBackButtonHandler({ enabled: overlay.depth > 0 || t.canGoBack }).catch(() => {});
+		const enabled = overlay.depth > 0 || t.canGoBack;
+		void listening.then(() => App.toggleBackButtonHandler({ enabled })).catch(() => {});
 	});
 }

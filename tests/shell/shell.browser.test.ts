@@ -41,10 +41,7 @@ const active = (page: Page) => page.locator('nav [aria-current]').innerText();
 const send = (page: Page, i: Incoming) => page.evaluate((i) => window.__pinfold.device.emitIncoming(i), i);
 const requests = (page: Page) => page.evaluate(() => window.__pinfold.router.requests.length);
 
-async function open(path: string, seed: FakeSeed, options: OpenOptions = {}) {
-	const opened = await app.open(path, { seed, ...options });
-	return opened;
-}
+const open = (path: string, seed: FakeSeed, options: OpenOptions = {}) => app.open(path, { seed, ...options });
 
 test('first run: every address leads to the welcome screen, no request is made, and Start leads to Home', async () => {
 	const { page, problems, close } = await open('/pin/123', FRESH);
@@ -245,6 +242,31 @@ test('links from other apps are shown before anything happens; Back closes the p
 	await close();
 });
 
+test('a screen that throws does not stop the others, and can be tried again', async () => {
+	const { page, close } = await open('/person/anna', USED);
+	await page.getByRole('navigation').waitFor();
+	await page.evaluate(() => {
+		const { get } = URLSearchParams.prototype;
+		URLSearchParams.prototype.get = function (name) {
+			if (name === 'step') throw new TypeError('secret words');
+			return get.call(this, name);
+		};
+		Object.assign(window, { heal: () => (URLSearchParams.prototype.get = get) });
+	});
+	await follow(page, '/welcome');
+	await heading(page, 'This screen stopped working');
+	expect(await page.locator('body').innerText()).not.toContain('secret');
+	await page.getByRole('button', { name: 'Go back' }).click();
+	await arrive(page, '/person/anna');
+	await page.getByRole('navigation').waitFor();
+	await follow(page, '/welcome');
+	await heading(page, 'This screen stopped working');
+	await page.evaluate(() => (window as unknown as { heal(): void }).heal());
+	await page.getByRole('button', { name: 'Try again' }).click();
+	await heading(page, 'Pictures, without an account.');
+	await close();
+});
+
 test('an address the app does not have', async () => {
 	const { page, close } = await open('/nowhere', USED);
 	await heading(page, 'There is nothing here');
@@ -306,8 +328,8 @@ test('old data: one message after the move, and damaged text can be kept', async
 });
 
 /** Makes the fake store fail from the first call on. */
-const failing = (what: 'failWrites' | 'failReads', code: string) => (page: Page) =>
-	page.addInitScript(({ what, code }) => {
+const failing = (what: 'failWrites' | 'failReads', code: string) => async (page: Page) => {
+	await page.addInitScript(({ what, code }) => {
 		let control: Window['__pinfold'];
 		Object.defineProperty(window, '__pinfold', {
 			configurable: true,
@@ -318,6 +340,7 @@ const failing = (what: 'failWrites' | 'failReads', code: string) => (page: Page)
 			}
 		});
 	}, { what, code });
+};
 
 test('old data that cannot be moved is shown, and trying again works', async () => {
 	const old = { 'pinfold-favorites': JSON.stringify(oldPins(5)), 'pinfold-collages': JSON.stringify([{ id: 'a', name: 'Kitchen', pins: oldPins(2) }]) };
@@ -325,6 +348,7 @@ test('old data that cannot be moved is shown, and trying again works', async () 
 	await heading(page, 'Your library is not moved yet');
 	await page.getByRole('tab', { name: 'Kitchen' }).click();
 	await expect.poll(() => page.locator('li [data-pin]').count()).toBe(2);
+	await expect.poll(() => page.locator('img.shown').count()).toBe(2);
 	await page.evaluate(() => (window.__pinfold.store.failWrites = null));
 	await page.getByRole('button', { name: 'Try again' }).click();
 	await heading(page, 'Home');
@@ -365,7 +389,7 @@ test.each(LOOKS)('$theme at $textScale x text: axe, control sizes, nothing wider
 		if (name === 'incoming') await send(page, { kind: 'text', value: 'https://pin.it/abc123' });
 		if (name === 'topics') for (const t of ['nature', 'baking']) await page.getByRole('button', { name: t }).click();
 		if (name === 'incoming' || name === 'connection') await page.getByRole('dialog').waitFor();
-		await page.waitForTimeout(800);
+		await page.waitForTimeout(name === 'move' ? 1500 : 600);
 		if (shots) await page.screenshot({ path: `${shots}/${name}-${theme}-${textScale}.png` });
 		await page.evaluate(AXE);
 		const found = await page.evaluate(async () => {

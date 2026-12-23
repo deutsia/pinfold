@@ -22,6 +22,9 @@
 		max-width: 32rem;
 		padding-inline: 16px;
 	}
+	h1 {
+		text-wrap: balance;
+	}
 	p {
 		margin-top: 12px;
 		color: var(--ink-2);

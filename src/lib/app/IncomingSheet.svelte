@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { ApiError } from '../api/types.ts';
+		import { ApiError } from '../api/types.ts';
 	import { Button, describe, Sheet } from '../ui/index.ts';
 	import { app } from './app.svelte.ts';
 	import { incoming, lookUp, type Preview } from './incoming.svelte.ts';
+	import { openScreen } from './moves.svelte.ts';
 
 	const TITLES = { pin: 'Open this pin?', board: 'Open this board?', profile: 'Open this profile?', search: 'Search for this?' };
 
@@ -48,7 +48,7 @@
 	function open() {
 		const p = incoming.preview;
 		close();
-		if (p && p.kind !== 'short') void goto(p.path);
+		if (p && p.kind !== 'short') void openScreen(p.path);
 	}
 
 	async function find() {

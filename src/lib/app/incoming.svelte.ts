@@ -1,5 +1,4 @@
 // Links and texts from other apps. Nothing is fetched, saved or opened before the user has agreed to it in the preview.
-import { goto } from '$app/navigation';
 import { isNumericId } from '../api/ids.ts';
 import { refused, toApiError } from '../api/request.ts';
 import { ApiError } from '../api/types.ts';
@@ -7,6 +6,7 @@ import { parsePinterestLink, type PinterestTarget } from '../api/urls.ts';
 import { parseIncoming } from '../data/legacy.ts';
 import { Device, Router, type Incoming } from '../native/index.ts';
 import { toast } from '../ui/index.ts';
+import { openScreen } from './moves.svelte.ts';
 
 type Found = Exclude<PinterestTarget, { kind: 'short' }>;
 
@@ -90,7 +90,7 @@ export function receive(i: Incoming): void {
 		toast('Pinfold cannot open this link.');
 	} else if (h.kind === 'import') {
 		preview = null;
-		void goto(h.path);
+		void openScreen(h.path);
 	} else preview = h;
 }
 

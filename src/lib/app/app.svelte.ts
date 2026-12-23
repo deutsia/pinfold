@@ -78,7 +78,9 @@ export async function boot({ skipMove = false } = {}): Promise<void> {
 			report = await migrate();
 			if (report.status === 'failed') {
 				await readRoute();
-				phase = 'move-failed';
+				// The move fails as well when the store does not answer, also for someone who has nothing to move.
+				const answers = await Store.read({ ns: 'meta', limit: 1 }).then(() => true, () => false);
+				phase = answers ? 'move-failed' : 'unreadable';
 				return;
 			}
 		}

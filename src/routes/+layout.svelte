@@ -57,11 +57,12 @@
 	});
 	$effect(() => {
 		if (!ready) return;
-		showAppearance(settings.current);
+		// The page for trying out the UI kit has looks of its own. This condition goes when that page goes.
+		if (page.route.id !== '/dev-kit') showAppearance(settings.current);
 		void passSettings();
 	});
 	$effect(() => {
-		if (ready && !app.firstRun && settled) return listen();
+		if (ready && path !== '/welcome' && settled) return listen();
 	});
 </script>
 

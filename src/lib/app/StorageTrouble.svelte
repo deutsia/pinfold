@@ -4,6 +4,7 @@
 	import { Button, Confirm, toast } from '../ui/index.ts';
 	import { boot } from './app.svelte.ts';
 	import { copyDetails } from './details.ts';
+	import OldLibrary from './OldLibrary.svelte';
 	import Trouble from './Trouble.svelte';
 
 	let erasing = $state(false);
@@ -27,6 +28,9 @@
 	<Button kind="main" onclick={() => boot()}>Try again</Button>
 	<Button onclick={() => copyDetails('storage cannot be read')}>Copy details</Button>
 	<Button kind="danger" onclick={() => (erasing = true)}>Erase everything</Button>
+	{#snippet more()}
+		<OldLibrary title="An older copy" text="From before the last big update. You can look at it and download pictures." />
+	{/snippet}
 </Trouble>
 <Confirm
 	open={erasing}
