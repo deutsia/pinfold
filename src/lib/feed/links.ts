@@ -1,20 +1,12 @@
-import { ApiError, toApiError } from '../api/index.ts';
-import { parsePinterestLink, type PinterestTarget } from '../api/urls.ts';
+import { resolveShortLink } from '../api/short-link.ts';
+import type { PinterestTarget } from '../api/urls.ts';
 import { parseIncoming } from '../data/legacy.ts';
-import { Router } from '../native/index.ts';
+import { boardPath, importPath, personPath, resultsPath, targetPath, type SearchType } from '../paths.ts';
 
-export type SearchType = 'pins' | 'videos' | 'boards' | 'people';
 export const SEARCH_TYPES: readonly { key: SearchType; label: string }[] = [
 	{ key: 'pins', label: 'Pictures' }, { key: 'videos', label: 'Videos' },
 	{ key: 'boards', label: 'Boards' }, { key: 'people', label: 'People' }
 ];
-
-export function resultsPath(q: string, type: SearchType = 'pins'): string {
-	return `/search/results?q=${encodeURIComponent(q.trim().toWellFormed())}&type=${type}`;
-}
-export const boardPath = (username: string, slug: string) =>
-	`/board/${encodeURIComponent(username)}/${encodeURIComponent(slug)}`;
-export const personPath = (username: string) => `/person/${encodeURIComponent(username)}`;
 
 /** What a pasted link opens. `short` has to be looked up on pin.it first, after the user agreed. */
 export type PastedLink =
@@ -27,7 +19,7 @@ function open(target: Exclude<PinterestTarget, { kind: 'short' }>): PastedLink {
 			return { kind: 'open', title: 'Open this pin', href: `/pin/${encodeURIComponent(target.id)}` };
 		case 'board': {
 			const sub = `${target.slug.replaceAll('-', ' ')}, by @${target.username}`;
-			return { kind: 'open', title: 'Open this board', sub, href: boardPath(target.username, target.slug) };
+			return { kind: 'open', title: 'Open this board', sub, href: boardPath(target) };
 		}
 		case 'profile':
 			return { kind: 'open', title: 'Open this profile', sub: `@${target.username}`, href: personPath(target.username) };
@@ -43,7 +35,7 @@ export function pastedLink(text: string): PastedLink | null {
 	const found = parseIncoming(text);
 	if (!found) return null;
 	if (found.kind !== 'pinterest') {
-		return { kind: 'open', title: 'Open Import', sub: 'This is a shared collection. Paste it there.', href: '/import' };
+		return { kind: 'open', title: 'Open this shared collection', sub: 'Shows what is in it before anything is saved.', href: importPath(found, text) };
 	}
 	const { target } = found;
 	if (target.kind !== 'short') return open(target);
@@ -55,17 +47,6 @@ export const looksLikeAddress = (text: string) => /:\/\/|^\s*www\.|^\s*\S+\.\S+\
 
 /** One request to pin.it. Null when it leads somewhere Pinfold cannot open. */
 export async function lookUpShortLink(url: string): Promise<string | null> {
-	const id = `short-${Math.random().toString(36).slice(2)}`;
-	let reply: Awaited<ReturnType<typeof Router.request>>;
-	try {
-		reply = await Router.request({ id, kind: 'short-link', url });
-	} catch (e) {
-		throw toApiError(e);
-	}
-	if (reply.status === 404 || reply.status === 410) throw new ApiError('not-found', reply.status);
-	if (reply.status === 429 || reply.status === 403 || reply.status >= 500) throw new ApiError('refused', reply.status);
-	const target = reply.location ? parsePinterestLink(reply.location) : null;
-	if (!target || target.kind === 'short') return null;
-	const link = open(target);
-	return link.kind === 'open' ? link.href : null;
+	const target = await resolveShortLink(url);
+	return target && targetPath(target);
 }

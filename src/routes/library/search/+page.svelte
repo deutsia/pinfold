@@ -1,10 +1,10 @@
 <script lang="ts">
+	import { screenKey } from '$lib/app/index.ts';
 	import { onMount } from 'svelte';
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { BoardTile, Field, Header, PinGrid, State } from '$lib/ui/index.ts';
-	import Gate from '../parts/Gate.svelte';
-	import { collectionHref, covers, number, pinCount, pinsOf, savedList, screenKey, searchLibrary } from '../parts/local.ts';
+	import { collectionHref, covers, number, pinCount, pinsOf, savedList, searchLibrary } from '../parts/local.ts';
 
 	// The words stay with this entry of the history, so that going back shows the same results.
 	// page.url does not know them: replaceState changes only the real address.
@@ -36,27 +36,25 @@
 	<div class="field">
 		<Field label="Search the library" type="search" placeholder="Titles, people, collections" bind:value={query} bind:input oninput={keep} onclear={keep} onsubmit={() => input?.blur()} />
 	</div>
-	<Gate>
-		<p class="only-spoken" role="status">{news}</p>
-		{#if nothing}
-			<State empty={{ text: `Nothing saved for “${query.trim()}”.` }} />
-		{:else if asked}
-			{#if found.collections.length > 0}
-				<h2 class="type-section">Collections</h2>
-				<ul class="tiles">
-					{#each found.collections as c (c.id)}
-						<li><BoardTile name={c.name} sub={pinCount(c.pinIds.length)} covers={covers(pinsOf(c))} href={collectionHref(c.id)} /></li>
-					{/each}
-				</ul>
-			{/if}
-			{#if found.pins.length > 0}
-				<h2 class="type-section">{pinCount(found.pins.length)}</h2>
-				<PinGrid {list} filtered={false} screenKey={key} label="Found pins" />
-			{/if}
-		{:else}
-			<p class="hint">This looks only through what you saved. Nothing is sent.</p>
+	<p class="only-spoken" role="status">{news}</p>
+	{#if nothing}
+		<State empty={{ text: `Nothing saved for “${query.trim()}”.` }} />
+	{:else if asked}
+		{#if found.collections.length > 0}
+			<h2 class="type-section">Collections</h2>
+			<ul class="tiles">
+				{#each found.collections as c (c.id)}
+					<li><BoardTile name={c.name} sub={pinCount(c.pinIds.length)} covers={covers(pinsOf(c))} href={collectionHref(c.id)} /></li>
+				{/each}
+			</ul>
 		{/if}
-	</Gate>
+		{#if found.pins.length > 0}
+			<h2 class="type-section">{pinCount(found.pins.length)}</h2>
+			<PinGrid {list} filtered={false} screenKey={key} label="Found pins" />
+		{/if}
+	{:else}
+		<p class="hint">This looks only through what you saved. Nothing is sent.</p>
+	{/if}
 </main>
 
 <style>

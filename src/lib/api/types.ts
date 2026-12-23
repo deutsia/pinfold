@@ -37,7 +37,8 @@ export interface Board {
 	id: string; name: string; description: string;
 	username: string; slug: string;
 	pinCount: number; sectionCount: number;
-	cover: string | null; owner: PersonRef | null;
+	/** Up to three. The first one is the cover. */
+	covers: string[]; owner: PersonRef | null;
 }
 export interface BoardSection { id: string; name: string; pinCount: number }
 export interface Profile {

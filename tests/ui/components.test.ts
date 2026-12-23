@@ -9,7 +9,7 @@ import { fakes } from '../../src/lib/native/fake/index.ts';
 import {
 	CollectionPicker, Field, LinkSheet, overlay, Picture, PinActions, PinTile, savePin, sharePin, downloadPin, shareLink, Sheet, State, Switch, toast
 } from '../../src/lib/ui/index.ts';
-import { samplePin } from '../../src/routes/dev-kit/data.ts';
+import { samplePin } from './kit/data.ts';
 
 // jsdom has no animations; this one ends at once.
 Element.prototype.animate = function () {
@@ -29,6 +29,29 @@ afterEach(async () => {
 });
 
 const text = (html: string) => createRawSnippet(() => ({ render: () => html }));
+
+test('a sheet opened again while it slides out works, and goes with the screen that opened it', async () => {
+	let end: null | (() => void) = null;
+	const animate = vi.spyOn(Element.prototype, 'animate').mockImplementation(function () {
+		const a = { cancel() {}, onfinish: null as null | (() => void), currentTime: 0, startTime: 0, playState: 'running' };
+		end = () => a.onfinish?.();
+		return a as unknown as Animation;
+	});
+	const view = render(Sheet, { title: 'Actions', onclose() {}, children: text('<button>Inside</button>'), open: true });
+	const dialog = () => document.querySelector('[role=dialog]');
+	await view.rerender({ open: false });
+	expect(dialog()?.hasAttribute('inert')).toBe(true);
+	await view.rerender({ open: true });
+	expect(dialog()?.hasAttribute('inert')).toBe(false);
+	expect(document.activeElement).toBe(dialog());
+	expect(overlay.depth).toBe(1);
+	view.unmount();
+	await tick();
+	expect(dialog()).toBe(null);
+	expect(overlay.depth).toBe(0);
+	expect(end).not.toBe(null);
+	animate.mockRestore();
+});
 
 test('a sheet takes the focus, blocks the page, closes by back and Escape, and returns the focus', async () => {
 	const before = document.createElement('button');

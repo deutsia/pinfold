@@ -14,7 +14,7 @@ export interface Settings {
 	tileSize: 'small' | 'normal' | 'large';
 	reduceMotion: boolean; lessData: boolean; loopShort: boolean;
 	history: HistoryMode; historyDays: 7 | 30 | 0; recentSearches: boolean;
-	onlineSuggestions: boolean; hideAi: boolean; hideShopping: boolean;
+	onlineSuggestions: boolean; suggestionsDeclined: boolean; hideAi: boolean; hideShopping: boolean;
 	hideInRecents: boolean; blockScreenshots: boolean; appLock: boolean;
 	askBeforeOpening: boolean; clearCacheOnStart: boolean; cacheMb: number;
 	onboarded: boolean;

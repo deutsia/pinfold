@@ -1,23 +1,22 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { ApiError, type FailureKind, type Pin } from '$lib/api/types.ts';
-	import { library } from '$lib/data/library.svelte.ts';
-	import type { Settings } from '$lib/data/model.ts';
-	import { settings } from '$lib/data/settings.svelte.ts';
-	import { allowPin, loadScreen, pagedList } from '$lib/list/index.ts';
+	import { ApiError, type FailureKind, type Pin } from '../../../src/lib/api/types.ts';
+	import { library } from '../../../src/lib/data/library.svelte.ts';
+	import type { Settings } from '../../../src/lib/data/model.ts';
+	import { settings } from '../../../src/lib/data/settings.svelte.ts';
+	import { allowPin, loadScreen, pagedList } from '../../../src/lib/list/index.ts';
 	import {
-		applyAppearance, BoardTile, BottomBar, Button, CollectionPicker, Confirm, Field, Header, Icon, IconButton, LinkSheet,
+		BoardTile, BottomBar, Button, CollectionPicker, Confirm, Field, Header, Icon, IconButton, LinkSheet,
 		PersonRow, Picture, PinActions, PinGrid, PullRefresh, Row, State, Switch, TabRow, toast, type IconName, type Place
-	} from '$lib/ui/index.ts';
-	import { ICONS } from '$lib/ui/icons.ts';
+	} from '../../../src/lib/ui/index.ts';
+	import { ICONS } from '../../../src/lib/ui/icons.ts';
 	import { sampleLoader, samplePin } from './data.ts';
 
 	const q = page.url.searchParams;
 	const num = (key: string, or: number) => Number(q.get(key) ?? or);
 	const theme = (q.get('theme') ?? 'light') as Settings['theme'];
 	const accent = (q.get('accent') ?? 'rose') as Settings['accent'];
-	applyAppearance({ theme, accent, reduceMotion: q.has('still') });
-	void settings.set({ theme, accent, tileSize: (q.get('size') ?? 'normal') as Settings['tileSize'] });
+	void settings.set({ theme, accent, reduceMotion: q.has('still'), tileSize: (q.get('size') ?? 'normal') as Settings['tileSize'] });
 
 	let view = $state(q.get('view') ?? 'home');
 	let place = $state<Place>('home');

@@ -1,4 +1,4 @@
-import { ApiError, type FailureKind, type Page, type Pin } from '$lib/api/types.ts';
+import { ApiError, type FailureKind, type Page, type Pin } from '../../../src/lib/api/types.ts';
 
 const RATIOS = [1.5, 1.25, 1, 1.78, 1.4, 1.2, 0.75, 1.5, 1.33, 2.6, 1.1, 0.5];
 const COLORS = ['#d9d3b8', '#f0d9c4', '#efe6d8', '#cfdde2', '#f3ebc4', '#d8cfe3', '#d4e2dc', '#eccfc9'];

@@ -4,7 +4,6 @@ import { follows } from '../data/follows.svelte.ts';
 import { settings } from '../data/settings.svelte.ts';
 import { allowPin, pagedList, type FullPagedList } from '../list/index.ts';
 import { blend, FIRST_ROUND, fromTheStart, type Round } from './blend.ts';
-import { dataReady } from './ready.ts';
 import { exploreSources, keysOfPin, sourceOf, type Source } from './sources.ts';
 
 export const MAX_AGE_MS = 6 * 60 * 60 * 1000;
@@ -60,7 +59,6 @@ export class Feed {
 	}
 
 	async #open() {
-		await dataReady();
 		const keys = this.#keys();
 		const { hideAi, hideShopping } = settings.current;
 		const filters = `${hideAi} ${hideShopping}`;

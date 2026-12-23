@@ -7,7 +7,7 @@
 		title: string;
 		sub?: string | null;
 		icon?: IconName;
-		/** A link, a button or, with neither, plain text. */
+		/** A link, a button or, with neither, plain text. A link can run something before it is followed. */
 		href?: string;
 		onclick?: () => void;
 		/** Arrow at the end. On by default for links. */
@@ -37,7 +37,7 @@
 
 <div class={['row', { two: sub, danger }]}>
 	{#if href}
-		<a class="main" {href}>{@render inside()}</a>
+		<a class="main" {href} {onclick}>{@render inside()}</a>
 	{:else if onclick}
 		<button type="button" class="main" {onclick} aria-pressed={checked}>{@render inside()}</button>
 	{:else}

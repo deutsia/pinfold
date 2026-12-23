@@ -1,4 +1,5 @@
 // Changes that concern the phone as well as the store. The phone comes first: a setting is only shown as on when it is.
+import { clearsOnStart, MB } from '$lib/app/native-settings.ts';
 import type { HistoryMode, SaveResult, Settings } from '$lib/data/model.ts';
 import { settings } from '$lib/data/settings.svelte.ts';
 import { codeOf, Device, Router } from '$lib/native/index.ts';
@@ -17,11 +18,6 @@ export async function change(patch: Partial<Settings>): Promise<boolean> {
 	return told(await settings.set(patch));
 }
 
-/** Loaded pictures show what was looked at, so without a history they go at each start, unless the user turned that off. */
-export const clearsOnStart = (s: Pick<Settings, 'history' | 'clearCacheOnStart'>) => s.history !== 'keep' && s.clearCacheOnStart;
-
-export const MB = 1024 * 1024;
-
 async function changeWithPhone(patch: Partial<Settings>, apply: (s: Settings) => Promise<unknown>): Promise<boolean> {
 	const before = settings.current;
 	try {
@@ -36,7 +32,7 @@ async function changeWithPhone(patch: Partial<Settings>, apply: (s: Settings) =>
 }
 
 export const changeCache = (patch: Partial<Pick<Settings, 'cacheMb' | 'clearCacheOnStart' | 'history' | 'historyDays'>>) =>
-	changeWithPhone(patch, (s) => Router.setCache({ maxBytes: s.cacheMb * MB, clearOnStart: clearsOnStart(s) }));
+	changeWithPhone(patch, (s) => Router.setCache({ maxBytes: s.cacheMb * MB, clearOnStart: clearsOnStart(s, 'clearCacheOnStart' in patch || undefined) }));
 
 export const changeWindow = (patch: Partial<Pick<Settings, 'hideInRecents' | 'blockScreenshots'>>) =>
 	changeWithPhone(patch, ({ hideInRecents, blockScreenshots }) => Device.setWindowPrivacy({ hideInRecents, blockScreenshots }));

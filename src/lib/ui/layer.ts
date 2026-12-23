@@ -25,6 +25,8 @@ function sync() {
  */
 export function openLayer(node: HTMLElement, close: () => void): () => void {
 	const before = document.activeElement;
+	// Opened again while it was still sliding out.
+	node.removeAttribute('inert');
 	document.body.append(node);
 	const release = overlay.push(close);
 	open.push(node);

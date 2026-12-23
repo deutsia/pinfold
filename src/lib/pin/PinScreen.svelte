@@ -3,8 +3,11 @@
 	import type { Page, Pin, PinId } from '../api/types.ts';
 	import { isNumericId } from '../api/index.ts';
 	import { cleanLink } from '../api/urls.ts';
+	import { screenKey } from '../app/index.ts';
 	import { history } from '../data/history.svelte.ts';
 	import { settings } from '../data/settings.svelte.ts';
+	import { passPerson } from '../passed.ts';
+	import { boardPath, personPath } from '../paths.ts';
 	import { allowPin, loadScreen, pagedList } from '../list/index.ts';
 	import {
 		downloadPin, Header, Icon, IconButton, LinkSheet, openAddress, PinGrid, pinName, reducedMotion, sharePicture, sharePin,
@@ -12,7 +15,6 @@
 	} from '../ui/index.ts';
 	import Clamped from './Clamped.svelte';
 	import { knownPin, loadRelated, pinDetails } from './details.svelte.ts';
-	import { screenKey } from './entry.ts';
 	import { onlyPicture, picturesOf, usable } from './merge.ts';
 	import PinMenu from './PinMenu.svelte';
 	import SaveButton from './SaveButton.svelte';
@@ -23,18 +25,16 @@
 		id: PinId;
 		/** From the tile that was tapped. */
 		given?: Pin | null;
-		/** Opened by going back or forward. */
-		cameBack?: boolean;
 	}
 	let props: Props = $props();
 	// One of these is made per pin. The page state can be emptied while the screen is open.
-	const { id, given, cameBack = false } = untrack(() => ({ ...props }));
+	const { id, given } = untrack(() => ({ ...props }));
 
 	const LONG_TITLE = 120;
 
 	const details = pinDetails(id, knownPin(id, given));
 	const pin = $derived(details.pin);
-	const key = screenKey(cameBack);
+	const key = screenKey();
 	const returned = loadScreen<Pin>(key);
 
 	const list = pagedList<Pin>({
@@ -134,11 +134,11 @@
 			{#if pin.author || pin.board}
 				<p class={['by', { first: !title }]}>
 					{#if pin.author}
-						<a href="/person/{encodeURIComponent(pin.author.username)}">{pin.author.name || pin.author.username}</a>
+						<a href={personPath(pin.author.username)} onclick={() => pin.author && passPerson(pin.author)}>{pin.author.name || pin.author.username}</a>
 					{/if}
 					{#if pin.author && pin.board}<span>in</span>{/if}
 					{#if pin.board}
-						<a href="/board/{encodeURIComponent(pin.board.username)}/{encodeURIComponent(pin.board.slug)}">{pin.board.name}</a>
+						<a href={boardPath(pin.board)}>{pin.board.name}</a>
 					{/if}
 				</p>
 			{/if}

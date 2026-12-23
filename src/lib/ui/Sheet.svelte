@@ -23,6 +23,11 @@
 	$effect(() => {
 		if (open && layer) return openLayer(layer, () => onclose());
 	});
+	$effect(() => {
+		// The layer stands under <body>, so it does not go by itself when the screen that opened it goes.
+		const node = layer;
+		return () => node?.remove();
+	});
 </script>
 
 {#if open}
@@ -70,6 +75,7 @@
 		color: var(--ink);
 	}
 	.top {
+		flex: none;
 		display: flex;
 		align-items: center;
 		min-height: 64px;
@@ -92,6 +98,7 @@
 		padding: 0 16px 16px;
 	}
 	.footer {
+		flex: none;
 		padding: 12px 16px;
 		border-top: 1px solid var(--line);
 	}

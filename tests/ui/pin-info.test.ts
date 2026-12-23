@@ -3,7 +3,7 @@ import { ApiError } from '../../src/lib/api/types.ts';
 import { describe as failureText, lockedFor } from '../../src/lib/ui/failure.ts';
 import { clock, learnSize, pinLabel, pinMark, pinSize, spokenTime } from '../../src/lib/ui/pin-info.ts';
 import { nativeText } from '../../src/lib/ui/pin-actions.ts';
-import { samplePin } from '../../src/routes/dev-kit/data.ts';
+import { samplePin } from './kit/data.ts';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());

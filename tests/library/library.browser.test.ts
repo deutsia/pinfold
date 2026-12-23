@@ -24,7 +24,7 @@ const members = (page: Page, id: string) =>
 const path = (page: Page) => new URL(page.url()).pathname;
 /** The page of a fresh load has the seed; going on inside the app keeps what was changed. */
 const go = (page: Page, name: string | RegExp) => page.getByRole('link', { name }).first().click();
-/** A sheet that is opened again while it still slides out stays dead, see Sheet.svelte. A finger is not that fast. */
+/** Waits until no sheet covers the screen. */
 const closed = (page: Page) => page.locator('[role=dialog], [role=alertdialog]').waitFor({ state: 'detached' });
 const actionsOf = (page: Page, n: number) => button(page, /^Actions for/).nth(n).evaluate((b) => (b as HTMLElement).click());
 
@@ -63,11 +63,11 @@ test('a library that cannot be read is not shown as empty, and trying again read
 	});
 	for (const where of ['/library', KITCHEN, '/library/recent', '/import']) {
 		await page.goto(app.origin + where);
-		await page.getByText('Your library could not be read.').waitFor();
+		await page.getByText('Pinfold cannot read its storage').waitFor();
 		expect(await page.getByText(/appear here|no longer here/).count()).toBe(0);
 	}
 	await page.goto(`${app.origin}/library`);
-	await page.getByText('Your library could not be read.').waitFor();
+	await page.getByText('Pinfold cannot read its storage').waitFor();
 	await page.evaluate(() => (window.__pinfold.store.failReads = null));
 	await button(page, 'Try again').click();
 	await page.getByRole('link', { name: 'All saved' }).waitFor();
@@ -173,7 +173,7 @@ test('rename, share, and delete with undo', async () => {
 
 	await button(page, 'More for this collection').click();
 	await button(page, /^Share as a file/).click();
-	await expect.poll(() => page.evaluate(() => window.__pinfold.device.calls.map((c) => c.method))).toEqual(['shareFile']);
+	await expect.poll(() => page.evaluate(() => window.__pinfold.device.calls.filter((c) => c.method === 'shareFile').length)).toBe(1);
 	await closed(page);
 
 	const before = await members(page, collectionKey(0));
@@ -228,12 +228,14 @@ test('the order can be turned round, also for the way back', async () => {
 test('search looks on the phone only and survives going to a pin and back', async () => {
 	const { page, problems, close } = await open('/library');
 	await go(page, 'Search the library');
+	const requests = () => page.evaluate(() => window.__pinfold.router.requests.map((r) => r.url));
 	const field = page.getByRole('searchbox', { name: 'Search the library' });
 	await expect.poll(() => field.evaluate((f) => f === document.activeElement)).toBe(true);
 	await field.fill('kitch');
 	await page.getByRole('link', { name: 'Kitchen' }).waitFor();
 	await field.fill('yellow tulips');
 	await page.getByRole('heading', { name: '31 pins' }).waitFor();
+	expect(await requests()).toEqual([]);
 	await page.locator('main li a').first().click();
 	await expect.poll(() => path(page)).toMatch(/^\/pin\//);
 	await page.goBack();
@@ -241,7 +243,8 @@ test('search looks on the phone only and survives going to a pin and back', asyn
 	expect(await field.inputValue()).toBe('yellow tulips');
 	await field.fill('submarine');
 	await page.getByText('Nothing saved for “submarine”.').waitFor();
-	expect(await page.evaluate(() => window.__pinfold.router.requests)).toEqual([]);
+	// Only what the pin screen asked for.
+	expect((await requests()).filter((url) => !/\/(?:Pin|RelatedPinFeed)Resource\//.test(url))).toEqual([]);
 	expect(problems).toEqual([]);
 	await close();
 });

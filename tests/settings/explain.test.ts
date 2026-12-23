@@ -7,7 +7,8 @@ import { Router, type RouteConfig, type RouterCode } from '../../src/lib/native/
 import {
 	addressProblem, facts, hidesAddress, hostOf, I2P_PORT, KNOWN_INSTANCES, netOf, revealsTo, routeName, stateName, testText, TOR_PORT, whatLeaves
 } from '../../src/routes/settings/privacy/explain.ts';
-import { clearsOnStart, keepOf, keepPatch } from '../../src/routes/settings/change.ts';
+import { clearsOnStart } from '../../src/lib/app/native-settings.ts';
+import { keepOf, keepPatch } from '../../src/routes/settings/change.ts';
 import { DEFAULTS } from '../../src/lib/data/settings.svelte.ts';
 
 const MAIN = join(import.meta.dirname, '../../android/app/src/main');
@@ -154,6 +155,7 @@ test('loaded pictures are cleared at start exactly when no history is kept and t
 	expect(clearsOnStart({ history: 'off', clearCacheOnStart: true })).toBe(true);
 	expect(clearsOnStart({ history: 'session', clearCacheOnStart: true })).toBe(true);
 	expect(clearsOnStart({ history: 'keep', clearCacheOnStart: true })).toBe(false);
-	expect(clearsOnStart({ history: 'off', clearCacheOnStart: false })).toBe(false);
+	expect(clearsOnStart({ history: 'keep', clearCacheOnStart: true }, true)).toBe(true);
+	expect(clearsOnStart({ history: 'off', clearCacheOnStart: false }, true)).toBe(false);
 	for (const keep of ['session', '7', '30', '0'] as const) expect(keepOf({ ...DEFAULTS, ...keepPatch(keep) })).toBe(keep);
 });

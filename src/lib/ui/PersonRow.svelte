@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { PersonRef } from '../api/types.ts';
+	import { personPath } from '../paths.ts';
 	import Picture from './Picture.svelte';
 	import Row from './Row.svelte';
 
@@ -16,7 +17,7 @@
 	let { person, sub = `@${person.username}`, href, onclick, end }: Props = $props();
 
 	const name = $derived(person.name || person.username);
-	const link = $derived(onclick ? undefined : (href ?? `/person/${encodeURIComponent(person.username)}`));
+	const link = $derived(href ?? (onclick ? undefined : personPath(person.username)));
 </script>
 
 <Row title={name} {sub} href={link} {onclick} arrow={!!link && !end} {end}>

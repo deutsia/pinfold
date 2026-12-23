@@ -3,7 +3,9 @@
 	import type { Board } from '$lib/api/types.ts';
 	import type { FullPagedList } from '$lib/list/index.ts';
 	import { BoardTile, Button, State } from '$lib/ui/index.ts';
-	import { amount, boardPath, needsAccount, passBoard } from '../../board/shared.ts';
+	import { passBoard } from '$lib/passed.ts';
+	import { boardPath } from '$lib/paths.ts';
+	import { amount, needsAccount } from '../../board/shared.ts';
 
 	interface Props {
 		list: FullPagedList<Board>;
@@ -48,7 +50,7 @@
 				<BoardTile
 					name={board.name}
 					sub={amount(board.pinCount, 'pin')}
-					covers={[board.cover ? { image: board.cover } : null]}
+					covers={board.covers.map((image) => ({ image }))}
 					href={boardPath(board)}
 					onclick={() => {
 						passBoard(board);

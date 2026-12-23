@@ -10,6 +10,8 @@ import { startHarness, type Harness, type OpenOptions } from '../harness/browser
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const FRESH: FakeSeed = { route: { config: null, blocked: 'unset' } };
 const setting = (k: string, v: unknown): Op => ({ ns: 'setting', k, v: JSON.stringify(v) });
+/** The name of the first screen while nothing is followed. */
+const HOME = 'Explore';
 const USED: FakeSeed = { store: [setting('onboarded', true)] };
 
 let app: Harness;
@@ -41,6 +43,9 @@ const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole
 const active = (page: Page) => page.locator('nav [aria-current]').innerText();
 const send = (page: Page, i: Incoming) => page.evaluate((i) => window.__pinfold.device.emitIncoming(i), i);
 const requests = (page: Page) => page.evaluate(() => window.__pinfold.router.requests.length);
+/** Requests for what a link leads to. Home loads its own pictures meanwhile. */
+const lookups = (page: Page) =>
+	page.evaluate(() => window.__pinfold.router.requests.filter((r) => r.kind !== 'api' || /\/PinResource\//.test(r.url)).length);
 
 const open = (path: string, seed: FakeSeed, options: OpenOptions = {}) => app.open(path, { seed, ...options });
 
@@ -95,7 +100,7 @@ test('first run: a connection can be chosen first, and Start keeps it', async ()
 	await heading(page, 'Pictures, without an account.');
 	await page.getByRole('button', { name: 'Start' }).click();
 	await page.getByRole('button', { name: 'Skip' }).click();
-	await heading(page, 'Home');
+	await heading(page, HOME);
 	await nativeBack(page);
 	await page.waitForTimeout(200);
 	expect(await at(page)).toBe('/');
@@ -104,7 +109,7 @@ test('first run: a connection can be chosen first, and Start keeps it', async ()
 
 test('each place keeps its own screens; Back goes down them, then Home, then nowhere', async () => {
 	const { page, problems, close } = await open('/', USED);
-	await heading(page, 'Home');
+	await heading(page, HOME);
 	await follow(page, '/person/anna');
 	expect(await active(page)).toBe('Home');
 	await tab(page, 'Search');
@@ -143,7 +148,7 @@ test('each place keeps its own screens; Back goes down them, then Home, then now
 
 test('two quick taps on Back go back two screens', async () => {
 	const { page, close } = await open('/', USED);
-	await heading(page, 'Home');
+	await heading(page, HOME);
 	for (const p of ['/person/a', '/person/b', '/person/c']) await follow(page, p);
 	await Promise.all([nativeBack(page), nativeBack(page)]);
 	await arrive(page, '/person/a');
@@ -154,7 +159,7 @@ test('two quick taps on Back go back two screens', async () => {
 
 test('a screen comes back at the place it was left, with and without its own history slot', async () => {
 	const { page, close } = await open('/', USED);
-	await heading(page, 'Home');
+	await heading(page, HOME);
 	await page.addStyleTag({ content: 'main { min-height: 4000px }' });
 	await page.evaluate(() => scrollTo(0, 900));
 	await follow(page, '/person/anna');
@@ -184,7 +189,7 @@ test('a screen comes back at the place it was left, with and without its own his
 
 test('the active place goes to its first screen; settings and pins have no bar', async () => {
 	const { page, close } = await open('/', USED);
-	await heading(page, 'Home');
+	await heading(page, HOME);
 	await follow(page, '/pin/1');
 	expect(await page.getByRole('navigation').count()).toBe(0);
 	await follow(page, '/person/anna');
@@ -197,7 +202,7 @@ test('the active place goes to its first screen; settings and pins have no bar',
 
 test('more screens than the browser keeps', async () => {
 	const { page, close } = await open('/', USED);
-	await heading(page, 'Home');
+	await heading(page, HOME);
 	for (let i = 1; i <= 54; i++) await follow(page, `/pin/${i}`);
 	for (let i = 53; i >= 1; i--) {
 		await page.evaluate(() => history.back());
@@ -210,11 +215,11 @@ test('more screens than the browser keeps', async () => {
 
 test('links from other apps are shown before anything happens; Back closes the preview', async () => {
 	const { page, problems, close } = await open('/', USED);
-	await heading(page, 'Home');
+	await heading(page, HOME);
 	await send(page, { kind: 'text', value: 'Look at https://www.pinterest.com/pin/123456/' });
 	const sheet = page.getByRole('dialog');
 	await sheet.getByText('Pin 123456').waitFor();
-	expect([await at(page), await requests(page)]).toEqual(['/', 0]);
+	expect([await at(page), await lookups(page)]).toEqual(['/', 0]);
 	await nativeBack(page);
 	await sheet.waitFor({ state: 'detached' });
 	expect(await at(page)).toBe('/');
@@ -222,7 +227,7 @@ test('links from other apps are shown before anything happens; Back closes the p
 	await send(page, { kind: 'text', value: 'https://pin.it/abc123' });
 	await sheet.getByText('Look up this link?').waitFor();
 	await page.waitForTimeout(100);
-	expect(await requests(page)).toBe(0);
+	expect(await lookups(page)).toBe(0);
 	await page.evaluate(() => (window.__pinfold.router.failWith = 'ROUTE_DOWN'));
 	await sheet.getByRole('button', { name: 'Look up' }).click();
 	await sheet.getByRole('alert').waitFor();
@@ -278,7 +283,7 @@ test('an address the app does not have', async () => {
 
 test('theme and accent follow the settings', async () => {
 	const { page, close } = await open('/', { store: [setting('onboarded', true), setting('theme', 'black'), setting('accent', 'leaf')] });
-	await heading(page, 'Home');
+	await heading(page, HOME);
 	expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(0, 0, 0)');
 	expect(await page.evaluate(() => document.documentElement.dataset.accent)).toBe('leaf');
 	await close();
@@ -292,13 +297,13 @@ test('a connection that can no longer be used is asked about, and never replaced
 	expect(await page.getByRole('dialog').count()).toBe(1);
 	await sheet.getByRole('button', { name: 'Later' }).click();
 	await page.getByRole('dialog', { name: 'Open this pin?' }).waitFor();
-	expect(await requests(page)).toBe(0);
+	expect(await lookups(page)).toBe(0);
 	await close();
 });
 
 /** Seeds what the version before kept, then starts the app again. */
 async function withOld(old: Record<string, string>, seed: FakeSeed, before?: (page: Page) => Promise<void>, options: OpenOptions = {}) {
-	const opened = await app.open('/dev-kit?view=nothing', options);
+	const opened = await app.open('/nowhere', options);
 	await opened.context.addInitScript(({ old, seed }) => {
 		window.__pinfoldSeed = seed;
 		for (const [k, v] of Object.entries(old)) localStorage.setItem(k, v);
@@ -317,7 +322,7 @@ test('old data: one message after the move, and damaged text can be kept', async
 	const { page, close } = await withOld(
 		{ 'pinfold-favorites': JSON.stringify(oldPins(3)), 'pinfold-collages': '[{"id":"a","na' }, FRESH
 	);
-	await heading(page, 'Home');
+	await heading(page, HOME);
 	await page.getByText('Favorites and collages are now together in Library.').first().waitFor();
 	const sheet = page.getByRole('dialog', { name: 'Some old data could not be read' });
 	await sheet.getByText('collages').waitFor();
@@ -353,7 +358,7 @@ test('old data that cannot be moved is shown, and trying again works', async () 
 	await expect.poll(() => page.locator('img.shown').count()).toBe(2);
 	await page.evaluate(() => (window.__pinfold.store.failWrites = null));
 	await page.getByRole('button', { name: 'Try again' }).click();
-	await heading(page, 'Home');
+	await heading(page, HOME);
 	expect(Object.keys((await page.evaluate(() => window.__pinfold.store.dump())).pin)).toHaveLength(5);
 	await close();
 });
@@ -364,7 +369,7 @@ test('storage that cannot be read: try again', async () => {
 	expect(await page.getByRole('heading', { level: 1 }).innerText()).toBe('Pinfold cannot read its storage');
 	await page.evaluate(() => (window.__pinfold.store.failReads = null));
 	await page.getByRole('button', { name: 'Try again' }).click();
-	await heading(page, 'Home');
+	await heading(page, HOME);
 	await close();
 });
 
@@ -379,8 +384,8 @@ test.each(LOOKS)('$theme at $textScale x text: axe, control sizes, nothing wider
 	const opened: { name: string; open: () => Promise<{ page: Page; close(): Promise<void> }>; ready: string }[] = [
 		{ name: 'welcome', open: () => open('/', { ...FRESH, store: look }, { textScale }), ready: 'Pictures, without an account.' },
 		{ name: 'topics', open: () => open('/welcome?step=topics', { store: look }, { textScale }), ready: 'What do you like?' },
-		{ name: 'incoming', open: () => open('/', { store: look }, { textScale }), ready: 'Home' },
-		{ name: 'connection', open: () => open('/', { store: [...look, setting('onboarded', true)], route: { config: null, blocked: 'damaged' } }, { textScale }), ready: 'Home' },
+		{ name: 'incoming', open: () => open('/', { store: look }, { textScale }), ready: HOME },
+		{ name: 'connection', open: () => open('/', { store: [...look, setting('onboarded', true)], route: { config: null, blocked: 'damaged' } }, { textScale }), ready: HOME },
 		{ name: 'missing', open: () => open('/nowhere', { store: look }, { textScale }), ready: 'There is nothing here' },
 		{ name: 'storage', open: () => withOld({}, { store: look }, failing('failReads', 'STORAGE_ERROR'), { textScale, colorScheme: theme === 'light' ? 'light' : 'dark' }), ready: 'Pinfold cannot read its storage' },
 		{ name: 'move', open: () => withOld({ 'pinfold-favorites': JSON.stringify(oldPins(8)), 'pinfold-collages': JSON.stringify([{ id: 'a', name: 'Kitchen', pins: oldPins(2) }]) }, FRESH, failing('failWrites', 'STORAGE_FULL'), { textScale, colorScheme: theme === 'light' ? 'light' : 'dark' }), ready: 'Your library is not moved yet' }

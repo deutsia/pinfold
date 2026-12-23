@@ -15,6 +15,7 @@ export const DEFAULTS: Settings = {
 	historyDays: 30,
 	recentSearches: false,
 	onlineSuggestions: false,
+	suggestionsDeclined: false,
 	hideAi: false,
 	hideShopping: false,
 	hideInRecents: true,
@@ -83,6 +84,8 @@ export const settingsTable = {
 	get historyDeclined() {
 		return chosen.has('history') && current.history !== 'keep';
 	},
+	/** True for a value of the user's own, as opposed to a default. */
+	isChosen: (key: keyof Settings) => chosen.has(key),
 	get loaded() {
 		return loaded;
 	},

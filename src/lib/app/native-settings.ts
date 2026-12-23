@@ -1,24 +1,19 @@
 // Three settings are carried out by native code, which keeps its own copy for the time before the page runs.
-import { readAll } from '../data/db.ts';
 import type { Settings } from '../data/model.ts';
-import { settings } from '../data/settings.svelte.ts';
+import { settings, settingsTable } from '../data/settings.svelte.ts';
 import { codeOf, Device, Router } from '../native/index.ts';
 import { toast } from '../ui/index.ts';
 
-const MB = 1024 * 1024;
-
-/** The settings with a value of the user's own, as opposed to a default. */
-async function chosen(): Promise<Set<string>> {
-	return new Set((await readAll('setting').catch(() => [])).map((r) => r.k));
-}
+export const MB = 1024 * 1024;
 
 /**
- * Stored pictures show what was looked at, so they go at each start. Someone who keeps the viewing history has that
- * list anyway: then they stay, unless emptying was asked for.
+ * Loaded pictures show what was looked at, so they go at each start, unless the user turned that off. Someone who keeps
+ * the viewing history has that list anyway: then they stay, unless the user asked for this.
  */
-export function emptiesPictures(s: Pick<Settings, 'history' | 'clearCacheOnStart'>, asked: boolean): boolean {
-	return s.clearCacheOnStart && (s.history !== 'keep' || asked);
-}
+export const clearsOnStart = (
+	s: Pick<Settings, 'history' | 'clearCacheOnStart'>,
+	asked = settingsTable.isChosen('clearCacheOnStart')
+) => s.clearCacheOnStart && (s.history !== 'keep' || asked);
 
 const sent: Record<'cache' | 'window' | 'lock', string> = { cache: '', window: '', lock: '' };
 
@@ -30,15 +25,15 @@ async function pass(what: keyof typeof sent, values: unknown[], send: () => Prom
 	sent[what] = now;
 }
 
-async function passCache(s: Settings, own: Set<string>) {
-	const clearOnStart = emptiesPictures(s, own.has('clearCacheOnStart'));
+async function passCache(s: Settings) {
+	const clearOnStart = clearsOnStart(s);
 	const maxBytes = s.cacheMb * MB;
 	await pass('cache', [maxBytes, clearOnStart], () => Router.setCache({ maxBytes, clearOnStart }));
 }
 
-async function passWindow(s: Settings, own: Set<string>) {
+async function passWindow(s: Settings) {
 	const { hideInRecents, blockScreenshots } = s;
-	if (hideInRecents && !own.has('hideInRecents') && (await Device.info()).sdk < 33) {
+	if (hideInRecents && !settingsTable.isChosen('hideInRecents') && (await Device.info()).sdk < 33) {
 		// Below Android 13 hiding also blocks screenshots, so there it is only on when asked for. Stored, so that the
 		// settings show what is true. The change comes back here.
 		if ((await settings.set({ hideInRecents: false })).ok) return;
@@ -72,9 +67,8 @@ export function passSettings(): Promise<void> {
 	const run = queue.then(async () => {
 		// The newest ones, which may have changed while waiting.
 		const s = settings.current;
-		const own = await chosen();
-		await passCache(s, own).catch(() => toast('The setting for stored pictures could not be applied.'));
-		await passWindow(s, own).catch(() => toast('Hiding the app in recent apps could not be applied.'));
+		await passCache(s).catch(() => toast('The setting for stored pictures could not be applied.'));
+		await passWindow(s).catch(() => toast('Hiding the app in recent apps could not be applied.'));
 		await passLock(s);
 	});
 	queue = run.catch(() => {});

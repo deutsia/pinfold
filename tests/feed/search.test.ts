@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { looksLikeAddress, lookUpShortLink, pastedLink, resultsPath } from '../../src/lib/feed/links.ts';
+import { looksLikeAddress, lookUpShortLink, pastedLink } from '../../src/lib/feed/links.ts';
+import { resultsPath } from '../../src/lib/paths.ts';
 import { OnlineSuggestions } from '../../src/lib/feed/online.svelte.ts';
 import { fewerWords, marked, suggestions } from '../../src/lib/feed/words.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
@@ -33,7 +34,7 @@ test.each([
 	['Look: https://pinterest.de/ann/nice-things/', 'Open this board', '/board/ann/nice-things'],
 	['pinterest.com/ann', 'Open this profile', '/person/ann'],
 	['https://www.pinterest.com/search/pins/?q=red%20vase', 'Search for “red vase”', '/search/results?q=red%20vase&type=pins'],
-	['pinfold://import/abc123', 'Open Import', '/import']
+	['pinfold://import/abc123', 'Open this shared collection', '/import?code=abc123']
 ])('%s', (text, title, href) => expect(pastedLink(text)).toMatchObject({ kind: 'open', title, href }));
 
 test('words stay words, and other addresses are not sent while typing', () => {

@@ -7,14 +7,14 @@
 	import { onDestroy } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
 	import type { Pin, PinId } from '$lib/api/types.ts';
+	import { leaveScreen, screenKey } from '$lib/app/index.ts';
 	import { library } from '$lib/data/library.svelte.ts';
 	import type { Collection } from '$lib/data/model.ts';
 	import {
 		Button, Confirm, Header, IconButton, notSaved, overlay, PinActions, PinGrid, Row, Sheet, State, toast
 	} from '$lib/ui/index.ts';
-	import Gate from './Gate.svelte';
 	import { addToCollection, deleteCollection, downloadAll, removeFromCollection, removeFromLibrary, saveAsFile, shareAsFile, type Step } from './jobs.ts';
-	import { number, pinCount, pinsOf, savedList, screenKey } from './local.ts';
+	import { number, pinCount, pinsOf, savedList } from './local.ts';
 	import NameSheet from './NameSheet.svelte';
 	import SelectBar, { type Job } from './SelectBar.svelte';
 
@@ -136,7 +136,7 @@
 		if (!collection) return;
 		leaving = true;
 		if (!(await deleteCollection(collection))) leaving = false;
-		else if (cameFromLibrary) history.back();
+		else if (cameFromLibrary) await leaveScreen();
 		else await goto('/library', { replaceState: true });
 	}
 
@@ -167,41 +167,39 @@
 	</Header>
 {/if}
 <main data-screen="collection">
-	<Gate>
-		{#if !all && !collection}
-			{#if !leaving}
-				<State empty={{ text: 'This collection is no longer here.', action: 'Go to Library', href: '/library' }} />
-			{/if}
-		{:else}
-			{#if pins.length > 0}
-				<div class="tools">
-					<p class="type-small">{selected ? `${number(chosen.length)} of ${number(pins.length)}` : total}</p>
-					<div>
-						{#if selected}
-							<Button kind="quiet" disabled={job !== null} onclick={() => (selected = new Set(every ? [] : pins.map((p) => p.id)))}>
-								{every ? 'Select none' : 'Select all'}
-							</Button>
-						{:else}
-							{#if pins.length > 1}<Button kind="quiet" aria-label="Sort: {oldest ? 'oldest' : 'newest'} first" onclick={sort}>{oldest ? 'Oldest first' : 'Newest first'}</Button>{/if}
-							<Button kind="quiet" onclick={() => (selected = new Set())}>Select</Button>
-						{/if}
-					</div>
-				</div>
-			{/if}
-			<PinGrid
-				{list}
-				filtered={false}
-				screenKey={key}
-				label={name}
-				{selected}
-				onselect={choose}
-				onmenu={(pin) => (menuPin = pin)}
-				empty={all
-					? { text: 'Pictures you save appear here.', action: 'Find something', href: '/search' }
-					: { text: 'This collection is empty.', action: 'Add from All saved', href: '/library/all' }}
-			/>
+	{#if !all && !collection}
+		{#if !leaving}
+			<State empty={{ text: 'This collection is no longer here.', action: 'Go to Library', href: '/library' }} />
 		{/if}
-	</Gate>
+	{:else}
+		{#if pins.length > 0}
+			<div class="tools">
+				<p class="type-small">{selected ? `${number(chosen.length)} of ${number(pins.length)}` : total}</p>
+				<div>
+					{#if selected}
+						<Button kind="quiet" disabled={job !== null} onclick={() => (selected = new Set(every ? [] : pins.map((p) => p.id)))}>
+							{every ? 'Select none' : 'Select all'}
+						</Button>
+					{:else}
+						{#if pins.length > 1}<Button kind="quiet" aria-label="Sort: {oldest ? 'oldest' : 'newest'} first" onclick={sort}>{oldest ? 'Oldest first' : 'Newest first'}</Button>{/if}
+						<Button kind="quiet" onclick={() => (selected = new Set())}>Select</Button>
+					{/if}
+				</div>
+			</div>
+		{/if}
+		<PinGrid
+			{list}
+			filtered={false}
+			screenKey={key}
+			label={name}
+			{selected}
+			onselect={choose}
+			onmenu={(pin) => (menuPin = pin)}
+			empty={all
+				? { text: 'Pictures you save appear here.', action: 'Find something', href: '/search' }
+				: { text: 'This collection is empty.', action: 'Add from All saved', href: '/library/all' }}
+		/>
+	{/if}
 </main>
 
 {#if selected}

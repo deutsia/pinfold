@@ -67,6 +67,7 @@
 	}
 	.name,
 	.sub {
+		hyphens: auto;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;

@@ -104,5 +104,7 @@ test('a shipped build holds no fakes and no fixtures', ({ skip }) => {
 		.filter((f) => f.endsWith('.js'))
 		.map((f) => readFileSync(join(dir, f), 'utf8'))
 		.join('\n');
-	expect(code).not.toMatch(/__pinfold|resource_response|BOOKMARK_PLACEHOLDER|example_user|img-container/);
+	// Words that only the fakes, the fixtures and the kit page have. Not "resource_response" or "img-container": the real parsers read those.
+	const found = ['__pinfold', '__kit', 'BOOKMARK_PLACEHOLDER', 'example_user'].filter((w) => code.includes(w));
+	expect(found).toEqual([]);
 });

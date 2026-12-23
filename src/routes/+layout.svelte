@@ -30,12 +30,17 @@
 		'/library': 'Library',
 		'/library/[id]': 'Collection',
 		'/library/recent': 'Recently viewed',
+		'/library/search': 'Search the library',
 		'/import': 'Import',
 		'/settings': 'Settings',
 		'/settings/privacy': 'Privacy',
+		'/settings/privacy/route': 'Route',
+		'/settings/privacy/limits': 'What Pinfold cannot hide',
 		'/settings/hidden': 'Hidden',
 		'/settings/following': 'Following',
 		'/settings/about': 'About',
+		'/settings/about/licenses': 'Licenses',
+		'/settings/donate': 'Donate',
 		'/welcome': 'Welcome'
 	};
 
@@ -57,8 +62,7 @@
 	});
 	$effect(() => {
 		if (!ready) return;
-		// The page for trying out the UI kit has looks of its own. This condition goes when that page goes.
-		if (page.route.id !== '/dev-kit') showAppearance(settings.current);
+		showAppearance(settings.current);
 		void passSettings();
 	});
 	const listens = $derived(ready && path !== '/welcome' && settled);

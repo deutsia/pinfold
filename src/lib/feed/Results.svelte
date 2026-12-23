@@ -4,7 +4,8 @@
 	import { allowPin, loadScreen, pagedList } from '../list/index.ts';
 	import { BoardTile, Button, PersonRow, PinGrid } from '../ui/index.ts';
 	import ItemList from './ItemList.svelte';
-	import { boardPath, type SearchType } from './links.ts';
+	import { passBoard, passPerson } from '../passed.ts';
+	import { boardPath, personPath, type SearchType } from '../paths.ts';
 	import { fewerWords } from './words.ts';
 
 	/** One kind of results for one search. Mounted anew for another. */
@@ -44,12 +45,12 @@
 {:else if boards}
 	<ItemList list={boards} {screenKey} {empty} label="Boards" tiles>
 		{#snippet item(b)}
-			<BoardTile name={b.name} sub={boardSub(b)} covers={[b.cover ? { image: b.cover } : null]} href={boardPath(b.username, b.slug)} />
+			<BoardTile name={b.name} sub={boardSub(b)} covers={b.covers.map((image) => ({ image }))} href={boardPath(b)} onclick={() => passBoard(b)} />
 		{/snippet}
 	</ItemList>
 {:else if people}
 	<ItemList list={people} {screenKey} {empty} label="People">
-		{#snippet item(p)}<PersonRow person={p} sub={personSub(p)} />{/snippet}
+		{#snippet item(p)}<PersonRow person={p} sub={personSub(p)} href={personPath(p.username)} onclick={() => passPerson(p)} />{/snippet}
 	</ItemList>
 {/if}
 

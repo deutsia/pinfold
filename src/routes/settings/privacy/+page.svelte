@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { clearsOnStart } from '$lib/app/native-settings.ts';
 	import { follows } from '$lib/data/follows.svelte.ts';
 	import { history } from '$lib/data/history.svelte.ts';
 	import type { Settings } from '$lib/data/model.ts';
@@ -143,11 +144,11 @@
 		checked={s.recentSearches}
 		onchange={keepSearches}
 	/>
-	{#if s.history !== 'keep' && s.cacheMb > 0}
+	{#if s.cacheMb > 0}
 		<Switch
 			label="Delete loaded pictures"
-			sub={s.clearCacheOnStart ? 'Each time Pinfold starts' : 'Off. They show what you looked at'}
-			checked={s.clearCacheOnStart}
+			sub={clearsOnStart(s) ? 'Each time Pinfold starts' : 'Off. They show what you looked at'}
+			checked={clearsOnStart(s)}
 			onchange={(clearCacheOnStart) => changeCache({ clearCacheOnStart })}
 		/>
 	{/if}

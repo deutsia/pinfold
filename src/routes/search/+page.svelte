@@ -1,12 +1,9 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { dataReady } from '$lib/feed/ready.ts';
 	import { startSearch } from '$lib/feed/search.ts';
 	import SearchPanel from '$lib/feed/SearchPanel.svelte';
 	import SearchTop from '$lib/feed/SearchTop.svelte';
 
 	let text = $state('');
-	onMount(() => void dataReady());
 </script>
 
 <svelte:head><title>Search</title></svelte:head>

@@ -1,14 +1,15 @@
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { followTopic, follows, topicKey } from '$lib/data/follows.svelte.ts';
-	import { resultsPath, SEARCH_TYPES, type SearchType } from '$lib/feed/links.ts';
-	import { dataReady } from '$lib/feed/ready.ts';
+	import { screenKey } from '$lib/app/index.ts';
+	import { SEARCH_TYPES } from '$lib/feed/links.ts';
 	import Results from '$lib/feed/Results.svelte';
 	import { startSearch } from '$lib/feed/search.ts';
 	import SearchPanel from '$lib/feed/SearchPanel.svelte';
 	import SearchTop from '$lib/feed/SearchTop.svelte';
+	import { resultsPath, type SearchType } from '$lib/paths.ts';
 	import { Button, notSaved, overlay, State, TabRow, toast } from '$lib/ui/index.ts';
 
 	const q = $derived((page.url.searchParams.get('q') ?? '').trim());
@@ -16,15 +17,16 @@
 		const asked = page.url.searchParams.get('type');
 		return SEARCH_TYPES.find((t) => t.key === asked)?.key ?? 'pins';
 	});
-	// The number of the history entry keeps two visits to the same search apart.
-	const screenKey = $derived(`${page.url.search}#${history.state?.['sveltekit:history'] ?? 0}`);
+	// Another search or another kind of results replaces the list without making this screen anew.
+	const key = $derived.by(() => {
+		const { search } = page.url;
+		return `${untrack(screenKey)} ${search}`;
+	});
 	const followed = $derived(follows.isFollowed(topicKey(q)));
 
 	let text = $state('');
-	let ready = $state(false);
 	let editing = $state(false);
 
-	onMount(() => void dataReady().then(() => (ready = true)));
 	$effect(() => {
 		text = q;
 		editing = false;
@@ -74,9 +76,7 @@
 				<Button kind="quiet" icon={followed ? 'check' : 'plus'} onclick={follow}>{followed ? 'Following' : 'Follow'}</Button>
 			{/if}
 		</div>
-		{#if ready}
-			{#key screenKey}<Results {q} {type} {screenKey} onsearch={(w) => void startSearch(w, type)} />{/key}
-		{/if}
+		{#key key}<Results {q} {type} screenKey={key} onsearch={(w) => void startSearch(w, type)} />{/key}
 	{/if}
 </main>
 

@@ -3,13 +3,15 @@
 	import type { PersonRef } from '$lib/api/types.ts';
 	import { followBoard } from '$lib/data/follows.svelte.ts';
 	import { hidden } from '$lib/data/hidden.svelte.ts';
+	import { passPerson } from '$lib/passed.ts';
+	import { personPath } from '$lib/paths.ts';
 	import { PinGrid, PullRefresh, State, TabRow } from '$lib/ui/index.ts';
 	import Clamped from '../../Clamped.svelte';
 	import Face from '../../Face.svelte';
 	import FollowButton from '../../FollowButton.svelte';
 	import HiddenNotice from '../../HiddenNotice.svelte';
 	import MoreMenu from '../../MoreMenu.svelte';
-	import { amount, needsAccount, passPerson, personPath, shareAddress } from '../../shared.ts';
+	import { amount, needsAccount, shareAddress } from '../../shared.ts';
 	import TopBar from '../../TopBar.svelte';
 	import { visit } from '../../visit.ts';
 	import { ALL, BoardModel } from './board.svelte.ts';

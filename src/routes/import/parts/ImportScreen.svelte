@@ -7,8 +7,7 @@
 	import { library } from '$lib/data/library.svelte.ts';
 	import { settings } from '$lib/data/settings.svelte.ts';
 	import { Router, type RouteConfig } from '$lib/native/index.ts';
-	import { applyAppearance, Button, Field, Header, notSaved, overlay, State, Switch, toast } from '$lib/ui/index.ts';
-	import Gate from '../../library/parts/Gate.svelte';
+	import { Button, Field, Header, notSaved, overlay, State, Switch, toast } from '$lib/ui/index.ts';
 	import { collectionHref, freeName, nameProblem, number, pinCount } from '../../library/parts/local.ts';
 	import { PinFetch } from './pin-fetch.svelte.ts';
 	import { getOldShare, ImportProblem, pickFile, whoSees, type Found } from './read.ts';
@@ -167,7 +166,6 @@
 		});
 		busy = false;
 		if (!result.ok) return toast(notSaved(result));
-		applyAppearance(settings.current);
 		toast(one ? `${name.trim()} is in your library` : 'The file is imported');
 		await leave(one ? collectionHref(data.collections[0].id) : '/library');
 	}
@@ -294,7 +292,7 @@
 		{/if}
 		{#if preview.rejected > 0}<p>{leftOut(preview.rejected)}</p>{/if}
 		{#if preview.data.pins.length > 0}
-			<p class="note">These are the colours of the pins. The pictures load from Pinterest when you look at them in your library.</p>
+			<p class="note">These are the colors of the pins. The pictures load from Pinterest when you look at them in your library.</p>
 		{/if}
 	</section>
 	<div class="buttons">
@@ -309,30 +307,28 @@
 
 <Header title="Import" back={deeper ? reset : true} />
 <main data-screen="import">
-	<Gate>
-		{#if step.at === 'start'}
-			<section>
-				<h2 class="type-section">From a file</h2>
-				<p>A collection somebody shared with you, or your own backup. You see what is in it before anything is saved.</p>
-				<Button kind="main" wide {busy} onclick={choose}>Choose a file</Button>
-				{#if fileError}<p class="error type-small" role="alert">{fileError}</p>{/if}
-			</section>
-			<section>
-				<h2 class="type-section">From an older Pinfold</h2>
-				<p>Older versions shared collections as a link or a code.</p>
-				<Field label="Link or code" bind:value={field} error={fieldError} oninput={() => (fieldError = null)} onsubmit={read} />
-				<Button wide onclick={() => read(field)}>Continue</Button>
-			</section>
-		{:else if step.at === 'code'}
-			{@render codeStep(step)}
-		{:else if step.at === 'share'}
-			{@render shareStep(step)}
-		{:else if step.at === 'pins'}
-			{@render pinsStep(step)}
-		{:else}
-			{@render fileStep(step)}
-		{/if}
-	</Gate>
+	{#if step.at === 'start'}
+		<section>
+			<h2 class="type-section">From a file</h2>
+			<p>A collection somebody shared with you, or your own backup. You see what is in it before anything is saved.</p>
+			<Button kind="main" wide {busy} onclick={choose}>Choose a file</Button>
+			{#if fileError}<p class="error type-small" role="alert">{fileError}</p>{/if}
+		</section>
+		<section>
+			<h2 class="type-section">From an older Pinfold</h2>
+			<p>Older versions shared collections as a link or a code.</p>
+			<Field label="Link or code" bind:value={field} error={fieldError} oninput={() => (fieldError = null)} onsubmit={read} />
+			<Button wide onclick={() => read(field)}>Continue</Button>
+		</section>
+	{:else if step.at === 'code'}
+		{@render codeStep(step)}
+	{:else if step.at === 'share'}
+		{@render shareStep(step)}
+	{:else if step.at === 'pins'}
+		{@render pinsStep(step)}
+	{:else}
+		{@render fileStep(step)}
+	{/if}
 </main>
 
 <style>

@@ -1,5 +1,6 @@
 <script lang="ts">
-		import { forgetDamaged, readDamaged } from '../data/migrate.ts';
+	import { page } from '$app/state';
+	import { forgetDamaged, readDamaged } from '../data/migrate.ts';
 	import { Device } from '../native/index.ts';
 	import { Button, Confirm, nativeText, Sheet, toast } from '../ui/index.ts';
 	import { app } from './app.svelte.ts';
@@ -22,7 +23,8 @@
 	let discarding = $state(false);
 	let busy = $state(false);
 
-	const askRoute = $derived(blocked !== null && !routeSeen);
+	/** The privacy screens say the same themselves, and are where this leads. */
+	const askRoute = $derived(blocked !== null && !routeSeen && !page.url.pathname.startsWith('/settings/privacy'));
 	const askDamaged = $derived(!askRoute && names.length > 0 && !damagedSeen);
 	let why = $state('');
 	$effect(() => {

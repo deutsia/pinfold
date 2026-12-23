@@ -200,6 +200,8 @@ test('truncated JSON: the text is kept and reported, the rest moves', async () =
 	expect(await next.migrate.migrate()).toMatchObject({ status: 'already', damaged: ['pinfold-favorites', 'pinfold-history'] });
 	await next.migrate.forgetDamaged();
 	expect(Object.keys(next.fakes.store.dump().meta)).toEqual(['migration']);
+	// The old copy in the web storage is still there, but it is not offered again.
+	expect(await next.migrate.readDamaged()).toEqual([]);
 });
 
 test('null and wrong shapes: good entries move, the text is kept', async () => {

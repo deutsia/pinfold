@@ -4,7 +4,9 @@ import type { Board } from '../../src/lib/api/types.ts';
 import { followBoard, follows } from '../../src/lib/data/follows.svelte.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
 import { BoardModel } from '../../src/routes/board/[username]/[slug]/board.svelte.ts';
-import { amount, boardPath, passBoard } from '../../src/routes/board/shared.ts';
+import { passBoard } from '../../src/lib/passed.ts';
+import { boardPath } from '../../src/lib/paths.ts';
+import { amount } from '../../src/routes/board/shared.ts';
 import { PersonModel } from '../../src/routes/person/[username]/person.svelte.ts';
 
 const asked = (resource: string) => fakes.router.requests.filter((r) => r.url.includes(`/${resource}/`)).length;

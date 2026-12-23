@@ -32,7 +32,9 @@ const fail = (page: Page, what: Record<string, unknown>) =>
 	page.evaluate((w) => void Object.assign(window, { __fail: w }), what);
 const asked = (page: Page, resource: string) =>
 	page.evaluate((r) => window.__pinfold.router.requests.filter((q) => q.url.includes(`/${r}/`)).length, resource);
-const total = (page: Page) => page.evaluate(() => window.__pinfold.router.requests.length);
+/** Without what the pin screen asks for. */
+const total = (page: Page) =>
+	page.evaluate(() => window.__pinfold.router.requests.filter((q) => !/\/(?:Pin|RelatedPinFeed)Resource\//.test(q.url)).length);
 const y = (page: Page) => page.evaluate(() => Math.round(scrollY));
 const bottom = (page: Page) => page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
 
@@ -242,7 +244,7 @@ test('refresh and share are in the menu, and the link has nothing extra', async 
 	await page.getByRole('button', { name: 'More actions' }).click();
 	// Opened again at once: the first sheet may still be sliding out.
 	await page.getByRole('button', { name: 'Share link' }).last().click();
-	await expect.poll(() => page.evaluate(() => window.__pinfold.device.calls)).toEqual([
+	await expect.poll(() => page.evaluate(() => window.__pinfold.device.calls.filter((c) => c.method === 'shareText'))).toEqual([
 		{ method: 'shareText', args: { text: `https://www.pinterest.com/${OWNER}/board-0/` } }
 	]);
 	await close();

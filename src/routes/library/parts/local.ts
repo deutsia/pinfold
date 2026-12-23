@@ -36,9 +36,6 @@ export function freeName(name: string): string {
 	}
 }
 
-/** Tells the entries of the session history apart, so that going back finds the old position. */
-export const screenKey = () => `${location.pathname}#${(history.state as Record<string, unknown> | null)?.['sveltekit:history'] ?? ''}`;
-
 /** A list from the phone that also remembers where it was scrolled to. The pins are not kept twice. */
 export function savedList(read: () => Pin[]): PagedList<Pin> & Partial<PagedListExtras<Pin>> {
 	const list = fixedList(read);

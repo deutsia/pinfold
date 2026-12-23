@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { clearsOnStart } from '$lib/app/native-settings.ts';
 	import { settings } from '$lib/data/settings.svelte.ts';
 	import { Header } from '$lib/ui/index.ts';
-	import { clearsOnStart } from '../../change.ts';
 
 	const s = $derived(settings.current);
 	const kept = $derived(

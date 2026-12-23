@@ -20,7 +20,6 @@
 	const words = $derived(link ? [] : suggestions(typed, searches.list, asks ? online.words : []));
 
 	let canAsk = $state(false);
-	let declined = $state(false);
 	let recents = $state<HTMLElement>();
 
 	$effect(() => {
@@ -37,6 +36,11 @@
 		const r = await settings.set({ onlineSuggestions: true });
 		if (!r.ok) return toast(notSaved(r));
 		toast('Suggestions are on', { label: 'Turn off', run: () => settings.set({ onlineSuggestions: false }) });
+	}
+
+	async function decline() {
+		const r = await settings.set({ suggestionsDeclined: true });
+		if (!r.ok) toast(notSaved(r));
 	}
 
 	async function remove(q: string, i: number) {
@@ -98,13 +102,13 @@
 			<Row title="Search for “{typed}”" icon="search" onclick={() => onsearch(typed)} />
 		{/each}
 	</section>
-	{#if !on && canAsk && !declined}
+	{#if !on && canAsk && !settings.current.suggestionsDeclined}
 		<div class="offer">
 			<p class="type-label">Get suggestions from Pinterest as you type</p>
 			<p class="type-small">Pinterest then receives unfinished words, before you search. Off until you turn it on.</p>
 			<div>
 				<Button onclick={turnOn}>Turn on</Button>
-				<Button kind="quiet" onclick={() => (declined = true)}>Not now</Button>
+				<Button kind="quiet" onclick={decline}>Not now</Button>
 			</div>
 		</div>
 	{/if}

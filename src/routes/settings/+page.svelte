@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { clearsOnStart, MB } from '$lib/app/native-settings.ts';
 	import { applyBackup, type BackupPreview } from '$lib/data/backup.ts';
 	import { follows } from '$lib/data/follows.svelte.ts';
 	import { hidden } from '$lib/data/hidden.svelte.ts';
@@ -8,7 +9,7 @@
 	import { Router } from '$lib/native/index.ts';
 	import { Button, Confirm, Header, Row, Sheet, Switch, toast } from '$lib/ui/index.ts';
 	import Accents from './Accents.svelte';
-	import { change, changeCache, clearsOnStart, count, MB } from './change.ts';
+	import { change, changeCache, count } from './change.ts';
 	import Choice from './Choice.svelte';
 	import { contents, openBackup, saveBackup, saveDamaged } from './files.ts';
 	import { stateName } from './privacy/explain.ts';

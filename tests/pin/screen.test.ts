@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { history as viewed } from '../../src/lib/data/history.svelte.ts';
 import { library } from '../../src/lib/data/library.svelte.ts';
 import { settings } from '../../src/lib/data/settings.svelte.ts';
+import { clearScreens } from '../../src/lib/list/index.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
 import { Router } from '../../src/lib/native/index.ts';
 import { forgetAnswers } from '../../src/lib/pin/details.svelte.ts';
@@ -24,6 +25,7 @@ const NUMBER = '23292123068924021';
 beforeEach(() => {
 	fakes.reset();
 	forgetAnswers();
+	clearScreens();
 });
 afterEach(async () => {
 	while (overlay.pop());
@@ -172,6 +174,8 @@ test('the history gets the pin once, and nothing when it is off', async () => {
 	await waitFor(() => expect(fakes.router.requests.length).toBeGreaterThan(0));
 	expect(viewed.entries).toEqual([]);
 	off.unmount();
+	// Here every screen has the same key, because there is no shell.
+	clearScreens();
 	await settings.set({ history: 'keep' });
 	const { pin } = open({ id: NUMBER });
 	await waitFor(() => expect(screen.getByText('Example description')).toBeTruthy());

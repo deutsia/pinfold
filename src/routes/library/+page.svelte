@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { library } from '$lib/data/library.svelte.ts';
 	import { BoardTile, Button, Header, IconButton, notSaved, Row, State, toast } from '$lib/ui/index.ts';
-	import Gate from './parts/Gate.svelte';
 	import { ALL, collectionHref, covers, pinCount, pinsOf } from './parts/local.ts';
 	import NameSheet from './parts/NameSheet.svelte';
 
@@ -25,32 +24,30 @@
 	{/snippet}
 </Header>
 <main data-screen="library">
-	<Gate>
-		{#if empty}
-			<State empty={{ text: 'Pictures you save appear here.', action: 'Find something', href: '/search' }} />
-		{:else}
-			<ul class="tiles">
-				<li>
-					<BoardTile
-						name="All saved"
-						sub={pinCount(library.pins.length)}
-						covers={covers(library.pins.slice(0, 3).map((s) => s.pin))}
-						href="/library/{ALL}"
-					/>
-				</li>
-				{#each collections as c (c.id)}
-					<li><BoardTile name={c.name} sub={pinCount(c.pinIds.length)} covers={covers(pinsOf(c))} href={collectionHref(c.id)} /></li>
-				{/each}
-			</ul>
-		{/if}
-		<div class="below">
-			<Button wide onclick={() => (naming = true)}>New collection</Button>
-			<div class="rows">
-				<Row title="Recently viewed" href="/library/recent" />
-				<Row title="Import" href="/import" />
-			</div>
+	{#if empty}
+		<State empty={{ text: 'Pictures you save appear here.', action: 'Find something', href: '/search' }} />
+	{:else}
+		<ul class="tiles">
+			<li>
+				<BoardTile
+					name="All saved"
+					sub={pinCount(library.pins.length)}
+					covers={covers(library.pins.slice(0, 3).map((s) => s.pin))}
+					href="/library/{ALL}"
+				/>
+			</li>
+			{#each collections as c (c.id)}
+				<li><BoardTile name={c.name} sub={pinCount(c.pinIds.length)} covers={covers(pinsOf(c))} href={collectionHref(c.id)} /></li>
+			{/each}
+		</ul>
+	{/if}
+	<div class="below">
+		<Button wide onclick={() => (naming = true)}>New collection</Button>
+		<div class="rows">
+			<Row title="Recently viewed" href="/library/recent" />
+			<Row title="Import" href="/import" />
 		</div>
-	</Gate>
+	</div>
 </main>
 
 <NameSheet open={naming} title="New collection" action="Create" onsave={create} onclose={() => (naming = false)} />

@@ -175,6 +175,12 @@ export function parseBoard(v: unknown): Board | null {
 	const address = boardAddress(raw.url);
 	if (!address || !isNumericId(raw.id)) return null;
 	const small = rec(raw.cover_images);
+	const cover =
+		picture(raw.image_cover_hd_url) ??
+		picture(rec(small['400x300']).url) ??
+		picture(rec(small['236x']).url) ??
+		picture(raw.image_cover_url);
+	const more = list(rec(raw.images)['236x']).map((i) => picture(rec(i).url));
 	return {
 		id: raw.id,
 		name: firstText(raw.name, address.slug),
@@ -182,11 +188,7 @@ export function parseBoard(v: unknown): Board | null {
 		...address,
 		pinCount: number(raw.pin_count),
 		sectionCount: number(raw.section_count),
-		cover:
-			picture(raw.image_cover_hd_url) ??
-			picture(rec(small['400x300']).url) ??
-			picture(rec(small['236x']).url) ??
-			picture(raw.image_cover_url),
+		covers: [...new Set([cover, ...more].filter((c) => c !== null))].slice(0, 3),
 		owner: parsePerson(raw.owner)
 	};
 }

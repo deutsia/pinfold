@@ -2,7 +2,8 @@ import { getBoard, getBoardPins, getBoardSections, getSectionPins } from '$lib/a
 import type { Board, BoardRef, BoardSection, Pin } from '$lib/api/types.ts';
 import { boardKey, follows } from '$lib/data/follows.svelte.ts';
 import { allowPin, pagedList, type FullPagedList, type Snapshot } from '$lib/list/index.ts';
-import { renewed, takeBoard } from '../../shared.ts';
+import { takeBoard } from '$lib/passed.ts';
+import { renewed } from '../../shared.ts';
 import { Single } from '../../single.svelte.ts';
 import type { Model } from '../../visit.ts';
 

@@ -3,7 +3,8 @@ import { searches } from '../data/searches.svelte.ts';
 import { describe, toast } from '../ui/index.ts';
 import { Router } from '../native/index.ts';
 import { toApiError } from '../api/index.ts';
-import { lookUpShortLink, pastedLink, resultsPath, type PastedLink, type SearchType } from './links.ts';
+import { resultsPath, type SearchType } from '../paths.ts';
+import { lookUpShortLink, pastedLink, type PastedLink } from './links.ts';
 
 export async function openLink(link: PastedLink): Promise<void> {
 	if (link.kind === 'open') return goto(link.href);

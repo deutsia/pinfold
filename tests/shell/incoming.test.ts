@@ -30,11 +30,11 @@ test.each([
 	['Look https://www.pinterest.com/pin/123456/?utm=x', '/pin/123456'],
 	['https://de.pinterest.com/someone/my-board/', '/board/someone/my-board'],
 	['https://www.pinterest.com/someone/', '/person/someone'],
-	['https://www.pinterest.com/search/pins/?q=red%20tea', '/search/results?q=red%20tea']
+	['https://www.pinterest.com/search/pins/?q=red%20tea', '/search/results?q=red%20tea&type=pins']
 ])('%s is shown first, then leads to %s', (value, path) => expect(text(value)).toMatchObject({ kind: 'target', path }));
 
 test('other text becomes a search, other links nothing', () => {
-	expect(text('  small   garden\npaths ')).toEqual({ kind: 'words', words: 'small garden paths', path: '/search/results?q=small%20garden%20paths' });
+	expect(text('  small   garden\npaths ')).toEqual({ kind: 'words', words: 'small garden paths', path: '/search/results?q=small%20garden%20paths&type=pins' });
 	expect((text('x'.repeat(900)) as { words: string }).words).toHaveLength(100);
 	expect(text('https://example.org/a').kind).toBe('unknown');
 	expect(text('https://www.pinterest.com/pin/e1_abcdefghijklmnop/').kind).toBe('unknown');

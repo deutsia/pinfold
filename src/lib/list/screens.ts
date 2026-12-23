@@ -21,7 +21,12 @@ export function loadScreen<T>(key: string): Snapshot<T> | null {
 	return s as Snapshot<T>;
 }
 
+const others = new Set<() => void>();
+/** For screens that keep more than a list: `run` is called with each clearScreens(). */
+export const alsoClear = (run: () => void) => void others.add(run);
+
 /** For "Erase everything" and a change of route. */
 export function clearScreens(): void {
 	screens.clear();
+	for (const run of others) run();
 }

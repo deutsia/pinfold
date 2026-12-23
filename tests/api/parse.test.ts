@@ -254,13 +254,14 @@ describe('lists', () => {
 			expect(b).toMatchObject({ username: 'example_user', slug: 'example-board', name: 'Example name' });
 			expect(b.owner!.username).toBe('example_user');
 			expect(b.pinCount).toBeGreaterThan(0);
-			expect(b.cover).toContain('/474x/');
+			expect(b.covers).toHaveLength(3);
+			expect(b.covers[0]).toContain('/474x/');
 		}
 		const board = { type: 'board', id: '7', name: 'Idées', url: '/bob/mes-id%C3%A9es/' };
 		answer(frame([board, { ...board, id: '8', url: '/bob/' }, { ...board, id: '9', url: '/a/%/' }]));
 		expect((await api.getProfileBoards('bob')).items).toEqual([{
 			id: '7', name: 'Idées', description: '', username: 'bob', slug: 'mes-idées', pinCount: 0, sectionCount: 0,
-			cover: null, owner: null
+			covers: [], owner: null
 		}]);
 	});
 

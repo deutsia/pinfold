@@ -390,8 +390,11 @@ export function oldLibrary(): { pins: Pin[]; collections: Collection[] } {
 
 /** The old text that could not be fully read, for export. Before a finished migration it comes from the old copy. */
 export async function readDamaged(): Promise<{ key: string; text: string }[]> {
-	const rows = (await readAll('meta')).filter((r) => r.k.startsWith(DAMAGED));
+	const meta = await readAll('meta');
+	const rows = meta.filter((r) => r.k.startsWith(DAMAGED));
 	if (rows.length === 0) {
+		// After the move nothing left here means that there was nothing, or that the user is done with it.
+		if (readMarker(meta.find((r) => r.k === MARKER)?.v)?.verified) return [];
 		const old = convert(readOldTexts(), Date.now());
 		return [...old.damaged].map(([key, text]) => ({ key, text }));
 	}

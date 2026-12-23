@@ -21,9 +21,17 @@ beforeAll(async () => {
 });
 afterAll(() => app?.close());
 
+/** The page behind the kit loads nothing. */
+const BEHIND = '/settings/donate';
+const showKit = async (page: Page) => {
+	await page.getByRole('heading', { name: 'Monero' }).waitFor();
+	// As text, because vitest rewrites import() in functions.
+	await page.evaluate(`void import('/_app/kit.js').then((kit) => kit.openKit())`);
+	await page.waitForFunction(() => '__kit' in window);
+};
 async function kit(query: string, options?: OpenOptions) {
-	const opened = await app.open(`/dev-kit?${query}`, options);
-	await opened.page.waitForFunction(() => '__kit' in window);
+	const opened = await app.open(`${BEHIND}?${query}`, options);
+	await showKit(opened.page);
 	return opened;
 }
 const settle = (page: Page) => page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
@@ -92,7 +100,7 @@ test('every point on the screen is covered while scrolling: no holes', async () 
 });
 
 test('pictures: only near ones are asked for, 6 at a time, and coming back needs nothing far away', async () => {
-	const { page, close } = await app.open('/dev-kit?view=nothing');
+	const { page, close } = await app.open(BEHIND);
 	let running = 0;
 	let most = 0;
 	const asked = new Set<string>();
@@ -103,7 +111,8 @@ test('pictures: only near ones are asked for, 6 at a time, and coming back needs
 		running--;
 		await route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="474" height="600"/>' }).catch(() => {});
 	});
-	await page.goto(`${app.origin}/dev-kit?view=grid&total=300&page=300`);
+	await page.goto(`${app.origin}${BEHIND}?view=grid&total=300&page=300`);
+	await showKit(page);
 	await expect.poll(() => page.locator('img.shown').count()).toBeGreaterThan(8);
 	await page.waitForTimeout(600);
 	expect(most).toBeLessThanOrEqual(6);
@@ -182,7 +191,7 @@ test('holding a tile opens the actions above the bar; hiding leaves a note with 
 	await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 	await page.waitForTimeout(300);
 	expect(await sheet.count()).toBe(1);
-	expect(new URL(page.url()).pathname).toBe('/dev-kit');
+	expect(new URL(page.url()).pathname).toBe(BEHIND);
 	expect(await page.evaluate(() => !!document.elementFromPoint(180, innerHeight - 30)?.closest('[role=dialog]'))).toBe(true);
 
 	await sheet.getByRole('button', { name: 'Hide this picture' }).click();

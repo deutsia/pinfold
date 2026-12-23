@@ -49,7 +49,7 @@
 			</button>
 		{/each}
 	</div>
-	{@render end?.()}
+	{#if end}<div class="end">{@render end()}</div>{/if}
 </div>
 
 <style>
@@ -67,6 +67,9 @@
 	}
 	.tabs {
 		display: flex;
+		flex: none;
+	}
+	.end {
 		flex: none;
 	}
 	button {
