@@ -1,0 +1,160 @@
+import { App } from '@capacitor/app';
+import { tick } from 'svelte';
+import { beforeNavigate, goto } from '$app/navigation';
+import { navigating, page } from '$app/state';
+import { overlay, reducedMotion, type Place } from '../ui/index.ts';
+import { ROOTS, Trail, type Step } from './trail.svelte.ts';
+
+// The Navigation API is in every WebView the app accepts (111 and later) but not yet in TypeScript's types.
+interface Slot { key: string; index: number }
+interface Slots extends EventTarget { currentEntry: Slot; entries(): Slot[] }
+const slots = () => (window as unknown as { navigation: Slots }).navigation;
+
+const here = () => location.pathname + location.search;
+
+let trail = $state.raw<Trail | null>(null);
+let queue: Promise<unknown> = Promise.resolve();
+
+/**
+ * Names the history entry that is being shown, for loadScreen, saveScreen and PinGrid's screenKey. Read it once while
+ * the screen is created. It is the same again when the user comes back, also after a visit to another place.
+ */
+export const screenKey = (): string => trail?.current.id ?? here();
+
+export const place = {
+	get active(): Place {
+		return trail?.active ?? 'home';
+	},
+	/** Something is behind this screen: Back does not leave the app. */
+	get canGoBack() {
+		return trail?.canGoBack ?? false;
+	}
+};
+
+const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+/** Resolves when the screen of that slot is there, or after a second when the browser does not move. */
+async function travel(delta: number): Promise<void> {
+	await new Promise<void>((done) => {
+		const end = () => {
+			clearTimeout(timer);
+			slots().removeEventListener('currententrychange', end);
+			done();
+		};
+		const timer = setTimeout(end, 1000);
+		slots().addEventListener('currententrychange', end);
+		history.go(delta);
+	});
+	for (let i = 0; i === 0 || (navigating.to && i < 100); i++) await pause(10);
+}
+
+/** The page may still be filling, so try again for a moment, but never against the user. */
+async function restoreScroll(top: number) {
+	let stopped = false;
+	const stop = () => (stopped = true);
+	const events = ['pointerdown', 'wheel', 'keydown'] as const;
+	for (const e of events) addEventListener(e, stop, { once: true, passive: true });
+	await tick();
+	for (let i = 0; i < 20 && !stopped; i++) {
+		scrollTo(0, top);
+		if (Math.abs(scrollY - top) < 2) break;
+		await new Promise(requestAnimationFrame);
+	}
+	for (const e of events) removeEventListener(e, stop);
+}
+
+/** Shows a screen the user has been to. Its own slot is best, because it still has everything. */
+async function show(step: Step, replaceState: boolean) {
+	const all = slots().entries();
+	const at = step.screen.slot === null ? -1 : all.findIndex((s) => s.key === step.screen.slot);
+	const delta = at - slots().currentEntry.index;
+	if (at >= 0 && delta !== 0) {
+		trail?.keep(scrollY, page.state);
+		return travel(delta);
+	}
+	const { url, state, scroll } = step.screen;
+	trail?.plan(step);
+	try {
+		await goto(url, { replaceState, state, noScroll: true });
+		await restoreScroll(scroll);
+	} finally {
+		trail?.plan(null);
+	}
+}
+
+/** One move after another, so that a fast second tap starts from where the first one ended. */
+function inTurn(job: () => Promise<void>): Promise<void> {
+	const run = queue.then(job);
+	queue = run.catch(() => {});
+	return run;
+}
+const move = (find: (t: Trail) => { step: Step; replace: boolean } | null) =>
+	inTurn(async () => {
+		const next = trail && find(trail);
+		if (next) await show(next.step, next.replace);
+	});
+
+/** For moves that no tap on this screen started. SvelteKit drops a goto() that falls into a running move back. */
+export const openScreen = (path: string) => inTurn(() => goto(path));
+
+/** To the screen before this one, whatever is open on this one. */
+export const leaveScreen = () =>
+	move((t) => {
+		const step = t.before;
+		return step && { step, replace: true };
+	});
+
+/** What the back button and the back gesture do: close the innermost layer, else leave the screen, else the app. */
+export async function goBack(): Promise<void> {
+	if (overlay.pop()) return;
+	if (place.canGoBack) await leaveScreen();
+	else await App.minimizeApp().catch(() => {});
+}
+
+/** A tap in the bar. The active place goes to its first screen, then to the top; Search also takes the cursor. */
+export async function goToPlace(wanted: Place): Promise<void> {
+	if (!trail || trail.active !== wanted) return move((t) => ({ step: t.last(wanted), replace: false }));
+	if (trail.depth > 1) return move((t) => ({ step: t.at(wanted, 1), replace: true }));
+	scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+	if (wanted === 'search') document.querySelector<HTMLInputElement>('main input')?.focus({ preventScroll: true });
+}
+
+/** After the first run: Home, with nothing behind it. */
+export const startAtHome = () => goto(ROOTS.home, { replaceState: true });
+
+/** Call it once while the layout is created. `mayGo` can refuse an address. */
+export function followMoves(mayGo: (path: string) => boolean): void {
+	const t = (trail = new Trail(here(), slots().currentEntry.key));
+
+	beforeNavigate((nav) => {
+		if (nav.to && !nav.willUnload && !mayGo(nav.to.url.pathname)) return nav.cancel();
+		// When the browser goes back it has moved already; show() has kept what is needed then.
+		if (nav.type !== 'popstate' && !nav.willUnload) t.keep(scrollY, page.state);
+	});
+
+	const listening = App.addListener('backButton', () => void goBack());
+
+	$effect(() => {
+		const onchange = (e: Event) => {
+			const slot = slots().currentEntry.key;
+			const how = (e as Event & { navigationType: string | null }).navigationType;
+			if (how === 'push') t.pushed(here(), slot);
+			else if (how === 'replace') t.replaced(here(), slot);
+			else if (how === 'traverse') t.returned(here(), slot);
+		};
+		slots().addEventListener('currententrychange', onchange);
+		// The arrow in the header calls history.back(). The slot before this one can belong to another place, or be gone
+		// after 50 screens, so that call has to come here too. SvelteKit itself only uses history.go().
+		history.back = () => void leaveScreen();
+		return () => {
+			slots().removeEventListener('currententrychange', onchange);
+			Reflect.deleteProperty(history, 'back');
+			void listening.then((l) => l.remove());
+		};
+	});
+	$effect(() => {
+		// Switched off where Back leaves the app, so that Android can show its own preview of that.
+		const enabled = overlay.depth > 0 || t.canGoBack;
+		void listening.then(() => App.toggleBackButtonHandler({ enabled })).catch(() => {});
+	});
+}
