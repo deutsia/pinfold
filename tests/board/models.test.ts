@@ -4,9 +4,11 @@ import type { Board } from '../../src/lib/api/types.ts';
 import { followBoard, follows } from '../../src/lib/data/follows.svelte.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
 import { BoardModel } from '../../src/routes/board/[username]/[slug]/board.svelte.ts';
+import { clearScreens } from '../../src/lib/list/index.ts';
 import { passBoard } from '../../src/lib/passed.ts';
 import { boardPath } from '../../src/lib/paths.ts';
 import { amount } from '../../src/routes/board/shared.ts';
+import { visit } from '../../src/routes/board/visit.ts';
 import { PersonModel } from '../../src/routes/person/[username]/person.svelte.ts';
 
 const asked = (resource: string) => fakes.router.requests.filter((r) => r.url.includes(`/${resource}/`)).length;
@@ -95,4 +97,12 @@ test('without boards the pins open, unless the user chose the tab', async () => 
 	m.select('boards');
 	await m.start();
 	expect(m.tab).toBe('boards');
+});
+
+test('a change of route forgets what the screens had loaded over the old one', () => {
+	const make = () => ({ pause() {} });
+	const first = visit('test', make).model;
+	expect(visit('test', make).model).toBe(first);
+	clearScreens();
+	expect(visit('test', make).model).not.toBe(first);
 });

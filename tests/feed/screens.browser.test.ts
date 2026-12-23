@@ -194,6 +194,19 @@ test('typing, results, kinds, and back to the same place', async () => {
 	await close();
 });
 
+test('"Not now" to online suggestions is remembered, and nothing is sent while typing', async () => {
+	const { page, problems, close } = await app.open('/search', { seed: seed() });
+	await field(page).fill('cera');
+	await page.getByRole('button', { name: 'Not now' }).click();
+	await expect.poll(() => page.evaluate(() => window.__pinfold.store.dump().setting.suggestionsDeclined)).toBe('true');
+	await field(page).fill('ceram');
+	await page.getByText('Suggestions', { exact: true }).waitFor();
+	expect(await page.getByRole('button', { name: 'Not now' }).count()).toBe(0);
+	expect((await requests(page)).filter((url) => /Typeahead/.test(url))).toEqual([]);
+	expect(problems).toEqual([]);
+	await close();
+});
+
 test('changing the words in the results shows suggestions, and Go back returns to the results', async () => {
 	const { page, close } = await app.open('/search/results?q=cups', { seed: seed() });
 	await page.locator('main li').first().waitFor();
