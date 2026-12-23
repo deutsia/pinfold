@@ -1,0 +1,14 @@
+// Runs the store and device tests that need Android's own code (SQLite, windows, permissions), without a phone:
+//   pf_gradle -I android/app/src/testRobolectric/robolectric.gradle :app:testDebugUnitTest
+// An init script, so the app's build file needs no change. The first run downloads about 1.4 GB of Android versions, mostly into ~/.m2.
+allprojects {
+    plugins.withId('com.android.application') {
+        android.sourceSets.test.java.srcDir('src/testRobolectric/java')
+        android.testOptions.unitTests.includeAndroidResources = true
+        dependencies.add('testImplementation', 'org.robolectric:robolectric:4.18.1')
+        tasks.withType(Test).configureEach {
+            maxHeapSize = '1g'
+            forkEvery = 1
+        }
+    }
+}
