@@ -1,3 +1,10 @@
-<main data-screen="person">
-	<h1>Person</h1>
-</main>
+<script lang="ts">
+	import { page } from '$app/state';
+	import PersonScreen from './PersonScreen.svelte';
+
+	const username = $derived(page.params.username ?? '');
+</script>
+
+{#key username}
+	<PersonScreen {username} />
+{/key}

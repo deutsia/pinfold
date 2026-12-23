@@ -1,0 +1,188 @@
+<script lang="ts">
+	import { onMount, untrack } from 'svelte';
+	import type { PersonRef } from '$lib/api/types.ts';
+	import { followBoard } from '$lib/data/follows.svelte.ts';
+	import { hidden } from '$lib/data/hidden.svelte.ts';
+	import { PinGrid, PullRefresh, State, TabRow } from '$lib/ui/index.ts';
+	import Clamped from '../../Clamped.svelte';
+	import Face from '../../Face.svelte';
+	import FollowButton from '../../FollowButton.svelte';
+	import HiddenNotice from '../../HiddenNotice.svelte';
+	import MoreMenu from '../../MoreMenu.svelte';
+	import { amount, needsAccount, passPerson, personPath, shareAddress } from '../../shared.ts';
+	import TopBar from '../../TopBar.svelte';
+	import { visit } from '../../visit.ts';
+	import { ALL, BoardModel } from './board.svelte.ts';
+
+	let { username, slug }: { username: string; slug: string } = $props();
+	// svelte-ignore state_referenced_locally
+	const { key, model } = visit(`board ${username}/${slug}`, () => new BoardModel(username, slug));
+
+	let heading = $state<HTMLElement>();
+	const board = $derived(model.board);
+	const list = $derived(model.list);
+	const error = $derived(model.details.error);
+	const owner = $derived<PersonRef>(board?.owner ?? { username: board?.username ?? username, name: '', avatar: null });
+	const hiddenOwner = $derived(hidden.people.find((p) => p.username.toLowerCase() === username.toLowerCase()) ?? null);
+	const ref = $derived(model.ref);
+	const nothing = $derived(!list || list.items.length === 0);
+	const gone = $derived(error?.kind === 'not-found' && nothing);
+	const sections = $derived(model.sections.value ?? []);
+	const back = () => window.history.back();
+
+	onMount(() => () => model.pause());
+	$effect(() => {
+		if (!hiddenOwner) untrack(() => void model.start());
+	});
+</script>
+
+<svelte:head><title>{model.name ?? 'Board'}</title></svelte:head>
+
+<PullRefresh onrefresh={() => (hiddenOwner ? undefined : model.refresh())}>
+	<TopBar name={model.name ?? ''} after={heading}>
+		{#snippet actions()}
+			<MoreMenu
+				title={model.name ?? 'Board'}
+				onrefresh={() => model.refresh()}
+				onshare={() => shareAddress(ref?.username ?? username, ref?.slug ?? slug)}
+				person={hiddenOwner || !board ? null : owner}
+				canRefresh={!hiddenOwner}
+			/>
+		{/snippet}
+	</TopBar>
+
+	<main data-screen="board">
+		<div class="head">
+			{#if model.name !== null}
+				<h1 class="type-title" dir="auto" bind:this={heading}>{model.name}</h1>
+			{:else}
+				<h1 class="only-spoken">Board</h1>
+			{/if}
+			{#if hiddenOwner}
+				<!-- The notice says the rest. -->
+			{:else if board}
+				<div class="line">
+					<a class="who" href={personPath(owner.username)} onclick={() => passPerson({ ...owner, name: owner.name || owner.username })}>
+						<Face person={owner} size={40} />
+						<span class="words">
+							<span class="type-label" dir="auto">{owner.name || owner.username}</span>
+							<span class="type-small count">{amount(board.pinCount, 'pin')}</span>
+						</span>
+					</a>
+					<FollowButton follow={ref && followBoard(ref)} />
+				</div>
+				{#if board.description}<Clamped text={board.description} />{/if}
+			{:else if ref}
+				<div class="line"><FollowButton follow={followBoard(ref)} /></div>
+			{:else if model.details.loading}
+				<div class="wait" aria-hidden="true"><span></span><span></span></div>
+			{/if}
+		</div>
+
+		{#if hiddenOwner}
+			<HiddenNotice person={hiddenOwner} />
+		{:else if gone}
+			<State empty={{ text: 'This board was removed, or it is not public.', action: 'Go back', onaction: back }} />
+		{:else if needsAccount(error) && nothing}
+			<State empty={{ text: 'Pinterest shows this board only to people with an account.', action: 'Go back', onaction: back }} />
+		{:else if !list}
+			{#if error}
+				<State {error} onretry={model.retryDetails} />
+			{:else}
+				<State loading oncancel={() => model.details.cancel()} />
+			{/if}
+		{:else}
+			{#if error && !list.error}<State {error} compact onretry={model.retryDetails} />{/if}
+			{#if model.sections.error}
+				<div class="sections">
+					<p class="type-small">The sections of this board did not load.</p>
+					<State error={model.sections.error} compact onretry={() => model.sections.load()} />
+				</div>
+			{:else if sections.length > 0}
+				<TabRow
+					label="Sections"
+					tabs={[{ key: ALL, label: 'All' }, ...sections.map((s) => ({ key: s.id, label: s.name }))]}
+					active={model.section}
+					onselect={(s) => model.select(s)}
+				/>
+			{/if}
+			<div class="grid">
+				{#key model.section}
+					<PinGrid
+						{list}
+						screenKey={key}
+						label="Pictures on this board"
+						empty={{ text: model.section === ALL ? 'This board has no pins.' : 'This section has no pins.' }}
+					/>
+				{/key}
+			</div>
+		{/if}
+	</main>
+</PullRefresh>
+
+<style>
+	.head {
+		padding: 0 calc(16px + var(--safe-right)) 0 calc(16px + var(--safe-left));
+	}
+	h1 {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		overflow: hidden;
+		padding-top: 4px;
+	}
+	.line {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px 16px;
+		margin-top: 8px;
+	}
+	.who {
+		flex: 1 1 10rem;
+		min-width: 0;
+		min-height: 48px;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		border-radius: 10px;
+		color: var(--ink);
+		text-decoration: none;
+	}
+	.who:active {
+		background: var(--sunk);
+	}
+	.words {
+		min-width: 0;
+	}
+	.words span {
+		display: block;
+	}
+	.count,
+	.sections p {
+		color: var(--ink-2);
+	}
+	.sections {
+		padding-top: 8px;
+	}
+	.sections p {
+		padding-inline: 16px;
+	}
+	.grid {
+		padding-top: 12px;
+	}
+	.wait span {
+		display: block;
+		width: 60%;
+		height: 2rem;
+		border-radius: 6px;
+		background: var(--sunk);
+	}
+	.wait span + span {
+		width: 40%;
+		height: 1.25rem;
+		margin: 16px 0;
+	}
+</style>
