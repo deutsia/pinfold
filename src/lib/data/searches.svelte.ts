@@ -1,22 +1,28 @@
-// Memory-only stand-in from W0 so that J3 can build against it. J2 replaces this file.
 import type { Searches } from './contracts.ts';
+import { save } from './db.ts';
+import { settings, settingsTable } from './settings.svelte.ts';
+import { recentTable } from './tables.svelte.ts';
 
-let list = $state.raw<string[]>([]);
+export const SEARCH_LIMIT = 20;
+const LONGEST = 200;
+
+const list = $derived(recentTable.entries.map((e) => e.value));
+export const searchKey = (q: string) => q.trim().toLowerCase().toWellFormed();
 
 export const searches: Searches = {
 	get list() {
 		return list;
 	},
-	async add(q) {
-		list = [q, ...list.filter((s) => s !== q)].slice(0, 20);
-		return { ok: true };
-	},
-	async remove(q) {
-		list = list.filter((s) => s !== q);
-		return { ok: true };
-	},
-	async clear() {
-		list = [];
-		return { ok: true };
-	}
+	/** Does nothing while the setting "keep recent searches" is off. */
+	add: (q) =>
+		save([settingsTable, recentTable], () => {
+			const value = q.trim().slice(0, LONGEST);
+			const key = searchKey(value);
+			if (!settings.current.recentSearches || key === '') return [];
+			const rest = recentTable.entries.filter((e) => e.key !== key);
+			return [recentTable.change([{ key, order: recentTable.nextOrder, value }, ...rest].slice(0, SEARCH_LIMIT))];
+		}),
+	remove: (q) =>
+		save([recentTable], () => [recentTable.change(recentTable.entries.filter((e) => e.key !== searchKey(q)))]),
+	clear: () => save([recentTable], () => [recentTable.change([])])
 };

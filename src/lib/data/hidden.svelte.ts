@@ -1,9 +1,17 @@
-// Memory-only stand-in from W0 so that J3 can build against it. J2 replaces this file.
-import type { PersonRef, Pin } from '../api/types.ts';
 import type { Hidden } from './contracts.ts';
+import { save } from './db.ts';
+import { hiddenKey, hiddenTable, type HiddenItem } from './tables.svelte.ts';
 
-let pins = $state.raw<Pin[]>([]);
-let people = $state.raw<PersonRef[]>([]);
+const pins = $derived(hiddenTable.entries.flatMap(({ value }) => (value.kind === 'pin' ? [value.pin] : [])));
+const people = $derived(hiddenTable.entries.flatMap(({ value }) => (value.kind === 'person' ? [value.person] : [])));
+
+const hide = (key: string, value: HiddenItem) =>
+	save([hiddenTable], () => [
+		hiddenTable.change([
+			{ key, order: hiddenTable.nextOrder, value },
+			...hiddenTable.entries.filter((e) => e.key !== key)
+		])
+	]);
 
 export const hidden: Hidden = {
 	get pins() {
@@ -12,19 +20,13 @@ export const hidden: Hidden = {
 	get people() {
 		return people;
 	},
-	async hidePin(pin) {
-		pins = [pin, ...pins.filter((p) => p.id !== pin.id)];
-		return { ok: true };
-	},
-	async hidePerson(person) {
-		people = [person, ...people.filter((p) => p.username !== person.username)];
-		return { ok: true };
-	},
-	async unhide(kind, key) {
-		if (kind === 'pin') pins = pins.filter((p) => p.id !== key);
-		else people = people.filter((p) => p.username !== key);
-		return { ok: true };
-	},
+	hidePin: (pin) => hide(hiddenKey('pin', pin.id), { kind: 'pin', pin }),
+	hidePerson: (person) => hide(hiddenKey('person', person.username), { kind: 'person', person }),
+	unhide: (kind, key) =>
+		save([hiddenTable], () => [
+			hiddenTable.change(hiddenTable.entries.filter((e) => e.key !== hiddenKey(kind, key)))
+		]),
 	allows: (pin) =>
-		!pins.some((p) => p.id === pin.id) && !people.some((p) => p.username === pin.author?.username)
+		!hiddenTable.get(hiddenKey('pin', pin.id)) &&
+		!(pin.author && hiddenTable.get(hiddenKey('person', pin.author.username)))
 };
