@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icons and round backgrounds are set in PlayerActivity. Colours are the dark tokens: the player has no light theme. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/player_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layoutDirection="ltr">
+
+    <androidx.media3.ui.AspectRatioFrameLayout
+        android:id="@+id/player_frame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center">
+
+        <SurfaceView
+            android:id="@+id/player_surface"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no" />
+    </androidx.media3.ui.AspectRatioFrameLayout>
+
+    <FrameLayout
+        android:id="@+id/player_bars"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="8dp">
+
+            <ImageButton
+                android:id="@+id/player_close"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:contentDescription="@string/player_close"
+                android:scaleType="center" />
+
+            <TextView
+                android:id="@+id/player_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="6dp"
+                android:textColor="#F3EDEA"
+                android:textDirection="firstStrong"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/player_bottom"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_margin="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="4dp">
+
+            <TextView
+                android:id="@+id/player_elapsed"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
+                android:importantForAccessibility="no"
+                android:maxLines="1"
+                android:textColor="#F3EDEA"
+                android:textSize="14sp" />
+
+            <SeekBar
+                android:id="@+id/player_seek"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/player_position"
+                android:progressBackgroundTint="#F3EDEA"
+                android:progressTint="#F3EDEA"
+                android:secondaryProgressTint="#F3EDEA"
+                android:thumbTint="#F3EDEA" />
+
+            <TextView
+                android:id="@+id/player_length"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:textColor="#F3EDEA"
+                android:textSize="14sp" />
+
+            <ImageButton
+                android:id="@+id/player_sound"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="4dp"
+                android:contentDescription="@string/player_sound_off"
+                android:scaleType="center" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/player_middle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/player_back"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:contentDescription="@string/player_back_10"
+            android:scaleType="center" />
+
+        <ImageButton
+            android:id="@+id/player_play"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:layout_marginHorizontal="24dp"
+            android:contentDescription="@string/player_play"
+            android:scaleType="center" />
+
+        <ImageButton
+            android:id="@+id/player_forward"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:contentDescription="@string/player_forward_10"
+            android:scaleType="center" />
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/player_loading"
+        android:layout_width="80dp"
+        android:layout_height="80dp"
+        android:layout_gravity="center"
+        android:contentDescription="@string/player_loading"
+        android:indeterminateTint="#F3EDEA"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/player_error"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_margin="24dp"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/player_error_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:textColor="#F3EDEA"
+            android:textSize="16sp" />
+
+        <Button
+            android:id="@+id/player_retry"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:minHeight="48dp"
+            android:paddingHorizontal="24dp"
+            android:text="@string/player_retry"
+            android:textAllCaps="false"
+            android:textColor="#F3EDEA"
+            android:textSize="16sp" />
+    </LinearLayout>
+</FrameLayout>
