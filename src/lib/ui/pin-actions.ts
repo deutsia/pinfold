@@ -11,7 +11,7 @@ import { toast } from './toast.svelte.ts';
 
 /** One sentence for a failed save, for toast(). */
 export function notSaved(r: SaveResult): string {
-	return !r.ok && r.reason === 'full' ? "Not saved. The phone's storage is full." : 'Not saved. The phone could not store it.';
+	return !r.ok && r.reason === 'full' ? "Not saved. The phone's storage is full." : 'Not saved. Try again.';
 }
 
 /** One sentence for an error from a native plugin. With `config` it can name what does not answer. */
@@ -26,19 +26,19 @@ export function nativeText(e: unknown, config: RouteConfig | null = null): strin
 		case 'NOT_ON_ROUTE':
 			return describe('not-on-route').title;
 		case 'TIMEOUT':
-			return 'The answer took too long.';
+			return 'That took too long. Try again.';
 		case 'TOO_LARGE':
 			return 'The file is too large.';
 		case 'STORAGE_FULL':
 			return "Not saved. The phone's storage is full.";
 		case 'PERMISSION_DENIED':
-			return 'Not saved. Pinfold is not allowed to write to the gallery.';
+			return "Not saved. Pinfold isn't allowed to write to the gallery.";
 		case 'NO_APP':
 			return 'No app on this phone can do that.';
 		case 'NOT_SUPPORTED':
-			return 'This phone cannot do that.';
+			return "This phone can't do that.";
 		default:
-			return 'That did not work. Try again.';
+			return "That didn't work. Try again.";
 	}
 }
 
@@ -68,7 +68,7 @@ export async function savePin(pin: Pin): Promise<boolean> {
 export async function removePin(pin: Pin): Promise<boolean> {
 	const { result, undo } = await library.remove(pin.id);
 	if (!result.ok) {
-		toast('Not removed. The phone could not store the change.');
+		toast('Not removed. Try again.');
 		return false;
 	}
 	toast('Removed from Library', {
@@ -100,7 +100,7 @@ export async function toGallery(pin: Pin): Promise<'picture' | 'video' | 'still'
 const SAVED_AS = {
 	picture: 'Saved to Pictures, in Pinfold',
 	video: 'Video saved to Movies, in Pinfold',
-	still: 'Saved the picture. This video cannot be downloaded.'
+	still: "Saved the picture. This video can't be downloaded."
 };
 
 /** What the download button gets. */
@@ -144,7 +144,7 @@ export const copyPicture = (pin: Pin) => attempt(() => Device.copyImage({ urls: 
 
 export async function hidePin(pin: Pin, quiet = false): Promise<boolean> {
 	const r = await hidden.hidePin(pin);
-	if (!r.ok) toast('Not hidden. The phone could not store it.');
+	if (!r.ok) toast('Not hidden. Try again.');
 	else if (!quiet) toast('Picture hidden', { label: 'Undo', run: () => hidden.unhide('pin', pin.id) });
 	return r.ok;
 }
@@ -153,7 +153,7 @@ export async function hidePerson(pin: Pin, quiet = false): Promise<boolean> {
 	const person = pin.author;
 	if (!person) return false;
 	const r = await hidden.hidePerson(person);
-	if (!r.ok) toast('Not hidden. The phone could not store it.');
+	if (!r.ok) toast('Not hidden. Try again.');
 	else if (!quiet) {
 		toast(`${person.name || person.username} is hidden`, {
 			label: 'Undo',

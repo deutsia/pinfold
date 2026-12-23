@@ -11,11 +11,11 @@ export type Found = { kind: 'file'; preview: BackupPreview } | { kind: 'share'; 
 export class ImportProblem extends Error {}
 
 const FILE_TEXT: Record<BackupError['problem'], string> = {
-	'not-ready': 'Your library is not loaded yet. Try again.',
-	'not-found': 'This file could not be read.',
+	'not-ready': "Your library isn't loaded yet. Try again.",
+	'not-found': "This file couldn't be read.",
 	'too-large': 'This file is too large for Pinfold.',
 	'too-many': 'This file has more entries than Pinfold can take.',
-	'not-pinfold': 'This is not a Pinfold file, or it is damaged.',
+	'not-pinfold': "This isn't a Pinfold file, or it is damaged.",
 	newer: 'This file is from a newer Pinfold. Update the app to open it.'
 };
 
@@ -39,7 +39,7 @@ export async function pickFile(): Promise<Found | null> {
 		const code = codeOf(e);
 		if (code === 'CANCELLED') return null;
 		if (code === 'TOO_LARGE') throw new ImportProblem(FILE_TEXT['too-large']);
-		throw new ImportProblem(code === 'NO_APP' ? nativeText(e) : 'The file could not be opened. Try again.');
+		throw new ImportProblem(code === 'NO_APP' ? nativeText(e) : "The file couldn't be opened. Try again.");
 	}
 	return text === null ? null : readFile(text);
 }
@@ -52,15 +52,15 @@ export async function getOldShare(url: string, signal: AbortSignal): Promise<Leg
 	} catch (e) {
 		// These two would speak of Pinterest, which was not asked.
 		if (e instanceof ApiError && (e.kind === 'refused' || e.kind === 'unreadable')) {
-			throw new ImportProblem('paste.rs sent something Pinfold cannot use.');
+			throw new ImportProblem("paste.rs sent something Pinfold can't use.");
 		}
-		if (e instanceof ApiError && e.kind === 'route-down') throw new ImportProblem('paste.rs cannot be reached right now.');
+		if (e instanceof ApiError && e.kind === 'route-down') throw new ImportProblem("paste.rs can't be reached right now.");
 		throw e;
 	}
-	if (reply.status === 404 || reply.status === 410) throw new ImportProblem('paste.rs does not have this collection any more.');
-	if (reply.status === 206) throw new ImportProblem('paste.rs only has a part of this collection, so it cannot be read.');
-	if (reply.status !== 200) throw new ImportProblem('paste.rs is not giving out this collection right now. Try again later.');
+	if (reply.status === 404 || reply.status === 410) throw new ImportProblem("paste.rs doesn't have this collection any more.");
+	if (reply.status === 206) throw new ImportProblem("paste.rs only has a part of this collection, so it can't be read.");
+	if (reply.status !== 200) throw new ImportProblem("paste.rs isn't giving out this collection right now. Try again later.");
 	const share = readLegacyShare(reply.body);
-	if (!share) throw new ImportProblem('What is behind this code is not a Pinfold collection.');
+	if (!share) throw new ImportProblem("This code doesn't lead to a Pinfold collection.");
 	return share;
 }

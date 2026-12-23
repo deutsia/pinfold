@@ -81,7 +81,7 @@
 	const saved = $derived(library.isSaved(pin.id));
 	const note = $derived.by(() => {
 		if (tooLarge(sets[zoom.at])) return 'The original is too large to show here. This is a smaller copy.';
-		return states[zoom.at] === 'failed' ? 'The original did not load. This is a smaller copy.' : '';
+		return states[zoom.at] === 'failed' ? "The original didn't load. This is a smaller copy." : '';
 	});
 	const waiting = $derived(states[zoom.at] === 'loading');
 	const pulled = $derived(Math.min(1, zoom.drop / (area.h * 0.6)));

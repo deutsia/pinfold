@@ -89,9 +89,18 @@ test('automatic loads are at least 400 ms apart; a tap is not held up', async ()
 
 test('hidden items are left out and counted; an empty first page is skipped', async () => {
 	const pages: Record<string, Page<Item>> = { null: page('xx', '2'), 2: page('xab', null) };
-	const l = pagedList({ load: async (c) => pages[String(c)], allow: (i) => i.id !== 'x' });
+	const l = pagedList({ load: async (c) => pages[String(c)], leaveOut: (i) => (i.id === 'x' ? 'ai' : null) });
 	await done(l.start());
-	expect([ids(l), l.hiddenCount, l.phase]).toEqual(['ab', 1, 'end']);
+	expect([ids(l), l.leftOut, l.phase]).toEqual(['ab', { hidden: 0, ai: 1, products: 0 }, 'end']);
+});
+
+test('a list in which everything was left out is not kept as an empty one', async () => {
+	const all = pagedList({ load: async () => page('x', null), leaveOut: () => 'ai' });
+	await done(all.start());
+	expect([all.leftOut.ai, all.snapshot(0, null)]).toEqual([1, null]);
+	const none = pagedList({ load: async () => page('', null) });
+	await done(none.start());
+	expect(none.snapshot(0, null)).toMatchObject({ items: [] });
 });
 
 test('a failure while loading more keeps the items and is retried from the same place', async () => {

@@ -1,20 +1,21 @@
-Pinfold shows public pictures from Pinterest without an account. It has no ads of its own, no trackers and no server behind it.
+Find pictures you love, and keep them. Pinfold lets you browse Pinterest without an account.
 
 <b>Look</b>
-• Home with pictures for the topics, boards and people you follow. You follow on your phone only.
-• Search for pins, videos, boards and people.
-• Zoom, play videos, and find similar pictures.
+• Pick topics you like, and Home fills up with pictures.
+• Search for pictures, videos, boards and people.
+• Zoom in, play videos, and find more like the one you have.
 
 <b>Keep</b>
-• Save pins and sort them into collections.
+• Save pictures and sort them into collections.
 • Download pictures and videos to your gallery.
-• Pass a collection on as a file, and keep a backup of everything.
+• Share a collection as a file, or back up everything.
 
-<b>Private</b>
-• No account, no cookies, no statistics. Pinterest sees your internet address and what you search for, like any website.
-• Or search through a Binternet instance, also on I2P or Tor with an app for it. Boards, people and videos do not work through an instance.
-• Viewing history is off until you turn it on.
+<b>Make it yours</b>
+• Light, dark and black themes, and six colors.
+• Hide what you don't want to see. Pictures that Pinterest labels as AI are left out unless you turn them on.
+• What you save stays on your phone. Add an app lock if you like.
 
-What you save stays on your phone. Pinfold does not encrypt it.
+<b>Good to know</b>
+Pinfold has no ads of its own, no cookies and no tracking. Pictures come from Pinterest, which can see your internet address and what you search for, like any website. If you prefer, search through a Binternet instance instead, also on I2P or Tor with an app for it. Boards, people and videos don't work with an instance.
 
 Pinfold is free software and not affiliated with Pinterest.

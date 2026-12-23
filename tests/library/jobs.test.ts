@@ -69,14 +69,14 @@ test('removal that stops half way tells how far it got and takes back only that'
 		if (n === 3) fakes.store.failWrites = 'STORAGE_ERROR';
 		return true;
 	});
-	expect(last().text).toBe('Removed 3 of 5 from Library. The phone could not store it.');
+	expect(last().text).toBe('Removed 3 of 5 from Library. Try again.');
 	fakes.store.failWrites = null;
 	await press();
 	expect(state()).toEqual(before);
 
 	fakes.store.failWrites = 'STORAGE_ERROR';
 	expect(await removeFromLibrary([idOf(1)])).toBe(0);
-	expect(last()).toEqual({ text: 'Not removed. The phone could not store it.', action: undefined });
+	expect(last()).toEqual({ text: 'Not removed. Try again.', action: undefined });
 	expect(state()).toEqual(before);
 });
 
@@ -131,7 +131,7 @@ test('downloads count what was really saved', async () => {
 		return true;
 	});
 	expect(left.map((p) => p.id)).toEqual([1, 2].map(idOf));
-	expect(last().text).toBe('Saved 2 of 4. The others did not load. They are still selected.');
+	expect(last().text).toBe("Saved 2 of 4. The others didn't load. They are still selected.");
 
 	device.failWith = 'BAD_CONTENT';
 	expect(await downloadAll(pins)).toHaveLength(4);
@@ -145,7 +145,7 @@ test('downloads count what was really saved', async () => {
 
 	device.failWith = 'ROUTE_DOWN';
 	await downloadAll(pins);
-	expect(last().text).toBe('Nothing was saved. Pinterest cannot be reached right now.');
+	expect(last().text).toBe("Nothing was saved. Pinterest can't be reached right now.");
 
 	device.failWith = null;
 	expect(await downloadAll(pins, (n) => n < 3)).toHaveLength(1);

@@ -39,11 +39,11 @@ export function testText(base: string, code: RouterCode | null, ms: number): str
 		case 'TLS':
 			return 'No secure connection was possible. Its certificate may have expired.';
 		case 'NOT_ALLOWED':
-			return 'It led to an address that Pinfold does not open. Some VPN apps cause this.';
+			return "It led to an address that Pinfold doesn't open. Some VPN apps cause this.";
 		case 'CANCELLED':
 			return 'The test was stopped.';
 		default:
-			return 'The test did not finish. Try again in a moment.';
+			return "The test didn't finish. Try again in a moment.";
 	}
 }
 
@@ -53,8 +53,8 @@ export function addressProblem(base: string): string {
 	if (text === '') return 'Type an address, or pick one above.';
 	if (!/^https?:\/\//i.test(text)) return 'Start with https://, or with http:// for .i2p and .onion.';
 	const host = hostOf(text);
-	if (host.endsWith('.onion')) return 'This .onion address is not complete. The name has 56 letters and digits.';
+	if (host.endsWith('.onion')) return "This .onion address isn't complete. The name has 56 letters and digits.";
 	if (host.endsWith('.i2p')) return 'An .i2p address starts with http:// and has nothing after the name.';
 	if (/^http:/i.test(text)) return 'This address must start with https://. Only .i2p and .onion work with http://.';
-	return 'This address cannot be used. It must be a public name, such as https://example.org.';
+	return "This address can't be used. It must be a public name, such as https://example.org.";
 }

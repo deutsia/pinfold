@@ -51,7 +51,7 @@ test.each(['OFFLINE', 'ROUTE_DOWN', 'TIMEOUT', 'BLOCKED', 'NOT_ON_ROUTE', 404, 4
 
 test('an answer that cannot be read: the picture stays and the page says what happened', async () => {
 	const { page, problems, close } = await openFromTile(app, rawPin(1, { id: '700000000055' }), { pin: { images: 5 }, related: [] });
-	await page.getByText('Pinfold could not read the answer.').waitFor();
+	await page.getByText("Pinfold couldn't read what Pinterest sent.").waitFor();
 	await expect.poll(() => stageShows(page)).toBe(true);
 	expect(problems).toEqual([]);
 	await close();
@@ -234,7 +234,7 @@ test('viewer: when the original fails the smaller picture stays and a note says 
 	await page.route(/1500x/, (r) => r.fulfill({ status: 404, body: '' }));
 	await page.getByRole('button', { name: 'Open picture full screen' }).click();
 	const viewer = page.getByRole('dialog', { name: 'Picture, full screen' });
-	await viewer.getByText('The original did not load. This is a smaller copy.').waitFor({ timeout: 8000 });
+	await viewer.getByText("The original didn't load. This is a smaller copy.").waitFor({ timeout: 8000 });
 	expect(await viewer.locator('img.shown').count()).toBeGreaterThan(0);
 	await viewer.getByRole('button', { name: 'Save', exact: true }).evaluate((b) => (b as HTMLElement).focus());
 	await page.keyboard.press('Enter');
@@ -253,7 +253,7 @@ test('a pin opened by its address: waits, shows, or tells why not', async () => 
 	const { page, problems, close } = await app.open('/welcome');
 	await script(page, { pin: 'TIMEOUT', related: [] });
 	await follow(page, `/pin/${START}`);
-	await page.getByText('The answer took too long.').waitFor();
+	await page.getByText('This is taking too long.').waitFor();
 	await script(page, { pin: rawPin(1), related: [] });
 	await page.getByRole('button', { name: 'Try again' }).click();
 	await page.getByRole('heading', { name: 'Tulips in a stoneware jug' }).waitFor();
@@ -265,8 +265,9 @@ test('a pin opened by its address: waits, shows, or tells why not', async () => 
 	await close();
 });
 
+const SHOW_AI = { store: [{ ns: 'setting' as const, k: 'hideAi', v: 'false' }] };
 const KINDS: Record<string, Record<string, unknown>> = {
-	plain: rawPin(1, { digital_media_source_type: 1, description: 'A quiet corner for the first flowers of the year. '.repeat(8) }),
+	plain: rawPin(1, { digital_media_source_type: 16, description: 'A quiet corner for the first flowers of the year. '.repeat(8) }),
 	slides: rawPin(1, { carousel_data: slides(1, 3, 5) }),
 	video: rawPin(3, { videos: video }),
 	gif: rawPin(2, { embed: { type: 'gif', src: 'https://i.pinimg.com/236x/aa/bb/cc/sample2.gif', width: 236, height: 236 } })
@@ -294,7 +295,7 @@ test.each(['light', 'dark', 'black'].flatMap((theme) => [1, 2].map((textScale) =
 		};
 		await Promise.all(
 			Object.entries(KINDS).map(async ([name, tile]) => {
-				const { page, problems, close } = await openFromTile(app, tile, {}, { theme, textScale });
+				const { page, problems, close } = await openFromTile(app, tile, {}, { theme, textScale, seed: SHOW_AI });
 				await page.waitForTimeout(300);
 				await page.evaluate(AXE);
 				await check(page, name);

@@ -28,7 +28,7 @@
 			await Device.copyText({ text: address });
 			toast('Link copied');
 		} catch {
-			toast('Could not copy the link.');
+			toast("Couldn't copy the link.");
 		}
 	}
 </script>
@@ -38,7 +38,7 @@
 		<p class="address" dir="ltr"><span>{address.slice(0, address.indexOf(host))}</span><b>{host}</b><span>{rest}</span></p>
 		<p class="type-small note">
 			{#if address.startsWith('http:')}
-				This address is not encrypted. Others on the network can see and change the page.
+				This website has no secure connection. It opens in your browser.
 			{:else}
 				It opens in your browser.
 			{/if}
@@ -48,7 +48,7 @@
 			<Button wide icon="copy" onclick={copy}>Copy link</Button>
 		</div>
 	{:else}
-		<p>This address cannot be opened safely.</p>
+		<p>This address can't be opened safely.</p>
 	{/if}
 </Sheet>
 

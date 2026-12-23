@@ -53,7 +53,7 @@ async function passLock({ appLock }: Settings) {
 			toast(
 				codeOf(e) === 'NOT_SUPPORTED' && appLock
 					? 'App lock needs a screen lock. Set one in the settings of the phone.'
-					: 'App lock could not be changed.'
+					: "App lock couldn't be changed."
 			);
 		}
 		if (is !== appLock) await settings.set({ appLock: is });
@@ -67,8 +67,8 @@ export function passSettings(): Promise<void> {
 	const run = queue.then(async () => {
 		// The newest ones, which may have changed while waiting.
 		const s = settings.current;
-		await passCache(s).catch(() => toast('The setting for stored pictures could not be applied.'));
-		await passWindow(s).catch(() => toast('Hiding the app in recent apps could not be applied.'));
+		await passCache(s).catch(() => toast("The setting for loaded pictures couldn't be applied."));
+		await passWindow(s).catch(() => toast("Hiding the app in recent apps couldn't be applied."));
 		await passLock(s);
 	});
 	queue = run.catch(() => {});

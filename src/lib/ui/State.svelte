@@ -7,8 +7,10 @@
 
 	interface Props {
 		error?: ApiError | null;
-		/** One sentence and at most one action. */
+		/** One sentence and at most one action of its own. */
 		empty?: { text: string; action?: string; onaction?: () => void; href?: string } | null;
+		/** Offered with `empty` when there may be more to find. */
+		onmore?: () => void;
 		/** True draws the blocks of a picture grid, 'line' only the waiting line. */
 		loading?: boolean | 'line';
 		onretry?: () => unknown;
@@ -17,7 +19,7 @@
 		/** One row, for a list whose items stay. */
 		compact?: boolean;
 	}
-	let { error = null, empty = null, loading = false, onretry, oncancel, compact = false }: Props = $props();
+	let { error = null, empty = null, loading = false, onmore, onretry, oncancel, compact = false }: Props = $props();
 
 	const SLOW_MS = 8000;
 	const COLUMNS = [[1.32, 0.95, 1.5, 1.1], [1.02, 1.55, 1.2, 0.9]];
@@ -59,9 +61,9 @@
 		].join('\n');
 		try {
 			await Device.copyText({ text: details });
-			toast('Details copied. They contain no search words.');
+			toast('Details copied. Your searches are not in them.');
 		} catch {
-			toast('Could not copy the details.');
+			toast("Couldn't copy the details.");
 		}
 	}
 </script>
@@ -124,8 +126,11 @@
 {:else if empty}
 	<div class="state" role="status">
 		<p class="type-heading">{empty.text}</p>
-		{#if empty.action}
-			<div class="actions"><Button kind="main" href={empty.href} onclick={empty.onaction}>{empty.action}</Button></div>
+		{#if empty.action || onmore}
+			<div class="actions">
+				{#if empty.action}<Button kind="main" href={empty.href} onclick={empty.onaction}>{empty.action}</Button>{/if}
+				{#if onmore}<Button onclick={onmore}>Keep looking</Button>{/if}
+			</div>
 		{/if}
 	</div>
 {/if}

@@ -12,7 +12,7 @@ export async function openLink(link: PastedLink): Promise<void> {
 	try {
 		const href = await lookUpShortLink(link.url);
 		if (href) await goto(href);
-		else toast('Pinfold cannot open where this link leads.');
+		else toast("Pinfold can't open where this link leads.");
 	} catch (e) {
 		const { config } = await Router.getRoute().catch(() => ({ config: null }));
 		toast(describe(toApiError(e).kind, config).title);

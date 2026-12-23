@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { app } from '$lib/app/index.ts';
 	import { settings } from '$lib/data/settings.svelte.ts';
 	import { hostOf, instanceOf, netOf, shortHost, WHY_ASK } from '$lib/instance.ts';
 	import { codeOf, Router, type ImageForm, type RouteConfig } from '$lib/native/index.ts';
@@ -12,8 +11,8 @@
 	const route = watchRoute();
 	const now = $derived(route.state);
 	const used = $derived(instanceOf(now?.config));
-	/** Nothing loads until the user has chosen. Before the first start that is no news. */
-	const ask = $derived(now?.blocked && !(app.firstRun && now.blocked === 'unset') ? now.blocked : null);
+	/** Nothing loads until the user has chosen. */
+	const ask = $derived(now?.blocked ?? null);
 
 	// What is being filled in. Nothing here is in use until the switch or the button is tapped.
 	let address = $state(settings.current.instance || KNOWN_INSTANCES[0].base);
@@ -78,7 +77,7 @@
 					});
 					break;
 				default:
-					toast('Not changed. The phone could not store it.');
+					toast('Not changed. Try again.');
 			}
 		} finally {
 			busy = null;
@@ -107,7 +106,7 @@
 				});
 			} else result = { ok, text: testText(tested, code, ms) };
 		} catch {
-			if (mine === edition) result = { ok: false, text: 'The test could not run. Try again.' };
+			if (mine === edition) result = { ok: false, text: "The test couldn't run. Try again." };
 		} finally {
 			busy = null;
 		}
@@ -119,14 +118,14 @@
 <Header title="Binternet instance" back sticky />
 <main data-screen="settings-instance" class="set">
 	{#if route.failed}
-		<p class="lead">This setting could not be read. Close Pinfold and open it again.</p>
+		<p class="lead">This setting couldn't be read. Close Pinfold and open it again.</p>
 	{:else if now}
 		<p class="lead">
 			{#if ask}
-				{WHY_ASK[ask]} Pick another one, or go on without. Without one, Pinterest sees your internet address.
+				{WHY_ASK[ask]} Pick another one, or go on without. Pictures then come from Pinterest, which sees your internet address.
 			{:else}
-				An instance is a website that gets pictures from Pinterest for you. Search and pictures work through it, but not boards, people
-				or videos.
+				An instance is a website that gets pictures from Pinterest for you. Search works with it, but boards, people and videos
+				don't.
 			{/if}
 		</p>
 		{#if !ask}

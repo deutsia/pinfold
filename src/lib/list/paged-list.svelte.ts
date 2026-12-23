@@ -1,11 +1,13 @@
 import { ApiError, type Page } from '../api/types.ts';
+import type { LeftOut } from './allow.ts';
 import type { Snapshot } from './screens.ts';
 
 export interface PagedList<T extends { id: string }> {
 	readonly items: T[]; readonly phase: 'idle' | 'first' | 'ready' | 'more' | 'end';
 	readonly error: ApiError | null;       // first load or refresh failed
 	readonly moreError: ApiError | null;   // items stay
-	readonly hiddenCount: number;
+	/** How many items were left out, and why. */
+	readonly leftOut: Readonly<Record<LeftOut, number>>;
 	start(): Promise<void>; more(): Promise<void>; retry(): Promise<void>; refresh(): Promise<void>; dispose(): void;
 }
 /** What pagedList adds to the agreed interface. */
@@ -20,6 +22,7 @@ export interface PagedListExtras<T> {
 }
 export type FullPagedList<T extends { id: string }> = PagedList<T> & PagedListExtras<T>;
 
+export const NONE_LEFT_OUT: Readonly<Record<LeftOut, number>> = { hidden: 0, ai: 0, products: 0 };
 const EMPTY_PAGES = 3;
 const MIN_GAP_MS = 400;
 
@@ -27,17 +30,18 @@ const asApiError = (e: unknown) => (e instanceof ApiError ? e : new ApiError('un
 
 export function pagedList<T extends { id: string }>(o: {
 	load: (cursor: string | null, signal: AbortSignal) => Promise<Page<T>>;
-	allow?: (item: T) => boolean;
+	/** Says why an item is not wanted, or null. */
+	leaveOut?: (item: T) => LeftOut | null;
 	initial?: Snapshot<T> | null;
 }): FullPagedList<T> {
-	const { load, allow = () => true, initial } = o;
+	const { load, leaveOut = () => null, initial } = o;
 	type Phase = PagedList<T>['phase'];
 
 	let items = $state.raw<T[]>(initial ? unique(initial.items) : []);
 	let phase = $state<Phase>(!initial ? 'idle' : initial.cursor === null ? 'end' : 'ready');
 	let error = $state.raw<ApiError | null>(null);
 	let moreError = $state.raw<ApiError | null>(null);
-	let hiddenCount = $state(0);
+	let leftOut = $state.raw(NONE_LEFT_OUT);
 	let stalled = $state(false);
 	let refreshing = $state(false);
 
@@ -77,7 +81,7 @@ export function pagedList<T extends { id: string }>(o: {
 		const usedNow = more ? used : new Set<string>();
 		const ids = new Set(more ? items.map((i) => i.id) : []);
 		const fresh: T[] = [];
-		let dropped = 0;
+		const dropped = { ...(more ? leftOut : NONE_LEFT_OUT) };
 		let done = false;
 		let wait = !byUser;
 
@@ -96,8 +100,9 @@ export function pagedList<T extends { id: string }>(o: {
 				for (const item of answer.items) {
 					if (ids.has(item.id)) continue;
 					ids.add(item.id);
-					if (allow(item)) fresh.push(item);
-					else dropped++;
+					const why = leaveOut(item);
+					if (why) dropped[why]++;
+					else fresh.push(item);
 				}
 				done = answer.next === null || answer.next === at || usedNow.has(answer.next);
 				if (!done) at = answer.next;
@@ -109,7 +114,7 @@ export function pagedList<T extends { id: string }>(o: {
 			refreshing = false;
 			if (more) {
 				cursor = at;
-				hiddenCount += dropped;
+				leftOut = dropped;
 				moreError = asApiError(e);
 				phase = 'ready';
 			} else {
@@ -124,7 +129,7 @@ export function pagedList<T extends { id: string }>(o: {
 		cursor = done ? null : at;
 		used = usedNow;
 		items = more ? [...items, ...fresh] : fresh;
-		hiddenCount = more ? hiddenCount + dropped : dropped;
+		leftOut = dropped;
 		stalled = !done && fresh.length === 0;
 		moreError = null;
 		phase = done ? 'end' : 'ready';
@@ -135,7 +140,7 @@ export function pagedList<T extends { id: string }>(o: {
 		get phase() { return phase; },
 		get error() { return error; },
 		get moreError() { return moreError; },
-		get hiddenCount() { return hiddenCount; },
+		get leftOut() { return leftOut; },
 		get stalled() { return stalled; },
 		get refreshing() { return refreshing; },
 		async start() {
@@ -160,8 +165,11 @@ export function pagedList<T extends { id: string }>(o: {
 			if (kind === 'more') moreError = new ApiError('cancelled');
 			else error = new ApiError('cancelled');
 		},
-		snapshot: (scrollTop, topId) =>
-			phase === 'idle' || phase === 'first' ? null : { items, cursor, scrollTop, topId },
+		snapshot(scrollTop, topId) {
+			// An empty list would come back without knowing that something was left out.
+			const nothing = items.length === 0 && Object.values(leftOut).some((n) => n > 0);
+			return phase === 'idle' || phase === 'first' || nothing ? null : { items, cursor, scrollTop, topId };
+		},
 		dispose() {
 			disposed = true;
 			stop();
@@ -179,7 +187,7 @@ export function fixedList<T extends { id: string }>(read: () => T[]): PagedList<
 	const nothing = async () => {};
 	return {
 		get items() { return items; },
-		phase: 'end', error: null, moreError: null, hiddenCount: 0,
+		phase: 'end', error: null, moreError: null, leftOut: NONE_LEFT_OUT,
 		start: nothing, more: nothing, retry: nothing, refresh: nothing, dispose() {}
 	};
 }

@@ -31,7 +31,7 @@
 	const days = $derived(groupByDay(entries));
 	const mode = $derived(settings.current.history);
 	const span = $derived(
-		mode === 'session' ? 'Kept until Pinfold closes.' : settings.current.historyDays === 0 ? 'The last 1,000, only on this phone.' : `The last ${settings.current.historyDays} days, only on this phone.`
+		mode === 'session' ? 'Kept until Pinfold closes.' : settings.current.historyDays === 0 ? 'The last 1,000, on this phone.' : `The last ${settings.current.historyDays} days, on this phone.`
 	);
 
 	let menuPin = $state.raw<Pin | null>(null);
@@ -60,11 +60,11 @@
 	async function forget(pin: Pin) {
 		menuPin = null;
 		const r = await viewed.remove(pin.id);
-		toast(r.ok ? 'Removed from Recently viewed' : 'Not removed. The phone could not store the change.');
+		toast(r.ok ? 'Removed from Recently viewed' : 'Not removed. Try again.');
 	}
 	async function clear() {
 		const r = await viewed.clear();
-		toast(r.ok ? 'Recently viewed is cleared' : 'Not cleared. The phone could not store the change.');
+		toast(r.ok ? 'Recently viewed is cleared' : 'Not cleared. Try again.');
 	}
 </script>
 
@@ -91,11 +91,11 @@
 		{/each}
 	{:else if mode === 'off'}
 		<div class="off">
-			<h2 class="type-heading">This is off. Pinfold does not note which pins you open.</h2>
+			<h2 class="type-heading">Want to find pictures again?</h2>
 			<p>
-				If you turn it on, the pins you open are kept on this phone, {settings.current.historyDays === 0
-					? 'up to 1,000 of them'
-					: `each for ${settings.current.historyDays} days`}. You can clear them at any time.
+				Turn this on, and the pins you open show up here{settings.current.historyDays === 0
+					? ''
+					: ` for ${settings.current.historyDays} days`}. The list stays on this phone, and you can clear it at any time.
 			</p>
 			<Button kind="main" {busy} onclick={turnOn}>Turn on</Button>
 		</div>

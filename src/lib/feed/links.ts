@@ -35,11 +35,11 @@ export function pastedLink(text: string): PastedLink | null {
 	const found = parseIncoming(text);
 	if (!found) return null;
 	if (found.kind !== 'pinterest') {
-		return { kind: 'open', title: 'Open this shared collection', sub: 'Shows what is in it before anything is saved.', href: importPath(found, text) };
+		return { kind: 'open', title: 'Open this shared collection', sub: 'You can look at it before you save it.', href: importPath(found, text) };
 	}
 	const { target } = found;
 	if (target.kind !== 'short') return open(target);
-	return { kind: 'short', title: 'Look up this link?', sub: 'Asks pin.it where it leads.', url: target.url };
+	return { kind: 'short', title: 'Look up this link?', sub: 'Pinfold asks Pinterest where it leads.', url: target.url };
 }
 
 /** Any other address. It must not be sent anywhere as a search while it is being typed. */

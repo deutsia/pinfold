@@ -32,7 +32,7 @@
 	async function remove(f: Follow) {
 		const before = follows.list;
 		const r = await follows.toggle(f);
-		if (!r.ok) return toast('Not removed. The phone could not store the change.');
+		if (!r.ok) return toast('Not removed. Try again.');
 		toast(`${nameOf(f)} removed`, {
 			label: 'Undo',
 			run: async () => {
@@ -72,7 +72,7 @@
 			{/each}
 		</ul>
 	{/if}
-	<p class="type-small">Kept on this phone. Nobody is told what you follow.</p>
+	<p class="type-small">This list stays on your phone. People aren't notified when you follow them.</p>
 </Sheet>
 
 <style>

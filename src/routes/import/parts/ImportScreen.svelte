@@ -85,7 +85,7 @@
 					? 'This link leads to Pinterest, not to a collection. Paste it in Search to open it.'
 					: text.trim() === ''
 						? 'Paste a link or a code first.'
-						: 'Pinfold does not know this link or code.';
+						: "Pinfold doesn't recognize this link or code.";
 		}
 	}
 
@@ -103,7 +103,7 @@
 			const found = await pickFile();
 			if (found) open(found);
 		} catch (e) {
-			fileError = e instanceof ImportProblem ? e.message : 'The file could not be opened. Try again.';
+			fileError = e instanceof ImportProblem ? e.message : "The file couldn't be opened. Try again.";
 		}
 		busy = false;
 	}
@@ -121,7 +121,7 @@
 			if (mine.signal.aborted) return;
 			busy = false;
 			if (e instanceof ApiError) failure = e;
-			else problem = e instanceof ImportProblem ? e.message : 'That did not work. Try again.';
+			else problem = e instanceof ImportProblem ? e.message : "That didn't work. Try again.";
 		}
 	}
 
@@ -169,7 +169,7 @@
 	}
 
 	const many = (n: number, one: string, more: string) => `${number(n)} ${n === 1 ? one : more}`;
-	const leftOut = (n: number) => `${many(n, 'entry', 'entries')} ${n === 1 ? 'is' : 'are'} not usable and will be left out.`;
+	const leftOut = (n: number) => `${many(n, 'entry', 'entries')} couldn't be read and will be left out.`;
 
 	function contents({ counts }: BackupPreview): { label: string; value: string }[] {
 		const rows: [string, number, string?][] = [
@@ -193,9 +193,9 @@
 {#snippet codeStep({ code, url }: At<'code'>)}
 	<section>
 		<h2 class="type-heading">Get this collection?</h2>
-		<p>The code <b class="code">{code}</b> stands for a collection on paste.rs, a public website. Pinfold gets the list there and then asks Pinterest for each pin.</p>
+		<p>The code <b class="code">{code}</b> leads to a collection on paste.rs, a public website. Pinfold gets the list there, then the pins from Pinterest.</p>
 		{#if canFetch}
-			<p class="note">Both see your internet address and what is asked for.</p>
+			<p class="note">Like any website, both can see your internet address and what you load.</p>
 		{/if}
 		{#if problem}<p class="error" role="alert">{problem}</p>{/if}
 	</section>
@@ -204,7 +204,7 @@
 	{:else}
 		<div class="buttons"><Button kind="main" wide {busy} onclick={() => getCode(url)}>{problem ? 'Try again' : 'Get the collection'}</Button></div>
 	{/if}
-	<div class="buttons"><Button wide onclick={reset}>Do not import</Button></div>
+	<div class="buttons"><Button wide onclick={reset}>Cancel</Button></div>
 {/snippet}
 
 {#snippet shareStep({ share }: At<'share'>)}
@@ -213,7 +213,7 @@
 		{#if share.ids.length === 0}
 			<p>None of the pins in this collection can be loaded from Pinterest.</p>
 		{:else}
-			<p>{pinCount(share.ids.length)}. The code only has their numbers, so Pinfold has to ask Pinterest for each one.</p>
+			<p>{pinCount(share.ids.length)}. Pinfold gets them from Pinterest, one by one.</p>
 			{#if share.skipped > 0}<p>{leftOut(share.skipped)}</p>{/if}
 		{/if}
 	</section>
@@ -224,7 +224,7 @@
 			<div class="buttons"><Button kind="main" wide onclick={() => getPins(share)}>Get {pinCount(share.ids.length)}</Button></div>
 		{/if}
 	{/if}
-	<div class="buttons"><Button wide onclick={reset}>Do not import</Button></div>
+	<div class="buttons"><Button wide onclick={reset}>Cancel</Button></div>
 {/snippet}
 
 {#snippet pinsStep({ share, fetch }: At<'pins'>)}
@@ -237,10 +237,10 @@
 				<div class="track"><span style:transform="scaleX({fetch.done / fetch.total})"></span></div>
 			</div>
 			{#if fetch.running}
-				<p>Pinfold asks for one pin at a time. Nothing is saved yet.</p>
+				<p>This can take a moment. You can save them when they're all here.</p>
 				<Button wide onclick={() => fetch.stop()}>Stop</Button>
 			{:else if !fetch.error}
-				<p>Stopped. Nothing is saved yet.</p>
+				<p>Stopped. You can go on, or save what is here.</p>
 				<Button wide onclick={() => fetch.start()}>Go on</Button>
 			{/if}
 		{:else if fetch.found.length > 0}
@@ -252,7 +252,7 @@
 			<div class="facts">
 				{#if fetch.finished}<p>{fetch.found.length === 0 ? 'None of the pins could be found.' : `Found ${number(fetch.found.length)} of ${pinCount(fetch.total + share.skipped)}.`}</p>{/if}
 				{#if fetch.gone > 0}<p>{many(fetch.gone, 'pin is', 'pins are')} no longer on Pinterest.</p>{/if}
-				{#if fetch.unreadable > 0}<p>{many(fetch.unreadable, 'pin', 'pins')} could not be read.</p>{/if}
+				{#if fetch.unreadable > 0}<p>{many(fetch.unreadable, 'pin', 'pins')} couldn't be read.</p>{/if}
 				{#if share.skipped > 0}<p>{leftOut(share.skipped)}</p>{/if}
 			</div>
 		{/if}
@@ -264,7 +264,7 @@
 				Save {pinCount(fetch.found.length)}{fetch.finished ? '' : ' and leave out the rest'}
 			</Button>
 		{/if}
-		<Button wide onclick={reset}>Do not import</Button>
+		<Button wide onclick={reset}>Cancel</Button>
 	</div>
 {/snippet}
 
@@ -290,7 +290,7 @@
 		{/if}
 		{#if preview.rejected > 0}<p>{leftOut(preview.rejected)}</p>{/if}
 		{#if preview.data.pins.length > 0}
-			<p class="note">These are the colors of the pins. The pictures load from Pinterest when you look at them in your library.</p>
+			<p class="note">These are just the colors. The pictures load when you open your library.</p>
 		{/if}
 	</section>
 	<div class="buttons">
@@ -299,7 +299,7 @@
 				{preview.kind === 'collection' ? 'Save the collection' : 'Import all of it'}
 			</Button>
 		{/if}
-		<Button wide onclick={reset}>Do not import</Button>
+		<Button wide onclick={reset}>Cancel</Button>
 	</div>
 {/snippet}
 
@@ -308,7 +308,7 @@
 	{#if step.at === 'start'}
 		<section>
 			<h2 class="type-section">From a file</h2>
-			<p>A collection somebody shared with you, or your own backup. You see what is in it before anything is saved.</p>
+			<p>A collection somebody shared with you, or your own backup. You can look at it before you save it.</p>
 			<Button kind="main" wide {busy} onclick={choose}>Choose a file</Button>
 			{#if fileError}<p class="error type-small" role="alert">{fileError}</p>{/if}
 		</section>

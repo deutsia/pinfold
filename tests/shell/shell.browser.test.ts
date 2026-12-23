@@ -49,11 +49,11 @@ const lookups = (page: Page) =>
 
 const open = (path: string, seed: FakeSeed, options: OpenOptions = {}) => app.open(path, { seed, ...options });
 
-test('first run: every address leads to the welcome screen, no request is made, and Start leads to Home', async () => {
+test('first run: every address leads to the welcome screen, no request is made, and the button leads to Home', async () => {
 	const { page, problems, close } = await open('/pin/123', FRESH);
 	const media: string[] = [];
 	page.on('request', (r) => r.url().includes('/_pf/') && media.push(r.url()));
-	await heading(page, 'Pictures, without an account.');
+	await heading(page, 'Find pictures you love.');
 	expect(await at(page)).toBe('/welcome');
 	expect(await page.getByRole('navigation').count()).toBe(0);
 	await page.evaluate(() => {
@@ -69,8 +69,10 @@ test('first run: every address leads to the welcome screen, no request is made, 
 	expect(await page.evaluate(() => window.__pinfold.router.prefetched.length)).toBe(0);
 	expect(media).toEqual([]);
 
-	await page.getByRole('switch').click();
-	await page.getByRole('button', { name: 'Start' }).click();
+	// Nothing to decide here but to begin.
+	expect(await page.locator('main').getByRole('button').count()).toBe(1);
+	expect(await page.locator('main').innerText()).not.toMatch(/instance|connection|sees/i);
+	await page.getByRole('button', { name: 'Get started' }).click();
 	await heading(page, 'What do you like?');
 	await page.getByRole('button', { name: 'recipes' }).click();
 	await page.getByRole('button', { name: 'tattoos' }).click();
@@ -79,7 +81,7 @@ test('first run: every address leads to the welcome screen, no request is made, 
 	await page.getByRole('button', { name: 'Continue with 1' }).click();
 	await heading(page, 'Home');
 	const { setting: kept, follow: followed } = await page.evaluate(() => window.__pinfold.store.dump());
-	expect(kept).toMatchObject({ onboarded: 'true', history: '"keep"', recentSearches: 'true' });
+	expect(kept).toEqual({ onboarded: 'true' });
 	expect(Object.keys(followed)).toEqual(['topic:recipes']);
 	// What another app sent meanwhile was kept until now.
 	await page.getByRole('dialog', { name: 'Open this pin?' }).waitFor();
@@ -87,25 +89,22 @@ test('first run: every address leads to the welcome screen, no request is made, 
 	await close();
 });
 
-test('first run: an instance can be turned on first, and Start keeps it', async () => {
-	const { page, close } = await open('/', FRESH);
-	await page.getByRole('button', { name: 'Use a Binternet instance' }).click();
-	await arrive(page, '/settings/instance');
-	await page.getByRole('switch', { name: 'Use an instance' }).click();
-	await page.locator('.toast').getByText(/^Now using proxyrr4qm….*b32\.i2p$/).waitFor();
-	await page.evaluate(() => history.back());
+test('first run: every address leads there, and the topics can be skipped', async () => {
+	const { page, close } = await open('/settings/instance', FRESH);
 	await arrive(page, '/welcome');
-	await page.getByRole('button', { name: 'Start' }).click();
+	await page.getByRole('button', { name: 'Get started' }).click();
 	await heading(page, 'What do you like?');
-	// Back shows the first page again, and from there Back leaves the app.
-	await nativeBack(page);
-	await heading(page, 'Pictures, without an account.');
-	await page.getByRole('button', { name: 'Start' }).click();
-	await page.getByRole('button', { name: 'Skip' }).click();
+	await page.getByRole('button', { name: 'Skip for now' }).click();
 	await heading(page, HOME);
-	await nativeBack(page);
-	await page.waitForTimeout(200);
-	expect(await at(page)).toBe('/');
+	await close();
+});
+
+test('first run: when the phone cannot store it, that is said and nothing starts', async () => {
+	const { page, close } = await open('/', FRESH);
+	await page.evaluate(() => (window.__pinfold.store.failWrites = 'STORAGE_FULL'));
+	await page.getByRole('button', { name: 'Get started' }).click();
+	await page.getByRole('alert').getByText(/storage is full/).waitFor();
+	expect(await at(page)).toBe('/welcome');
 	await close();
 });
 
@@ -244,7 +243,7 @@ test('links from other apps are shown before anything happens; Back closes the p
 	await send(page, { kind: 'link', value: 'pinfold://import/aB3x' });
 	await arrive(page, '/import?code=aB3x');
 	await send(page, { kind: 'link', value: 'pinfold://other' });
-	await page.getByText('Pinfold cannot open this link.').first().waitFor();
+	await page.getByText("Pinfold can't open this link.").first().waitFor();
 	expect(await at(page)).toBe('/import?code=aB3x');
 	expect(problems).toEqual([]);
 	await close();
@@ -271,7 +270,7 @@ test('a screen that throws does not stop the others, and can be tried again', as
 	await heading(page, 'This screen stopped working');
 	await page.evaluate(() => (window as unknown as { heal(): void }).heal());
 	await page.getByRole('button', { name: 'Try again' }).click();
-	await heading(page, 'Pictures, without an account.');
+	await heading(page, 'Find pictures you love.');
 	await close();
 });
 
@@ -341,7 +340,7 @@ test('old data: one message after the move, and damaged text can be kept', async
 	);
 	await heading(page, HOME);
 	await page.getByText('Favorites and collages are now together in Library.').first().waitFor();
-	const sheet = page.getByRole('dialog', { name: 'Some old data could not be read' });
+	const sheet = page.getByRole('dialog', { name: "Some old data couldn't be read" });
 	await sheet.getByText('collages').waitFor();
 	await sheet.getByRole('button', { name: 'Save as a file' }).click();
 	await sheet.waitFor({ state: 'detached' });
@@ -369,7 +368,7 @@ const failing = (what: 'failWrites' | 'failReads', code: string) => async (page:
 test('old data that cannot be moved is shown, and trying again works', async () => {
 	const old = { 'pinfold-favorites': JSON.stringify(oldPins(5)), 'pinfold-collages': JSON.stringify([{ id: 'a', name: 'Kitchen', pins: oldPins(2) }]) };
 	const { page, close } = await withOld(old, FRESH, failing('failWrites', 'STORAGE_FULL'));
-	await heading(page, 'Your library is not moved yet');
+	await heading(page, "Your library isn't moved yet");
 	await page.getByRole('tab', { name: 'Kitchen' }).click();
 	await expect.poll(() => page.locator('li [data-pin]').count()).toBe(2);
 	await expect.poll(() => page.locator('img.shown').count()).toBe(2);
@@ -383,7 +382,7 @@ test('old data that cannot be moved is shown, and trying again works', async () 
 test('storage that cannot be read: try again', async () => {
 	const { page, close } = await withOld({}, USED, failing('failReads', 'STORAGE_ERROR'));
 	await page.getByRole('heading', { level: 1 }).waitFor();
-	expect(await page.getByRole('heading', { level: 1 }).innerText()).toBe('Pinfold cannot read its storage');
+	expect(await page.getByRole('heading', { level: 1 }).innerText()).toBe("Pinfold can't open your library");
 	await page.evaluate(() => (window.__pinfold.store.failReads = null));
 	await page.getByRole('button', { name: 'Try again' }).click();
 	await heading(page, HOME);
@@ -399,13 +398,13 @@ const shots = process.env.PINFOLD_SHOTS;
 test.each(LOOKS)('$theme at $textScale x text: axe, control sizes, nothing wider than the screen', async ({ theme, textScale }) => {
 	const look = [setting('theme', theme)];
 	const opened: { name: string; open: () => Promise<{ page: Page; close(): Promise<void> }>; ready: string }[] = [
-		{ name: 'welcome', open: () => open('/', { ...FRESH, store: look }, { textScale }), ready: 'Pictures, without an account.' },
+		{ name: 'welcome', open: () => open('/', { ...FRESH, store: look }, { textScale }), ready: 'Find pictures you love.' },
 		{ name: 'topics', open: () => open('/welcome?step=topics', { store: look }, { textScale }), ready: 'What do you like?' },
 		{ name: 'incoming', open: () => open('/', { store: look }, { textScale }), ready: HOME },
 		{ name: 'instance', open: () => open('/', { store: [...look, setting('onboarded', true)], route: { config: null, blocked: 'damaged' } }, { textScale }), ready: HOME },
 		{ name: 'missing', open: () => open('/nowhere', { store: look }, { textScale }), ready: 'There is nothing here' },
-		{ name: 'storage', open: () => withOld({}, { store: look }, failing('failReads', 'STORAGE_ERROR'), { textScale, colorScheme: theme === 'light' ? 'light' : 'dark' }), ready: 'Pinfold cannot read its storage' },
-		{ name: 'move', open: () => withOld({ 'pinfold-favorites': JSON.stringify(oldPins(8)), 'pinfold-collages': JSON.stringify([{ id: 'a', name: 'Kitchen', pins: oldPins(2) }]) }, FRESH, failing('failWrites', 'STORAGE_FULL'), { textScale, colorScheme: theme === 'light' ? 'light' : 'dark' }), ready: 'Your library is not moved yet' }
+		{ name: 'storage', open: () => withOld({}, { store: look }, failing('failReads', 'STORAGE_ERROR'), { textScale, colorScheme: theme === 'light' ? 'light' : 'dark' }), ready: "Pinfold can't open your library" },
+		{ name: 'move', open: () => withOld({ 'pinfold-favorites': JSON.stringify(oldPins(8)), 'pinfold-collages': JSON.stringify([{ id: 'a', name: 'Kitchen', pins: oldPins(2) }]) }, FRESH, failing('failWrites', 'STORAGE_FULL'), { textScale, colorScheme: theme === 'light' ? 'light' : 'dark' }), ready: "Your library isn't moved yet" }
 	];
 	for (const { name, open: start, ready } of opened) {
 		const { page, close } = await start();

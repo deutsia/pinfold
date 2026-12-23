@@ -60,7 +60,7 @@
 {:else if list.error ?? list.moreError}
 	<State error={list.error ?? list.moreError} onretry={() => list.retry()} />
 {:else if list.stalled}
-	<State empty={{ text: 'Nothing found so far.', action: 'Look further', onaction: () => void list.retry() }} />
+	<State empty={{ text: 'Nothing found so far.' }} onmore={() => void list.retry()} />
 {:else if list.phase === 'end'}
 	<State empty={{ text: empty }} />
 {/if}

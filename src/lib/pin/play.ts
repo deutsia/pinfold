@@ -16,10 +16,10 @@ export async function playVideo(pin: Pin): Promise<PlayProblem | null> {
 		});
 		return null;
 	} catch (e) {
-		if (codeOf(e) !== 'NOT_ON_ROUTE') return { text: 'This video did not load.', retry: true, instance: false };
+		if (codeOf(e) !== 'NOT_ON_ROUTE') return { text: "This video didn't load.", retry: true, instance: false };
 		// The player refuses in the same way when the instance setting is damaged.
 		const route = await Router.getRoute().catch(() => null);
-		const text = route && !route.config ? describe('route-blocked').title : 'The instance cannot play videos.';
+		const text = route && !route.config ? describe('route-blocked').title : "Videos don't work with an instance.";
 		return { text, retry: false, instance: true };
 	}
 }

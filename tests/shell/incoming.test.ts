@@ -20,7 +20,7 @@ test('import links go to the import screen, which asks', () => {
 
 test.each([
 	['pinfold://'], ['pinfold://settings'], ['pinfold://import/'], ['pinfold://import/../x'], ['pinfold://import/a%2Fb'], ['pinfold://import/a?b://']
-])('%s opens nothing that was not asked for', (value) => {
+])("%s opens nothing that wasn't asked for", (value) => {
 	const h = link(value);
 	expect(['unknown', 'import']).toContain(h.kind);
 	if (h.kind === 'import') expect(h.path).toMatch(/^\/import\?code=[A-Za-z0-9.]+$/);

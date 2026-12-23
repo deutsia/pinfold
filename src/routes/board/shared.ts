@@ -31,13 +31,13 @@ export async function toggleFollow(follow: Follow): Promise<void> {
 	const first = !follows.list.some((f) => f.kind !== 'topic');
 	const adding = !follows.isFollowed(follow.key);
 	const r = await follows.toggle(follow);
-	if (!r.ok) toast(adding ? notSaved(r) : 'Not changed. The phone could not store it.');
-	else if (adding && first) toast('Following is kept on this phone. They are not told.');
+	if (!r.ok) toast(adding ? notSaved(r) : 'Not changed. Try again.');
+	else if (adding && first) toast("New pictures show up on Home. They aren't notified.");
 }
 
 export async function hideEverything(person: PersonRef): Promise<void> {
 	const r = await hidden.hidePerson(person);
-	if (!r.ok) toast('Not hidden. The phone could not store it.');
+	if (!r.ok) toast('Not hidden. Try again.');
 }
 
 export async function shareAddress(...parts: string[]): Promise<void> {

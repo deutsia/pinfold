@@ -10,7 +10,7 @@
 			await Device.copyText({ text: MONERO });
 			toast('Address copied');
 		} catch {
-			toast('Could not copy the address. Hold it to select it.');
+			toast("Couldn't copy the address. Hold it to select it.");
 		}
 	}
 </script>
@@ -19,7 +19,7 @@
 
 <Header title="Donate" back sticky />
 <main data-screen="settings-donate" class="set">
-	<p class="lead">Pinfold is free, and has no ads. If you like it, you can send something to its maker.</p>
+	<p class="lead">Pinfold is free and has no ads of its own. If you like it, you can send its maker a little something.</p>
 	<h2>Monero</h2>
 	<p class="address" dir="ltr">{MONERO}</p>
 	<div class="button"><Button wide icon="copy" onclick={copy}>Copy address</Button></div>

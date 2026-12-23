@@ -45,7 +45,7 @@ test('with an instance on, every failure names the instance, and offers its sett
 	const on = (base: string) => ({ mode: 'instance', base }) as const;
 	const down = (base: string) => failureText('route-down', on(base));
 	for (const base of ['http://abc.onion', 'http://abc.i2p/x', 'https://bn.example.org']) {
-		expect(down(base).title).toBe('The instance is not answering.');
+		expect(down(base).title).toBe("The instance isn't answering.");
 		for (const kind of ['route-down', 'refused', 'unreadable', 'timeout'] as const) {
 			const text = failureText(kind, on(base));
 			expect(text.remedies).toEqual(['retry', 'instance']);
@@ -55,8 +55,8 @@ test('with an instance on, every failure names the instance, and offers its sett
 	expect(down('http://abc.onion').text).toMatch(/Tor app/);
 	expect(down('http://abc.i2p/x').text).toMatch(/I2P app/);
 	expect(down('https://bn.example.org').text).toMatch(/pick another/);
-	expect(nativeText(Object.assign(new Error('ROUTE_DOWN'), { code: 'ROUTE_DOWN' }), on('http://a.i2p'))).toBe('The instance is not answering.');
-	expect(failureText('route-down')).toMatchObject({ title: 'Pinterest cannot be reached right now.', remedies: ['retry'] });
+	expect(nativeText(Object.assign(new Error('ROUTE_DOWN'), { code: 'ROUTE_DOWN' }), on('http://a.i2p'))).toBe("The instance isn't answering.");
+	expect(failureText('route-down')).toMatchObject({ title: "Pinterest can't be reached right now.", remedies: ['retry'] });
 });
 
 test('after a refusal the retry stays locked for the asked time', () => {

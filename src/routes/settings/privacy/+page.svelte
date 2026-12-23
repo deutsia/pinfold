@@ -13,11 +13,11 @@
 	import Choice from '../Choice.svelte';
 	import { questions } from '../question.svelte.ts';
 	import { watchRoute } from '../route.svelte.ts';
-	import { whatLeaves } from './explain.ts';
+	import { howItWorks } from './explain.ts';
 
 	const route = watchRoute();
 	const s = $derived(settings.current);
-	const note = $derived(route.state ? whatLeaves(route.state, { asYouType: s.onlineSuggestions, follows: follows.list.length }) : []);
+	const note = $derived(route.state ? howItWorks(route.state, { asYouType: s.onlineSuggestions, follows: follows.list.length }) : []);
 
 	/** Before Android 13 the only way to hide the preview also blocks screenshots. */
 	let sdk = $state<number | null>(null);
@@ -30,9 +30,9 @@
 
 	const KEPT: Record<Keep, string> = {
 		session: 'Forgotten when Pinfold closes',
-		'7': `For 7 days, up to ${HISTORY_LIMIT.toLocaleString('en')} pictures, only here`,
-		'30': `For 30 days, up to ${HISTORY_LIMIT.toLocaleString('en')} pictures, only here`,
-		'0': `The last ${HISTORY_LIMIT.toLocaleString('en')} pictures, only here`
+		'7': `For 7 days, up to ${HISTORY_LIMIT.toLocaleString('en')} pictures, on this phone`,
+		'30': `For 30 days, up to ${HISTORY_LIMIT.toLocaleString('en')} pictures, on this phone`,
+		'0': `The last ${HISTORY_LIMIT.toLocaleString('en')} pictures, on this phone`
 	};
 
 	function keepHistory(on: boolean) {
@@ -81,9 +81,9 @@
 	const setWindow = (patch: Partial<Pick<Settings, 'hideInRecents' | 'blockScreenshots'>>) => changeWindow(patch);
 
 	const KNOW = [
-		'Pinfold has no account, sends no cookies and collects no statistics. Pinterest may still notice that the same follows or a rare search come back.',
-		'What you save stays on this phone. Pinfold does not encrypt it, and Android’s own backup leaves it out. You can save a backup file in Settings.',
-		'Apps you share something with can see it, and downloads are in your gallery.'
+		'Pinfold has no accounts, no cookies and no tracking. If you often load the same things, Pinterest may still guess that it is you.',
+		"Your library stays on this phone and isn't part of Android's own backup. To keep a copy, save a backup in Settings.",
+		"The app lock keeps others out of Pinfold. It doesn't encrypt your library, and backup files aren't encrypted either."
 	];
 
 	let erase = $state(false);
@@ -92,7 +92,7 @@
 		'Everything in your library and all collections',
 		'Follows, and what you have hidden',
 		'History, searches and loaded pictures',
-		'All settings, also the instance'
+		'All settings, including the instance'
 	];
 	async function eraseAll() {
 		erasing = true;
@@ -103,7 +103,7 @@
 			await goto('/', { replaceState: true });
 			location.reload();
 		} catch {
-			toast('Not erased. You can do it in the settings of Android: Apps, Pinfold, Storage.');
+			toast("That didn't work. You can also do it in Android's settings: Apps, Pinfold, Storage.");
 		}
 		erasing = false;
 	}
@@ -114,9 +114,9 @@
 <Header title="Privacy" back sticky />
 <main data-screen="settings-privacy" class="set">
 	<div class="note" aria-live="polite">
-		<b>What leaves this phone</b>
+		<b>Where pictures come from</b>
 		{#if route.failed}
-			<p>This could not be read just now.</p>
+			<p>This couldn't be read just now.</p>
 		{:else}
 			<p>{note.join(' ')}</p>
 		{/if}
@@ -126,7 +126,7 @@
 		<h2>While searching</h2>
 		<Switch
 			label="Suggestions while typing"
-			sub={s.onlineSuggestions ? 'Pinterest gets the words while you type them' : 'Off. Words are sent only when you search'}
+			sub="They come from Pinterest, which gets the words while you type them"
 			checked={s.onlineSuggestions}
 			onchange={(onlineSuggestions) => change({ onlineSuggestions })}
 		/>
@@ -135,7 +135,7 @@
 	<h2>On this phone</h2>
 	<Switch
 		label="Keep viewing history"
-		sub={s.history === 'off' ? 'Off. Nothing is recorded' : KEPT[keepOf(s)]}
+		sub={s.history === 'off' ? 'Find pictures you opened again' : KEPT[keepOf(s)]}
 		checked={s.history !== 'off'}
 		onchange={keepHistory}
 	/>
@@ -144,21 +144,21 @@
 	{/if}
 	<Switch
 		label="Keep recent searches"
-		sub={s.recentSearches ? `The last ${SEARCH_LIMIT}, only here` : 'Off. Nothing is recorded'}
+		sub={s.recentSearches ? `The last ${SEARCH_LIMIT}, on this phone` : 'Handy for searching again'}
 		checked={s.recentSearches}
 		onchange={keepSearches}
 	/>
 	{#if s.cacheMb > 0}
 		<Switch
 			label="Delete loaded pictures"
-			sub={clearsOnStart(s) ? 'Each time Pinfold starts' : 'Off. They show what you looked at'}
+			sub={clearsOnStart(s) ? 'Each time Pinfold starts' : 'They stay, so lists open faster'}
 			checked={clearsOnStart(s)}
 			onchange={(clearCacheOnStart) => changeCache({ clearCacheOnStart })}
 		/>
 	{/if}
 	<Switch
 		label="App lock"
-		sub="Ask for the screen lock when opening. It does not encrypt anything"
+		sub="Open Pinfold with your screen lock"
 		checked={s.appLock}
 		onchange={lock}
 	/>
@@ -172,7 +172,7 @@
 	{:else}
 		<Switch
 			label="Hide in recent apps"
-			sub={s.appLock ? 'Always, while app lock is on' : s.blockScreenshots ? 'Always, while screenshots are blocked' : 'No preview of what was open'}
+			sub={s.appLock ? 'Always, while app lock is on' : s.blockScreenshots ? 'Always, while screenshots are blocked' : 'Shows no preview there'}
 			checked={s.hideInRecents || s.appLock || s.blockScreenshots}
 			disabled={s.appLock || s.blockScreenshots}
 			onchange={(hideInRecents) => setWindow({ hideInRecents })}
@@ -185,10 +185,10 @@
 		/>
 	{/if}
 
-	<h2>Leaving the app</h2>
+	<h2>Links</h2>
 	<Switch
 		label="Ask before opening a website"
-		sub="Websites open in your browser, outside Pinfold"
+		sub="Websites open in your browser"
 		checked={s.askBeforeOpening}
 		onchange={(askBeforeOpening) => change({ askBeforeOpening })}
 	/>
@@ -211,11 +211,11 @@
 
 <Sheet open={erase} title="Erase all?" role="alertdialog" describedby="erase-text" onclose={() => (erase = false)}>
 	<div id="erase-text">
-		<p class="quiet">This is deleted from the phone and cannot be brought back:</p>
+		<p class="quiet">This deletes the following for good:</p>
 		<ul>
 			{#each GOES as line (line)}<li>{line}</li>{/each}
 		</ul>
-		<p class="quiet">Pictures in your gallery and files you saved stay. Pinfold closes, and starts like new the next time.</p>
+		<p class="quiet">Pictures in your gallery and files you saved stay. Pinfold then closes and starts fresh next time.</p>
 	</div>
 	<div class="buttons">
 		<Button kind="danger" icon="delete" wide busy={erasing} onclick={eraseAll}>Erase everything</Button>

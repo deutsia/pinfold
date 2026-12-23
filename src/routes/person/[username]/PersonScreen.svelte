@@ -83,7 +83,7 @@
 			<HiddenNotice person={hiddenPerson} />
 		{:else if gone}
 			<State
-				empty={{ text: 'This person is not on Pinterest any more, or the profile is not public.', action: 'Go back', onaction: () => window.history.back() }}
+				empty={{ text: "This person isn't on Pinterest any more, or the profile isn't public.", action: 'Go back', onaction: () => window.history.back() }}
 			/>
 		{:else}
 			{#if error && !list.error}<State {error} compact onretry={() => model.details.load()} />{/if}

@@ -7,13 +7,13 @@
 
 	async function show() {
 		const r = await hidden.unhide('person', person.username);
-		if (!r.ok) toast('Not changed. The phone could not store it.');
+		if (!r.ok) toast('Not changed. Try again.');
 	}
 </script>
 
 <div role="status">
 	<p class="type-section">You have hidden {person.name || person.username}.</p>
-	<p class="more">Their pictures do not show in Pinfold. What you saved stays in your library.</p>
+	<p class="more">Their pictures don't show up. What you saved is still in your library.</p>
 	<Button onclick={show}>Show again</Button>
 </div>
 

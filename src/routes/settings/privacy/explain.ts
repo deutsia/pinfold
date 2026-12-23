@@ -3,11 +3,11 @@ import { instanceOf, netOf, shortHost, WHY_ASK } from '$lib/instance.ts';
 import type { RouteState } from '$lib/native/index.ts';
 
 /** The note at the top of the privacy screen. */
-export function whatLeaves(
+export function howItWorks(
 	{ config, blocked }: Pick<RouteState, 'config' | 'blocked'>,
 	{ asYouType, follows }: { asYouType: boolean; follows: number }
 ): string[] {
-	if (!config) return [WHY_ASK[blocked ?? 'damaged'], 'Nothing loads until you choose.'];
+	if (!config) return [WHY_ASK[blocked ?? 'damaged'], 'Pictures load again once you pick another one, or go on without.'];
 	const base = instanceOf(config);
 	if (base) {
 		return [
@@ -15,11 +15,11 @@ export function whatLeaves(
 			netOf(base) === 'web'
 				? 'Whoever runs it can see your searches and your internet address.'
 				: 'Whoever runs it can see your searches, but not your internet address.',
-			'If it does not answer, Pinfold does not go to Pinterest instead.'
+			"If it doesn't answer, Pinfold won't switch to Pinterest by itself."
 		];
 	}
 	const more: string[] = [];
-	if (follows > 0) more.push('Home also asks it for what you follow.');
-	if (asYouType) more.push('Suggestions send words while you type them.');
-	return ['Pictures come from Pinterest, which sees your searches and your internet address, like any website you visit.', ...more];
+	if (follows > 0) more.push('Home gets new pictures of what you follow from there, too.');
+	if (asYouType) more.push('With suggestions on, it also gets the words you are typing.');
+	return ['Pictures come straight from Pinterest. Like any website, it can see your internet address and what you search for.', ...more];
 }

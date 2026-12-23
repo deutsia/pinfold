@@ -5,7 +5,7 @@ import { settings } from '$lib/data/settings.svelte.ts';
 import { codeOf, Device, Router } from '$lib/native/index.ts';
 import { toast } from '$lib/ui/index.ts';
 
-const NOT_CHANGED = 'Not changed. The phone could not store it.';
+const NOT_CHANGED = 'Not changed. Try again.';
 const FULL = "Not changed. The phone's storage is full.";
 
 function told(r: SaveResult): boolean {
@@ -43,7 +43,7 @@ export async function changeAppLock(wanted: boolean): Promise<boolean> {
 	try {
 		({ enabled } = await Device.setAppLock({ enabled: wanted }));
 	} catch (e) {
-		toast(codeOf(e) === 'NOT_SUPPORTED' ? 'First set a screen lock in the settings of Android.' : NOT_CHANGED);
+		toast(codeOf(e) === 'NOT_SUPPORTED' ? "Set a screen lock in Android's settings first." : NOT_CHANGED);
 		return false;
 	}
 	const kept = enabled === settings.current.appLock || (await change({ appLock: enabled }));

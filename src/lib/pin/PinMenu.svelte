@@ -29,7 +29,7 @@
 			await Device.copyText({ text: link ?? '' });
 			toast('Link copied');
 		} catch {
-			toast('Could not copy the link.');
+			toast("Couldn't copy the link.");
 		}
 	}
 
@@ -53,7 +53,7 @@
 
 	async function unhide(kind: 'pin' | 'person', key: string) {
 		const r = await hidden.unhide(kind, key);
-		if (!r.ok) toast('Not changed. The phone could not store it.');
+		if (!r.ok) toast('Not changed. Try again.');
 	}
 </script>
 

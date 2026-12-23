@@ -9,11 +9,11 @@
 	let most = $state(STEP);
 
 	async function show(name: string, unhide: Promise<SaveResult>, again: () => Promise<SaveResult>) {
-		if (!(await unhide).ok) return toast('Not changed. The phone could not store it.');
+		if (!(await unhide).ok) return toast('Not changed. Try again.');
 		toast(`${name} can appear again`, {
 			label: 'Undo',
 			run: async () => {
-				if (!(await again()).ok) toast('Not hidden. The phone could not store it.');
+				if (!(await again()).ok) toast('Not hidden. Try again.');
 			}
 		});
 	}
@@ -27,10 +27,10 @@
 
 <Header title="Hidden" back sticky />
 <main data-screen="settings-hidden" class="set">
-	<p class="lead">These do not appear on Home, in searches or on boards. Your library is not filtered. Take something off this list to see it again.</p>
+	<p class="lead">These don't show up on Home, in searches or on boards. Remove something here to see it again.</p>
 
 	{#if hidden.people.length + hidden.pins.length === 0}
-		<p class="empty">Nothing is hidden. To hide something, hold a picture.</p>
+		<p class="empty">Nothing is hidden. Touch and hold a picture to hide it.</p>
 	{/if}
 	{#if hidden.people.length > 0}
 		<h2>{count(hidden.people.length, 'person', 'people')}</h2>

@@ -36,10 +36,10 @@ async function kept(page: Page, route: FakeSeed['route'] = { config: { mode: 'di
 
 test('from the first start to a collection, and all of it is there the next time', async () => {
 	const { page, problems, close } = await app.open('/', { seed: { route: { config: null, blocked: 'unset' } } });
-	await page.getByRole('heading', { name: 'Pictures, without an account.' }).waitFor();
+	await page.getByRole('heading', { name: 'Find pictures you love.' }).waitFor();
 	await page.waitForTimeout(300);
 	expect(await requests(page)).toEqual([]);
-	await button(page, 'Start').click();
+	await button(page, 'Get started').click();
 	await button(page, 'ceramics').click();
 	await button(page, /^Continue/).click();
 	await page.getByRole('heading', { level: 1, name: 'Home' }).waitFor();
@@ -142,7 +142,7 @@ test('with an instance on, nothing goes to Pinterest, and what the instance cann
 	for (const r of sent) expect(r).toEqual({ kind: 'instance-search', url: expect.stringMatching(/^https:\/\/binternet\.example\.org\//) });
 
 	await page.getByRole('tab', { name: 'Boards' }).click();
-	await page.getByText('The instance cannot do that.').waitFor();
+	await page.getByText("This doesn't work with an instance.").waitFor();
 	expect((await requests(page)).every((r, i) => i < before || r.kind === 'instance-search')).toBe(true);
 	expect(problems).toEqual([]);
 	await close();

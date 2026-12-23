@@ -19,8 +19,8 @@ export async function copyDetails(problem: string, error?: unknown): Promise<voi
 	];
 	try {
 		await Device.copyText({ text: lines.join('\n') });
-		toast('Details copied. They contain no search words.');
+		toast('Details copied. Your searches are not in them.');
 	} catch {
-		toast('Could not copy the details.');
+		toast("Couldn't copy the details.");
 	}
 }

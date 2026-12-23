@@ -8,7 +8,7 @@
 	import { settings } from '../data/settings.svelte.ts';
 	import { passPerson } from '../passed.ts';
 	import { boardPath, personPath } from '../paths.ts';
-	import { allowPin, loadScreen, pagedList } from '../list/index.ts';
+	import { leftOut, loadScreen, pagedList } from '../list/index.ts';
 	import {
 		downloadLabel, downloadPin, Header, Icon, IconButton, LinkSheet, openAddress, PinGrid, pinName, reducedMotion, sharePicture, sharePin,
 		State
@@ -44,7 +44,7 @@
 			if (cursor === null && details.error) void details.start();
 			return loadRelated(pin, cursor, signal);
 		},
-		allow: allowPin,
+		leaveOut: leftOut,
 		initial: returned
 	});
 
@@ -149,7 +149,7 @@
 					<Icon name="open-out" size={20} /><span>{site}</span>
 				</button>
 			{/if}
-			{#if pin.aiMarked}<p class="type-small quiet">Pinterest marks this as made with AI.</p>{/if}
+			{#if pin.aiMarked}<p class="type-small quiet">Pinterest labels this picture as AI.</p>{/if}
 			{#if details.gone}<p class="type-small quiet" role="status">This pin is no longer on Pinterest.</p>{/if}
 		</div>
 		{#if trouble}<State error={trouble} compact onretry={() => void details.start()} />{/if}
@@ -182,7 +182,7 @@
 		{:else if details.gone}
 			<State empty={{ text: 'This pin is no longer on Pinterest.', action: 'Search', href: '/search' }} />
 		{:else if !isNumericId(id)}
-			<State empty={{ text: 'This picture is not on the phone, and Pinterest gives it no address of its own.', action: 'Search', href: '/search' }} />
+			<State empty={{ text: "This picture can't be opened from a link.", action: 'Search', href: '/search' }} />
 		{/if}
 	</main>
 {/if}

@@ -113,7 +113,7 @@ test('a video plays with sound; a failure offers another try; an instance says t
 	expect(screen.queryByRole('button', { name: 'Open picture full screen' })).toBeNull();
 	fakes.player.failWith = 'PLAYBACK';
 	await fireEvent.click(button('Play video'));
-	expect((await screen.findByRole('alert')).textContent).toContain('This video did not load.');
+	expect((await screen.findByRole('alert')).textContent).toContain("This video didn't load.");
 	fakes.player.failWith = null;
 	await fireEvent.click(button('Try again'));
 	await waitFor(() => expect(fakes.player.played).toEqual([video.url]));
@@ -121,7 +121,7 @@ test('a video plays with sound; a failure offers another try; an instance says t
 
 	await Router.setRoute({ config: { mode: 'instance', base: 'https://binternet.example.org', images: 'query' } });
 	await fireEvent.click(button('Play video'));
-	expect((await screen.findByRole('alert')).textContent).toContain('The instance cannot play videos.');
+	expect((await screen.findByRole('alert')).textContent).toContain("Videos don't work with an instance.");
 	expect(screen.getByRole('link', { name: 'Instance settings' }).getAttribute('href')).toBe('/settings/instance');
 	await Router.block({ reason: 'damaged' });
 });
@@ -193,6 +193,6 @@ test('the history gets the pin once, and nothing when it is off', async () => {
 
 test('an id that Pinterest cannot look up is explained, and nothing is asked', () => {
 	render(PinScreen, { id: 'e1_abcdefghijklmnop' });
-	expect(screen.getByText(/not on the phone/)).toBeTruthy();
+	expect(screen.getByText(/can't be opened from a link/)).toBeTruthy();
 	expect(fakes.router.requests).toEqual([]);
 });

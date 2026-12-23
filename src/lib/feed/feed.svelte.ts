@@ -2,7 +2,7 @@ import type { ApiError, Pin } from '../api/index.ts';
 import * as cache from '../data/feed-cache.ts';
 import { follows } from '../data/follows.svelte.ts';
 import { settings } from '../data/settings.svelte.ts';
-import { allowPin, pagedList, type FullPagedList } from '../list/index.ts';
+import { allowPin, leftOut, pagedList, type FullPagedList } from '../list/index.ts';
 import { blend, FIRST_ROUND, fromTheStart, type Round } from './blend.ts';
 import { exploreSources, keysOfPin, sourceOf, type Source } from './sources.ts';
 
@@ -110,7 +110,7 @@ export class Feed {
 		let tab = this.#tabs.get(key);
 		if (!tab) {
 			const load = (cursor: string | null, signal: AbortSignal) => source.load({ cursor, signal });
-			tab = { view: this.#newView(key, pagedList<Pin>({ load, allow: allowPin })), at: Date.now() };
+			tab = { view: this.#newView(key, pagedList<Pin>({ load, leaveOut: leftOut })), at: Date.now() };
 			this.#tabs.set(key, tab);
 		}
 		this.view = tab.view;
@@ -189,7 +189,7 @@ export class Feed {
 				old: (key) => this.#oldPins(key),
 				done: (round) => this.#done(round)
 			}),
-			allow: allowPin,
+			leaveOut: leftOut,
 			initial: pins.length > 0 ? { items: pins, cursor: fromTheStart(this.#inOrder()), scrollTop: 0, topId: null } : null
 		});
 	}

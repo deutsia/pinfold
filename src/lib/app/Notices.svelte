@@ -55,7 +55,7 @@
 			await Router.setRoute({ config: { mode: 'direct' }, confirmed: true });
 			onchosen();
 		} catch {
-			toast('Not changed. The phone could not store it.');
+			toast('Not changed. Try again.');
 		} finally {
 			busy = false;
 		}
@@ -82,13 +82,13 @@
 			await forgetDamaged();
 			damagedSeen = true;
 		} catch {
-			toast('Not deleted. The phone could not store the change.');
+			toast('Not deleted. Try again.');
 		}
 	}
 </script>
 
 <Sheet open={askInstance} title="Pinterest or an instance?" onclose={() => (instanceSeen = true)}>
-	<p>{why} You can use Pinterest itself, which then sees your internet address, or pick another instance.</p>
+	<p>{why} Pick another one, or load pictures from Pinterest itself, which then sees your internet address.</p>
 	<div class="buttons">
 		<Button kind="main" wide {busy} onclick={goWithout}>Use Pinterest</Button>
 		<Button
@@ -101,22 +101,22 @@
 	</div>
 </Sheet>
 
-<Sheet open={askDamaged && !discarding} title="Some old data could not be read" onclose={() => (damagedSeen = true)}>
+<Sheet open={askDamaged && !discarding} title="Some old data couldn't be read" onclose={() => (damagedSeen = true)}>
 	<p>
-		Parts of this were damaged: {joined}. Everything that could be read is in your library. You can keep the original text as
-		a file.
+		This didn't come along from the older version: {joined}. Everything else is here. You can save the old text as a file,
+		in case it's useful later.
 	</p>
 	<div class="buttons">
 		<Button kind="main" wide {busy} onclick={exportText}>Save as a file</Button>
-		<Button kind="danger" wide onclick={() => (discarding = true)}>Delete the damaged text</Button>
+		<Button kind="danger" wide onclick={() => (discarding = true)}>Delete the old text</Button>
 		<Button kind="quiet" wide onclick={() => (damagedSeen = true)}>Ask me next time</Button>
 	</div>
 </Sheet>
 <Confirm
 	open={discarding}
-	title="Delete the damaged text?"
-	text="Nobody can read or repair it after that. The rest of your library stays."
-	action="Delete the damaged text"
+	title="Delete the old text?"
+	text="This can't be undone. The rest of your library stays."
+	action="Delete the old text"
 	danger
 	onconfirm={discard}
 	onclose={() => (discarding = false)}

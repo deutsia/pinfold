@@ -124,7 +124,7 @@ test('parts fail alone: profile, boards, sections and pins', async () => {
 	await fail(page, { UserResource: 'TIMEOUT' });
 	await enter(page, PERSON);
 	await page.locator('[data-board]').first().waitFor();
-	await page.getByText('The answer took too long.').waitFor();
+	await page.getByText('This is taking too long.').waitFor();
 	await fail(page, {});
 	await page.getByRole('button', { name: 'Try again' }).click();
 	await page.getByRole('heading', { name: 'Studio Alder' }).waitFor();
@@ -133,10 +133,10 @@ test('parts fail alone: profile, boards, sections and pins', async () => {
 	await page.getByRole('link', { name: /Spring table/ }).click();
 	await page.waitForURL(`**${BOARD}`);
 	await page.locator('li').first().waitFor();
-	await page.getByText('The answer took too long.').waitFor();
+	await page.getByText('This is taking too long.').waitFor();
 	await fail(page, { BoardSectionsResource: 'TIMEOUT' });
 	await page.getByRole('button', { name: 'Try again' }).click();
-	await page.getByText('The sections of this board did not load.').waitFor();
+	await page.getByText("The sections of this board didn't load.").waitFor();
 	expect(await page.locator('li').count()).toBeGreaterThan(4);
 	await fail(page, {});
 	await page.getByRole('button', { name: 'Try again' }).click();
@@ -168,14 +168,14 @@ test('boards that need an account: the pins open by themselves and the tab says 
 
 const KINDS: [string, unknown, RegExp][] = [
 	['offline', 'OFFLINE', /No connection\./],
-	['route-down', 'ROUTE_DOWN', /Pinterest cannot be reached right now\./],
+	['route-down', 'ROUTE_DOWN', /Pinterest can't be reached right now\./],
 	['route-blocked', 'BLOCKED', /Your instance setting needs a look\./],
-	['not-on-route', 'NOT_ON_ROUTE', /The instance cannot do that\./],
-	['refused', { status: 429, body: '' }, /Pinterest is not answering this phone right now\./],
-	['unreadable', { status: 200, body: '{}' }, /Pinfold cannot read it\./],
-	['timeout', 'TIMEOUT', /The answer took too long\./],
+	['not-on-route', 'NOT_ON_ROUTE', /This doesn't work with an instance\./],
+	['refused', { status: 429, body: '' }, /Pinterest isn't answering right now\./],
+	['unreadable', { status: 200, body: '{}' }, /Pinfold couldn't read what Pinterest sent\./],
+	['timeout', 'TIMEOUT', /This is taking too long\./],
 	['cancelled', 'CANCELLED', /Stopped\./],
-	['not-found', { status: 404, body: '{"resource_response":{"status":"failure","http_status":404,"error":{"http_status":404}}}' }, /not public/]
+	['not-found', { status: 404, body: '{"resource_response":{"status":"failure","http_status":404,"error":{"http_status":404}}}' }, /isn't public/]
 ];
 test.each(KINDS)('%s: one clear message on board and profile', async (_kind, how, text) => {
 	const { page, problems, close } = await begin();
@@ -223,7 +223,7 @@ test('follow and unfollow, the note about it once, and a failed write is not sho
 	expect(await follow.count()).toBe(1);
 	await page.evaluate(() => void (window.__pinfold.store.failWrites = null));
 	await follow.click();
-	await page.getByText('Following is kept on this phone. They are not told.').waitFor();
+	await page.getByText("New pictures show up on Home. They aren't notified.").waitFor();
 	const saved = await page.evaluate(() => Object.values(window.__pinfold.store.dump().follow).map((v) => JSON.parse(v).value));
 	expect(saved).toMatchObject([{ kind: 'board', board: { id: '500', name: 'Spring table', slug: 'board-0' } }]);
 	await page.getByRole('button', { name: 'Following' }).click();
@@ -260,7 +260,7 @@ const SCREENS: { name: string; path: string; fails?: Record<string, unknown>; th
 		}
 	},
 	{ name: 'board-error', path: BOARD, fails: { BoardResource: 'TIMEOUT' }, then: (p) => p.getByRole('alert').waitFor() },
-	{ name: 'board-gone', path: BOARD, fails: { BoardResource: { status: 404, body: '{"resource_response":{"error":{"http_status":404}}}' } }, then: (p) => p.getByText('not public').waitFor() },
+	{ name: 'board-gone', path: BOARD, fails: { BoardResource: { status: 404, body: '{"resource_response":{"error":{"http_status":404}}}' } }, then: (p) => p.getByText("isn't public").waitFor() },
 	{ name: 'board-sections-failed', path: BOARD, fails: { BoardSectionsResource: 'TIMEOUT' }, then: (p) => p.getByText('sections of this board').waitFor() },
 	{
 		name: 'person-hidden', path: PERSON, then: async (p) => {

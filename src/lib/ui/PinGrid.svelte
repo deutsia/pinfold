@@ -12,15 +12,17 @@
 	import { settings } from '../data/settings.svelte.ts';
 	import { columnCount, layout, mounted, visible, type Layout } from '../list/layout.ts';
 	import type { PagedList, PagedListExtras } from '../list/paged-list.svelte.ts';
-	import { loadScreen, saveScreen } from '../list/screens.ts';
+	import { clearScreens, loadScreen, saveScreen } from '../list/screens.ts';
 	import { Router } from '../native/index.ts';
 	import Button from './Button.svelte';
 	import { scrollRoot } from './image-queue.ts';
 	import PinActions from './PinActions.svelte';
 	import PinTile from './PinTile.svelte';
+	import { notSaved } from './pin-actions.ts';
 	import { pinSize } from './pin-info.ts';
 	import State from './State.svelte';
 	import { fontScale } from './theme.ts';
+	import { toast } from './toast.svelte.ts';
 
 	interface Props {
 		list: PagedList<Pin> & Partial<PagedListExtras<Pin>>;
@@ -235,6 +237,23 @@
 		focused = (e.target as Element).closest<HTMLElement>('[data-pin]')?.dataset.pin ?? null;
 	}
 
+	/** What to say instead of "nothing found" when pictures came but none of them is shown. */
+	const nothingShown = $derived.by(() => {
+		const { hidden, ai, products } = list.leftOut;
+		const off = (text: string, action: string, patch: { hideAi: false } | { hideShopping: false }) => ({
+			text, action, onaction: () => void showLeftOut(patch)
+		});
+		if (ai > 0) return off(ai === 1 ? 'There is an AI picture here, and those are turned off.' : `There are ${ai} AI pictures here, and those are turned off.`, 'Show AI pictures', { hideAi: false });
+		if (products > 0) return off(products === 1 ? 'There is a product here, and those are turned off.' : `There are ${products} products here, and those are turned off.`, 'Show products', { hideShopping: false });
+		return hidden > 0 ? { text: 'You have hidden everything here.', action: 'See what is hidden', href: '/settings/hidden' } : null;
+	});
+	async function showLeftOut(patch: { hideAi: false } | { hideShopping: false }) {
+		const r = await settings.set(patch);
+		if (!r.ok) return toast(notSaved(r));
+		clearScreens();
+		await list.refresh();
+	}
+
 	const allowed = (pin: Pin) => !filtered || hidden.allows(pin);
 	function undoHide(pin: Pin) {
 		if (hidden.pins.some((p) => p.id === pin.id)) void hidden.unhide('pin', pin.id);
@@ -278,16 +297,14 @@
 		<State error={list.error} onretry={() => list.retry()} />
 	{:else if list.moreError}
 		<State error={list.moreError} onretry={() => list.retry()} />
-	{:else if list.stalled || (list.phase === 'more' && list.hiddenCount > 0)}
-		{#if list.phase === 'more'}
-			<State loading="line" oncancel={list.cancel} />
-		{:else}
-			<State empty={{ text: 'You have hidden everything found so far.', action: 'Look further', onaction: () => void list.retry() }} />
-		{/if}
-	{:else if list.phase === 'end' && list.hiddenCount > 0}
-		<State empty={{ text: 'You have hidden everything here.', action: 'See what is hidden', href: '/settings/hidden' }} />
+	{:else if list.phase === 'more'}
+		<State loading="line" oncancel={list.cancel} />
+	{:else if list.refreshing && nothingShown}
+		<State loading oncancel={list.cancel} />
+	{:else if list.stalled}
+		<State empty={nothingShown ?? { text: 'Nothing found so far.' }} onmore={() => void list.retry()} />
 	{:else if list.phase === 'end'}
-		<State {empty} />
+		<State empty={nothingShown ?? empty} />
 	{/if}
 {:else}
 	<div class="end">

@@ -84,7 +84,7 @@
 		{#if hiddenOwner}
 			<HiddenNotice person={hiddenOwner} />
 		{:else if gone}
-			<State empty={{ text: 'This board was removed, or it is not public.', action: 'Go back', onaction: back }} />
+			<State empty={{ text: "This board was removed, or it isn't public.", action: 'Go back', onaction: back }} />
 		{:else if needsAccount(error) && nothing}
 			<State empty={{ text: 'Pinterest shows this board only to people with an account.', action: 'Go back', onaction: back }} />
 		{:else if !list}
@@ -97,7 +97,7 @@
 			{#if error && !list.error}<State {error} compact onretry={model.retryDetails} />{/if}
 			{#if model.sections.error}
 				<div class="sections">
-					<p class="type-small">The sections of this board did not load.</p>
+					<p class="type-small">The sections of this board didn't load.</p>
 					<State error={model.sections.error} compact onretry={() => model.sections.load()} />
 				</div>
 			{:else if sections.length > 0}

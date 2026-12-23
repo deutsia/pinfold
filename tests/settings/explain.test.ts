@@ -6,7 +6,7 @@ import { fakes } from '../../src/lib/native/fake/index.ts';
 import { Router, type BlockReason, type RouteConfig, type RouterCode } from '../../src/lib/native/index.ts';
 import { hostOf, instanceState, netOf, shortHost } from '../../src/lib/instance.ts';
 import { addressProblem, KNOWN_INSTANCES, NEEDS, operatorSees, testText } from '../../src/routes/settings/instance/explain.ts';
-import { whatLeaves } from '../../src/routes/settings/privacy/explain.ts';
+import { howItWorks } from '../../src/routes/settings/privacy/explain.ts';
 import { clearsOnStart } from '../../src/lib/app/native-settings.ts';
 import { keepOf, keepPatch } from '../../src/routes/settings/change.ts';
 import { DEFAULTS } from '../../src/lib/data/settings.svelte.ts';
@@ -54,14 +54,14 @@ test('the texts agree with the native code they describe', () => {
 });
 
 test('the note says who gets what', () => {
-	const note = (config: RouteConfig | null, o = quiet) => whatLeaves({ config, blocked: config ? null : 'damaged' }, o).join(' ');
-	expect(note(PINTEREST)).toBe('Pictures come from Pinterest, which sees your searches and your internet address, like any website you visit.');
+	const note = (config: RouteConfig | null, o = quiet) => howItWorks({ config, blocked: config ? null : 'damaged' }, o).join(' ');
+	expect(note(PINTEREST)).toBe('Pictures come straight from Pinterest. Like any website, it can see your internet address and what you search for.');
 	expect(note(instance(WEB))).toMatch(/through bn\.opnxng\.com\. .* your searches and your internet address/);
 	expect(note(instance(ONION))).toMatch(/through a{10}….*\.onion\. .*not your internet address/);
-	expect(note(null)).toBe('Your saved instance setting no longer works. Nothing loads until you choose.');
+	expect(note(null)).toBe('Your saved instance setting no longer works. Pictures load again once you pick another one, or go on without.');
 	const on = { asYouType: true, follows: 3 };
-	expect(note(PINTEREST, on)).toMatch(/what you follow.*while you type/);
-	expect(note(instance(WEB), on)).not.toMatch(/follow|type/);
+	expect(note(PINTEREST, on)).toMatch(/what you follow.*words you are typing/);
+	expect(note(instance(WEB), on)).not.toMatch(/follow|typ/);
 });
 
 test('only I2P and Tor are said to hide the address from the operator', () => {

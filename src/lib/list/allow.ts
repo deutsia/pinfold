@@ -2,8 +2,14 @@ import type { Pin } from '../api/types.ts';
 import { hidden } from '../data/hidden.svelte.ts';
 import { settings } from '../data/settings.svelte.ts';
 
-/** The one filter for everything that comes from Pinterest. The library is never filtered. */
-export function allowPin(pin: Pin): boolean {
+/** Why a picture is not shown. `hidden` comes first: turning a filter off does not bring those back. */
+export type LeftOut = 'hidden' | 'ai' | 'products';
+
+/** The one filter for everything that comes from Pinterest. The library is never filtered. Null = shown. */
+export function leftOut(pin: Pin): LeftOut | null {
 	const { hideAi, hideShopping } = settings.current;
-	return !(hideAi && pin.aiMarked) && !(hideShopping && pin.shopping) && hidden.allows(pin);
+	if (!hidden.allows(pin)) return 'hidden';
+	if (hideAi && pin.aiMarked) return 'ai';
+	return hideShopping && pin.shopping ? 'products' : null;
 }
+export const allowPin = (pin: Pin): boolean => leftOut(pin) === null;

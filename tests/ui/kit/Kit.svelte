@@ -4,7 +4,7 @@
 	import { library } from '../../../src/lib/data/library.svelte.ts';
 	import type { Settings } from '../../../src/lib/data/model.ts';
 	import { settings } from '../../../src/lib/data/settings.svelte.ts';
-	import { allowPin, loadScreen, pagedList } from '../../../src/lib/list/index.ts';
+	import { leftOut, loadScreen, pagedList } from '../../../src/lib/list/index.ts';
 	import {
 		BoardTile, BottomBar, Button, CollectionPicker, Confirm, Field, Header, Icon, IconButton, LinkSheet,
 		PersonRow, Picture, PinActions, PinGrid, PullRefresh, Row, State, Switch, TabRow, toast, type IconName, type Place
@@ -38,7 +38,7 @@
 		delay: num('delay', 0)
 	});
 	let key = $state('kit-1');
-	const make = () => pagedList<Pin>({ load, allow: allowPin, initial: loadScreen<Pin>(key) });
+	const make = () => pagedList<Pin>({ load, leaveOut: leftOut, initial: loadScreen<Pin>(key) });
 	let list = $state.raw(make());
 	const pin = samplePin(1);
 	const words = ['ceramic vases', 'ceramic glaze ideas', 'ceramic mugs handmade'];
@@ -165,7 +165,7 @@
 {:else if view === 'privacy'}
 	<Header title="Privacy" back />
 	<main class="page">
-		<div class="note"><b>What leaves this phone</b><p>Searches and images go to Pinterest from your own internet address. Nothing goes to the makers of Pinfold.</p></div>
+		<div class="note"><b>A note</b><p>A few sentences on a quiet ground, for something worth knowing on this screen.</p></div>
 		<h2 class="type-section">Connection</h2>
 		<Row title="Binternet instance" sub="Off" href="/settings/instance" />
 		<h2 class="type-section">On this phone</h2>

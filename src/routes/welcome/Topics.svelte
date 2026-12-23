@@ -2,7 +2,9 @@
 	import { startAtHome } from '$lib/app/moves.svelte.ts';
 	import { followTopic, follows } from '$lib/data/follows.svelte.ts';
 	import { TOPICS } from '$lib/data/topics.ts';
-	import { Button, Icon, notSaved, toast } from '$lib/ui/index.ts';
+	import { Button, notSaved, toast } from '$lib/ui/index.ts';
+	import { ART } from './art.ts';
+	import Print from './Print.svelte';
 
 	let chosen = $state.raw<ReadonlySet<string>>(new Set());
 	let busy = $state(false);
@@ -30,20 +32,20 @@
 
 <main data-screen="welcome-topics">
 	<h1 class="type-title">What do you like?</h1>
-	<p>Choose any. Home then shows pictures of them. You can change this at any time, and it stays on this phone.</p>
+	<p>Pick a few, and Home fills up with them. You can always change them later.</p>
 	<ul>
 		{#each TOPICS as { name } (name)}
 			<li>
 				<button type="button" aria-pressed={chosen.has(name)} onclick={() => toggle(name)}>
-					<span>{name}</span>
-					{#if chosen.has(name)}<Icon name="check" size={20} />{/if}
+					<span class="art"><Print art={ART[name]} folded={chosen.has(name)} check /></span>
+					<span class="name type-small">{name}</span>
 				</button>
 			</li>
 		{/each}
 	</ul>
 	<div class="bar">
 		<Button kind={chosen.size > 0 ? 'main' : 'plain'} wide {busy} onclick={go}>
-			{chosen.size > 0 ? `Continue with ${chosen.size}` : 'Skip'}
+			{chosen.size > 0 ? `Continue with ${chosen.size}` : 'Skip for now'}
 		</Button>
 	</div>
 </main>
@@ -62,53 +64,38 @@
 	}
 	ul {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
-		column-gap: 16px;
-		margin-block: 16px 24px;
+		grid-template-columns: repeat(auto-fill, minmax(min(calc(50% - 4px), max(96px, 5.6rem)), 1fr));
+		gap: 12px 8px;
+		margin-block: 20px 24px;
 	}
 	button {
-		position: relative;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 8px;
 		width: 100%;
 		height: 100%;
-		min-height: 48px;
-		padding-block: 8px;
-		border-bottom: 1px solid var(--line);
+		display: flex;
+		flex-direction: column;
 		text-align: start;
+		border-radius: 6px;
 		cursor: pointer;
-		transition: background-color 80ms linear;
 	}
-	button:active {
-		background: var(--sunk);
+	.art {
+		display: grid;
+		aspect-ratio: 1;
+		--fold: 34px;
 	}
-	button:focus-visible {
-		outline-offset: -4px;
-		border-radius: 10px;
+	button:active .art {
+		opacity: 0.85;
 	}
-	span {
+	.name {
 		display: block;
 		min-width: 0;
+		padding-block: 6px 4px;
+		hyphens: auto;
 	}
-	span::first-letter {
+	.name::first-letter {
 		text-transform: uppercase;
 	}
-	button :global(svg) {
-		color: var(--accent);
-	}
-	/* The same underline as an active tab. */
-	[aria-pressed='true'] {
-		font-weight: 600;
-	}
-	[aria-pressed='true']::after {
-		content: '';
-		position: absolute;
-		inset: auto 0 -1px;
-		height: 2px;
-		border-radius: 2px;
-		background: var(--accent);
+	[aria-pressed='true'] .name {
+		font-weight: 650;
 	}
 	.bar {
 		position: sticky;

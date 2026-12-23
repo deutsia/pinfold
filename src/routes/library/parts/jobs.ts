@@ -11,7 +11,7 @@ type Undo = () => Promise<SaveResult>;
 /** Called before each step. False stops the work there. */
 export type Step = (done: number) => boolean;
 
-const why = (r: SaveResult) => (!r.ok && r.reason === 'full' ? "The phone's storage is full." : 'The phone could not store it.');
+const why = (r: SaveResult) => (!r.ok && r.reason === 'full' ? "The phone's storage is full." : 'Try again.');
 
 /** Takes back removals, the last one first. What could not be put back can be tried again. */
 async function putBack(undos: Undo[], done: string): Promise<void> {
@@ -128,7 +128,7 @@ export async function downloadAll(pins: Pin[], step: Step = () => true): Promise
 	else if (HOPELESS.has(codeOf(reason) ?? 'IO')) {
 		const state = codeOf(reason) === 'ROUTE_DOWN' ? await Router.getRoute().catch(() => null) : null;
 		parts.push(nativeText(reason, state?.config).replace(/^Not saved\. /, ''));
-	} else if (left.length > 0) parts.push('The others did not load. They are still selected.');
+	} else if (left.length > 0) parts.push("The others didn't load. They are still selected.");
 	toast(parts.join(' '));
 	return left;
 }
@@ -141,7 +141,7 @@ function fileProblem(e: unknown, c: Collection): string {
 		case 'too-large':
 			return 'This collection is too large for one file.';
 		default:
-			return 'The collection could not be read. Try again.';
+			return "The collection couldn't be read. Try again.";
 	}
 }
 

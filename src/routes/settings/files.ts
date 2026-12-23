@@ -5,8 +5,8 @@ import { nativeText, toast } from '$lib/ui/index.ts';
 function problem(e: unknown): string {
 	if (e instanceof BackupError) {
 		return e.problem === 'too-large' || e.problem === 'too-many'
-			? 'There is too much in it for one file.'
-			: 'Your library is not loaded yet. Try again.';
+			? "That's too much for one file."
+			: "Your library isn't loaded yet. Try again.";
 	}
 	return codeOf(e) === 'STORAGE_FULL' ? "Not finished. The phone's storage is full." : nativeText(e);
 }

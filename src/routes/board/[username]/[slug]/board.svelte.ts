@@ -1,7 +1,7 @@
 import { getBoard, getBoardPins, getBoardSections, getSectionPins } from '$lib/api/index.ts';
 import type { Board, BoardRef, BoardSection, Pin } from '$lib/api/types.ts';
 import { boardKey, follows } from '$lib/data/follows.svelte.ts';
-import { allowPin, pagedList, type FullPagedList, type Snapshot } from '$lib/list/index.ts';
+import { leftOut, pagedList, type FullPagedList, type Snapshot } from '$lib/list/index.ts';
 import { takeBoard } from '$lib/passed.ts';
 import { renewed } from '../../shared.ts';
 import { Single } from '../../single.svelte.ts';
@@ -53,7 +53,7 @@ export class BoardModel implements Model {
 	#make(section: string, initial: Snapshot<Pin> | null = null): FullPagedList<Pin> {
 		return pagedList<Pin>({
 			initial,
-			allow: allowPin,
+			leaveOut: leftOut,
 			load: (cursor, signal) => {
 				// One "Try again" is enough for both.
 				if (cursor === null && this.details.error) void this.#loadDetails();

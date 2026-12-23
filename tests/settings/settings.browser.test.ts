@@ -162,7 +162,7 @@ test('a test names what is wrong, and a late result is not shown for another add
 test('a setting that no longer works: the screens say so, and either way out is one tap', async () => {
 	const lost = { config: null, blocked: 'damaged' } as const;
 	const { page, close } = await open('/settings/privacy', lost);
-	await expect.poll(() => note(page)).toMatch(/no longer works\. Nothing loads until you choose/);
+	await expect.poll(() => note(page)).toMatch(/no longer works\. Pictures load again once you pick/);
 	await close();
 	const without = await open(INSTANCE, lost);
 	expect(await without.page.getByRole('switch').count()).toBe(0);
@@ -205,7 +205,7 @@ test('history and searches: off deletes, but asks first; shorter keeps the newer
 	await sheet.getByRole('button', { name: 'Stop and delete history' }).click();
 	await expect.poll(kept).toBe(0);
 	expect(await stored('history')).toBe('off');
-	await page.getByText('Off. Nothing is recorded').first().waitFor();
+	await page.getByText('Find pictures you opened again').waitFor();
 	await sheet.waitFor({ state: 'detached' });
 
 	await click('Keep recent searches', 'switch');
@@ -220,7 +220,7 @@ test('a switch only moves when the phone and the store both took the change', as
 	const on = (name: string) => page.getByRole('switch', { name, exact: true }).getAttribute('aria-checked');
 	await page.evaluate(() => (window.__pinfold.device.failWith = 'NOT_SUPPORTED'));
 	await click('App lock', 'switch');
-	await says(/First set a screen lock/);
+	await says(/Set a screen lock/);
 	expect([await on('App lock'), await stored('appLock')]).toEqual(['false', undefined]);
 	await page.evaluate(() => (window.__pinfold.device.failWith = null));
 	await click('App lock', 'switch');
@@ -250,7 +250,7 @@ test('erase lists what goes and asks once; a failure is told', async () => {
 	expect(await calls('eraseAll')).toEqual([]);
 	await page.evaluate(() => (window.__pinfold.device.failWith = 'IO'));
 	await sheet.getByRole('button', { name: 'Erase everything' }).click();
-	await says(/Not erased/);
+	await says(/That didn't work/);
 	expect(await sheet.count()).toBe(1);
 	await page.evaluate(() => (window.__pinfold.device.failWith = null));
 	await sheet.getByRole('button', { name: 'Erase everything' }).click();
@@ -259,7 +259,7 @@ test('erase lists what goes and asks once; a failure is told', async () => {
 });
 
 test('appearance changes at once and Reset touches nothing else', async () => {
-	const { page, click, says, stored, calls, problems, close } = await open('/settings', {}, [setting('hideAi', true)]);
+	const { page, click, says, stored, calls, problems, close } = await open('/settings', {}, [setting('hideAi', false)]);
 	const look = () => page.evaluate(() => ({ ...document.documentElement.dataset }) as Record<string, string>);
 	await click('Black', 'radio');
 	await click('Sea', 'radio');
@@ -273,13 +273,29 @@ test('appearance changes at once and Reset touches nothing else', async () => {
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Reset appearance' }).click();
 	await says('Appearance reset');
 	expect(await look()).toMatchObject({ theme: 'system', accent: 'rose' });
-	expect(await stored('hideAi')).toBe(true);
+	expect(await stored('hideAi')).toBe(false);
 	await page.evaluate(() => (window.__pinfold.store.failWrites = 'STORAGE_ERROR'));
 	await click('Dark', 'radio');
 	await says(/Not changed/);
 	expect((await look()).theme).toBe('system');
 	expect(problems).toEqual([]);
 	await close();
+});
+
+test('AI pictures are off and products on until the user changes that; an instance cannot tell them apart', async () => {
+	const { page, click, stored, close } = await open('/settings');
+	const on = (name: string) => page.getByRole('switch', { name }).getAttribute('aria-checked');
+	expect([await on('Show AI pictures'), await on('Show products')]).toEqual(['false', 'true']);
+	expect(await page.getByText(/^Your instance/).count()).toBe(0);
+	await click('Show AI pictures', 'switch');
+	await expect.poll(() => stored('hideAi')).toBe(false);
+	await click('Show products', 'switch');
+	await expect.poll(() => stored('hideShopping')).toBe(true);
+	expect([await on('Show AI pictures'), await on('Show products')]).toEqual(['true', 'false']);
+	await close();
+	const other = await open('/settings', I2P);
+	await other.page.getByText(/^Your instance doesn't pass on these labels/).waitFor();
+	await other.close();
 });
 
 test('a backup is saved, and opening one leads to the import screen', async () => {
@@ -356,6 +372,7 @@ interface View { name: string; path: string; route?: Route; store?: Op[]; act?: 
 const button = (name: RegExp) => (page: Page) => page.getByRole('button', { name }).click();
 const VIEWS: View[] = [
 	{ name: 'settings', path: '/settings', store: FULL },
+	{ name: 'settings-instance', path: '/settings', route: I2P },
 	{ name: 'storage', path: '/settings', act: button(/^Loaded pictures/) },
 	{ name: 'privacy', path: '/settings/privacy' },
 	{ name: 'privacy-instance', path: '/settings/privacy', route: I2P, store: FULL },

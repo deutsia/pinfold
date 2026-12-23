@@ -2,7 +2,7 @@
 	let { onclick, label = 'Tap to retry' }: { onclick: () => void; label?: string } = $props();
 </script>
 
-<button type="button" {onclick} aria-label="{label}: picture did not load"><span class="type-tiny">{label}</span></button>
+<button type="button" {onclick} aria-label="{label}: picture didn't load"><span class="type-tiny">{label}</span></button>
 
 <style>
 	button {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
 	import { searchBoards, searchPeople, searchPins, type Board, type Page, type Pin, type Profile } from '../api/index.ts';
-	import { allowPin, loadScreen, pagedList } from '../list/index.ts';
+	import { leftOut, loadScreen, pagedList, type LeftOut } from '../list/index.ts';
 	import { BoardTile, Button, PersonRow, PinGrid } from '../ui/index.ts';
 	import ItemList from './ItemList.svelte';
 	import { passBoard, passPerson } from '../passed.ts';
@@ -14,8 +14,8 @@
 
 	type Person = Profile & { id: string };
 	type Load<T> = (cursor: string | null, signal: AbortSignal) => Promise<Page<T>>;
-	const make = <T extends { id: string }>(load: Load<T>, allow?: (item: T) => boolean) =>
-		pagedList<T>({ load, allow, initial: loadScreen<T>(screenKey) });
+	const make = <T extends { id: string }>(load: Load<T>, leaveOut?: (item: T) => LeftOut | null) =>
+		pagedList<T>({ load, leaveOut, initial: loadScreen<T>(screenKey) });
 
 	const boards = type === 'boards' ? make<Board>((cursor, signal) => searchBoards(q, { cursor, signal })) : null;
 	const people = type === 'people'
@@ -26,13 +26,13 @@
 		: null;
 	const pins = boards || people
 		? null
-		: make<Pin>((cursor, signal) => searchPins(q, { cursor, signal, videosOnly: type === 'videos' }), allowPin);
+		: make<Pin>((cursor, signal) => searchPins(q, { cursor, signal, videosOnly: type === 'videos' }), leftOut);
 	const list = pins ?? boards ?? people;
 	onDestroy(() => list?.dispose());
 
-	const nothing = $derived(!!list && list.phase === 'end' && list.items.length === 0 && list.hiddenCount === 0);
+	const nothing = $derived(!!list && list.phase === 'end' && list.items.length === 0 && Object.values(list.leftOut).every((n) => n === 0));
 	const shorter = fewerWords(q);
-	const empty = `${{ pins: 'Nothing', videos: 'No videos', boards: 'No boards', people: 'Nobody' }[type]} for “${q}”.`;
+	const empty = `${{ pins: 'Nothing', videos: 'No videos', boards: 'No boards', people: 'No people' }[type]} for “${q}”.`;
 	const count = (n: number, one: string, many: string) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
 	const boardSub = (b: Board) =>
 		[b.pinCount > 0 ? count(b.pinCount, 'pin', 'pins') : '', b.owner?.name || b.username].filter(Boolean).join(', ');

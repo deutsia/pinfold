@@ -1,7 +1,7 @@
 import { getProfile, getProfileBoards, getProfilePins } from '$lib/api/index.ts';
 import type { Board, PersonRef, Pin, Profile } from '$lib/api/types.ts';
 import { follows, personKey } from '$lib/data/follows.svelte.ts';
-import { allowPin, pagedList, type FullPagedList, type Snapshot } from '$lib/list/index.ts';
+import { leftOut, pagedList, type FullPagedList, type Snapshot } from '$lib/list/index.ts';
 import { takePerson } from '$lib/passed.ts';
 import { needsAccount, renewed } from '../../board/shared.ts';
 import { Single } from '../../board/single.svelte.ts';
@@ -54,7 +54,7 @@ export class PersonModel implements Model {
 	#makePins(initial: Snapshot<Pin> | null = null): FullPagedList<Pin> {
 		return pagedList<Pin>({
 			initial,
-			allow: allowPin,
+			leaveOut: leftOut,
 			load: (cursor, signal) => {
 				this.#together(cursor);
 				return getProfilePins(this.username, { cursor, signal });

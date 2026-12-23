@@ -1,7 +1,7 @@
 import type { Pin } from '$lib/api/types.ts';
 import { library } from '$lib/data/library.svelte.ts';
 import type { Collection } from '$lib/data/model.ts';
-import { fixedList, type PagedList, type PagedListExtras } from '$lib/list/index.ts';
+import { fixedList, NONE_LEFT_OUT, type PagedList, type PagedListExtras } from '$lib/list/index.ts';
 
 /** The page of every saved pin. */
 export const ALL = 'all';
@@ -41,7 +41,7 @@ export function savedList(read: () => Pin[]): PagedList<Pin> & Partial<PagedList
 	const list = fixedList(read);
 	return {
 		get items() { return list.items; },
-		phase: 'end', error: null, moreError: null, hiddenCount: 0,
+		phase: 'end', error: null, moreError: null, leftOut: NONE_LEFT_OUT,
 		start: list.start, more: list.more, retry: list.retry, refresh: list.refresh, dispose: list.dispose,
 		snapshot: (scrollTop, topId) => ({ items: [], cursor: null, scrollTop, topId })
 	};

@@ -9,7 +9,7 @@
 	const boards = $derived(follows.list.filter((f) => f.kind === 'board'));
 	const people = $derived(follows.list.filter((f) => f.kind === 'person'));
 
-	const NOT_STORED = 'Not changed. The phone could not store it.';
+	const NOT_STORED = 'Not changed. Try again.';
 	const nameOf = (f: Follow) =>
 		f.kind === 'topic' ? f.topic.name : f.kind === 'board' ? f.board.name || f.board.slug : f.person.name || f.person.username;
 
@@ -28,7 +28,7 @@
 				return followTopic({ id: null, name: link.query.slice(0, 100) });
 			case 'pin':
 			case 'short':
-				return 'This link leads to a picture, or does not say where it leads. Use the link of a board or person.';
+				return "This only works with the link of a board or person.";
 		}
 		if (/^https?:\/\//i.test(value)) return 'Only links of boards and people on Pinterest work here.';
 		return followTopic({ id: null, name: value.slice(0, 100).toWellFormed() });
@@ -73,7 +73,7 @@
 
 <Header title="Following" back sticky />
 <main data-screen="settings-following" class="set">
-	<p class="lead">Your list is kept on this phone. Nobody is told that you follow them.</p>
+	<p class="lead">New pictures from these show up on Home. The list stays on your phone, and people aren't notified.</p>
 	<div class="add"><form
 		onsubmit={(e) => {
 			e.preventDefault();

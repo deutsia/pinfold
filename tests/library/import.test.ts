@@ -72,7 +72,7 @@ test('stopping keeps what was found and can go on', async () => {
 
 test('paste.rs answers are told apart', async () => {
 	expect((await getOldShare(URL_, never)).ids).toHaveLength(2);
-	const messages: Record<number, RegExp> = { 404: /any more/, 206: /a part/, 503: /right now/, 200: /not a Pinfold/ };
+	const messages: Record<number, RegExp> = { 404: /any more/, 206: /a part/, 503: /right now/, 200: /n't lead to a Pinfold/ };
 	for (const [status, text] of Object.entries(messages)) {
 		fakes.router.reply = { status: Number(status), body: 'x' };
 		const e = await getOldShare(URL_, never).catch((e: unknown) => e);
@@ -84,14 +84,14 @@ test('paste.rs answers are told apart', async () => {
 		await expect(getOldShare(URL_, never)).rejects.toMatchObject({ kind });
 	}
 	fakes.router.failWith = 'ROUTE_DOWN';
-	await expect(getOldShare(URL_, never)).rejects.toThrow('paste.rs cannot be reached right now.');
+	await expect(getOldShare(URL_, never)).rejects.toThrow("paste.rs can't be reached right now.");
 	fakes.router.failWith = 'NOT_ALLOWED';
 	await expect(getOldShare(URL_, never)).rejects.toBeInstanceOf(ImportProblem);
 	expect(fakes.router.requests.every((r) => r.kind === 'legacy-share' && r.url === URL_)).toBe(true);
 });
 
 test('files: each problem has its own words, and an old share inside a file is known', async () => {
-	expect(() => readFile('hello')).toThrow(/not a Pinfold file/);
+	expect(() => readFile('hello')).toThrow(/n't a Pinfold file/);
 	expect(() => readFile('{"app":"pinfold","format":3}')).toThrow(/newer/);
 	expect(() => readFile(JSON.stringify({ app: 'pinfold', format: 2, kind: 'collection', pins: Array(501).fill(0) }))).toThrow(/more entries/);
 	expect(readFile(JSON.stringify({ n: 'Old', p: ['1', 'e1_abc'] }))).toMatchObject({ kind: 'share', share: { ids: ['1'], skipped: 1 } });

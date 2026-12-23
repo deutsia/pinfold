@@ -96,6 +96,8 @@ describe('pin fields', () => {
 	test('AI markers', async () => {
 		answerFile('search_pins_next_page.json');
 		expect((await api.searchPins('a')).items.map((p) => p.aiMarked)).toEqual([true, true, true, false]);
+		// Values never seen on an AI picture, and things that only sound like it.
+		for (const v of [null, 0, 1, '16', {}]) expect((await parsed({ digital_media_source_type: v })).aiMarked).toBe(false);
 		expect((await parsed({ gen_ai_topics: ['home decor'] })).aiMarked).toBe(false);
 	});
 

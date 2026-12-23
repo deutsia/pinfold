@@ -22,11 +22,11 @@
 </script>
 
 <Trouble
-	title="Pinfold cannot read its storage"
-	text="Nothing was changed or deleted. Try again, and if that does not help, restart the phone."
+	title="Pinfold can't open your library"
+	text="Nothing was deleted. Try again, and if that doesn't help, restart your phone."
 >
 	<Button kind="main" onclick={() => boot()}>Try again</Button>
-	<Button onclick={() => copyDetails('storage cannot be read')}>Copy details</Button>
+	<Button onclick={() => copyDetails("storage can't be read")}>Copy details</Button>
 	<Button kind="danger" onclick={() => (erasing = true)}>Erase everything</Button>
 	{#snippet more()}
 		<OldLibrary title="An older copy" text="From before the last big update. You can look at it and download pictures." />

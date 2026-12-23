@@ -14,13 +14,13 @@
     <string name="player_close">Close</string>
     <string name="player_retry">Try again</string>
     <string name="player_loading">Loading</string>
-    <string name="player_failed">This video could not be played.</string>
+    <string name="player_failed">This video didn\'t load.</string>
     <string name="player_offline">No connection.</string>
-    <string name="player_timeout">The answer took too long.</string>
+    <string name="player_timeout">This is taking too long.</string>
 
     <!-- App lock and sharing (N2) -->
     <string name="lock_title">Pinfold is locked</string>
-    <string name="lock_reason">Use your phone\'s screen lock to open it.</string>
+    <string name="lock_reason">Unlock it with your screen lock.</string>
     <string name="lock_unlock">Unlock</string>
     <string name="share_with">Share with</string>
 </resources>

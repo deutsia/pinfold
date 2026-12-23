@@ -8,6 +8,11 @@ import { canonicalImageUrl, safeColor, safeLink } from './urls.ts';
 
 const MAX_TEXT = 5000;
 const MAX_TAGS = 10;
+/**
+ * Values of `digital_media_source_type` seen on pictures made with AI. The field may well name ordinary sources too, such
+ * as a camera, so a value that is not known does not count.
+ */
+const AI_SOURCES: readonly unknown[] = [11, 16, 18];
 
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const number = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
@@ -164,7 +169,7 @@ export function parsePin(v: unknown): Pin | null {
 		board: parseBoardRef(raw.board),
 		author: parsePerson(raw.pinner) ?? parsePerson(raw.native_creator),
 		createdAt: parseDate(raw.created_at),
-		aiMarked: Boolean(raw.digital_media_source_type),
+		aiMarked: AI_SOURCES.includes(raw.digital_media_source_type),
 		shopping: list(raw.shopping_flags).length > 0 || products.length > 0 || raw.is_eligible_for_pdp === true,
 		tags: parseTags(raw.pin_join)
 	};

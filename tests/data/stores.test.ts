@@ -126,10 +126,12 @@ test('settings: saved per key, unknown values refused, appearance reset leaves t
 	const odd = await started({
 		store: [
 			{ ns: 'setting', k: 'theme', v: '"pink"' }, { ns: 'setting', k: 'accent', v: '{' },
-			{ ns: 'setting', k: 'lessData', v: 'true' }, { ns: 'setting', k: '__proto__', v: '{"hideAi":true}' }
+			{ ns: 'setting', k: 'lessData', v: 'true' }, { ns: 'setting', k: '__proto__', v: '{"hideAi":false}' }
 		]
 	});
-	expect(odd.settings.current).toEqual({ ...odd.settings.current, theme: 'system', accent: 'rose', lessData: true, hideAi: false });
+	expect(odd.settings.current).toEqual({ ...odd.settings.current, theme: 'system', accent: 'rose', lessData: true, hideAi: true });
+	const chose = await started({ store: [{ ns: 'setting', k: 'hideAi', v: 'false' }] });
+	expect(chose.settings.current.hideAi).toBe(false);
 });
 
 test('follows: toggle, order, one per key', async () => {

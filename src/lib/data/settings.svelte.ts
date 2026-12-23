@@ -16,7 +16,7 @@ export const DEFAULTS: Settings = {
 	recentSearches: false,
 	onlineSuggestions: false,
 	suggestionsDeclined: false,
-	hideAi: false,
+	hideAi: true,
 	hideShopping: false,
 	hideInRecents: true,
 	blockScreenshots: false,

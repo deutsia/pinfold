@@ -9,7 +9,7 @@
 	let { error, retry }: { error: unknown; retry: () => void } = $props();
 </script>
 
-<Trouble title="This screen stopped working" text="Something in Pinfold went wrong here. What you saved is not affected.">
+<Trouble title="This screen stopped working" text="Something in Pinfold went wrong here. What you saved isn't affected.">
 	<Button kind="main" onclick={retry}>Try again</Button>
 	{#if place.canGoBack}<Button onclick={goBack}>Go back</Button>{:else}<Button onclick={() => goToPlace('library')}>Open Library</Button>{/if}
 	<Button onclick={() => copyDetails(`screen ${page.route.id}`, error)}>Copy details</Button>

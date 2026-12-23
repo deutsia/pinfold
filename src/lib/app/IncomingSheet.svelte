@@ -60,11 +60,11 @@
 			const found = await lookUp(p.url, job.signal);
 			if (job.signal.aborted) return;
 			if (found) incoming.show(found);
-			else problem = 'This link does not lead to a pin, board or profile that Pinfold can open.';
+			else problem = "This link doesn't lead to a pin, board or profile that Pinfold can open.";
 		} catch (e) {
 			if (job.signal.aborted) return;
 			const kind = e instanceof ApiError ? e.kind : 'unreadable';
-			problem = kind === 'not-on-route' ? 'The instance cannot look up short links.' : describe(kind, app.route?.config).title;
+			problem = kind === 'not-on-route' ? "Short links don't work with an instance." : describe(kind, app.route?.config).title;
 		} finally {
 			if (running === job) running = null;
 		}
@@ -76,9 +76,9 @@
 		<p class="what">{what}</p>
 		<p class="type-small note">
 			{#if shown.kind === 'short'}
-				Only Pinterest knows where a short link leads, so Pinfold asks there.
+				This is a short link. Pinfold asks Pinterest where it leads.
 			{:else}
-				This came from another app. Nothing has been loaded yet.
+				Shared from another app.
 			{/if}
 		</p>
 		{#if problem}<p class="problem" role="alert">{problem}</p>{/if}

@@ -63,11 +63,11 @@ test('a library that cannot be read is not shown as empty, and trying again read
 	});
 	for (const where of ['/library', KITCHEN, '/library/recent', '/import']) {
 		await page.goto(app.origin + where);
-		await page.getByText('Pinfold cannot read its storage').waitFor();
+		await page.getByText("Pinfold can't open your library").waitFor();
 		expect(await page.getByText(/appear here|no longer here/).count()).toBe(0);
 	}
 	await page.goto(`${app.origin}/library`);
-	await page.getByText('Pinfold cannot read its storage').waitFor();
+	await page.getByText("Pinfold can't open your library").waitFor();
 	await page.evaluate(() => (window.__pinfold.store.failReads = null));
 	await button(page, 'Try again').click();
 	await page.getByRole('link', { name: 'All saved' }).waitFor();
@@ -130,7 +130,7 @@ test('downloads report failures truthfully and leave the failed pins selected', 
 	for (const n of [0, 1, 2]) await page.getByRole('checkbox').nth(n).click();
 	await page.evaluate(() => (window.__pinfold.device.failWith = 'BAD_CONTENT'));
 	await button(page, 'Download selected pins').click();
-	await message(page).getByText('Nothing was saved. The others did not load.', { exact: false }).waitFor();
+	await message(page).getByText("Nothing was saved. The others didn't load.", { exact: false }).waitFor();
 	await page.getByRole('heading', { name: '3 selected' }).waitFor();
 	await page.evaluate(() => (window.__pinfold.device.failWith = null));
 	await button(page, 'Download selected pins').click();
@@ -251,7 +251,7 @@ test('search looks on the phone only and survives going to a pin and back', asyn
 
 test('recently viewed: off records nothing until it is turned on; clearing asks; day names stay in sight', async () => {
 	const off = await open('/library/recent');
-	await off.page.getByText('This is off.', { exact: false }).waitFor();
+	await off.page.getByText('Want to find pictures again?').waitFor();
 	await button(off.page, 'Turn on').click();
 	await off.page.getByText('Pins you open appear here.').waitFor();
 	expect(await off.page.evaluate(() => window.__pinfold.store.dump().setting.history)).toBe('"keep"');
@@ -335,7 +335,7 @@ test('a backup says what is in it, and its look is only taken when wanted', asyn
 	await button(page, 'Choose a file').click();
 	await page.getByRole('heading', { name: 'A Pinfold backup' }).waitFor();
 	expect((await page.locator('dl').innerText()).replace(/\n+/g, ' ')).toBe('Pins 60, 52 new Collections 1 Followed 1 Hidden people 1');
-	await page.getByText('1 entry is not usable and will be left out.').waitFor();
+	await page.getByText("1 entry couldn't be read and will be left out.").waitFor();
 	await page.getByRole('switch').click();
 	await button(page, 'Import all of it').click();
 	await page.getByRole('link', { name: 'Garden' }).waitFor();
@@ -364,12 +364,12 @@ test('a code from outside asks before each request, and the way back does not im
 });
 
 const KINDS = [
-	['OFFLINE', 'No connection.'], ['ROUTE_DOWN', 'paste.rs cannot be reached right now.'], ['TIMEOUT', 'The answer took too long.'],
-	['BLOCKED', 'Your instance setting needs a look.'], ['NOT_ALLOWED', 'paste.rs sent something Pinfold cannot use.']
+	['OFFLINE', 'No connection.'], ['ROUTE_DOWN', "paste.rs can't be reached right now."], ['TIMEOUT', 'This is taking too long.'],
+	['BLOCKED', 'Your instance setting needs a look.'], ['NOT_ALLOWED', "paste.rs sent something Pinfold can't use."]
 ] as const;
 test('every way the code can fail is named', async () => {
 	const { page, close } = await app.open('/import?code=abcde', { seed: seedOf({ pins: 1 }) });
-	await page.getByText('Both see your internet address and what is asked for.').waitFor();
+	await page.getByText('Like any website, both can see your internet address and what you load.').waitFor();
 	for (const [code, text] of KINDS) {
 		await page.evaluate((c) => (window.__pinfold.router.failWith = c), code);
 		await button(page, /^(Get the collection|Try again)$/).click();
@@ -389,19 +389,19 @@ test('pins of an old code: refused, unreadable and gone pins are told apart, not
 	}, [status, body] as const);
 	await answer(403);
 	await button(page, 'Get the collection').click();
-	await page.getByText('Pinterest is not answering this phone right now.').waitFor();
+	await page.getByText("Pinterest isn't answering right now.").waitFor();
 	await page.getByText('0 of 3 pins').waitFor();
-	await button(page, 'Do not import').click();
+	await button(page, "Cancel").click();
 	await page.getByLabel('Link or code').fill('pinfold://import/abcde');
 	await answer(200, '{"x":1}');
 	await button(page, 'Continue').click();
 	await button(page, 'Get the collection').click();
-	await page.getByText('Pinterest changed something and Pinfold cannot read it.').waitFor();
+	await page.getByText("Pinfold couldn't read what Pinterest sent.").waitFor();
 	await answer(0);
 	await button(page, 'Try again').click();
 	await button(page, 'Save 3 pins').waitFor();
 	await page.getByText('Found 3 of 4 pins.').waitFor();
-	await page.getByText('1 entry is not usable and will be left out.').waitFor();
+	await page.getByText("1 entry couldn't be read and will be left out.").waitFor();
 	await close();
 });
 
@@ -409,7 +409,7 @@ test('an instance cannot fetch old codes, and that is said before anything is se
 	const { page, close } = await app.open('/import?code=abcde', {
 		seed: { ...seedOf({}), route: { config: { mode: 'instance', base: 'https://pins.example.org', images: 'query' } } }
 	});
-	await page.getByText('The instance cannot do that.').waitFor();
+	await page.getByText("This doesn't work with an instance.").waitFor();
 	expect(await button(page, 'Get the collection').count()).toBe(0);
 	expect(await page.evaluate(() => window.__pinfold.router.requests)).toEqual([]);
 	await close();

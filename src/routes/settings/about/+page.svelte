@@ -19,7 +19,7 @@
 
 <Header title="About" back sticky />
 <main data-screen="settings-about" class="set">
-	<p class="lead">Pinfold shows public pictures from Pinterest without an account. It is not affiliated with Pinterest.</p>
+	<p class="lead">Pictures from Pinterest, without an account. Pinfold is an independent app, not affiliated with Pinterest.</p>
 	<Row title="Version" sub={info?.version || 'Unknown'} />
 	{#if info?.webView}<Row title="Android System WebView" sub={info.webView} />{/if}
 	<Row title="Source code" sub="github.com/deutsia/pinfold" icon="open-out" onclick={() => visit(SOURCE)} />

@@ -66,7 +66,7 @@
 				{#if feed.quietError}<State error={feed.quietError} compact onretry={feed.retryQuietly} />{/if}
 				{#if failed.length > 0 && view.list.items.length > 0 && !view.list.error}
 					<div class="failed" role="status">
-						<p class="type-small">{failed.length} of {sources.length} sources did not load</p>
+						<p class="type-small">{failed.length} of {sources.length} sources didn't load</p>
 						<Button kind="quiet" onclick={() => (showingFailures = true)}>Show</Button>
 					</div>
 				{/if}
@@ -86,7 +86,7 @@
 
 <EditSources open={editing} onclose={doneEditing} />
 
-<Sheet open={showingFailures} title="Did not load" onclose={() => (showingFailures = false)}>
+<Sheet open={showingFailures} title="Didn't load" onclose={() => (showingFailures = false)}>
 	{#each failed as f (f.key)}
 		<Row title={f.name} sub={describe(f.error.kind).short} />
 	{/each}

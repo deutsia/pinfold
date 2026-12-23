@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { searches } from '../data/searches.svelte.ts';
-	import { settings } from '../data/settings.svelte.ts';
+	import { settings, settingsTable } from '../data/settings.svelte.ts';
 	import { Router } from '../native/index.ts';
 	import { Button, IconButton, notSaved, Row, toast } from '../ui/index.ts';
 	import { looksLikeAddress, pastedLink } from './links.ts';
@@ -21,6 +21,14 @@
 
 	let canAsk = $state(false);
 	let recents = $state<HTMLElement>();
+	/** Offered until the user has said yes or no, here or under Privacy. */
+	const offerRecents = $derived(!settings.current.recentSearches && !settingsTable.isChosen('recentSearches'));
+
+	async function keepRecents(recentSearches: boolean) {
+		const r = await settings.set({ recentSearches });
+		if (!r.ok) toast(notSaved(r));
+		else if (recentSearches) toast('Your next searches show up here');
+	}
 
 	$effect(() => {
 		// An instance has no suggestions, so nothing is offered there.
@@ -45,7 +53,7 @@
 
 	async function remove(q: string, i: number) {
 		const r = await searches.remove(q);
-		if (!r.ok) return toast('Not removed. The phone could not store the change.');
+		if (!r.ok) return toast('Not removed. Try again.');
 		await tick();
 		const buttons = recents?.querySelectorAll<HTMLElement>('.icon-button');
 		buttons?.[Math.min(i, buttons.length - 1)]?.focus({ preventScroll: true });
@@ -54,7 +62,7 @@
 	async function clear() {
 		const before = searches.list;
 		const r = await searches.clear();
-		if (!r.ok) return toast('Not cleared. The phone could not store the change.');
+		if (!r.ok) return toast('Not cleared. Try again.');
 		toast('Recent searches cleared', {
 			label: 'Undo',
 			run: async () => {
@@ -86,6 +94,16 @@
 			{/each}
 		</ul>
 	</section>
+	{#if offerRecents}
+		<div class="offer">
+			<p class="type-label">Keep your recent searches here?</p>
+			<p class="type-small">Handy for searching again. They stay on this phone.</p>
+			<div>
+				<Button onclick={() => keepRecents(true)}>Turn on</Button>
+				<Button kind="quiet" onclick={() => keepRecents(false)}>Not now</Button>
+			</div>
+		</div>
+	{/if}
 {:else if link}
 	<section>
 		<h2 class="only-spoken">Link</h2>
@@ -104,8 +122,8 @@
 	</section>
 	{#if !on && canAsk && !settings.current.suggestionsDeclined}
 		<div class="offer">
-			<p class="type-label">Get suggestions from Pinterest as you type</p>
-			<p class="type-small">Pinterest then receives unfinished words, before you search. Off until you turn it on.</p>
+			<p class="type-label">Want suggestions as you type?</p>
+			<p class="type-small">They come from Pinterest, which gets the words while you type them.</p>
 			<div>
 				<Button onclick={turnOn}>Turn on</Button>
 				<Button kind="quiet" onclick={decline}>Not now</Button>

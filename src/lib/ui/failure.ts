@@ -28,54 +28,54 @@ export function describe(kind: FailureKind, config: RouteConfig | null = null): 
 			return {
 				title: 'No connection.',
 				short: 'No connection. Showing what is on this phone.',
-				text: 'This page loads by itself when the connection is back.',
+				text: "This page loads by itself once you're back online.",
 				remedies: ['retry']
 			};
 		case 'route-down':
 			return base
-				? said('The instance is not answering.', CHECK[netOf(base)], 'retry')
-				: said('Pinterest cannot be reached right now.', 'Wait a little, then try again.', 'retry');
+				? said("The instance isn't answering.", CHECK[netOf(base)], 'retry')
+				: said("Pinterest can't be reached right now.", 'Wait a little, then try again.', 'retry');
 		case 'route-blocked':
 			return {
 				title: 'Your instance setting needs a look.',
 				short: 'Your instance setting needs a look.',
-				text: 'Nothing loads until you pick an instance or go on without one.',
+				text: 'Pick an instance, or go on without one, and pictures load again.',
 				remedies: ['instance']
 			};
 		case 'not-on-route':
 			return said(
-				'The instance cannot do that.',
-				'It can search and show pictures. Turn it off to see boards, people and videos.',
+				"This doesn't work with an instance.",
+				'An instance can search and show pictures. Turn it off to see boards, people and videos.',
 				'instance'
 			);
 		case 'refused':
 			return base
-				? said('The instance is not answering right now.', CHECK[netOf(base)], 'retry')
+				? said("The instance isn't answering right now.", CHECK[netOf(base)], 'retry')
 				: {
-						title: 'Pinterest is not answering this phone right now.',
-						short: 'Pinterest is not answering right now.',
+						title: "Pinterest isn't answering right now.",
+						short: "Pinterest isn't answering right now.",
 						text: 'Wait a little, then try again.',
 						remedies: ['retry']
 					};
 		case 'not-found':
-			return said('This is no longer on Pinterest.', 'It was removed, or it is not public.');
+			return said('This is no longer on Pinterest.', "It was removed, or it isn't public.");
 		case 'unreadable':
 			return base
-				? said('Pinfold cannot read what the instance sent.', 'It may not be a Binternet instance, or it only lets browsers in.', 'retry')
+				? said("Pinfold can't read what the instance sent.", 'It may not be a Binternet instance, or it only works in a browser.', 'retry')
 				: {
-						title: 'Pinterest changed something and Pinfold cannot read it.',
-						short: 'Pinfold could not read the answer.',
-						text: 'An update may be needed.',
+						title: "Pinfold couldn't read what Pinterest sent.",
+						short: "Pinfold couldn't read what Pinterest sent.",
+						text: 'Try again. If it keeps happening, Pinfold may need an update.',
 						remedies: ['retry', 'details']
 					};
 		case 'timeout':
 			return said(
-				'The answer took too long.',
+				'This is taking too long.',
 				base && netOf(base) !== 'web' ? CHECK[netOf(base)] : 'The connection may be slow right now.',
 				'retry'
 			);
 		case 'cancelled':
-			return { title: 'Stopped.', short: 'Stopped.', text: 'Nothing more is loading.', remedies: ['retry'] };
+			return { title: 'Stopped.', short: 'Stopped.', text: 'You can load it again at any time.', remedies: ['retry'] };
 	}
 }
 

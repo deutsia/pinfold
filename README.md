@@ -1,26 +1,26 @@
 # Pinfold
 
-Pinfold is an Android app for looking at public pictures from Pinterest without an account. It has no ads of its own, no trackers and no server behind it: your phone asks Pinterest itself, or a Binternet instance if you turn one on.
+Pinfold is an Android app for browsing Pinterest without an account. Follow topics you like, save pictures into collections, and keep all of it on your phone. It has no ads of its own and no trackers.
 
-It is an independent project and not affiliated with Pinterest.
+It is an independent project, not affiliated with Pinterest.
 
 ## What it does
 
-- Home shows pictures for the topics, boards and people you follow. Following happens on the phone; nobody is told.
+- Home shows pictures for the topics, boards and people you follow. The list stays on your phone.
 - Search for pins, videos, boards and people, and look through boards and profiles.
 - Save pins, sort them into collections and search what you saved.
 - Download pictures and videos to the gallery.
 - Pass a collection on as a file, and keep a backup of everything as a file.
-- Hide single pins or everything from one person.
+- Hide single pins or everything from one person. Pictures that Pinterest labels as AI are left out unless you turn them on; it does not label all of them.
 - Light, dark and black themes, and text up to 200 percent.
 
-Old share links and codes can still be opened. New ones are no longer made: they put your list on a public website.
+Share links and codes from older versions still open. Collections are now shared as files, so they no longer pass through a public website.
 
 ## Binternet instances
 
-Pictures come from Pinterest, which sees your internet address and what you search for, like any website you visit.
+Pictures normally come straight from Pinterest. Like any website, it can see your internet address and what you search for.
 
-If you prefer, turn on a [Binternet](https://github.com/AhwxOrg/Binternet) instance under Settings. It fetches from Pinterest for you. Search and pictures work through it; boards, people and videos do not.
+If you prefer, turn on a [Binternet](https://github.com/AhwxOrg/Binternet) instance under Settings. It fetches pictures from Pinterest for you. Search works with it; boards, people, videos and the AI labels do not.
 
 - Addresses ending in `.i2p` need an I2P app on the phone with its HTTP proxy at port 4444, addresses ending in `.onion` a Tor app with its SOCKS port at 9050. Pinfold uses them by itself. The operator of such an instance does not see your internet address; the operator of any other instance does. Both see what you search for.
 - While an instance is on, nothing goes to Pinterest around it, also when it does not answer.

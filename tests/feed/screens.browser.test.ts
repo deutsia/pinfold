@@ -7,7 +7,7 @@ import type { CannedReply } from '../../src/lib/native/fake/control.ts';
 import type { RouterCode } from '../../src/lib/native/router.ts';
 import { startHarness, type Harness, type OpenApp } from '../harness/browser.ts';
 import { drawnPictures } from '../ui/art.ts';
-import { drawnAnswers, drawnPin, seed, topic, visit } from './screens.ts';
+import { drawnAnswers, drawnPin, rawPin, seed, topic, visit } from './screens.ts';
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 /** Set it to a folder to keep a picture of every screen that is checked. */
@@ -86,13 +86,13 @@ test('one source that fails is named, and the others are shown', async () => {
 		window.__pinfold.router.handler = ({ url }) => (decodeURIComponent(url.search).includes('"query":"linen"') ? 'TIMEOUT' : null);
 	});
 	await visit(page, '/');
-	await page.getByText('1 of 3 sources did not load').waitFor();
+	await page.getByText("1 of 3 sources didn't load").waitFor();
 	expect(await page.locator('main li').count()).toBeGreaterThan(3);
 	await page.getByRole('button', { name: 'Show' }).click();
 	await page.getByRole('dialog').getByText('linen').waitFor();
 	await page.evaluate(() => (window.__pinfold.router.handler = null));
 	await page.getByRole('dialog').getByRole('button', { name: 'Try again' }).click();
-	await expect.poll(() => page.getByText('sources did not load').count()).toBe(0);
+	await expect.poll(() => page.getByText("sources didn't load").count()).toBe(0);
 	await close();
 });
 
@@ -111,13 +111,13 @@ test('coming back to Home finds the same place', async () => {
 
 const FAILURES: [string, { code?: RouterCode; reply?: CannedReply }, RegExp][] = [
 	['offline', { code: 'OFFLINE' }, /No connection/],
-	['route-down', { code: 'ROUTE_DOWN' }, /Pinterest cannot be reached/],
+	['route-down', { code: 'ROUTE_DOWN' }, /Pinterest can't be reached/],
 	['route-blocked', { code: 'BLOCKED' }, /Your instance setting needs a look/],
-	['not-on-route', { code: 'NOT_ON_ROUTE' }, /The instance cannot do that/],
-	['refused', { reply: { status: 200, body: '<html>Checking your browser</html>' } }, /not answering this phone/],
+	['not-on-route', { code: 'NOT_ON_ROUTE' }, /This doesn't work with an instance/],
+	['refused', { reply: { status: 200, body: '<html>Checking your browser</html>' } }, /isn't answering right now/],
 	['not-found', { reply: { status: 404, body: '{"resource_response":{"error":{"http_status":404,"code":40}}}' } }, /no longer on Pinterest/],
-	['unreadable', { reply: { status: 200, body: '{"resource_response":{"data":{"other":[]}}}' } }, /cannot read it/],
-	['timeout', { code: 'TIMEOUT' }, /took too long/],
+	['unreadable', { reply: { status: 200, body: '{"resource_response":{"data":{"other":[]}}}' } }, /couldn't read what Pinterest sent/],
+	['timeout', { code: 'TIMEOUT' }, /taking too long/],
 	['cancelled', { code: 'CANCELLED' }, /Stopped/]
 ];
 test.each(FAILURES)('%s is named on Home and for every kind of result, never as "nothing found"', async (_, { code, reply }, text) => {
@@ -143,7 +143,7 @@ test('an instance searches pictures and says plainly that it cannot search board
 	});
 	await page.locator('main li').first().waitFor();
 	await page.getByRole('tab', { name: 'Boards' }).click();
-	await page.getByText('The instance cannot do that.').waitFor();
+	await page.getByText("This doesn't work with an instance.").waitFor();
 	await close();
 });
 
@@ -205,6 +205,82 @@ test('"Not now" to online suggestions is remembered, and nothing is sent while t
 	expect((await requests(page)).filter((url) => /Typeahead/.test(url))).toEqual([]);
 	expect(problems).toEqual([]);
 	await close();
+});
+
+/** Every search answers with these pages, the last one again and again. */
+const pagesOf = (page: Page, pages: object[][], end: boolean) =>
+	page.evaluate(({ pages, end }) => {
+		window.__pinfold.router.handler = ({ url }) => {
+			if (!url.pathname.includes('BaseSearchResource')) return null;
+			const n = Number(JSON.parse(url.searchParams.get('data')!).options.bookmarks[0] || 0);
+			const response = { data: { results: pages[Math.min(n, pages.length - 1)] }, bookmark: end && n >= pages.length - 1 ? '-end-' : String(n + 1) };
+			return { status: 200, body: JSON.stringify({ resource_response: response }) };
+		};
+	}, { pages, end });
+const ai = { digital_media_source_type: 16 };
+
+test('AI pictures are left out; a page full of them loads on by itself', async () => {
+	const { page, problems, close } = await app.open('/search', { seed: seed() });
+	await drawnPictures(page);
+	const aiPage = (from: number) => Array.from({ length: 10 }, (_, i) => rawPin(from + i, ai));
+	await pagesOf(page, [aiPage(0), [...aiPage(10), rawPin(30)], aiPage(40), [rawPin(50), rawPin(51), rawPin(52), rawPin(53)]], true);
+	await visit(page, '/search/results?q=cups&type=pins');
+	await expect.poll(() => page.locator('main li').count(), { timeout: 8000 }).toBe(5);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('only AI pictures found: said as it is, never as "nothing", with a way to show them', async () => {
+	const { page, problems, close } = await app.open('/search', { seed: seed() });
+	await drawnPictures(page);
+	await pagesOf(page, [[rawPin(1, ai), rawPin(2, ai), rawPin(3, ai)]], true);
+	await visit(page, '/search/results?q=cups&type=pins');
+	await page.getByText('There are 3 AI pictures here, and those are turned off.').waitFor();
+	expect(await main(page).innerText()).not.toMatch(/Nothing for|fewer words|another word/);
+	// The same after coming back.
+	await visit(page, '/settings');
+	await page.goBack();
+	await page.getByRole('button', { name: 'Show AI pictures' }).click();
+	await expect.poll(() => page.locator('main li').count()).toBe(3);
+	expect(await page.evaluate(() => window.__pinfold.store.dump().setting.hideAi)).toBe('false');
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('an endless run of AI pictures stops, and can go on', async () => {
+	const { page, close } = await app.open('/search', { seed: seed() });
+	await drawnPictures(page);
+	const pages = [0, 1, 2].map((p) => [rawPin(p * 2, ai), rawPin(p * 2 + 1, ai)]);
+	await pagesOf(page, [...pages, [rawPin(20)]], true);
+	await visit(page, '/search/results?q=cups&type=pins');
+	await page.getByText('There are 6 AI pictures here').waitFor();
+	expect(await requests(page)).toHaveLength(3);
+	await page.getByRole('button', { name: 'Keep looking' }).click();
+	await expect.poll(() => page.locator('main li').count(), { timeout: 8000 }).toBe(1);
+	await close();
+});
+
+test('recent searches are offered once, in their place', async () => {
+	const { page, close } = await app.open('/search', { seed: seed() });
+	const offer = page.getByText('Keep your recent searches here?');
+	await offer.waitFor();
+	await page.getByRole('button', { name: 'Not now' }).click();
+	await expect.poll(() => offer.count()).toBe(0);
+	expect(await page.evaluate(() => window.__pinfold.store.dump().setting.recentSearches)).toBe('false');
+	await visit(page, '/settings');
+	await page.goBack();
+	await page.getByText('Look around').waitFor();
+	expect(await offer.count()).toBe(0);
+	await close();
+
+	const other = await app.open('/search', { seed: seed() });
+	await other.page.getByRole('button', { name: 'Turn on' }).click();
+	await field(other.page).fill('linen');
+	await field(other.page).press('Enter');
+	await other.page.waitForURL('**/search/results**');
+	await visit(other.page, '/search');
+	await other.page.getByRole('heading', { name: 'Recent' }).waitFor();
+	await other.close();
 });
 
 test('changing the words in the results shows suggestions, and Go back returns to the results', async () => {

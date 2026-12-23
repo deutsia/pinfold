@@ -57,7 +57,7 @@ export function receive(i: Incoming): void {
 	const h = handle(i);
 	if (h.kind === 'unknown') {
 		preview = null;
-		toast('Pinfold cannot open this link.');
+		toast("Pinfold can't open this link.");
 	} else if (h.kind === 'import') {
 		preview = null;
 		void openScreen(h.path);

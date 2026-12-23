@@ -207,10 +207,12 @@ test('each source has its own list, which stays while Home is open and goes with
 });
 
 test('a filter that was turned on takes effect on what is already there', async () => {
-	const h = await home({ store: [...put([topic('cats')]), ...cached([pin(1, { aiMarked: true }), pin(2)], ['topic:cats'], 1000)] });
+	const h = await home({ store: [...put([topic('cats')]), ...cached([pin(1, { shopping: true }), pin(2), pin(3, { aiMarked: true })], ['topic:cats'], 1000)] });
 	await h.feed.open();
+	// AI pictures are left out without having been asked for, also those an earlier version kept.
+	expect(h.ids()).toEqual(['1001', '1002']);
 	h.fakes.router.failWith = 'OFFLINE';
-	await h.settings.set({ hideAi: true });
+	await h.settings.set({ hideShopping: true });
 	await h.feed.open();
 	await h.settled();
 	expect(h.ids()).toEqual(['1002']);

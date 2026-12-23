@@ -197,13 +197,13 @@ test('a switch moves only when the setting has changed', async () => {
 test('states: unreadable is not empty, a silent instance is named, offline retries by itself', async () => {
 	const onretry = vi.fn();
 	const view = render(State, { error: new ApiError('unreadable', 200), onretry });
-	expect((await screen.findByRole('alert')).textContent).toContain('cannot read it');
+	expect((await screen.findByRole('alert')).textContent).toContain("couldn't read what Pinterest sent");
 	expect(screen.getByRole('button', { name: 'Copy details' })).toBeTruthy();
 
 	const { Router } = await import('../../src/lib/native/index.ts');
 	await Router.setRoute({ config: { mode: 'instance', base: 'http://name.i2p' } });
 	await view.rerender({ error: new ApiError('route-down') });
-	await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('The instance is not answering. Check that your I2P app is running'));
+	await waitFor(() => expect(screen.getByRole('alert').textContent).toContain("The instance isn't answering. Check that your I2P app is running"));
 	expect(screen.getByRole('link', { name: 'Instance settings' }).getAttribute('href')).toBe('/settings/instance');
 
 	await fireEvent(window, new Event('online'));
@@ -377,7 +377,7 @@ test('a link is shown whole and without tracking before it opens', async () => {
 	await tick();
 	const dialog = screen.getByRole('dialog');
 	expect(dialog.textContent).toContain('http://example.com/a?id=1');
-	expect(dialog.textContent).toContain('not encrypted');
+	expect(dialog.textContent).toContain('no secure connection');
 	expect(fakes.device.calls).toEqual([]);
 	await fireEvent.click(screen.getByRole('button', { name: 'Open in browser' }));
 	expect(fakes.device.calls).toEqual([{ method: 'openExternal', args: { url: 'http://example.com/a?id=1' } }]);
@@ -399,5 +399,5 @@ test('sharing: numeric pins as a link, others as their source or the picture; do
 	fakes.device.failWith = 'PERMISSION_DENIED';
 	expect(await downloadPin(opaque)).toBe(false);
 	await tick();
-	expect(document.querySelector('.toast')?.textContent).toContain('not allowed to write');
+	expect(document.querySelector('.toast')?.textContent).toContain("isn't allowed to write");
 });

@@ -53,7 +53,7 @@
 			<PinGrid {list} filtered={false} screenKey={key} label="Found pins" />
 		{/if}
 	{:else}
-		<p class="hint">This looks only through what you saved. Nothing is sent.</p>
+		<p class="hint">Look through everything you saved.</p>
 	{/if}
 </main>
 

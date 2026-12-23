@@ -25,10 +25,10 @@ export const drawnPin = (n: number): Pin => ({
 });
 
 /** The same pin the way Pinterest sends it. */
-const rawPin = (n: number) => {
+export const rawPin = (n: number, change: object = {}) => {
 	const p = drawnPin(n);
 	const images = Object.fromEntries(p.image.sizes.map((s) => [`${s.w}x`, { url: s.url, width: s.w, height: s.h }]));
-	return { type: 'pin', id: p.id, title: p.title, alt_text: p.alt, images, dominant_color: p.color };
+	return { type: 'pin', id: p.id, title: p.title, alt_text: p.alt, images, dominant_color: p.color, ...change };
 };
 const rawBoard = (n: number) => ({
 	type: 'board', id: String(900 + n), url: `/alder/board-${n}/`, pin_count: n * 37 + 1,
