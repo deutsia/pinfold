@@ -1,0 +1,327 @@
+{
+ "resource_response": {
+  "status": "success",
+  "code": 0,
+  "http_status": 200,
+  "message": "ok",
+  "endpoint_name": "v3_seo_best_pins",
+  "data": [
+   {
+    "created_at": "Wed, 18 Jun 2025 00:40:52 +0000",
+    "should_redirect_id_only_url_to_text_url": true,
+    "embed": null,
+    "images": {
+     "170x": {
+      "width": 236,
+      "height": 236,
+      "url": "https://i.pinimg.com/236x/11/1a/26/111a261d48f2ddb20e427ccc1692665b.jpg"
+     },
+     "236x": {
+      "width": 236,
+      "height": 236,
+      "url": "https://i.pinimg.com/236x/11/1a/26/111a261d48f2ddb20e427ccc1692665b.jpg"
+     },
+     "474x": {
+      "width": 474,
+      "height": 474,
+      "url": "https://i.pinimg.com/474x/11/1a/26/111a261d48f2ddb20e427ccc1692665b.jpg"
+     },
+     "orig": {
+      "width": 1440,
+      "height": 1440,
+      "url": "https://i.pinimg.com/originals/11/1a/26/111a261d48f2ddb20e427ccc1692665b.jpg"
+     }
+    },
+    "link_utm_applicable_and_replaced": 0,
+    "description": "Example description",
+    "id": "e1_AfqPShxrfYlcRyLMnWXEdFUO-WwUOhafXwyFe2g1eqPF9yfmUdY",
+    "domain": "Uploaded by user",
+    "seo_url": "/pin/e1_AfqPShxrfYlcRyLMnWXEdFUO-WwUOhafXwyFe2g1eqPF9yfmUdY/",
+    "story_pin_data": {
+     "total_video_duration": 0,
+     "parent_pin": {
+      "id": "1040683426400505787"
+     },
+     "pages": [
+      {
+       "blocks": [
+        {
+         "block_type": 2,
+         "image_signature": "111a261d48f2ddb20e427ccc1692665b",
+         "block_style": {
+          "rotation": 0,
+          "width": 100,
+          "height": 100,
+          "y_coord": 0,
+          "corner_radius": 0,
+          "x_coord": 0
+         },
+         "type": "story_pin_image_block"
+        }
+       ]
+      }
+     ],
+     "has_product_pins": false,
+     "page_count": 1,
+     "is_deleted": false,
+     "type": "storypindata",
+     "has_virtual_try_on_makeup_pins": false,
+     "static_page_count": 1,
+     "eligible_for_stela": false,
+     "id": "5432662191457229535",
+     "metadata": {
+      "version": "0.16.0",
+      "pin_title": "Example pin_title",
+      "compatible_version": "0.16.0",
+      "root_user_id": "1040683563802092696",
+      "is_promotable": true,
+      "pin_image_signature": "111a261d48f2ddb20e427ccc1692665b",
+      "root_pin_id": "e1_AfqPShwOblVGFIAnBt0DtWGp3-eTlcOt-jEjDnYX-jyhvE6nDQ_Hlg",
+      "is_editable": false,
+      "is_compatible": false,
+      "canvas_aspect_ratio": 1.00625
+     },
+     "has_product_pins_from_viewer_claimed_domain": false,
+     "has_affiliate_products": false
+    },
+    "grid_title": "Example grid_title",
+    "closeup_unified_description": "Example closeup_unified_description",
+    "story_pin_data_id": "5432662191457229535",
+    "image_signature": "111a261d48f2ddb20e427ccc1692665b",
+    "title": "Example title",
+    "dominant_color": "#888b7e",
+    "type": "pin",
+    "seo_alt_text": "Example seo_alt_text",
+    "aggregated_pin_data": {
+     "aggregated_stats": {
+      "saves": 3278,
+      "done": 4
+     }
+    },
+    "reaction_counts": {
+     "1": 387
+    },
+    "image_crop": {
+     "min_y": 0,
+     "max_y": 1
+    },
+    "pinner": {
+     "full_name": "Example User",
+     "id": "97531285588730348",
+     "image_small_url": "https://i.pinimg.com/30x30_RS/f0/01/26/f00126fbadca67d2d270588e9f3fd9be.jpg",
+     "first_name": "Example",
+     "explicitly_followed_by_me": false,
+     "username": "example_user",
+     "type": "user",
+     "is_ads_only_profile": false,
+     "image_large_url": "https://i.pinimg.com/140x140_RS/f0/01/26/f00126fbadca67d2d270588e9f3fd9be.jpg"
+    },
+    "native_creator": {
+     "full_name": "Example User",
+     "id": "1040683563802092696",
+     "image_small_url": "https://i.pinimg.com/30x30_RS/84/ae/4d/84ae4db7435d6b5acee27c6b7155c53a.jpg",
+     "first_name": "Example",
+     "explicitly_followed_by_me": false,
+     "username": "example_user",
+     "type": "user",
+     "is_ads_only_profile": false,
+     "image_large_url": "https://i.pinimg.com/140x140_RS/84/ae/4d/84ae4db7435d6b5acee27c6b7155c53a.jpg"
+    },
+    "videos": null,
+    "pin_join": {
+     "visual_annotation": [
+      "Cute Otter Pfp",
+      "Otters Pfp"
+     ],
+     "annotations_with_links": {
+      "Cute Otter Pfp": {
+       "url": "/ideas/cute-otter-pfp/954135169850/",
+       "name": "Example name"
+      },
+      "Otters Pfp": {
+       "url": "/ideas/otters-pfp/948656550836/",
+       "name": "Example name"
+      },
+      "Cute Smiling Otter": {
+       "url": "/ideas/cute-smiling-otter/957542778579/",
+       "name": "Example name"
+      },
+      "Otter Icon": {
+       "url": "/ideas/otter-icon/942516098826/",
+       "name": "Example name"
+      },
+      "Pretty Otter": {
+       "url": "/ideas/pretty-otter/910132254882/",
+       "name": "Example name"
+      },
+      "Cute Otter Face Closeup": {
+       "url": "/ideas/cute-otter-face-closeup/949185920608/",
+       "name": "Example name"
+      },
+      "Super Cute Otter": {
+       "url": "/ideas/super-cute-otter/904118749767/",
+       "name": "Example name"
+      },
+      "Adorable Otter Close-up": {
+       "url": "/ideas/adorable-otter-close-up/932410107301/",
+       "name": "Example name"
+      },
+      "Otter Pfp": {
+       "url": "/ideas/otter-pfp/931466437125/",
+       "name": "Example name"
+      }
+     },
+     "canonical_pin": {
+      "id": "e1_AfqPShyraz3lHMaHU0wYoViq8CC6eAsRtxXYrVf1CAuAYcPfzf4s"
+     }
+    },
+    "board": {
+     "id": "97531216869524321",
+     "name": "Example name",
+     "type": "board",
+     "owner": {
+      "full_name": "Example User",
+      "id": "97531285588730348",
+      "image_small_url": "https://i.pinimg.com/30x30_RS/f0/01/26/f00126fbadca67d2d270588e9f3fd9be.jpg",
+      "first_name": "Example",
+      "explicitly_followed_by_me": false,
+      "username": "example_user",
+      "type": "user",
+      "is_ads_only_profile": false,
+      "image_large_url": "https://i.pinimg.com/140x140_RS/f0/01/26/f00126fbadca67d2d270588e9f3fd9be.jpg"
+     },
+     "is_collaborative": false,
+     "url": "/example_user/example-board/"
+    }
+   },
+   {
+    "created_at": "Sat, 25 Jan 2025 05:08:34 +0000",
+    "should_redirect_id_only_url_to_text_url": true,
+    "embed": null,
+    "images": {
+     "170x": {
+      "width": 236,
+      "height": 354,
+      "url": "https://i.pinimg.com/236x/d0/55/0c/d0550c389e98526a649cf19618c55932.jpg"
+     },
+     "236x": {
+      "width": 236,
+      "height": 354,
+      "url": "https://i.pinimg.com/236x/d0/55/0c/d0550c389e98526a649cf19618c55932.jpg"
+     },
+     "474x": {
+      "width": 474,
+      "height": 711,
+      "url": "https://i.pinimg.com/474x/d0/55/0c/d0550c389e98526a649cf19618c55932.jpg"
+     },
+     "orig": {
+      "width": 600,
+      "height": 900,
+      "url": "https://i.pinimg.com/originals/d0/55/0c/d0550c389e98526a649cf19618c55932.jpg"
+     }
+    },
+    "link_utm_applicable_and_replaced": 0,
+    "description": " ",
+    "id": "e1_AfqPShxopiFrPXTUzzetReR4Q8rG8xQur3MCjoXjJ4pNaO7y",
+    "domain": "Uploaded by user",
+    "seo_url": "/pin/e1_AfqPShxopiFrPXTUzzetReR4Q8rG8xQur3MCjoXjJ4pNaO7y/",
+    "story_pin_data": null,
+    "closeup_unified_description": " ",
+    "image_signature": "d0550c389e98526a649cf19618c55932",
+    "dominant_color": "#36240b",
+    "type": "pin",
+    "seo_alt_text": "Example seo_alt_text",
+    "aggregated_pin_data": {
+     "aggregated_stats": {
+      "saves": 6645,
+      "done": 6
+     }
+    },
+    "reaction_counts": {
+     "1": 504
+    },
+    "image_crop": {
+     "min_y": 0,
+     "max_y": 1
+    },
+    "pinner": {
+     "full_name": "Example User",
+     "id": "211312390967313",
+     "image_small_url": "https://i.pinimg.com/30x30_RS/b8/f4/a2/b8f4a2c18d178b9d02899eab1f4abcf1.jpg",
+     "first_name": "Example",
+     "explicitly_followed_by_me": false,
+     "username": "example_user",
+     "type": "user",
+     "is_ads_only_profile": false,
+     "image_large_url": "https://i.pinimg.com/140x140_RS/b8/f4/a2/b8f4a2c18d178b9d02899eab1f4abcf1.jpg"
+    },
+    "videos": null,
+    "pin_join": {
+     "visual_annotation": [
+      "Birdwatching Tips And Ideas",
+      "Golden Hour Owl Photography"
+     ],
+     "annotations_with_links": {
+      "Birdwatching Tips And Ideas": {
+       "url": "/ideas/birdwatching-tips-and-ideas/938709992756/",
+       "name": "Example name"
+      },
+      "Golden Hour Owl Photography": {
+       "url": "/ideas/golden-hour-owl-photography/898634626903/",
+       "name": "Example name"
+      },
+      "Nature Photography Inspiration": {
+       "url": "/ideas/nature-photography-inspiration/950992530076/",
+       "name": "Example name"
+      },
+      "Owl Perched On A Branch": {
+       "url": "/ideas/owl-perched-on-branch/895660962914/",
+       "name": "Example name"
+      },
+      "Wildlife Photography Owl": {
+       "url": "/ideas/owl-wildlife-photography/914872784733/",
+       "name": "Example name"
+      },
+      "Animals Full Body Photography": {
+       "url": "/ideas/animals-full-body-photography/930590127375/",
+       "name": "Example name"
+      },
+      "Owl Reference Photography": {
+       "url": "/ideas/owl-reference-photography/902337330993/",
+       "name": "Example name"
+      },
+      "Barn Owl Photos": {
+       "url": "/ideas/barn-owl-photos/925761156140/",
+       "name": "Example name"
+      },
+      "Barn Owl Photography": {
+       "url": "/ideas/barn-owl-photography/930253444808/",
+       "name": "Example name"
+      }
+     },
+     "canonical_pin": {
+      "id": "e1_AfqPShwysAN9YX0FQXzrshDDJzEME8CTJwGRf_wTbiDmoKmxLTM"
+     }
+    },
+    "board": {
+     "id": "211243671952552",
+     "name": "Example name",
+     "type": "board",
+     "owner": {
+      "full_name": "Example User",
+      "id": "211312390967313",
+      "image_small_url": "https://i.pinimg.com/30x30_RS/b8/f4/a2/b8f4a2c18d178b9d02899eab1f4abcf1.jpg",
+      "first_name": "Example",
+      "explicitly_followed_by_me": false,
+      "username": "example_user",
+      "type": "user",
+      "is_ads_only_profile": false,
+      "image_large_url": "https://i.pinimg.com/140x140_RS/b8/f4/a2/b8f4a2c18d178b9d02899eab1f4abcf1.jpg"
+     },
+     "is_collaborative": false,
+     "url": "/example_user/example-board/"
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "resource_response": {
+  "error": {
+   "status": "failure",
+   "http_status": 412,
+   "code": 20,
+   "message": "Login required.",
+   "message_detail": "Login required to fetch related modules from web.",
+   "api_error_code": 20,
+   "extra_data": {
+    "message": "Login required to fetch related modules from web."
+   }
+  },
+  "endpoint_name": "v3_related_modules_for_pin"
+ }
+}

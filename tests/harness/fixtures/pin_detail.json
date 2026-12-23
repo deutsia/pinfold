@@ -1,0 +1,587 @@
+{
+ "resource_response": {
+  "status": "success",
+  "code": 0,
+  "http_status": 200,
+  "message": "ok",
+  "endpoint_name": "v3_get_pin",
+  "data": {
+   "seo_title": "Example title",
+   "closeup_unified_description": "Example closeup_unified_description",
+   "is_native": true,
+   "unauth_on_page_description": "Example unauth_on_page_description",
+   "is_v1_idea_pin": false,
+   "grid_description": "Example grid_description",
+   "image_signature": "6828aef3834c9f9ce3127a981df1a7b6",
+   "link": "https://example.com/page",
+   "description": "Example description",
+   "embed": null,
+   "can_delete_did_it_and_comments": false,
+   "is_go_linkless": false,
+   "is_stale_product": false,
+   "section": null,
+   "price_value": 0,
+   "is_unsafe_for_ad": true,
+   "is_eligible_for_pdp": true,
+   "is_repin": false,
+   "pinner": {
+    "is_primary_website_verified": true,
+    "is_ads_only_profile": false,
+    "image_small_url": "https://i.pinimg.com/30x30_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+    "image_medium_url": "https://i.pinimg.com/75x75_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+    "profile_url": "https://example.com/page",
+    "full_name": "Example User",
+    "blocked_by_me": false,
+    "explicitly_followed_by_me": false,
+    "followed_by_me": false,
+    "id": "23292260481238480",
+    "is_verified_merchant": true,
+    "first_name": "Example",
+    "username": "example_user",
+    "is_direct_to_site_allowed": false,
+    "domain_verified": true,
+    "domain_url": "example.com",
+    "website_url": "https://example.com",
+    "indexed": true,
+    "follower_count": 1034271,
+    "type": "user",
+    "is_default_image": false
+   },
+   "product_metadata": {
+    "id": "4536563467996436869",
+    "type": "productmetadata"
+   },
+   "should_redirect_id_only_url_to_text_url": false,
+   "dominant_color": "#929eaa",
+   "should_mute": false,
+   "is_eligible_for_brand_catalog": false,
+   "is_hidden": false,
+   "comments_disabled": false,
+   "link_domain": {
+    "name": "Example name",
+    "official_user": {
+     "is_primary_website_verified": true,
+     "is_ads_only_profile": false,
+     "image_small_url": "https://i.pinimg.com/30x30_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+     "image_medium_url": "https://i.pinimg.com/75x75_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+     "profile_url": "https://example.com/page",
+     "full_name": "Example User",
+     "blocked_by_me": false,
+     "explicitly_followed_by_me": false,
+     "followed_by_me": false,
+     "id": "23292260481238480",
+     "is_verified_merchant": true,
+     "first_name": "Example",
+     "username": "example_user",
+     "is_direct_to_site_allowed": false,
+     "domain_verified": true,
+     "domain_url": "example.com",
+     "website_url": "https://example.com",
+     "indexed": true,
+     "follower_count": 1034271,
+     "type": "user",
+     "is_default_image": false
+    }
+   },
+   "should_open_in_stream": false,
+   "closeup_attribution": {
+    "is_primary_website_verified": true,
+    "is_ads_only_profile": false,
+    "image_small_url": "https://i.pinimg.com/30x30_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+    "image_medium_url": "https://i.pinimg.com/75x75_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+    "profile_url": "https://example.com/page",
+    "full_name": "Example User",
+    "blocked_by_me": false,
+    "explicitly_followed_by_me": false,
+    "followed_by_me": false,
+    "id": "23292260481238480",
+    "is_verified_merchant": true,
+    "first_name": "Example",
+    "username": "example_user",
+    "is_direct_to_site_allowed": false,
+    "domain_verified": true,
+    "domain_url": "example.com",
+    "website_url": "https://example.com",
+    "indexed": true,
+    "follower_count": 1034271,
+    "type": "user",
+    "is_default_image": false
+   },
+   "closeup_unified_title": "Example closeup_unified_title",
+   "is_promoted": false,
+   "description_html": "Example description_html",
+   "share_count": 0,
+   "is_oos_product": false,
+   "seo_url": "/pin/23292123068924021/",
+   "closeup_unified_attribution": {
+    "is_primary_website_verified": true,
+    "is_ads_only_profile": false,
+    "image_small_url": "https://i.pinimg.com/30x30_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+    "image_medium_url": "https://i.pinimg.com/75x75_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+    "profile_url": "https://example.com/page",
+    "full_name": "Example User",
+    "blocked_by_me": false,
+    "explicitly_followed_by_me": false,
+    "followed_by_me": false,
+    "id": "23292260481238480",
+    "is_verified_merchant": true,
+    "first_name": "Example",
+    "username": "example_user",
+    "is_direct_to_site_allowed": false,
+    "domain_verified": true,
+    "domain_url": "example.com",
+    "website_url": "https://example.com",
+    "indexed": true,
+    "follower_count": 1034271,
+    "type": "user",
+    "is_default_image": false
+   },
+   "repin_count": 0,
+   "digital_media_source_type": null,
+   "seo_description": "Example",
+   "domain": "architecturaldesigns.com",
+   "is_quick_promotable_by_pinner": false,
+   "is_whitelisted_for_tried_it": true,
+   "image_medium_url": "https://i.pinimg.com/236x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+   "rich_summary": {
+    "favicon_link": "https://s.pinimg.com/images/default_rich_pin_favicon.png",
+    "display_description": "Example display_description",
+    "url": "https://example.com/page",
+    "display_name": "Example display_name",
+    "type_name": "product",
+    "products": [
+     {
+      "has_multi_images": true,
+      "offers": [
+       {
+        "price_currency": "USD",
+        "availability": 1,
+        "in_stock": true,
+        "price_value": 1176.4,
+        "type": "offermetadata",
+        "id": "257334997869840",
+        "condition": 1
+       }
+      ],
+      "type": "richproductmetadata",
+      "name": "Example name",
+      "videos": [],
+      "id": "257334997865472",
+      "offer_summary": {
+       "price_val": 1176.4,
+       "currency": "USD",
+       "price": "$1,176.40",
+       "in_stock": true,
+       "availability": 1,
+       "condition": 1,
+       "standard_price": "$1,384.00",
+       "percentage_off": "14% off",
+       "percentage_off_raw": 14
+      }
+     }
+    ],
+    "aggregate_rating": {
+     "type": "aggregateratingmetadata",
+     "id": "257384964371712"
+    },
+    "favicon_images": {
+     "orig": "https://s.pinimg.com/images/default_rich_pin_favicon.png"
+    },
+    "site_name": "Example site_name",
+    "type": "richpingriddata",
+    "id": "1d038b8fd3ad174d5d9c4cec14ceb315"
+   },
+   "unauth_on_page_title": "Example unauth_on_page_title",
+   "is_promotable": true,
+   "link_utm_applicable_and_replaced": 0,
+   "is_quick_promotable": false,
+   "price_currency": "USD",
+   "is_eligible_for_aggregated_comments": true,
+   "is_eligible_for_image_download": true,
+   "story_pin_data_id": "4146146734358704064",
+   "type": "pin",
+   "closeup_user_note": "Example closeup_user_note",
+   "grid_title": "Example grid_title",
+   "created_at": "Wed, 23 Dec 2026 03:32:57 +0000",
+   "privacy": "public",
+   "promoted_is_removable": false,
+   "is_playable": false,
+   "shopping_flags": [
+    1,
+    5
+   ],
+   "seo_alt_text": "Example seo_alt_text",
+   "id": "23292123068924021",
+   "did_it_disabled": false,
+   "story_pin_data": {
+    "pages": [
+     {
+      "image_signature_adjusted": "6828aef3834c9f9ce3127a981df1a7b6",
+      "image_signature": "6828aef3834c9f9ce3127a981df1a7b6",
+      "should_mute": false,
+      "type": "storypinpage",
+      "image": {
+       "images": {
+        "originals": {
+         "url": "https://i.pinimg.com/originals/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+         "width": 1200,
+         "height": 1800
+        },
+        "750x": {
+         "url": "https://i.pinimg.com/736x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+         "width": 736,
+         "height": 1104
+        },
+        "736x": {
+         "url": "https://i.pinimg.com/736x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+         "width": 736,
+         "height": 1104
+        },
+        "236x": {
+         "url": "https://i.pinimg.com/236x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+         "width": 236,
+         "height": 354
+        }
+       },
+       "dominant_color": "#929eaa"
+      },
+      "layout": 0,
+      "image_adjusted": {
+       "images": {
+        "originals": {
+         "url": "https://i.pinimg.com/originals/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+         "width": 1200,
+         "height": 1800
+        },
+        "750x": {
+         "url": "https://i.pinimg.com/736x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+         "width": 736,
+         "height": 1104
+        },
+        "736x": {
+         "url": "https://i.pinimg.com/736x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+         "width": 736,
+         "height": 1104
+        }
+       },
+       "dominant_color": "#929eaa"
+      },
+      "id": "3717976449",
+      "blocks": [
+       {
+        "block_type": 2,
+        "image_signature": "6828aef3834c9f9ce3127a981df1a7b6",
+        "image": {
+         "images": {
+          "originals": {
+           "url": "https://i.pinimg.com/originals/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+           "width": 1200,
+           "height": 1800
+          },
+          "750x": {
+           "url": "https://i.pinimg.com/736x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+           "width": 736,
+           "height": 1104
+          },
+          "736x": {
+           "url": "https://i.pinimg.com/736x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+           "width": 736,
+           "height": 1104
+          },
+          "474x": {
+           "url": "https://i.pinimg.com/474x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+           "width": 474,
+           "height": 711
+          }
+         },
+         "dominant_color": "#929eaa"
+        },
+        "type": "story_pin_image_block",
+        "block_style": {
+         "width": 100,
+         "corner_radius": 0,
+         "rotation": 0,
+         "y_coord": 0,
+         "x_coord": 0,
+         "height": 100
+        }
+       }
+      ]
+     }
+    ],
+    "metadata": {
+     "root_pin_id": "23292123068924021",
+     "pin_image_signature": "6828aef3834c9f9ce3127a981df1a7b6",
+     "version": "0.16.0",
+     "pin_title": "Example pin_title",
+     "is_compatible": false,
+     "root_user_id": "23292260481238480",
+     "is_editable": false,
+     "is_promotable": true,
+     "compatible_version": "0.16.0",
+     "canvas_aspect_ratio": 0.6666666666666666
+    },
+    "has_product_pins": false,
+    "total_video_duration": 0,
+    "has_affiliate_products": false,
+    "page_count": 1,
+    "is_deleted": false,
+    "type": "storypindata",
+    "id": "4146146734358704064"
+   },
+   "comment_count": 0,
+   "images": {
+    "60x60": {
+     "width": 60,
+     "height": 60,
+     "url": "https://i.pinimg.com/60x60/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg"
+    },
+    "136x136": {
+     "width": 136,
+     "height": 136,
+     "url": "https://i.pinimg.com/136x136/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg"
+    },
+    "170x": {
+     "width": 236,
+     "height": 354,
+     "url": "https://i.pinimg.com/236x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg"
+    },
+    "236x": {
+     "width": 236,
+     "height": 354,
+     "url": "https://i.pinimg.com/236x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg"
+    },
+    "474x": {
+     "width": 474,
+     "height": 711,
+     "url": "https://i.pinimg.com/474x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg"
+    },
+    "564x": {
+     "width": 564,
+     "height": 846,
+     "url": "https://i.pinimg.com/564x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg"
+    },
+    "736x": {
+     "width": 736,
+     "height": 1104,
+     "url": "https://i.pinimg.com/736x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg"
+    },
+    "600x315": {
+     "width": 600,
+     "height": 315,
+     "url": "https://i.pinimg.com/600x315/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg"
+    },
+    "orig": {
+     "width": 1200,
+     "height": 1800,
+     "url": "https://i.pinimg.com/originals/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg"
+    }
+   },
+   "title": "Example title",
+   "link_id": "dd2d291bb88c1e312330172127954c84",
+   "aggregated_pin_data": {
+    "aggregated_stats": {
+     "saves": 1,
+     "done": 0
+    },
+    "comment_count": 0,
+    "did_it_data": {
+     "rating": -1,
+     "recommend_scores": [
+      {
+       "score": 1,
+       "count": 0
+      },
+      {
+       "score": 0.5,
+       "count": 0
+      }
+     ],
+     "videos_count": 0,
+     "details_count": 0,
+     "recommended_count": 0,
+     "type": "aggregateddiditdata",
+     "responses_count": 0,
+     "user_count": 0,
+     "images_count": 0
+    },
+    "is_shop_the_look": false,
+    "id": "4146146048808022016"
+   },
+   "carousel_data": null,
+   "formatted_description": {
+    "components": [
+     {
+      "content": "Boasting 1,299 finished square feet, this modern Prairie-style ranch house plan offers two bedrooms, two bathrooms, and a 536 square-foot two-car garage. The entry sequence leads from a charming front covered porch directly into a welcoming foyer complete with a mudroom bench for organized arrivals.",
+      "type": "formatted_description_paragraph_component"
+     }
+    ]
+   },
+   "promoter": null,
+   "closeup_description": "Example closeup_description",
+   "board": {
+    "cover_images": {
+     "236x": {
+      "url": "https://i.pinimg.com/custom_covers/236x/23292191762118163_1612968068.jpg",
+      "width": 236
+     }
+    },
+    "privacy": "public",
+    "image_thumbnail_url": "https://i.pinimg.com/upload/23292191762118163_board_thumbnail_2026-12-20-19-42-12_77769_60.jpg",
+    "name": "Example name",
+    "pin_count": 195,
+    "image_cover_hd_url": "https://i.pinimg.com/474x/3e/86/3d/3e863dfa5acda83a13a93d11e852ecea.jpg",
+    "description": "Example description",
+    "followed_by_me": false,
+    "id": "23292191762118163",
+    "map_id": "pinterest.ijz1714i",
+    "board_order_modified_at": "Wed, 23 Dec 2026 03:33:00 +0000",
+    "url": "/example_user/example-board/",
+    "image_cover_url": "https://i.pinimg.com/custom_covers/200x150/23292191762118163_1612968068.jpg",
+    "collaborated_by_me": false,
+    "owner": {
+     "is_primary_website_verified": true,
+     "is_ads_only_profile": false,
+     "image_small_url": "https://i.pinimg.com/30x30_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+     "image_medium_url": "https://i.pinimg.com/75x75_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+     "profile_url": "https://example.com/page",
+     "full_name": "Example User",
+     "blocked_by_me": false,
+     "explicitly_followed_by_me": false,
+     "followed_by_me": false,
+     "id": "23292260481238480",
+     "is_verified_merchant": true,
+     "first_name": "Example",
+     "username": "example_user",
+     "is_direct_to_site_allowed": false,
+     "domain_verified": true,
+     "domain_url": "example.com",
+     "website_url": "https://example.com",
+     "indexed": true,
+     "follower_count": 1034271,
+     "type": "user",
+     "is_default_image": false
+    },
+    "layout": "default",
+    "type": "board",
+    "section_count": 0,
+    "is_collaborative": false
+   },
+   "native_creator": {
+    "is_primary_website_verified": true,
+    "is_ads_only_profile": false,
+    "image_small_url": "https://i.pinimg.com/30x30_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+    "image_medium_url": "https://i.pinimg.com/75x75_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+    "profile_url": "https://example.com/page",
+    "full_name": "Example User",
+    "blocked_by_me": false,
+    "explicitly_followed_by_me": false,
+    "followed_by_me": false,
+    "id": "23292260481238480",
+    "is_verified_merchant": true,
+    "first_name": "Example",
+    "username": "example_user",
+    "is_direct_to_site_allowed": false,
+    "domain_verified": true,
+    "domain_url": "example.com",
+    "website_url": "https://example.com",
+    "indexed": true,
+    "follower_count": 1034271,
+    "type": "user",
+    "is_default_image": false
+   },
+   "is_video": false,
+   "videos": null,
+   "shopping_rec_disabled": false,
+   "rich_metadata": {
+    "article": {
+     "name": "Example name",
+     "description": "Example description",
+     "type": "articlemetadata",
+     "id": "257334997861728"
+    },
+    "aggregate_rating": {
+     "type": "aggregateratingmetadata",
+     "id": "257347328819520"
+    },
+    "favicon_images": {
+     "orig": "https://s.pinimg.com/images/default_rich_pin_favicon.png"
+    },
+    "description": "Example description",
+    "amp_valid": false,
+    "id": "1d038b8fd3ad174d5d9c4cec14ceb315",
+    "favicon_link": "https://s.pinimg.com/images/default_rich_pin_favicon.png",
+    "url": "https://example.com/page",
+    "title": "Example title",
+    "type": "richpindataview",
+    "products": [
+     {
+      "has_multi_images": true,
+      "type": "richproductmetadata",
+      "name": "Example name",
+      "additional_images": [
+       {
+        "image_signature": "86e92996a17743d2a60c2ac0eac90655",
+        "canonical_images": {
+         "736x": {
+          "width": 736,
+          "height": 490,
+          "url": "https://i.pinimg.com/736x/86/e9/29/86e92996a17743d2a60c2ac0eac90655.jpg"
+         }
+        }
+       },
+       {
+        "image_signature": "7b30369052c585cd18ddf16a92c2db08",
+        "canonical_images": {
+         "736x": {
+          "width": 736,
+          "height": 490,
+          "url": "https://i.pinimg.com/736x/7b/30/36/7b30369052c585cd18ddf16a92c2db08.jpg"
+         }
+        }
+       }
+      ],
+      "videos": [],
+      "additional_images_per_spec": {
+       "736x": [
+        {
+         "image_signature": "86e92996a17743d2a60c2ac0eac90655",
+         "canonical_image": {
+          "width": 736,
+          "height": 490,
+          "url": "https://i.pinimg.com/736x/86/e9/29/86e92996a17743d2a60c2ac0eac90655.jpg"
+         }
+        },
+        {
+         "image_signature": "7b30369052c585cd18ddf16a92c2db08",
+         "canonical_image": {
+          "width": 736,
+          "height": 490,
+          "url": "https://i.pinimg.com/736x/7b/30/36/7b30369052c585cd18ddf16a92c2db08.jpg"
+         }
+        }
+       ]
+      },
+      "id": "257334997871904",
+      "offer_summary": {
+       "price_val": 1176.4,
+       "currency": "USD",
+       "price": "$1,176.40",
+       "in_stock": true,
+       "availability": 1,
+       "condition": 1,
+       "standard_price": "$1,384.00",
+       "percentage_off": "14% off",
+       "percentage_off_raw": 14
+      }
+     }
+    ],
+    "has_price_drop": false,
+    "locale": "en_US",
+    "site_name": "Example site_name",
+    "link_status": 0
+   },
+   "method": "pinterest_platform"
+  }
+ }
+}

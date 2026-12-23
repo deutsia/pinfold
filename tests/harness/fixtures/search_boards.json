@@ -1,0 +1,163 @@
+{
+ "resource_response": {
+  "status": "success",
+  "code": 0,
+  "http_status": 200,
+  "message": "ok",
+  "endpoint_name": "v3_search_boards",
+  "bookmark": "BOOKMARK_PLACEHOLDER",
+  "data": {
+   "results": [
+    {
+     "url": "/example_user/example-board/",
+     "collaborator_count": 0,
+     "owner": {
+      "follower_count": 6927,
+      "image_large_url": "https://i.pinimg.com/140x140_RS/04/f1/62/04f162c808d17e4fa413993baa53e921.jpg",
+      "explicitly_followed_by_me": false,
+      "username": "example_user",
+      "full_name": "Example User",
+      "image_small_url": "https://i.pinimg.com/30x30_RS/04/f1/62/04f162c808d17e4fa413993baa53e921.jpg",
+      "image_medium_url": "https://i.pinimg.com/75x75_RS/04/f1/62/04f162c808d17e4fa413993baa53e921.jpg",
+      "id": "616500773898985564",
+      "is_default_image": false,
+      "type": "user",
+      "is_verified_merchant": false,
+      "is_ads_only_profile": false,
+      "domain_verified": true
+     },
+     "cover_pin": {
+      "pin_id": "616500636522226134",
+      "image_signature": "6be21a2eca9b1346d7cc22077660b679",
+      "timestamp": 1721299186
+     },
+     "name": "Example name",
+     "type": "board",
+     "images": {
+      "236x": [
+       {
+        "url": "https://i.pinimg.com/236x/6c/33/76/6c33765dd28a77b38892439209d84d2e.jpg",
+        "width": 236,
+        "height": 365,
+        "dominant_color": "#BFBAA8"
+       },
+       {
+        "url": "https://i.pinimg.com/236x/61/3d/d2/613dd29d9aef2be69a46d24773f3f2fb.jpg",
+        "width": 236,
+        "height": 359,
+        "dominant_color": "#71593B"
+       }
+      ]
+     },
+     "is_collaborative": false,
+     "image_cover_hd_url": "https://i.pinimg.com/474x/6b/e2/1a/6be21a2eca9b1346d7cc22077660b679.jpg",
+     "pin_count": 1328,
+     "should_show_board_collaborators": true,
+     "followed_by_me": false,
+     "image_cover_url": "https://i.pinimg.com/200x150/6b/e2/1a/6be21a2eca9b1346d7cc22077660b679.jpg",
+     "privacy": "public",
+     "id": "616500705181054038",
+     "image_thumbnail_url": "https://i.pinimg.com/upload/616500705181054038_board_thumbnail_2026-12-06-19-34-10_19030_60.jpg",
+     "collaborated_by_me": false,
+     "layout": "default",
+     "board_order_modified_at": "Wed, 09 Dec 2026 13:20:06 +0000",
+     "cover_images": {
+      "216x146": {
+       "url": "https://i.pinimg.com/216x146/6b/e2/1a/6be21a2eca9b1346d7cc22077660b679.jpg",
+       "width": 216,
+       "height": 146
+      },
+      "400x300": {
+       "url": "https://i.pinimg.com/400x300/6b/e2/1a/6be21a2eca9b1346d7cc22077660b679.jpg",
+       "width": 400,
+       "height": 300
+      }
+     },
+     "section_count": 0
+    },
+    {
+     "description": "Example description",
+     "url": "/example_user/example-board/",
+     "collaborator_count": 0,
+     "owner": {
+      "follower_count": 18376,
+      "image_large_url": "https://i.pinimg.com/140x140_RS/b8/be/0a/b8be0a54ab8d0ede5e13dd6ae500f84e.jpg",
+      "explicitly_followed_by_me": false,
+      "username": "example_user",
+      "full_name": "Example User",
+      "image_small_url": "https://i.pinimg.com/30x30_RS/b8/be/0a/b8be0a54ab8d0ede5e13dd6ae500f84e.jpg",
+      "image_medium_url": "https://i.pinimg.com/75x75_RS/b8/be/0a/b8be0a54ab8d0ede5e13dd6ae500f84e.jpg",
+      "id": "42502927641739308",
+      "is_default_image": false,
+      "type": "user",
+      "is_verified_merchant": false,
+      "is_ads_only_profile": false,
+      "domain_verified": false
+     },
+     "cover_pin": {
+      "pin_id": "42502790221053462",
+      "crop": [
+       0,
+       49
+      ],
+      "size": [
+       236,
+       236
+      ],
+      "scale": 1,
+      "image_url": "https://i.pinimg.com/236x/16/59/4a/16594ae88df66d22bfd4831884ee65e5.jpg",
+      "custom_cover": true,
+      "timestamp": 1760475088,
+      "image_size": [
+       236
+      ],
+      "image_signature": "16594ae88df66d22bfd4831884ee65e5"
+     },
+     "name": "Example name",
+     "type": "board",
+     "images": {
+      "236x": [
+       {
+        "url": "https://i.pinimg.com/236x/8d/e1/0e/8de10e43d503c992662c46a1d49a4f1b.jpg",
+        "width": 236,
+        "height": 419,
+        "dominant_color": "#B6B9C3"
+       },
+       {
+        "url": "https://i.pinimg.com/236x/75/56/06/755606e0c250e7a98db7fa52b0eeff10.jpg",
+        "width": 236,
+        "height": 185,
+        "dominant_color": "#B1C7D4"
+       }
+      ]
+     },
+     "is_collaborative": false,
+     "image_cover_hd_url": "https://i.pinimg.com/474x/16/59/4a/16594ae88df66d22bfd4831884ee65e5.jpg",
+     "pin_count": 523,
+     "should_show_board_collaborators": true,
+     "followed_by_me": false,
+     "image_cover_url": "https://i.pinimg.com/custom_covers/200x150/42502858922400927_1760475088.jpg",
+     "privacy": "public",
+     "id": "42502858922400927",
+     "image_thumbnail_url": "https://i.pinimg.com/upload/42502858922400927_board_thumbnail_2026-12-07-23-17-07_38527_60.jpg",
+     "collaborated_by_me": false,
+     "layout": "default",
+     "board_order_modified_at": "Thu, 10 Dec 2026 22:56:21 +0000",
+     "cover_images": {
+      "216x146": {
+       "url": "https://i.pinimg.com/custom_covers/216x146/42502858922400927_1760475088.jpg",
+       "width": 216,
+       "height": 146
+      },
+      "400x300": {
+       "url": "https://i.pinimg.com/custom_covers/400x300/42502858922400927_1760475088.jpg",
+       "width": 400,
+       "height": 300
+      }
+     },
+     "section_count": 0
+    }
+   ]
+  }
+ }
+}

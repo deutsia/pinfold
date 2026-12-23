@@ -1,0 +1,22 @@
+import type { RouterCode } from './router.ts';
+
+export type Incoming = { kind: 'link'; value: string } | { kind: 'text'; value: string };
+export interface DevicePlugin {
+	/** Fetches through the router. First url that works wins. Asks for storage permission on API 26-28. */
+	saveMedia(o: { urls: string[]; type: 'image' | 'video' }): Promise<{ name: string; bytes: number; usedIndex: number }>;
+	copyImage(o: { urls: string[] }): Promise<void>;
+	shareText(o: { text: string }): Promise<void>;
+	shareImage(o: { urls: string[] }): Promise<void>;
+	shareFile(o: { name: string; mime: string; text: string }): Promise<void>;
+	exportFile(o: { name: string; mime: string; text: string }): Promise<{ saved: boolean }>;   // system file picker
+	importFile(o: { maxBytes: number }): Promise<{ text: string } | { text: null }>;            // null = user cancelled
+	openExternal(o: { url: string }): Promise<{ opened: boolean }>;                             // http/https only
+	setWindowPrivacy(o: { hideInRecents: boolean; blockScreenshots: boolean }): Promise<{ hideNeedsScreenshotBlock: boolean }>;
+	setAppLock(o: { enabled: boolean }): Promise<{ enabled: boolean }>;                         // asks for the screen lock first
+	info(): Promise<{ version: string; sdk: number; webView: string; fontScale: number }>;
+	/** clearApplicationUserData(); the process ends. */
+	eraseAll(): Promise<void>;
+	addListener(e: 'incoming', cb: (i: Incoming) => void): Promise<{ remove(): Promise<void> }>; // kept until first listener
+}
+
+export type DeviceCode = 'PERMISSION_DENIED' | 'STORAGE_FULL' | 'NOT_SUPPORTED' | 'NO_APP' | RouterCode;

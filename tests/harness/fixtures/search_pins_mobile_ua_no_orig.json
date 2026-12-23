@@ -1,0 +1,267 @@
+{
+ "resource_response": {
+  "status": "success",
+  "code": 0,
+  "http_status": 200,
+  "message": "ok",
+  "endpoint_name": "v3_search_pins",
+  "bookmark": "BOOKMARK_PLACEHOLDER",
+  "data": {
+   "results": [
+    {
+     "promoted_is_removable": false,
+     "is_downstream_promotion": false,
+     "image_signature": "65a217f0273976155f5a6c6ccf8d83d0",
+     "is_eligible_for_web_closeup": false,
+     "story_pin_data_id": "5368106518073895694",
+     "dominant_color": "#b9b5b2",
+     "type": "pin",
+     "is_go_linkless": false,
+     "promoted_is_lead_ad": false,
+     "is_eligible_for_pre_loved_goods_label": false,
+     "link": "https://example.com/page",
+     "pin_join": {
+      "visual_annotation": [
+       "2-bed Vaulted Cottage Floor Plan",
+       "Efficient Small House Design"
+      ]
+     },
+     "link_utm_applicable_and_replaced": 1,
+     "description": "Example description",
+     "native_creator": {
+      "image_large_url": "https://i.pinimg.com/140x140_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+      "full_name": "Example User",
+      "follower_count": 1034271,
+      "explicitly_followed_by_me": false,
+      "is_ads_only_profile": false,
+      "username": "example_user",
+      "id": "23292260481238480",
+      "image_medium_url": "https://i.pinimg.com/75x75_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+      "type": "user",
+      "image_small_url": "https://i.pinimg.com/30x30_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+      "is_verified_merchant": true
+     },
+     "is_stale_product": false,
+     "seo_alt_text": "Example seo_alt_text",
+     "board": {
+      "images": {
+       "236x": [
+        {
+         "url": "https://i.pinimg.com/236x/b9/b5/59/b9b559dd8d0e4ec5fc20ca2ad553e150.jpg",
+         "width": 236,
+         "height": 354,
+         "dominant_color": "#927457"
+        },
+        {
+         "url": "https://i.pinimg.com/236x/2a/02/32/2a02324a2c2114c15521ddb89de437f4.jpg",
+         "width": 236,
+         "height": 354,
+         "dominant_color": "#B89071"
+        }
+       ]
+      },
+      "name": "Example name",
+      "image_thumbnail_url": "https://i.pinimg.com/upload/23292191762110215_board_thumbnail_2026-12-22-21-20-20_19474_60.jpg",
+      "privacy": "public",
+      "is_collaborative": false,
+      "image_cover_url": "https://i.pinimg.com/custom_covers/200x150/23292191762110215_1705355457.jpg",
+      "collaborator_count": 0,
+      "owner": {
+       "image_large_url": "https://i.pinimg.com/140x140_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+       "full_name": "Example User",
+       "follower_count": 1034271,
+       "explicitly_followed_by_me": false,
+       "is_ads_only_profile": false,
+       "username": "example_user",
+       "id": "23292260481238480",
+       "image_medium_url": "https://i.pinimg.com/75x75_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+       "type": "user",
+       "image_small_url": "https://i.pinimg.com/30x30_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+       "is_verified_merchant": true
+      },
+      "board_order_modified_at": "Tue, 22 Dec 2026 21:21:11 +0000",
+      "cover_images": {
+       "236x": {
+        "url": "https://i.pinimg.com/custom_covers/236x/23292191762110215_1705355457.jpg",
+        "width": 236
+       }
+      },
+      "url": "/example_user/example-board/",
+      "pin_count": 588,
+      "id": "23292191762110215",
+      "type": "board",
+      "image_cover_hd_url": "https://i.pinimg.com/474x/3c/4f/e4/3c4fe45b680eed094c54014166a6c1b7.jpg",
+      "section_count": 0
+     },
+     "is_eligible_for_related_products": false,
+     "images": {
+      "170x": {
+       "width": 236,
+       "height": 354,
+       "url": "https://i.pinimg.com/236x/65/a2/17/65a217f0273976155f5a6c6ccf8d83d0.jpg"
+      },
+      "236x": {
+       "width": 236,
+       "height": 354,
+       "url": "https://i.pinimg.com/236x/65/a2/17/65a217f0273976155f5a6c6ccf8d83d0.jpg"
+      },
+      "474x": {
+       "width": 474,
+       "height": 711,
+       "url": "https://i.pinimg.com/474x/65/a2/17/65a217f0273976155f5a6c6ccf8d83d0.jpg"
+      },
+      "736x": {
+       "width": 736,
+       "height": 1104,
+       "url": "https://i.pinimg.com/736x/65/a2/17/65a217f0273976155f5a6c6ccf8d83d0.jpg"
+      }
+     },
+     "aggregated_pin_data": {},
+     "ad_match_reason": 0,
+     "pinner": {
+      "image_large_url": "https://i.pinimg.com/140x140_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+      "full_name": "Example User",
+      "follower_count": 1034271,
+      "explicitly_followed_by_me": false,
+      "is_ads_only_profile": false,
+      "username": "example_user",
+      "id": "23292260481238480",
+      "image_medium_url": "https://i.pinimg.com/75x75_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+      "type": "user",
+      "image_small_url": "https://i.pinimg.com/30x30_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+      "is_verified_merchant": true
+     },
+     "is_eligible_for_pdp": true,
+     "image_crop": {
+      "min_y": 0,
+      "max_y": 1
+     },
+     "grid_attribution": {
+      "image_large_url": "https://i.pinimg.com/140x140_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+      "full_name": "Example User",
+      "follower_count": 1034271,
+      "explicitly_followed_by_me": false,
+      "is_ads_only_profile": false,
+      "username": "example_user",
+      "id": "23292260481238480",
+      "image_medium_url": "https://i.pinimg.com/75x75_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+      "type": "user",
+      "image_small_url": "https://i.pinimg.com/30x30_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+      "is_verified_merchant": true
+     },
+     "reaction_counts": {
+      "1": 150,
+      "13": 1
+     },
+     "rich_summary": {
+      "site_name": "Example site_name",
+      "aggregate_rating": {
+       "id": "267097979287840",
+       "type": "aggregateratingmetadata"
+      },
+      "products": [
+       {
+        "has_multi_images": true,
+        "type": "richproductmetadata",
+        "videos": [],
+        "offer_summary": {
+         "price_val": 845.75,
+         "currency": "USD",
+         "price": "$845.75",
+         "in_stock": true,
+         "availability": 1,
+         "condition": 1
+        },
+        "name": "Example name",
+        "offers": [
+         {
+          "availability": 1,
+          "in_stock": true,
+          "price_currency": "USD",
+          "id": "267097979276320",
+          "type": "offermetadata",
+          "condition": 1,
+          "price_value": 845.75
+         }
+        ],
+        "id": "267148298303344"
+       }
+      ],
+      "favicon_images": {
+       "orig": "https://s.pinimg.com/images/default_rich_pin_favicon.png"
+      },
+      "type": "richpingriddata",
+      "display_name": "Example display_name",
+      "display_description": "Example display_description",
+      "type_name": "product",
+      "url": "https://example.com/page",
+      "id": "3c37a5def751b23e2db82c14c61b5e18",
+      "favicon_link": "https://s.pinimg.com/images/default_rich_pin_favicon.png"
+     },
+     "domain": "architecturaldesigns.com",
+     "product_metadata": {
+      "id": "-4027800420288374941",
+      "type": "productmetadata"
+     },
+     "shopping_flags": [
+      1,
+      6
+     ],
+     "is_oos_product": false,
+     "should_open_in_stream": false,
+     "is_eligible_for_filters": false,
+     "id": "e1_AfqPShxisMQZ6ysjvahNaysJSogdhb0G4X0CJuKNyvbLOGGOOMM",
+     "is_eligible_for_aggregated_comments": true,
+     "grid_title": "Example grid_title",
+     "is_unsafe_for_comments": false,
+     "story_pin_data": {
+      "pages": [
+       {
+        "layout": 0,
+        "image_signature": "65a217f0273976155f5a6c6ccf8d83d0",
+        "should_mute": false,
+        "image_signature_adjusted": "65a217f0273976155f5a6c6ccf8d83d0",
+        "id": "1652613660",
+        "type": "storypinpage",
+        "blocks": [
+         {
+          "image_signature": "65a217f0273976155f5a6c6ccf8d83d0",
+          "block_style": {
+           "x_coord": 0,
+           "width": 100,
+           "height": 100,
+           "rotation": 0,
+           "y_coord": 0,
+           "corner_radius": 0
+          },
+          "block_type": 2,
+          "type": "story_pin_image_block"
+         }
+        ]
+       }
+      ],
+      "has_affiliate_products": false,
+      "has_product_pins": false,
+      "id": "5368106518073895694",
+      "type": "storypindata",
+      "metadata": {
+       "pin_image_signature": "65a217f0273976155f5a6c6ccf8d83d0",
+       "canvas_aspect_ratio": 0.6666666666666666,
+       "version": "0.16.0",
+       "compatible_version": "0.16.0",
+       "is_compatible": false,
+       "is_editable": false,
+       "pin_title": "Example pin_title",
+       "root_pin_id": "e1_AfqPShxisMQZ6ysjvahNaysJSogdhb0G4X0CJuKNyvbLOGGOOMM",
+       "is_promotable": true,
+       "root_user_id": "23292260481238480"
+      },
+      "total_video_duration": 0,
+      "page_count": 1,
+      "static_page_count": 1
+     }
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,293 @@
+{
+ "resource_response": {
+  "status": "success",
+  "code": 0,
+  "http_status": 200,
+  "message": "ok",
+  "endpoint_name": "v3_search_pins",
+  "bookmark": "BOOKMARK_PLACEHOLDER",
+  "data": {
+   "results": [
+    {
+     "promoted_is_removable": false,
+     "image_crop": {
+      "min_y": 0,
+      "max_y": 1
+     },
+     "image_signature": "667b695efd116cfde676f18a6e4f0c6a",
+     "embed": {
+      "src": "https://i.pinimg.com/originals/66/7b/69/667b695efd116cfde676f18a6e4f0c6a.gif",
+      "height": 240,
+      "width": 240,
+      "type": "gif"
+     },
+     "reaction_counts": {
+      "1": 1413
+     },
+     "is_eligible_for_pre_loved_goods_label": false,
+     "dominant_color": "#ffffff",
+     "images": {
+      "170x": {
+       "width": 236,
+       "height": 236,
+       "url": "https://i.pinimg.com/236x/66/7b/69/667b695efd116cfde676f18a6e4f0c6a.jpg"
+      },
+      "236x": {
+       "width": 236,
+       "height": 236,
+       "url": "https://i.pinimg.com/236x/66/7b/69/667b695efd116cfde676f18a6e4f0c6a.jpg"
+      },
+      "474x": {
+       "width": 240,
+       "height": 240,
+       "url": "https://i.pinimg.com/474x/66/7b/69/667b695efd116cfde676f18a6e4f0c6a.jpg"
+      },
+      "736x": {
+       "width": 240,
+       "height": 240,
+       "url": "https://i.pinimg.com/736x/66/7b/69/667b695efd116cfde676f18a6e4f0c6a.jpg"
+      },
+      "orig": {
+       "width": 240,
+       "height": 240,
+       "url": "https://i.pinimg.com/originals/66/7b/69/667b695efd116cfde676f18a6e4f0c6a.gif"
+      }
+     },
+     "is_downstream_promotion": false,
+     "created_at": "Thu, 24 Sep 2026 02:01:11 +0000",
+     "type": "pin",
+     "is_eligible_for_filters": false,
+     "pinner": {
+      "image_large_url": "https://i.pinimg.com/140x140_RS/f3/f3/d6/f3f3d621224c4018048c7dfd05fc9e96.jpg",
+      "follower_count": 14,
+      "id": "672795769241166028",
+      "is_verified_merchant": false,
+      "full_name": "Example User",
+      "image_medium_url": "https://i.pinimg.com/75x75_RS/f3/f3/d6/f3f3d621224c4018048c7dfd05fc9e96.jpg",
+      "image_small_url": "https://i.pinimg.com/30x30_RS/f3/f3/d6/f3f3d621224c4018048c7dfd05fc9e96.jpg",
+      "username": "example_user",
+      "is_ads_only_profile": false
+     },
+     "id": "e1_AfqPShzkewkMYFn-Jt3u-xxXtjBJ53DCXiCAcfwHAYsDUqbST_c4",
+     "is_go_linkless": false,
+     "is_stale_product": false,
+     "is_eligible_for_web_closeup": false,
+     "ad_match_reason": 0,
+     "should_open_in_stream": false,
+     "domain": "Uploaded by user",
+     "is_eligible_for_related_products": false,
+     "auto_alt_text": "Example auto_alt_text",
+     "description": " ",
+     "pin_join": {
+      "visual_annotation": [
+       "Gif Png Dance",
+       "512x512 Gifs"
+      ]
+     },
+     "link_utm_applicable_and_replaced": 0,
+     "seo_alt_text": "Example seo_alt_text",
+     "board": {
+      "owner": {
+       "image_large_url": "https://i.pinimg.com/140x140_RS/f3/f3/d6/f3f3d621224c4018048c7dfd05fc9e96.jpg",
+       "follower_count": 14,
+       "id": "672795769241166028",
+       "is_verified_merchant": false,
+       "full_name": "Example User",
+       "image_medium_url": "https://i.pinimg.com/75x75_RS/f3/f3/d6/f3f3d621224c4018048c7dfd05fc9e96.jpg",
+       "image_small_url": "https://i.pinimg.com/30x30_RS/f3/f3/d6/f3f3d621224c4018048c7dfd05fc9e96.jpg",
+       "username": "example_user",
+       "is_ads_only_profile": false
+      },
+      "cover_images": {
+       "236x": {
+        "url": "https://i.pinimg.com/236x/95/16/31/951631c5b4daad14ca1aaee0b007e522.jpg",
+        "width": 236
+       }
+      },
+      "id": "672795700523057159",
+      "board_order_modified_at": "Tue, 22 Dec 2026 15:23:44 +0000",
+      "collaborator_count": 0,
+      "image_cover_hd_url": "https://i.pinimg.com/474x/95/16/31/951631c5b4daad14ca1aaee0b007e522.jpg",
+      "name": "Example name",
+      "section_count": 0,
+      "pin_count": 496,
+      "is_collaborative": false,
+      "image_cover_url": "https://i.pinimg.com/200x150/95/16/31/951631c5b4daad14ca1aaee0b007e522.jpg",
+      "images": {
+       "236x": [
+        {
+         "url": "https://i.pinimg.com/236x/31/31/a6/3131a6c2b97bb810ae57d10b4b876679.jpg",
+         "width": 236,
+         "height": 236,
+         "dominant_color": "#FBD3D3"
+        },
+        {
+         "url": "https://i.pinimg.com/236x/d0/e7/43/d0e743c0f29f77b4c5f2e750aea39405.jpg",
+         "width": 236,
+         "height": 236,
+         "dominant_color": "#FFCBEF"
+        }
+       ]
+      },
+      "url": "/example_user/example-board/",
+      "type": "board"
+     },
+     "is_oos_product": false,
+     "is_promoted": false,
+     "aggregated_pin_data": {},
+     "is_prefetch_enabled": false,
+     "is_eligible_for_pdp": false,
+     "promoted_is_lead_ad": false
+    },
+    {
+     "promoted_is_removable": false,
+     "image_crop": {
+      "min_y": 0,
+      "max_y": 1
+     },
+     "image_signature": "187292a4142431d49c93f619ca3d4985",
+     "reaction_counts": {
+      "1": 2730,
+      "5": 1,
+      "7": 4,
+      "11": 1,
+      "13": 6
+     },
+     "is_eligible_for_pre_loved_goods_label": false,
+     "dominant_color": "#b4413b",
+     "images": {
+      "170x": {
+       "width": 236,
+       "height": 236,
+       "url": "https://i.pinimg.com/236x/18/72/92/187292a4142431d49c93f619ca3d4985.jpg"
+      },
+      "236x": {
+       "width": 236,
+       "height": 236,
+       "url": "https://i.pinimg.com/236x/18/72/92/187292a4142431d49c93f619ca3d4985.jpg"
+      },
+      "474x": {
+       "width": 474,
+       "height": 474,
+       "url": "https://i.pinimg.com/474x/18/72/92/187292a4142431d49c93f619ca3d4985.jpg"
+      },
+      "736x": {
+       "width": 512,
+       "height": 512,
+       "url": "https://i.pinimg.com/736x/18/72/92/187292a4142431d49c93f619ca3d4985.jpg"
+      },
+      "orig": {
+       "width": 512,
+       "height": 512,
+       "url": "https://i.pinimg.com/originals/18/72/92/187292a4142431d49c93f619ca3d4985.jpg"
+      }
+     },
+     "is_downstream_promotion": false,
+     "created_at": "Fri, 01 Oct 2021 19:44:32 +0000",
+     "type": "pin",
+     "is_eligible_for_filters": false,
+     "pinner": {
+      "image_large_url": "https://i.pinimg.com/140x140_RS/60/26/d5/6026d5bd21683eb4b5eb30ddf8e80368.jpg",
+      "follower_count": 12,
+      "id": "647744496314079579",
+      "is_verified_merchant": false,
+      "full_name": "Example User",
+      "image_medium_url": "https://i.pinimg.com/75x75_RS/60/26/d5/6026d5bd21683eb4b5eb30ddf8e80368.jpg",
+      "image_small_url": "https://i.pinimg.com/30x30_RS/60/26/d5/6026d5bd21683eb4b5eb30ddf8e80368.jpg",
+      "username": "example_user",
+      "is_ads_only_profile": false
+     },
+     "id": "e1_AfqPShw64REFBfMPmWV8SGHY1IewwNqVn40Kr_e0FOOF7st48zwa",
+     "is_go_linkless": false,
+     "is_stale_product": false,
+     "is_eligible_for_web_closeup": false,
+     "ad_match_reason": 0,
+     "should_open_in_stream": false,
+     "domain": "Uploaded by user",
+     "is_eligible_for_related_products": false,
+     "auto_alt_text": "Example auto_alt_text",
+     "description": " ",
+     "pin_join": {
+      "visual_annotation": [
+       "Cat With Heart Eyes Gif",
+       "Cute Cats Gifs"
+      ]
+     },
+     "link_utm_applicable_and_replaced": 0,
+     "seo_alt_text": "Example seo_alt_text",
+     "board": {
+      "owner": {
+       "image_large_url": "https://i.pinimg.com/140x140_RS/60/26/d5/6026d5bd21683eb4b5eb30ddf8e80368.jpg",
+       "follower_count": 12,
+       "id": "647744496314079579",
+       "is_verified_merchant": false,
+       "full_name": "Example User",
+       "image_medium_url": "https://i.pinimg.com/75x75_RS/60/26/d5/6026d5bd21683eb4b5eb30ddf8e80368.jpg",
+       "image_small_url": "https://i.pinimg.com/30x30_RS/60/26/d5/6026d5bd21683eb4b5eb30ddf8e80368.jpg",
+       "username": "example_user",
+       "is_ads_only_profile": false
+      },
+      "cover_images": {
+       "236x": {
+        "url": "https://i.pinimg.com/236x/0e/32/6d/0e326dcecd1cb46cf1fd7bdc023abd30.jpg",
+        "width": 236
+       }
+      },
+      "id": "647744427595073235",
+      "board_order_modified_at": "Sat, 14 Jan 2023 11:27:14 +0000",
+      "collaborator_count": 0,
+      "image_cover_hd_url": "https://i.pinimg.com/474x/0e/32/6d/0e326dcecd1cb46cf1fd7bdc023abd30.jpg",
+      "name": "Example name",
+      "section_count": 0,
+      "pin_count": 131,
+      "is_collaborative": false,
+      "image_cover_url": "https://i.pinimg.com/200x150/0e/32/6d/0e326dcecd1cb46cf1fd7bdc023abd30.jpg",
+      "images": {
+       "236x": [
+        {
+         "url": "https://i.pinimg.com/236x/18/72/92/187292a4142431d49c93f619ca3d4985.jpg",
+         "width": 236,
+         "height": 236,
+         "dominant_color": "#B4413B"
+        },
+        {
+         "url": "https://i.pinimg.com/236x/54/62/23/54622318543a5459f5e55d2365e0ccce.jpg",
+         "width": 236,
+         "height": 419,
+         "dominant_color": "#CEBDB3"
+        }
+       ]
+      },
+      "url": "/example_user/example-board/",
+      "type": "board"
+     },
+     "is_oos_product": false,
+     "is_promoted": false,
+     "aggregated_pin_data": {},
+     "is_prefetch_enabled": false,
+     "videos": {
+      "id": "5190745197708890568",
+      "video_list": {
+       "V_HLSV4": {
+        "url": "https://v1.pinimg.com/videos/mc/hls/a1/e1/45/a1e1456b49d201fde9d1d874037a7fa5.m3u8",
+        "width": 640,
+        "height": 640,
+        "duration": 7066,
+        "thumbnail": "https://i.pinimg.com/videos/thumbnails/originals/a1/e1/45/a1e1456b49d201fde9d1d874037a7fa5.0000000.jpg"
+       },
+       "V_HLSV3_MOBILE": {
+        "url": "https://v1.pinimg.com/videos/mc/hls/a1/e1/45/a1e1456b49d201fde9d1d874037a7fa5.m3u8",
+        "width": 640,
+        "height": 640,
+        "duration": 7066,
+        "thumbnail": "https://i.pinimg.com/videos/thumbnails/originals/a1/e1/45/a1e1456b49d201fde9d1d874037a7fa5.0000000.jpg"
+       }
+      }
+     },
+     "is_eligible_for_pdp": false,
+     "promoted_is_lead_ad": false
+    }
+   ]
+  }
+ }
+}

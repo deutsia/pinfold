@@ -1,0 +1,14 @@
+{
+ "body": {
+  "response": {
+   "error": {
+    "status": "failure",
+    "http_status": 404,
+    "code": 51,
+    "message": "TopicFeedResource is not a valid resource. Please add the resource file to node/resources/"
+   }
+  },
+  "resource": {}
+ },
+ "status": 404
+}

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Allow cleartext (HTTP) traffic for Tor and I2P domains -->
+    <base-config cleartextTrafficPermitted="false" />
+    <!-- Onion and I2P addresses are encrypted by their own network and usually have no certificate. -->
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="true">onion</domain>
-        <domain includeSubdomains="true">b32.i2p</domain>
+        <domain includeSubdomains="true">i2p</domain>
     </domain-config>
 </network-security-config>

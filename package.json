@@ -1,41 +1,50 @@
 {
 	"name": "pinfold",
 	"private": true,
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build",
-		"preview": "vite preview",
+		"build:fakes": "PINFOLD_FAKES=1 vite build",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-		"cap:sync": "cap sync",
-		"cap:open": "cap open android"
+		"guard": "node scripts/guard.mjs",
+		"test": "node scripts/guard.mjs && vitest run --maxWorkers=2",
+		"test:browser": "npm run build:fakes && vitest run --config vitest.browser.config.ts",
+		"cap:sync": "cap sync android",
+		"android:web": "vite build && cap sync android"
 	},
 	"devDependencies": {
-		"@sveltejs/adapter-static": "^3.0.0",
-		"@sveltejs/kit": "^2.50.2",
-		"@sveltejs/vite-plugin-svelte": "^6.2.4",
-		"@tailwindcss/vite": "^4.0.0",
-		"svelte": "^5.51.0",
-		"svelte-check": "^4.4.2",
-		"tailwindcss": "^4.0.0",
-		"typescript": "^5.9.3",
-		"vite": "^7.3.1"
+		"@capacitor/cli": "9.2.1",
+		"@fontsource-variable/bricolage-grotesque": "5.3.2",
+		"@sveltejs/adapter-static": "3.0.11",
+		"@sveltejs/kit": "2.70.4",
+		"@sveltejs/vite-plugin-svelte": "6.2.4",
+		"@tailwindcss/vite": "4.2.1",
+		"@testing-library/svelte": "5.4.2",
+		"@types/node": "24.19.5",
+		"axe-core": "4.14.1",
+		"jsdom": "31.3.0",
+		"playwright-core": "1.66.1",
+		"svelte": "5.63.0",
+		"svelte-check": "4.4.4",
+		"tailwindcss": "4.2.1",
+		"typescript": "5.9.3",
+		"vite": "7.3.8",
+		"vitest": "5.1.2"
 	},
 	"overrides": {
 		"cookie": ">=0.7.0"
 	},
 	"dependencies": {
-		"@capacitor/android": "^6.0.0",
-		"@capacitor/app": "^6.0.3",
-		"@capacitor/cli": "^7.5.0",
-		"@capacitor/core": "^6.0.0",
-		"@capacitor/filesystem": "^6.0.0",
-		"@capacitor/haptics": "^6.0.0",
-		"@capacitor/preferences": "^6.0.0",
-		"@capacitor/share": "^6.0.0",
-		"@capacitor/splash-screen": "^6.0.0",
-		"@capacitor/status-bar": "^6.0.0"
+		"@capacitor/android": "9.2.1",
+		"@capacitor/app": "9.0.3",
+		"@capacitor/core": "9.2.1",
+		"@capacitor/haptics": "9.0.0",
+		"@capacitor/splash-screen": "9.0.3"
+	},
+	"engines": {
+		"node": ">=24"
 	}
 }

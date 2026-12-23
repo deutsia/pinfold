@@ -1,4 +1,5 @@
 *.jks
-node_modules/
+node_modules
 .svelte-kit/
 build/
+build-fakes/

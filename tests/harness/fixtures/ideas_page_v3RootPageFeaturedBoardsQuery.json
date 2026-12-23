@@ -1,0 +1,137 @@
+{
+ "data": {
+  "v3RootPageFeaturedBoardsQuery": {
+   "__typename": "V3RootPageFeaturedBoards",
+   "data": [
+    {
+     "__typename": "Board",
+     "boardOrderModifiedAt": "Tue, 22 Dec 2026 11:36:44 +0000",
+     "coverPin": {
+      "crop": [
+       0,
+       22
+      ],
+      "imageSignature": "dad240f41d6e1d1623f4e79c351f9c5c",
+      "imageUrl": "https://i.pinimg.com/1200x/da/d2/40/dad240f41d6e1d1623f4e79c351f9c5c.jpg",
+      "size": [
+       1155,
+       1155
+      ]
+     },
+     "entityId": "871517034081271501",
+     "followedByMe": false,
+     "hasCustomCover": true,
+     "images236x": [
+      {
+       "url": "https://i.pinimg.com/236x/be/a4/b4/bea4b4e3eae16b4bfbc261df775ce48a.jpg"
+      },
+      {
+       "url": "https://i.pinimg.com/236x/13/7e/22/137e2280aff5c2d1fc354f64fbd07d3e.jpg"
+      }
+     ],
+     "isCollaborative": true,
+     "name": "Example name",
+     "owner": {
+      "entityId": "871517102799028482",
+      "id": "VXNlcjo4NzE1MTcxMDI3OTkwMjg0ODI=",
+      "blockedByMe": false,
+      "fullName": "Example User",
+      "isVerifiedMerchant": false,
+      "username": "example_user",
+      "verifiedIdentity": {
+       "verified": true
+      }
+     },
+     "featuredBoardMetadata": {
+      "isSponsoredContent": false,
+      "id": "RmVhdHVyZWRCb2FyZDo5NDIw"
+     },
+     "description": "Example description",
+     "url": "/example_user/example-board/",
+     "imageCoverUrl": "https://i.pinimg.com/custom_covers/200x150/871517034081271501_1794960349.jpg",
+     "pinCount": 171,
+     "privacy": "public",
+     "sectionCount": 0,
+     "sensitivityScreen": {
+      "showWarning": false
+     },
+     "shouldShowBoardCollaborators": false,
+     "type": "board",
+     "coverImageSpec_236x": {
+      "url": "https://i.pinimg.com/custom_covers/236x/871517034081271501_1794960349.jpg"
+     },
+     "coverImageSpec_400x300": {
+      "url": "https://i.pinimg.com/custom_covers/400x300/871517034081271501_1794960349.jpg"
+     },
+     "coverImageSpec_216x146": {
+      "url": "https://i.pinimg.com/custom_covers/216x146/871517034081271501_1794960349.jpg"
+     },
+     "imageCoverHdUrl": "https://i.pinimg.com/474x/da/d2/40/dad240f41d6e1d1623f4e79c351f9c5c.jpg",
+     "id": "Qm9hcmQ6ODcxNTE3MDM0MDgxMjcxNTAx"
+    },
+    {
+     "__typename": "Board",
+     "boardOrderModifiedAt": "Tue, 22 Dec 2026 11:36:01 +0000",
+     "coverPin": {
+      "crop": [
+       0,
+       182
+      ],
+      "imageSignature": "c832c36a472da29ed801b98a0f33a033",
+      "imageUrl": "https://i.pinimg.com/1200x/c8/32/c3/c832c36a472da29ed801b98a0f33a033.jpg",
+      "size": [
+       720,
+       720
+      ]
+     },
+     "entityId": "871517034081302973",
+     "followedByMe": false,
+     "hasCustomCover": true,
+     "images236x": [
+      {
+       "url": "https://i.pinimg.com/236x/29/48/4a/29484aa766e8229f16305c8fbacc9c19.jpg"
+      },
+      {
+       "url": "https://i.pinimg.com/236x/c8/32/c3/c832c36a472da29ed801b98a0f33a033.jpg"
+      }
+     ],
+     "isCollaborative": true,
+     "name": "Example name",
+     "owner": {
+      "entityId": "871517102799028482",
+      "id": "VXNlcjo4NzE1MTcxMDI3OTkwMjg0ODI=",
+      "blockedByMe": false,
+      "fullName": "Example User",
+      "isVerifiedMerchant": false,
+      "username": "example_user",
+      "verifiedIdentity": {
+       "verified": true
+      }
+     },
+     "description": "Example description",
+     "url": "/example_user/example-board/",
+     "imageCoverUrl": "https://i.pinimg.com/custom_covers/200x150/871517034081302973_1795199476.jpg",
+     "pinCount": 71,
+     "privacy": "public",
+     "sectionCount": 0,
+     "sensitivityScreen": {
+      "showWarning": false
+     },
+     "shouldShowBoardCollaborators": false,
+     "type": "board",
+     "coverImageSpec_236x": {
+      "url": "https://i.pinimg.com/custom_covers/236x/871517034081302973_1795199476.jpg"
+     },
+     "coverImageSpec_400x300": {
+      "url": "https://i.pinimg.com/custom_covers/400x300/871517034081302973_1795199476.jpg"
+     },
+     "coverImageSpec_216x146": {
+      "url": "https://i.pinimg.com/custom_covers/216x146/871517034081302973_1795199476.jpg"
+     },
+     "imageCoverHdUrl": "https://i.pinimg.com/474x/c8/32/c3/c832c36a472da29ed801b98a0f33a033.jpg",
+     "id": "Qm9hcmQ6ODcxNTE3MDM0MDgxMzAyOTcz"
+    }
+   ]
+  }
+ }
+}

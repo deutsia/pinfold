@@ -1,0 +1,19 @@
+{
+ "resource_response": {
+  "error": {
+   "status": "failure",
+   "http_status": 404,
+   "code": 6432,
+   "message": "Pin not found.",
+   "api_error_code": 6432,
+   "extra_data": {
+    "message": "None"
+   }
+  },
+  "endpoint_name": "v3_get_pin",
+  "data": {
+   "param_name": "pin",
+   "param_value": "e1_EXAMPLE"
+  }
+ }
+}

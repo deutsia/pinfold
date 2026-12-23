@@ -1,0 +1,55 @@
+// Shapes of the data stores from section 4.9 of the plan. J2's stores satisfy these; screens rely on them.
+import type { PersonRef, Pin, PinId } from '../api/types.ts';
+import type { Collection, Follow, HistoryMode, SavedPin, SaveResult, Settings } from './model.ts';
+
+export type Undoable = { result: SaveResult; undo: () => Promise<SaveResult> };
+
+export interface Library {
+	readonly ready: boolean;
+	readonly pins: SavedPin[];
+	readonly collections: Collection[];
+	isSaved(id: PinId): boolean;
+	get(id: PinId): Pin | null;
+	inCollections(id: PinId): Collection[];
+	save(pin: Pin, collectionId?: string): Promise<SaveResult>;
+	remove(id: PinId): Promise<Undoable>;
+	createCollection(name: string, pins?: Pin[]): Promise<{ result: SaveResult; id: string }>;
+	renameCollection(id: string, name: string): Promise<SaveResult>;
+	deleteCollection(id: string): Promise<Undoable>;
+	removeFromCollection(id: string, pinIds: PinId[]): Promise<Undoable>;
+}
+export interface Follows {
+	readonly list: Follow[];
+	isFollowed(key: string): boolean;
+	toggle(follow: Follow): Promise<SaveResult>;
+	replaceAll(list: Follow[]): Promise<SaveResult>;
+}
+export interface Hidden {
+	readonly pins: Pin[];
+	readonly people: PersonRef[];
+	hidePin(pin: Pin): Promise<SaveResult>;
+	hidePerson(person: PersonRef): Promise<SaveResult>;
+	/** key is the pin id or the username */
+	unhide(kind: 'pin' | 'person', key: string): Promise<SaveResult>;
+	allows(pin: Pin): boolean;
+}
+export interface HistoryEntry { pin: Pin; at: number }
+export interface History {
+	readonly entries: HistoryEntry[];
+	add(pin: Pin): Promise<SaveResult>;
+	remove(id: PinId): Promise<SaveResult>;
+	clear(): Promise<SaveResult>;
+	setMode(mode: HistoryMode): Promise<SaveResult>;
+}
+export interface Searches {
+	readonly list: string[];
+	add(q: string): Promise<SaveResult>;
+	remove(q: string): Promise<SaveResult>;
+	clear(): Promise<SaveResult>;
+}
+export interface SettingsStore {
+	readonly current: Settings;
+	set(patch: Partial<Settings>): Promise<SaveResult>;
+	resetAppearance(): Promise<SaveResult>;
+}
+export interface FeedSnapshot { pins: Pin[]; sourceKeys: string[]; at: number }

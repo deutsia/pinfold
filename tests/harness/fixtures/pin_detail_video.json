@@ -1,0 +1,543 @@
+{
+ "resource_response": {
+  "status": "success",
+  "code": 0,
+  "http_status": 200,
+  "message": "ok",
+  "endpoint_name": "v3_get_pin",
+  "data": {
+   "comment_count": 0,
+   "should_redirect_id_only_url_to_text_url": false,
+   "id": "23292123064886823",
+   "story_pin_data": null,
+   "product_metadata": {
+    "id": "-757961800026087513",
+    "type": "productmetadata"
+   },
+   "image_medium_url": "https://i.pinimg.com/236x/51/f3/fd/51f3fd2bb25a50d6f9cd93fd7c807761.jpg",
+   "is_oos_product": false,
+   "price_value": 0,
+   "seo_alt_text": "Example seo_alt_text",
+   "closeup_attribution": {
+    "blocked_by_me": false,
+    "followed_by_me": false,
+    "id": "23292260481238480",
+    "is_primary_website_verified": true,
+    "indexed": true,
+    "is_verified_merchant": true,
+    "full_name": "Example User",
+    "profile_url": "https://example.com/page",
+    "is_default_image": false,
+    "image_medium_url": "https://i.pinimg.com/75x75_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+    "first_name": "Example",
+    "type": "user",
+    "domain_verified": true,
+    "explicitly_followed_by_me": false,
+    "image_small_url": "https://i.pinimg.com/30x30_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+    "username": "example_user",
+    "follower_count": 1034271,
+    "domain_url": "example.com",
+    "is_ads_only_profile": false,
+    "website_url": "https://example.com",
+    "is_direct_to_site_allowed": false
+   },
+   "did_it_disabled": false,
+   "domain": "architecturaldesigns.com",
+   "closeup_user_note": "Example closeup_user_note",
+   "seo_noindex_reason": "is_flagged_from_css",
+   "description_html": "Example description_html",
+   "promoted_is_removable": false,
+   "pinner": {
+    "blocked_by_me": false,
+    "followed_by_me": false,
+    "id": "23292260481238480",
+    "is_primary_website_verified": true,
+    "indexed": true,
+    "is_verified_merchant": true,
+    "full_name": "Example User",
+    "profile_url": "https://example.com/page",
+    "is_default_image": false,
+    "image_medium_url": "https://i.pinimg.com/75x75_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+    "first_name": "Example",
+    "type": "user",
+    "domain_verified": true,
+    "explicitly_followed_by_me": false,
+    "image_small_url": "https://i.pinimg.com/30x30_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+    "username": "example_user",
+    "follower_count": 1034271,
+    "domain_url": "example.com",
+    "is_ads_only_profile": false,
+    "website_url": "https://example.com",
+    "is_direct_to_site_allowed": false
+   },
+   "seo_title": "Example title",
+   "dominant_color": "#000000",
+   "section": {
+    "id": "4953224055441340577",
+    "slug": "trending-house-plans",
+    "title": "Example title"
+   },
+   "shopping_flags": [
+    1,
+    6
+   ],
+   "is_video": false,
+   "should_mute": false,
+   "closeup_description": "Example closeup_description",
+   "pin_join": {
+    "seo_breadcrumbs": [
+     {
+      "name": "Example name"
+     }
+    ],
+    "visual_annotation": [
+     "80s Style",
+     "Virat Kohli"
+    ],
+    "annotations_with_links": {
+     "80s Style": {
+      "url": "/ideas/80s-style/954871555953/",
+      "name": "Example name"
+     },
+     "Virat Kohli": {
+      "url": "/ideas/virat-kohli/919936819808/",
+      "name": "Example name"
+     },
+     "Tokio Hotel": {
+      "url": "/ideas/tokio-hotel/926059658479/",
+      "name": "Example name"
+     },
+     "Online Shopping Sites": {
+      "url": "/ideas/online-shopping-sites/938143249063/",
+      "name": "Example name"
+     },
+     "Bushcraft": {
+      "url": "/ideas/bushcraft/933859646913/",
+      "name": "Example name"
+     },
+     "Crossfit": {
+      "url": "/ideas/crossfit/937031478108/",
+      "name": "Example name"
+     },
+     "Granny Square": {
+      "url": "/ideas/granny-square/899122429379/",
+      "name": "Example name"
+     },
+     "Jujutsu": {
+      "url": "/ideas/jujutsu/908550860766/",
+      "name": "Example name"
+     },
+     "Pixel Art": {
+      "url": "/ideas/pixel-art/913262117673/",
+      "name": "Example name"
+     }
+    },
+    "interest_for_golden_set": {
+     "interest_id": "934876475639",
+     "name": "Example name",
+     "pin_ids": [
+      "929078598144351861",
+      "377809856270999417"
+     ]
+    },
+    "seo_canonical_domain": "www.pinterest.com"
+   },
+   "hashtags": [
+    "#51942HZ",
+    "#barndo"
+   ],
+   "embed": null,
+   "promoter": null,
+   "is_eligible_for_pdp": false,
+   "top_interest": 6,
+   "is_eligible_for_brand_catalog": false,
+   "auto_alt_text": "Example auto_alt_text",
+   "price_currency": "USD",
+   "rich_metadata": {
+    "locale": "en_US",
+    "id": "812aacf28d3010730db4597b72ae66be",
+    "link_status": 0,
+    "url": "https://example.com/page",
+    "favicon_images": {
+     "orig": "https://s.pinimg.com/images/default_rich_pin_favicon.png"
+    },
+    "aggregate_rating": {
+     "type": "aggregateratingmetadata",
+     "id": "255340506237456"
+    },
+    "site_name": "Example site_name",
+    "type": "richpindataview",
+    "favicon_link": "https://s.pinimg.com/images/default_rich_pin_favicon.png",
+    "has_price_drop": false,
+    "products": [
+     {
+      "has_multi_images": true,
+      "videos": [],
+      "name": "Example name",
+      "id": "255298824890384",
+      "offer_summary": {
+       "price_val": 1044.01,
+       "currency": "USD",
+       "price": "$1,044.01",
+       "in_stock": true,
+       "availability": 1,
+       "condition": 1
+      },
+      "additional_images": [
+       {
+        "image_signature": "3f43b1a1b93b5d676831969ba8f699e2",
+        "canonical_images": {
+         "736x": {
+          "width": 736,
+          "height": 493,
+          "url": "https://i.pinimg.com/736x/3f/43/b1/3f43b1a1b93b5d676831969ba8f699e2.jpg"
+         }
+        }
+       }
+      ],
+      "item_set_id": "5163b661-1b92-4fa3-b10b-dca325e92e36",
+      "item_id": "8686d0b6-fd55-4713-bf9c-c6f9270da7b8",
+      "type": "richproductmetadata",
+      "additional_images_per_spec": {
+       "736x": [
+        {
+         "image_signature": "3f43b1a1b93b5d676831969ba8f699e2",
+         "canonical_image": {
+          "width": 736,
+          "height": 493,
+          "url": "https://i.pinimg.com/736x/3f/43/b1/3f43b1a1b93b5d676831969ba8f699e2.jpg"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "description": "Example description",
+    "amp_valid": false,
+    "title": "Example title"
+   },
+   "closeup_unified_description": "Example closeup_unified_description",
+   "grid_description": "Example grid_description",
+   "closeup_unified_attribution": {
+    "blocked_by_me": false,
+    "followed_by_me": false,
+    "id": "23292260481238480",
+    "is_primary_website_verified": true,
+    "indexed": true,
+    "is_verified_merchant": true,
+    "full_name": "Example User",
+    "profile_url": "https://example.com/page",
+    "is_default_image": false,
+    "image_medium_url": "https://i.pinimg.com/75x75_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+    "first_name": "Example",
+    "type": "user",
+    "domain_verified": true,
+    "explicitly_followed_by_me": false,
+    "image_small_url": "https://i.pinimg.com/30x30_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+    "username": "example_user",
+    "follower_count": 1034271,
+    "domain_url": "example.com",
+    "is_ads_only_profile": false,
+    "website_url": "https://example.com",
+    "is_direct_to_site_allowed": false
+   },
+   "method": "uploaded",
+   "rich_summary": {
+    "id": "812aacf28d3010730db4597b72ae66be",
+    "products": [
+     {
+      "has_multi_images": true,
+      "videos": [],
+      "name": "Example name",
+      "id": "255298824895520",
+      "offers": [
+       {
+        "availability": 1,
+        "condition": 1,
+        "type": "offermetadata",
+        "price_currency": "USD",
+        "id": "255292802747712",
+        "price_value": 1044.01,
+        "in_stock": true
+       }
+      ],
+      "offer_summary": {
+       "price_val": 1044.01,
+       "currency": "USD",
+       "price": "$1,044.01",
+       "in_stock": true,
+       "availability": 1,
+       "condition": 1
+      },
+      "item_set_id": "5163b661-1b92-4fa3-b10b-dca325e92e36",
+      "item_id": "8686d0b6-fd55-4713-bf9c-c6f9270da7b8",
+      "type": "richproductmetadata"
+     }
+    ],
+    "type_name": "product",
+    "url": "https://example.com/page",
+    "favicon_images": {
+     "orig": "https://s.pinimg.com/images/default_rich_pin_favicon.png"
+    },
+    "aggregate_rating": {
+     "type": "aggregateratingmetadata",
+     "id": "255340489034064"
+    },
+    "site_name": "Example site_name",
+    "type": "richpingriddata",
+    "display_description": "Example display_description",
+    "favicon_link": "https://s.pinimg.com/images/default_rich_pin_favicon.png",
+    "display_name": "Example display_name"
+   },
+   "link_domain": {
+    "official_user": {
+     "blocked_by_me": false,
+     "followed_by_me": false,
+     "id": "23292260481238480",
+     "is_primary_website_verified": true,
+     "indexed": true,
+     "is_verified_merchant": true,
+     "full_name": "Example User",
+     "profile_url": "https://example.com/page",
+     "is_default_image": false,
+     "image_medium_url": "https://i.pinimg.com/75x75_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+     "first_name": "Example",
+     "type": "user",
+     "domain_verified": true,
+     "explicitly_followed_by_me": false,
+     "image_small_url": "https://i.pinimg.com/30x30_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+     "username": "example_user",
+     "follower_count": 1034271,
+     "domain_url": "example.com",
+     "is_ads_only_profile": false,
+     "website_url": "https://example.com",
+     "is_direct_to_site_allowed": false
+    },
+    "name": "Example name"
+   },
+   "privacy": "public",
+   "title": "Example title",
+   "closeup_unified_title": "Example closeup_unified_title",
+   "unauth_on_page_description": "Example unauth_on_page_description",
+   "formatted_description": {
+    "components": [
+     {
+      "content": "A 10'4\"-deep porch wraps around two sides of this barndominium-style house plan with enormous 1,200 square foot garage with two 10' by 10' overhead doors. This plan is designed with conventional wood framing - with 2x6 exterior walls. Inside, the open concept great room with fireplace, dining, and k",
+      "type": "formatted_description_paragraph_component"
+     }
+    ]
+   },
+   "images": {
+    "60x60": {
+     "width": 60,
+     "height": 60,
+     "url": "https://i.pinimg.com/60x60/51/f3/fd/51f3fd2bb25a50d6f9cd93fd7c807761.jpg"
+    },
+    "136x136": {
+     "width": 136,
+     "height": 136,
+     "url": "https://i.pinimg.com/136x136/51/f3/fd/51f3fd2bb25a50d6f9cd93fd7c807761.jpg"
+    },
+    "170x": {
+     "width": 236,
+     "height": 132,
+     "url": "https://i.pinimg.com/236x/51/f3/fd/51f3fd2bb25a50d6f9cd93fd7c807761.jpg"
+    },
+    "236x": {
+     "width": 236,
+     "height": 132,
+     "url": "https://i.pinimg.com/236x/51/f3/fd/51f3fd2bb25a50d6f9cd93fd7c807761.jpg"
+    },
+    "474x": {
+     "width": 474,
+     "height": 266,
+     "url": "https://i.pinimg.com/474x/51/f3/fd/51f3fd2bb25a50d6f9cd93fd7c807761.jpg"
+    },
+    "564x": {
+     "width": 564,
+     "height": 317,
+     "url": "https://i.pinimg.com/564x/51/f3/fd/51f3fd2bb25a50d6f9cd93fd7c807761.jpg"
+    },
+    "736x": {
+     "width": 736,
+     "height": 414,
+     "url": "https://i.pinimg.com/736x/51/f3/fd/51f3fd2bb25a50d6f9cd93fd7c807761.jpg"
+    },
+    "600x315": {
+     "width": 600,
+     "height": 315,
+     "url": "https://i.pinimg.com/600x315/51/f3/fd/51f3fd2bb25a50d6f9cd93fd7c807761.jpg"
+    },
+    "orig": {
+     "width": 1920,
+     "height": 1080,
+     "url": "https://i.pinimg.com/originals/51/f3/fd/51f3fd2bb25a50d6f9cd93fd7c807761.jpg"
+    }
+   },
+   "native_creator": {
+    "blocked_by_me": false,
+    "followed_by_me": false,
+    "id": "23292260481238480",
+    "is_primary_website_verified": true,
+    "indexed": true,
+    "is_verified_merchant": true,
+    "full_name": "Example User",
+    "profile_url": "https://example.com/page",
+    "is_default_image": false,
+    "image_medium_url": "https://i.pinimg.com/75x75_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+    "first_name": "Example",
+    "type": "user",
+    "domain_verified": true,
+    "explicitly_followed_by_me": false,
+    "image_small_url": "https://i.pinimg.com/30x30_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+    "username": "example_user",
+    "follower_count": 1034271,
+    "domain_url": "example.com",
+    "is_ads_only_profile": false,
+    "website_url": "https://example.com",
+    "is_direct_to_site_allowed": false
+   },
+   "videos": {
+    "id": "5318844569188612822",
+    "seo_view_count": 11774,
+    "video_list": {
+     "V_720P": {
+      "url": "https://v1.pinimg.com/videos/iht/720p/c1/6b/92/c16b926e9e9daa3a015bbd607e4c39ec.mp4",
+      "width": 1920,
+      "height": 1080,
+      "duration": 103136,
+      "thumbnail": "https://i.pinimg.com/videos/thumbnails/originals/c1/6b/92/c16b926e9e9daa3a015bbd607e4c39ec.0000000.jpg"
+     },
+     "V_HLSV4": {
+      "url": "https://v1.pinimg.com/videos/iht/hls/c1/6b/92/c16b926e9e9daa3a015bbd607e4c39ec.m3u8",
+      "width": 1920,
+      "height": 1080,
+      "duration": 103136,
+      "thumbnail": "https://i.pinimg.com/videos/thumbnails/originals/c1/6b/92/c16b926e9e9daa3a015bbd607e4c39ec.0000000.jpg"
+     },
+     "V_HLSV3_MOBILE": {
+      "url": "https://v1.pinimg.com/videos/iht/hls/c1/6b/92/c16b926e9e9daa3a015bbd607e4c39ec.m3u8",
+      "width": 1920,
+      "height": 1080,
+      "duration": 103136,
+      "thumbnail": "https://i.pinimg.com/videos/thumbnails/originals/c1/6b/92/c16b926e9e9daa3a015bbd607e4c39ec.0000000.jpg"
+     }
+    }
+   },
+   "is_hidden": false,
+   "share_count": 3,
+   "grid_title": "Example grid_title",
+   "repin_count": 17,
+   "image_signature": "51f3fd2bb25a50d6f9cd93fd7c807761",
+   "is_native": true,
+   "carousel_data": null,
+   "is_eligible_for_aggregated_comments": true,
+   "link": "https://example.com/page",
+   "description": "Example description",
+   "is_playable": false,
+   "is_stale_product": false,
+   "is_go_linkless": false,
+   "reaction_counts": {
+    "1": 5
+   },
+   "is_repin": false,
+   "seo_url": "/pin/23292123064886823/",
+   "shopping_rec_disabled": false,
+   "can_delete_did_it_and_comments": false,
+   "is_promoted": false,
+   "board": {
+    "followed_by_me": false,
+    "section_count": 3,
+    "owner": {
+     "blocked_by_me": false,
+     "followed_by_me": false,
+     "id": "23292260481238480",
+     "is_primary_website_verified": true,
+     "indexed": true,
+     "is_verified_merchant": true,
+     "full_name": "Example User",
+     "profile_url": "https://example.com/page",
+     "is_default_image": false,
+     "image_medium_url": "https://i.pinimg.com/75x75_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+     "first_name": "Example",
+     "type": "user",
+     "domain_verified": true,
+     "explicitly_followed_by_me": false,
+     "image_small_url": "https://i.pinimg.com/30x30_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+     "username": "example_user",
+     "follower_count": 1034271,
+     "domain_url": "example.com",
+     "is_ads_only_profile": false,
+     "website_url": "https://example.com",
+     "is_direct_to_site_allowed": false
+    },
+    "id": "23292191761853056",
+    "is_collaborative": false,
+    "layout": "default",
+    "image_cover_hd_url": "https://i.pinimg.com/474x/e6/2c/86/e62c8634500d41fff10ed5dc971800e7.jpg",
+    "url": "/example_user/example-board/",
+    "category": "architecture",
+    "type": "board",
+    "board_order_modified_at": "Sat, 19 Dec 2026 19:32:48 +0000",
+    "collaborated_by_me": false,
+    "cover_images": {
+     "236x": {
+      "url": "https://i.pinimg.com/custom_covers/236x/23292191761853056_1598044776.jpg",
+      "width": 236
+     }
+    },
+    "name": "Example name",
+    "description": "Example description",
+    "map_id": "pinterest.ijz1714i",
+    "privacy": "public",
+    "image_thumbnail_url": "https://i.pinimg.com/upload/23292191761853056_board_thumbnail_2026-12-18-16-02-04_61784_60.jpg",
+    "pin_count": 6359,
+    "image_cover_url": "https://i.pinimg.com/custom_covers/200x150/23292191761853056_1598044776.jpg"
+   },
+   "is_quick_promotable": false,
+   "link_utm_applicable_and_replaced": 1,
+   "link_id": "812aacf28d3010730db4597b72ae66be",
+   "is_quick_promotable_by_pinner": false,
+   "type": "pin",
+   "is_whitelisted_for_tried_it": true,
+   "digital_media_source_type": null,
+   "created_at": "Fri, 08 Sep 2023 19:24:35 +0000",
+   "is_unsafe_for_ad": false,
+   "aggregated_pin_data": {
+    "comment_count": 0,
+    "did_it_data": {
+     "details_count": 0,
+     "videos_count": 0,
+     "user_count": 0,
+     "recommended_count": 0,
+     "responses_count": 0,
+     "type": "aggregateddiditdata",
+     "images_count": 0,
+     "rating": -1,
+     "recommend_scores": [
+      {
+       "score": 1,
+       "count": 0
+      },
+      {
+       "score": 0.5,
+       "count": 0
+      }
+     ]
+    },
+    "is_shop_the_look": false,
+    "id": "5318853714587467742",
+    "aggregated_stats": {
+     "saves": 17,
+     "done": 0
+    }
+   },
+   "is_promotable": true,
+   "unauth_on_page_title": "Example unauth_on_page_title",
+   "should_open_in_stream": false,
+   "is_eligible_for_image_download": true,
+   "seo_description": "Example",
+   "comments_disabled": false
+  }
+ }
+}

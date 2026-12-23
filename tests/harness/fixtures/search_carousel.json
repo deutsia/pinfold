@@ -1,0 +1,245 @@
+{
+ "resource_response": {
+  "status": "success",
+  "code": 0,
+  "http_status": 200,
+  "message": "ok",
+  "endpoint_name": "v3_search_pins",
+  "bookmark": "BOOKMARK_PLACEHOLDER",
+  "data": {
+   "results": [
+    {
+     "is_eligible_for_related_products": false,
+     "type": "pin",
+     "auto_alt_text": "Example auto_alt_text",
+     "aggregated_pin_data": {},
+     "ad_match_reason": 0,
+     "dominant_color": "#faf7f2",
+     "link": "https://example.com/page",
+     "pinner": {
+      "image_large_url": "https://i.pinimg.com/140x140_RS/5d/65/73/5d65730cc3e60c46e7e25184b88b6346.jpg",
+      "full_name": "Example User",
+      "image_medium_url": "https://i.pinimg.com/75x75_RS/5d/65/73/5d65730cc3e60c46e7e25184b88b6346.jpg",
+      "is_verified_merchant": false,
+      "id": "656118376871127484",
+      "username": "example_user",
+      "is_ads_only_profile": false,
+      "follower_count": 4443,
+      "image_small_url": "https://i.pinimg.com/30x30_RS/5d/65/73/5d65730cc3e60c46e7e25184b88b6346.jpg"
+     },
+     "description": "Example description",
+     "is_eligible_for_pdp": false,
+     "pin_join": {
+      "visual_annotation": [
+       "Trending Social Media Post",
+       "Carousel Post Ideas"
+      ]
+     },
+     "is_promoted": false,
+     "seo_alt_text": "Example seo_alt_text",
+     "carousel_data": {
+      "index": 0,
+      "type": "pincarouseldata",
+      "cover_index": 0,
+      "id": "3846394723532551552",
+      "carousel_slots": [
+       {
+        "link": "https://example.com/page",
+        "id": "5267804326656073460",
+        "details": "Example details",
+        "images": {
+         "60x60": {
+          "url": "https://i.pinimg.com/60x60/1d/1e/7a/1d1e7a7e0ec148e90c059b63dcb493e8.jpg",
+          "width": 60,
+          "height": 60
+         },
+         "136x136": {
+          "url": "https://i.pinimg.com/136x136/1d/1e/7a/1d1e7a7e0ec148e90c059b63dcb493e8.jpg",
+          "width": 136,
+          "height": 136
+         },
+         "170x": {
+          "url": "https://i.pinimg.com/236x/1d/1e/7a/1d1e7a7e0ec148e90c059b63dcb493e8.jpg",
+          "width": 236,
+          "height": 295
+         },
+         "236x": {
+          "url": "https://i.pinimg.com/236x/1d/1e/7a/1d1e7a7e0ec148e90c059b63dcb493e8.jpg",
+          "width": 236,
+          "height": 295
+         },
+         "474x": {
+          "url": "https://i.pinimg.com/474x/1d/1e/7a/1d1e7a7e0ec148e90c059b63dcb493e8.jpg",
+          "width": 474,
+          "height": 592
+         },
+         "564x": {
+          "url": "https://i.pinimg.com/564x/1d/1e/7a/1d1e7a7e0ec148e90c059b63dcb493e8.jpg",
+          "width": 564,
+          "height": 705
+         },
+         "736x": {
+          "url": "https://i.pinimg.com/736x/1d/1e/7a/1d1e7a7e0ec148e90c059b63dcb493e8.jpg",
+          "width": 736,
+          "height": 920
+         },
+         "600x315": {
+          "url": "https://i.pinimg.com/600x315/1d/1e/7a/1d1e7a7e0ec148e90c059b63dcb493e8.jpg",
+          "width": 600,
+          "height": 315
+         }
+        }
+       },
+       {
+        "link": "https://example.com/page",
+        "id": "5267804395375550196",
+        "details": "Example details",
+        "images": {
+         "60x60": {
+          "url": "https://i.pinimg.com/60x60/89/a6/d7/89a6d7688804e8229f17b84bd7ecff30.jpg",
+          "width": 60,
+          "height": 60
+         },
+         "136x136": {
+          "url": "https://i.pinimg.com/136x136/89/a6/d7/89a6d7688804e8229f17b84bd7ecff30.jpg",
+          "width": 136,
+          "height": 136
+         },
+         "170x": {
+          "url": "https://i.pinimg.com/236x/89/a6/d7/89a6d7688804e8229f17b84bd7ecff30.jpg",
+          "width": 236,
+          "height": 295
+         },
+         "236x": {
+          "url": "https://i.pinimg.com/236x/89/a6/d7/89a6d7688804e8229f17b84bd7ecff30.jpg",
+          "width": 236,
+          "height": 295
+         },
+         "474x": {
+          "url": "https://i.pinimg.com/474x/89/a6/d7/89a6d7688804e8229f17b84bd7ecff30.jpg",
+          "width": 474,
+          "height": 592
+         },
+         "564x": {
+          "url": "https://i.pinimg.com/564x/89/a6/d7/89a6d7688804e8229f17b84bd7ecff30.jpg",
+          "width": 564,
+          "height": 705
+         },
+         "736x": {
+          "url": "https://i.pinimg.com/736x/89/a6/d7/89a6d7688804e8229f17b84bd7ecff30.jpg",
+          "width": 736,
+          "height": 920
+         },
+         "600x315": {
+          "url": "https://i.pinimg.com/600x315/89/a6/d7/89a6d7688804e8229f17b84bd7ecff30.jpg",
+          "width": 600,
+          "height": 315
+         }
+        }
+       }
+      ]
+     },
+     "is_stale_product": false,
+     "is_go_linkless": false,
+     "board": {
+      "image_cover_url": "https://i.pinimg.com/200x150/09/36/c8/0936c8baeda8ce92531ba2f045898119.jpg",
+      "collaborator_count": 0,
+      "owner": {
+       "image_large_url": "https://i.pinimg.com/140x140_RS/5d/65/73/5d65730cc3e60c46e7e25184b88b6346.jpg",
+       "full_name": "Example User",
+       "image_medium_url": "https://i.pinimg.com/75x75_RS/5d/65/73/5d65730cc3e60c46e7e25184b88b6346.jpg",
+       "is_verified_merchant": false,
+       "id": "656118376871127484",
+       "username": "example_user",
+       "is_ads_only_profile": false,
+       "follower_count": 4443,
+       "image_small_url": "https://i.pinimg.com/30x30_RS/5d/65/73/5d65730cc3e60c46e7e25184b88b6346.jpg"
+      },
+      "id": "656118308153335992",
+      "url": "/example_user/example-board/",
+      "type": "board",
+      "cover_images": {
+       "236x": {
+        "url": "https://i.pinimg.com/236x/09/36/c8/0936c8baeda8ce92531ba2f045898119.jpg",
+        "width": 236
+       }
+      },
+      "pin_count": 57,
+      "image_cover_hd_url": "https://i.pinimg.com/474x/09/36/c8/0936c8baeda8ce92531ba2f045898119.jpg",
+      "name": "Example name",
+      "images": {
+       "236x": [
+        {
+         "url": "https://i.pinimg.com/236x/60/14/f3/6014f380ddd47b8c46bea56cf21c3a67.jpg",
+         "width": 236,
+         "height": 295,
+         "dominant_color": "#A18F87"
+        },
+        {
+         "url": "https://i.pinimg.com/236x/1d/1e/7a/1d1e7a7e0ec148e90c059b63dcb493e8.jpg",
+         "width": 236,
+         "height": 295,
+         "dominant_color": "#FAF7F2"
+        }
+       ]
+      },
+      "section_count": 0,
+      "is_collaborative": false,
+      "board_order_modified_at": "Mon, 28 Sep 2026 18:04:53 +0000"
+     },
+     "reaction_counts": {
+      "1": 4
+     },
+     "image_signature": "1d1e7a7e0ec148e90c059b63dcb493e8",
+     "id": "e1_AfqPShz__g9fOifQpJWn05vUUE3ZhO0ybJjxKkR8th5md3tAYuVB",
+     "is_eligible_for_filters": false,
+     "is_eligible_for_pre_loved_goods_label": false,
+     "domain": "instagram.com",
+     "link_domain": {
+      "id": "www.instagram.com"
+     },
+     "promoted_is_lead_ad": false,
+     "image_crop": {
+      "min_y": 0,
+      "max_y": 1
+     },
+     "images": {
+      "170x": {
+       "width": 236,
+       "height": 295,
+       "url": "https://i.pinimg.com/236x/1d/1e/7a/1d1e7a7e0ec148e90c059b63dcb493e8.jpg"
+      },
+      "236x": {
+       "width": 236,
+       "height": 295,
+       "url": "https://i.pinimg.com/236x/1d/1e/7a/1d1e7a7e0ec148e90c059b63dcb493e8.jpg"
+      },
+      "474x": {
+       "width": 474,
+       "height": 592,
+       "url": "https://i.pinimg.com/474x/1d/1e/7a/1d1e7a7e0ec148e90c059b63dcb493e8.jpg"
+      },
+      "736x": {
+       "width": 736,
+       "height": 920,
+       "url": "https://i.pinimg.com/736x/1d/1e/7a/1d1e7a7e0ec148e90c059b63dcb493e8.jpg"
+      },
+      "orig": {
+       "width": 1080,
+       "height": 1350,
+       "url": "https://i.pinimg.com/originals/1d/1e/7a/1d1e7a7e0ec148e90c059b63dcb493e8.jpg"
+      }
+     },
+     "is_oos_product": false,
+     "is_eligible_for_web_closeup": false,
+     "is_prefetch_enabled": false,
+     "should_open_in_stream": false,
+     "is_downstream_promotion": false,
+     "promoted_is_removable": false,
+     "link_utm_applicable_and_replaced": 1,
+     "created_at": "Thu, 10 Sep 2026 18:04:55 +0000"
+    }
+   ]
+  }
+ }
+}

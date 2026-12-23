@@ -1,0 +1,441 @@
+{
+ "resource_response": {
+  "status": "success",
+  "code": 0,
+  "http_status": 200,
+  "message": "ok",
+  "endpoint_name": "v3_related_pins_for_pin_seo",
+  "bookmark": "BOOKMARK_PLACEHOLDER",
+  "data": [
+   {
+    "aggregated_pin_data": {
+     "aggregated_stats": {
+      "saves": 50,
+      "done": 0
+     },
+     "is_shop_the_look": false,
+     "id": "5285025124792189777"
+    },
+    "is_unsafe_for_comments": false,
+    "board": {
+     "name": "Example name",
+     "url": "/example_user/example-board/",
+     "should_show_board_collaborators": true,
+     "sensitivity_screen": {
+      "show_warning": false
+     },
+     "is_collaborative": false,
+     "pin_count": 370,
+     "id": "15692367390858948",
+     "images": {
+      "236x": [
+       {
+        "url": "https://i.pinimg.com/236x/8e/28/33/8e283394805e5779cac9981aa8254db9.jpg",
+        "width": 236,
+        "height": 205,
+        "dominant_color": "#F2F0F1"
+       },
+       {
+        "url": "https://i.pinimg.com/236x/46/61/6e/46616ebb3a52d5389a34785f48cbc85a.jpg",
+        "width": 236,
+        "height": 157,
+        "dominant_color": "#929675"
+       }
+      ]
+     },
+     "has_custom_cover": false,
+     "owner": {
+      "full_name": "Example User",
+      "image_medium_url": "https://i.pinimg.com/75x75_RS/6d/7e/de/6d7ede4f68f3279d6e5aeb7c6f678322.jpg",
+      "is_primary_website_verified": false,
+      "first_name": "Example",
+      "explicitly_followed_by_me": false,
+      "is_verified_merchant": false,
+      "image_large_url": "https://i.pinimg.com/140x140_RS/6d/7e/de/6d7ede4f68f3279d6e5aeb7c6f678322.jpg",
+      "username": "example_user",
+      "type": "user",
+      "website_url": "https://example.com",
+      "id": "15692436110050622",
+      "image_small_url": "https://i.pinimg.com/30x30_RS/6d/7e/de/6d7ede4f68f3279d6e5aeb7c6f678322.jpg",
+      "is_direct_to_site_allowed": false
+     },
+     "section_count": 0,
+     "type": "board",
+     "cover_pin": {
+      "pin_id": "e1_AfqPShzw6WLUwj4uAkVwWoYwzymIyabe7tKbLakX8fxoIlXs4SA",
+      "image_signature": "9d602b78da5a1a41a3d0063622f85ecb",
+      "timestamp": 1501855281
+     },
+     "image_cover_hd_url": "https://i.pinimg.com/474x/9d/60/2b/9d602b78da5a1a41a3d0063622f85ecb.jpg",
+     "privacy": "public",
+     "board_order_modified_at": "Thu, 14 Aug 2025 13:50:17 +0000",
+     "image_cover_url": "https://i.pinimg.com/200x150/9d/60/2b/9d602b78da5a1a41a3d0063622f85ecb.jpg"
+    },
+    "embed": null,
+    "carousel_data": null,
+    "videos": null,
+    "seo_url": "/pin/e1_AfqPShzCuu9ewc4IEttOTYtniXSS8mOCFuoQTwUBmeu-HPSWzSk/",
+    "is_oos_product": false,
+    "is_shoppable": false,
+    "closeup_unified_description": " ",
+    "is_eligible_for_pdp": false,
+    "pin_join": {
+     "canonical_pin": {
+      "id": "e1_AfqPShx1CjnfG5jCL9N4ljnAqDSdK1TkQsxUbGq0siOfH6pteA"
+     },
+     "annotations_with_links": {
+      "Exposed Rafters": {
+       "url": "/ideas/exposed-rafters/928565429307/",
+       "name": "Example name"
+      },
+      "Bedroom Floor Plans": {
+       "url": "/ideas/bedroom-floor-plans/950409195947/",
+       "name": "Example name"
+      },
+      "Open Concept Layout": {
+       "url": "/ideas/open-concept-layout/911065334312/",
+       "name": "Example name"
+      },
+      "House Plans Farmhouse": {
+       "url": "/ideas/house-plans-farmhouse/925585326352/",
+       "name": "Example name"
+      },
+      "Modern Farmhouse Plans": {
+       "url": "/ideas/modern-farmhouse-plans/931691144062/",
+       "name": "Example name"
+      },
+      "4 Bedroom House": {
+       "url": "/ideas/4-bedroom-house/944419770397/",
+       "name": "Example name"
+      },
+      "Craftsman House": {
+       "url": "/ideas/craftsman-house/940342842857/",
+       "name": "Example name"
+      },
+      "Modern House Plans": {
+       "url": "/ideas/modern-house-plans/951941041812/",
+       "name": "Example name"
+      },
+      "Bedroom Flooring": {
+       "url": "/ideas/bedroom-flooring/961431229478/",
+       "name": "Example name"
+      }
+     },
+     "seo_breadcrumbs": [
+      {
+       "name": "Example name"
+      }
+     ],
+     "visual_annotation": [
+      "Exposed Rafters",
+      "Bedroom Floor Plans"
+     ]
+    },
+    "is_stale_product": false,
+    "id": "e1_AfqPShzCuu9ewc4IEttOTYtniXSS8mOCFuoQTwUBmeu-HPSWzSk",
+    "origin_pinner": {
+     "full_name": "Example User",
+     "image_medium_url": "https://i.pinimg.com/75x75_RS/2e/c3/8a/2ec38af9e1662baa2386550a6b74d452.jpg",
+     "is_primary_website_verified": false,
+     "first_name": "Example",
+     "explicitly_followed_by_me": false,
+     "is_verified_merchant": false,
+     "image_large_url": "https://i.pinimg.com/140x140_RS/2e/c3/8a/2ec38af9e1662baa2386550a6b74d452.jpg",
+     "username": "example_user",
+     "type": "user",
+     "website_url": "https://example.com",
+     "id": "374924875137051445",
+     "image_small_url": "https://i.pinimg.com/30x30_RS/2e/c3/8a/2ec38af9e1662baa2386550a6b74d452.jpg",
+     "is_direct_to_site_allowed": false
+    },
+    "created_at": "Thu, 26 Oct 2023 15:07:28 +0000",
+    "description": " ",
+    "is_eligible_for_related_products": false,
+    "is_go_linkless": false,
+    "story_pin_data": null,
+    "images": {
+     "170x": {
+      "width": 236,
+      "height": 378,
+      "url": "https://i.pinimg.com/236x/07/88/0c/07880ca072fe7afca1f49f4aff1c75e6.jpg"
+     },
+     "236x": {
+      "width": 236,
+      "height": 378,
+      "url": "https://i.pinimg.com/236x/07/88/0c/07880ca072fe7afca1f49f4aff1c75e6.jpg"
+     },
+     "474x": {
+      "width": 474,
+      "height": 760,
+      "url": "https://i.pinimg.com/474x/07/88/0c/07880ca072fe7afca1f49f4aff1c75e6.jpg"
+     },
+     "736x": {
+      "width": 736,
+      "height": 1181,
+      "url": "https://i.pinimg.com/736x/07/88/0c/07880ca072fe7afca1f49f4aff1c75e6.jpg"
+     },
+     "orig": {
+      "width": 965,
+      "height": 1549,
+      "url": "https://i.pinimg.com/originals/07/88/0c/07880ca072fe7afca1f49f4aff1c75e6.jpg"
+     }
+    },
+    "should_open_in_stream": false,
+    "type": "pin",
+    "image_signature": "07880ca072fe7afca1f49f4aff1c75e6",
+    "digital_media_source_type": null,
+    "should_redirect_id_only_url_to_text_url": true,
+    "dominant_color": "#575a65",
+    "image_crop": {
+     "min_y": 0,
+     "max_y": 1
+    },
+    "pinner": {
+     "full_name": "Example User",
+     "image_medium_url": "https://i.pinimg.com/75x75_RS/6d/7e/de/6d7ede4f68f3279d6e5aeb7c6f678322.jpg",
+     "is_primary_website_verified": false,
+     "first_name": "Example",
+     "explicitly_followed_by_me": false,
+     "is_verified_merchant": false,
+     "image_large_url": "https://i.pinimg.com/140x140_RS/6d/7e/de/6d7ede4f68f3279d6e5aeb7c6f678322.jpg",
+     "username": "example_user",
+     "type": "user",
+     "website_url": "https://example.com",
+     "id": "15692436110050622",
+     "image_small_url": "https://i.pinimg.com/30x30_RS/6d/7e/de/6d7ede4f68f3279d6e5aeb7c6f678322.jpg",
+     "is_direct_to_site_allowed": false
+    },
+    "is_video": false,
+    "auto_alt_text": "Example auto_alt_text",
+    "domain": "Uploaded by user",
+    "promoted_is_lead_ad": false,
+    "seo_alt_text": "Example seo_alt_text"
+   },
+   {
+    "aggregated_pin_data": {
+     "aggregated_stats": {
+      "saves": 13,
+      "done": 0
+     },
+     "is_shop_the_look": false,
+     "id": "5431171477015683321"
+    },
+    "native_creator": {
+     "full_name": "Example User",
+     "image_medium_url": "https://i.pinimg.com/75x75_RS/6d/f0/27/6df027dfc33a8b8bd5650813130eca4a.jpg",
+     "is_primary_website_verified": false,
+     "first_name": "Example",
+     "explicitly_followed_by_me": false,
+     "is_verified_merchant": false,
+     "image_large_url": "https://i.pinimg.com/140x140_RS/6d/f0/27/6df027dfc33a8b8bd5650813130eca4a.jpg",
+     "username": "example_user",
+     "type": "user",
+     "website_url": "https://example.com",
+     "id": "1020487734223172749",
+     "image_small_url": "https://i.pinimg.com/30x30_RS/6d/f0/27/6df027dfc33a8b8bd5650813130eca4a.jpg",
+     "is_direct_to_site_allowed": false
+    },
+    "rich_summary": {
+     "display_name": "Example display_name",
+     "type_name": "article",
+     "site_name": "Example site_name",
+     "favicon_images": {
+      "orig": "https://s.pinimg.com/images/default_rich_pin_favicon.png"
+     }
+    },
+    "is_unsafe_for_comments": false,
+    "board": {
+     "name": "Example name",
+     "url": "/example_user/example-board/",
+     "should_show_board_collaborators": true,
+     "sensitivity_screen": {
+      "show_warning": false
+     },
+     "is_collaborative": false,
+     "pin_count": 9622,
+     "id": "1020487665504871009",
+     "images": {
+      "236x": [
+       {
+        "url": "https://i.pinimg.com/236x/0f/19/29/0f19299152bbe9340adc353ae84d5e56.jpg",
+        "width": 236,
+        "height": 354,
+        "dominant_color": "#8D9D99"
+       },
+       {
+        "url": "https://i.pinimg.com/236x/37/0f/74/370f7470f551f6b67474364c50d4778f.jpg",
+        "width": 236,
+        "height": 354,
+        "dominant_color": "#F0F0F0"
+       }
+      ]
+     },
+     "has_custom_cover": false,
+     "owner": {
+      "full_name": "Example User",
+      "image_medium_url": "https://i.pinimg.com/75x75_RS/6d/f0/27/6df027dfc33a8b8bd5650813130eca4a.jpg",
+      "is_primary_website_verified": false,
+      "first_name": "Example",
+      "explicitly_followed_by_me": false,
+      "is_verified_merchant": false,
+      "image_large_url": "https://i.pinimg.com/140x140_RS/6d/f0/27/6df027dfc33a8b8bd5650813130eca4a.jpg",
+      "username": "example_user",
+      "type": "user",
+      "website_url": "https://example.com",
+      "id": "1020487734223172749",
+      "image_small_url": "https://i.pinimg.com/30x30_RS/6d/f0/27/6df027dfc33a8b8bd5650813130eca4a.jpg",
+      "is_direct_to_site_allowed": false
+     },
+     "section_count": 0,
+     "type": "board",
+     "cover_pin": {
+      "pin_id": "e1_AfqPShwiDrBZdwhy3pQaFllal-SxKzmFAEydq2P62g977WD6Vbh9FQ",
+      "image_signature": "2830f7375282a12e6c10a7cf8d9e821f",
+      "timestamp": 1742814378
+     },
+     "image_cover_hd_url": "https://i.pinimg.com/474x/28/30/f7/2830f7375282a12e6c10a7cf8d9e821f.jpg",
+     "privacy": "public",
+     "board_order_modified_at": "Sun, 20 Dec 2026 13:07:39 +0000",
+     "image_cover_url": "https://i.pinimg.com/200x150/28/30/f7/2830f7375282a12e6c10a7cf8d9e821f.jpg"
+    },
+    "embed": null,
+    "carousel_data": null,
+    "videos": null,
+    "seo_url": "/pin/e1_AfqPShwKxn28yn-hdM4BQKeplJm9VJ864mz-Hv2tNOqAPd35rB2gyg/",
+    "link": "https://example.com/page",
+    "is_oos_product": false,
+    "is_shoppable": false,
+    "alt_text": "Example alt_text",
+    "closeup_unified_description": "Example closeup_unified_description",
+    "is_eligible_for_pdp": false,
+    "pin_join": {
+     "canonical_pin": {
+      "id": "e1_AfqPShwBQdpbIZORIz165RYXmDETw4dVVKi8MM7MIOsW2mjHJ6U"
+     },
+     "annotations_with_links": {
+      "One Story Mediterranean House Plans": {
+       "url": "/ideas/one-story-mediterranean-house-plans/902755227567/",
+       "name": "Example name"
+      },
+      "3 Bedroom Villa Floor Plans": {
+       "url": "/ideas/3-bedroom-villa-floor-plans/926679882755/",
+       "name": "Example name"
+      },
+      "Modern Mediterranean Homes Floor Plans": {
+       "url": "/ideas/modern-mediterranean-homes-floor-plans/941383275311/",
+       "name": "Example name"
+      },
+      "Modern Mediterranean Floor Plans": {
+       "url": "/ideas/modern-mediterranean-floor-plans/913325968064/",
+       "name": "Example name"
+      },
+      "Luxury 1 Story Homes": {
+       "url": "/ideas/luxury-1-story-homes/960430512890/",
+       "name": "Example name"
+      },
+      "One Story House": {
+       "url": "/ideas/one-story-house/904150132110/",
+       "name": "Example name"
+      },
+      "Mediterranean House Floor Plan": {
+       "url": "/ideas/mediterranean-house-floor-plan/896350348690/",
+       "name": "Example name"
+      },
+      "One Floor Mediterranean House": {
+       "url": "/ideas/one-floor-mediterranean-house/947588817277/",
+       "name": "Example name"
+      },
+      "Single Story House Design": {
+       "url": "/ideas/single-story-house-design/936711587046/",
+       "name": "Example name"
+      }
+     },
+     "seo_breadcrumbs": [
+      {
+       "name": "Example name"
+      }
+     ],
+     "visual_annotation": [
+      "One Story Mediterranean House Plans",
+      "3 Bedroom Villa Floor Plans"
+     ]
+    },
+    "is_stale_product": false,
+    "id": "e1_AfqPShwKxn28yn-hdM4BQKeplJm9VJ864mz-Hv2tNOqAPd35rB2gyg",
+    "created_at": "Tue, 20 May 2025 16:45:17 +0000",
+    "description": "Example description",
+    "is_eligible_for_related_products": false,
+    "is_go_linkless": false,
+    "story_pin_data": null,
+    "images": {
+     "170x": {
+      "width": 236,
+      "height": 354,
+      "url": "https://i.pinimg.com/236x/2f/d9/51/2fd951a713250db1bb4f2e435423c49c.jpg"
+     },
+     "236x": {
+      "width": 236,
+      "height": 354,
+      "url": "https://i.pinimg.com/236x/2f/d9/51/2fd951a713250db1bb4f2e435423c49c.jpg"
+     },
+     "474x": {
+      "width": 474,
+      "height": 711,
+      "url": "https://i.pinimg.com/474x/2f/d9/51/2fd951a713250db1bb4f2e435423c49c.jpg"
+     },
+     "736x": {
+      "width": 736,
+      "height": 1104,
+      "url": "https://i.pinimg.com/736x/2f/d9/51/2fd951a713250db1bb4f2e435423c49c.jpg"
+     },
+     "orig": {
+      "width": 736,
+      "height": 1104,
+      "url": "https://i.pinimg.com/originals/2f/d9/51/2fd951a713250db1bb4f2e435423c49c.jpg"
+     }
+    },
+    "link_domain": {},
+    "unauth_on_page_description": "Example unauth_on_page_description",
+    "should_open_in_stream": false,
+    "type": "pin",
+    "image_signature": "2fd951a713250db1bb4f2e435423c49c",
+    "rich_metadata": {
+     "title": "Example title",
+     "type": "richpindataview",
+     "id": "ad7100cbe191cf90c160acef4536abd5",
+     "description": "Example description"
+    },
+    "digital_media_source_type": null,
+    "should_redirect_id_only_url_to_text_url": false,
+    "dominant_color": "#e1e5dc",
+    "image_crop": {
+     "min_y": 0,
+     "max_y": 1
+    },
+    "title": "Example title",
+    "pinner": {
+     "full_name": "Example User",
+     "image_medium_url": "https://i.pinimg.com/75x75_RS/6d/f0/27/6df027dfc33a8b8bd5650813130eca4a.jpg",
+     "is_primary_website_verified": false,
+     "first_name": "Example",
+     "explicitly_followed_by_me": false,
+     "is_verified_merchant": false,
+     "image_large_url": "https://i.pinimg.com/140x140_RS/6d/f0/27/6df027dfc33a8b8bd5650813130eca4a.jpg",
+     "username": "example_user",
+     "type": "user",
+     "website_url": "https://example.com",
+     "id": "1020487734223172749",
+     "image_small_url": "https://i.pinimg.com/30x30_RS/6d/f0/27/6df027dfc33a8b8bd5650813130eca4a.jpg",
+     "is_direct_to_site_allowed": false
+    },
+    "is_video": false,
+    "auto_alt_text": "Example auto_alt_text",
+    "domain": "lobostudio.es",
+    "promoted_is_lead_ad": false,
+    "unauth_on_grid_title": "Example unauth_on_grid_title",
+    "grid_title": "Example grid_title",
+    "seo_alt_text": "Example seo_alt_text"
+   }
+  ]
+ }
+}

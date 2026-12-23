@@ -1,0 +1,55 @@
+{
+ "resource_response": {
+  "status": "success",
+  "code": 0,
+  "http_status": 200,
+  "message": "ok",
+  "endpoint_name": "v3_autocomplete_handler",
+  "data": {
+   "items": [
+    {
+     "query": "cotton blouse design",
+     "type": "query",
+     "id": "ac_zreB0u6U",
+     "url": "/search/pins/?q=cotton+blouse+design&rs=ac&len=4&source_id=ac_zreB0u6U",
+     "label": "cotton blouse design",
+     "resultIndex": 0
+    },
+    {
+     "query": "cottage cheese recipes",
+     "type": "query",
+     "id": "ac_vb4HgeIk",
+     "url": "/search/pins/?q=cottage+cheese+recipes&rs=ac&len=4&source_id=ac_vb4HgeIk",
+     "label": "cottage cheese recipes",
+     "resultIndex": 1
+    },
+    {
+     "query": "cotton suit designs",
+     "type": "query",
+     "id": "ac_kSZDBkh9",
+     "url": "/search/pins/?q=cotton+suit+designs&rs=ac&len=4&source_id=ac_kSZDBkh9",
+     "label": "cotton suit designs",
+     "resultIndex": 2
+    },
+    {
+     "first_name": "Example",
+     "full_name": "Example User",
+     "id": "332562891142075936",
+     "image_small_url": "https://i.pinimg.com/30x30_RS/f4/b2/d0/f4b2d0a89d2656e2f4b32b56bf949007.jpg",
+     "image_medium_url": "https://i.pinimg.com/75x75_RS/f4/b2/d0/f4b2d0a89d2656e2f4b32b56bf949007.jpg",
+     "type": "user",
+     "username": "example_user",
+     "native_pin_count": 0,
+     "show_creator_profile": true,
+     "allow_mentions": 0,
+     "is_verified_merchant": true,
+     "image": "https://i.pinimg.com/75x75_RS/f4/b2/d0/f4b2d0a89d2656e2f4b32b56bf949007.jpg",
+     "label": "Maine Cottage",
+     "subLabel": "mainecottage",
+     "url": "/example_user/",
+     "verified": false
+    }
+   ]
+  }
+ }
+}

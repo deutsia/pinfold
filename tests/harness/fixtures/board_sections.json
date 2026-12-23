@@ -1,0 +1,130 @@
+{
+ "resource_response": {
+  "status": "success",
+  "code": 0,
+  "http_status": 200,
+  "message": "ok",
+  "endpoint_name": "v3_get_board_sections",
+  "data": [
+   {
+    "title": "Example title",
+    "slug": "trending-house-plans",
+    "board": {
+     "id": "23292191761853056"
+    },
+    "id": "4953224055441340577",
+    "type": "board_section",
+    "pin_count": 69,
+    "preview_pins": [
+     {
+      "promoter": null,
+      "is_playable": false,
+      "link": "https://example.com/page",
+      "image_large_url": "https://i.pinimg.com/1200x/51/f3/fd/51f3fd2bb25a50d6f9cd93fd7c807761.jpg",
+      "image_square_size_pixels": {
+       "width": 75,
+       "height": 75
+      },
+      "image_medium_size_points": {
+       "width": 236,
+       "height": 132
+      },
+      "id": "23292123064886823",
+      "type": "pin",
+      "price_currency": "USD",
+      "cacheable_id": "23292123064886823",
+      "price_value": 0,
+      "repin_count": 17,
+      "image_large_size_pixels": {
+       "width": 1200,
+       "height": 675
+      },
+      "is_video": false,
+      "is_downstream_promotion": false,
+      "is_repin": false,
+      "title": "Example title",
+      "description": "Example description",
+      "image_large_size_points": {
+       "width": 736,
+       "height": 414
+      },
+      "is_uploaded": true,
+      "image_square_url": "https://i.pinimg.com/75x75/51/f3/fd/51f3fd2bb25a50d6f9cd93fd7c807761.jpg",
+      "comment_count": 0,
+      "image_medium_url": "https://i.pinimg.com/236x/51/f3/fd/51f3fd2bb25a50d6f9cd93fd7c807761.jpg",
+      "domain": "architecturaldesigns.com",
+      "image_square_size_points": {
+       "width": 75,
+       "height": 75
+      },
+      "image_medium_size_pixels": {
+       "width": 236,
+       "height": 132
+      },
+      "created_at": "Fri, 08 Sep 2023 19:24:35 +0000"
+     },
+     {
+      "promoter": null,
+      "is_playable": false,
+      "link": "https://example.com/page",
+      "image_large_url": "https://i.pinimg.com/1200x/5a/36/4c/5a364c13ae1a5336813bd408bd175d8c.jpg",
+      "image_square_size_pixels": {
+       "width": 75,
+       "height": 75
+      },
+      "image_medium_size_points": {
+       "width": 236,
+       "height": 132
+      },
+      "id": "23292123062255839",
+      "type": "pin",
+      "price_currency": "USD",
+      "cacheable_id": "23292123062255839",
+      "price_value": 0,
+      "repin_count": 1566,
+      "image_large_size_pixels": {
+       "width": 736,
+       "height": 414
+      },
+      "is_video": false,
+      "is_downstream_promotion": false,
+      "is_repin": false,
+      "title": "Example title",
+      "description": "Example description",
+      "image_large_size_points": {
+       "width": 736,
+       "height": 414
+      },
+      "is_uploaded": true,
+      "image_square_url": "https://i.pinimg.com/75x75/5a/36/4c/5a364c13ae1a5336813bd408bd175d8c.jpg",
+      "comment_count": 0,
+      "image_medium_url": "https://i.pinimg.com/236x/5a/36/4c/5a364c13ae1a5336813bd408bd175d8c.jpg",
+      "domain": "architecturaldesigns.com",
+      "image_square_size_points": {
+       "width": 75,
+       "height": 75
+      },
+      "image_medium_size_pixels": {
+       "width": 236,
+       "height": 132
+      },
+      "created_at": "Tue, 05 Oct 2021 18:58:51 +0000"
+     }
+    ]
+   },
+   {
+    "title": "Example title",
+    "user": {
+     "id": "23292260481238480"
+    },
+    "slug": "home-plan-showcase",
+    "board": {
+     "id": "23292191761853056"
+    },
+    "id": "4982154348787154344",
+    "type": "board_section",
+    "pin_count": 0
+   }
+  ]
+ }
+}

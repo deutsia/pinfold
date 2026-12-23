@@ -1,71 +1,61 @@
-export interface PinImages {
-	original: string;
-	'736x': string;
-	'236x': string;
-}
+export type PinId = string;
 
-export interface Pinner {
-	username: string;
-	fullName: string;
-	avatarUrl: string;
+/** url is always the original https pinimg address. Never a proxy address. w/h are 0 when unknown. */
+export interface ImageRef { url: string; w: number; h: number }
+export interface ImageSet {
+	/** ascending by width, at least one entry */
+	sizes: ImageRef[];
+	original: ImageRef | null;
 }
+export interface VideoRef { url: string; type: 'mp4' | 'hls'; durationMs: number; w: number; h: number }
+export interface PersonRef { username: string; name: string; avatar: string | null }
+export interface BoardRef { id: string | null; name: string; username: string; slug: string }
 
 export interface Pin {
-	id: string;
-	description: string;
+	id: PinId;
 	title: string;
-	images: PinImages;
-	carouselImages: PinImages[];
-	link: string | null;
-	boardId: string;
-	boardName: string;
-	boardUrl: string;
-	pinner: Pinner;
-	dominantColor: string;
-	createdAt: string | null;
-}
-
-export interface Board {
-	id: string;
-	name: string;
 	description: string;
-	url: string;
-	pinCount: number;
-	imageUrl: string | null;
-	owner: Pinner;
+	alt: string;
+	image: ImageSet;
+	/** empty unless the pin has 2 or more pictures; then slides[0] is the cover */
+	slides: ImageSet[];
+	gif: ImageRef | null;
+	video: VideoRef | null;
+	/** always #rrggbb */
+	color: string;
+	/** http/https to a public host, else null */
+	link: string | null;
+	board: BoardRef | null;
+	author: PersonRef | null;
+	createdAt: string | null;
+	aiMarked: boolean;
+	shopping: boolean;
+	/** words for "more like this" */
+	tags: string[];
 }
-
-export interface UserProfile {
-	username: string;
-	fullName: string;
-	avatarUrl: string;
-	bio: string;
-	followerCount: number;
-	pinCount: number;
-	boardCount: number;
+export interface Board {
+	id: string; name: string; description: string;
+	username: string; slug: string;
+	pinCount: number; sectionCount: number;
+	cover: string | null; owner: PersonRef | null;
 }
-
-export interface Collage {
-	id: string;
-	name: string;
-	coverColor: string;
-	pins: Pin[];
-	createdAt: string;
-	updatedAt: string;
+export interface BoardSection { id: string; name: string; pinCount: number }
+export interface Profile {
+	username: string; name: string; avatar: string | null; bio: string;
+	followers: number; pinCount: number; boardCount: number;
 }
+export interface Page<T> { items: T[]; next: string | null }
 
-export interface SearchResult {
-	pins: Pin[];
-	bookmark: string | null;
-}
-
-export interface BoardResult {
-	board: Board;
-	pins: Pin[];
-	bookmark: string | null;
-}
-
-export interface UserPinsResult {
-	pins: Pin[];
-	bookmark: string | null;
+export type FailureKind =
+	| 'offline'          // no network at all
+	| 'route-down'       // Tor, I2P or proxy did not answer. Nothing was sent
+	| 'route-blocked'    // no usable route configured
+	| 'not-on-route'     // this route cannot do this
+	| 'refused'          // 403, 429, bot check, login wall
+	| 'not-found'
+	| 'unreadable'       // answered, but not in a form we know
+	| 'timeout'
+	| 'cancelled';
+export class ApiError extends Error {
+	constructor(readonly kind: FailureKind, readonly status = 0, readonly retryAfterMs = 0) { super(kind); }
 }

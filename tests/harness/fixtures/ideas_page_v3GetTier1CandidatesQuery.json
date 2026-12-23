@@ -1,0 +1,72 @@
+{
+ "data": {
+  "v3GetTier1CandidatesQuery": {
+   "__typename": "V3GetTier1Candidates",
+   "data": {
+    "__typename": "V3GetTier1CandidatesDataConnectionContainer",
+    "connection": {
+     "edges": [
+      {
+       "node": {
+        "__typename": "Pin",
+        "entityId": "e1_AfqPShxX1oO9WcKfAbA14HJAkcAaqedGDWmynOfwmhh2s2bAVg",
+        "imageSignature": "6889bd62dc6537b824a82d8542e5556a",
+        "images_236x": {
+         "height": 511,
+         "url": "https://i.pinimg.com/236x/68/89/bd/6889bd62dc6537b824a82d8542e5556a.jpg",
+         "width": 236
+        },
+        "images_474x": {
+         "height": 1027,
+         "url": "https://i.pinimg.com/474x/68/89/bd/6889bd62dc6537b824a82d8542e5556a.jpg",
+         "width": 474
+        },
+        "images_736x": {
+         "height": 1595,
+         "url": "https://i.pinimg.com/736x/68/89/bd/6889bd62dc6537b824a82d8542e5556a.jpg",
+         "width": 736
+        },
+        "images_orig": {
+         "height": 2556,
+         "url": "https://i.pinimg.com/originals/68/89/bd/6889bd62dc6537b824a82d8542e5556a.jpg",
+         "width": 1179
+        },
+        "videos": null,
+        "id": "UGluOmUxX0FmcVBTaHhYMW9POVdjS2ZBYkExNEhKQWtjQWFxZWRHRFdteW5PZndtaGgyczJiQVZn"
+       }
+      },
+      {
+       "node": {
+        "__typename": "Pin",
+        "entityId": "e1_AfqPShwCxnVHaczL7wq9VFzI-HO21mlRMY3Kmkppz57jUfEnNXMc",
+        "imageSignature": "13c950b62fcea227107966bc1b5df1b5",
+        "images_236x": {
+         "height": 472,
+         "url": "https://i.pinimg.com/236x/13/c9/50/13c950b62fcea227107966bc1b5df1b5.jpg",
+         "width": 236
+        },
+        "images_474x": {
+         "height": 948,
+         "url": "https://i.pinimg.com/474x/13/c9/50/13c950b62fcea227107966bc1b5df1b5.jpg",
+         "width": 474
+        },
+        "images_736x": {
+         "height": 1472,
+         "url": "https://i.pinimg.com/736x/13/c9/50/13c950b62fcea227107966bc1b5df1b5.jpg",
+         "width": 736
+        },
+        "images_orig": {
+         "height": 2000,
+         "url": "https://i.pinimg.com/originals/13/c9/50/13c950b62fcea227107966bc1b5df1b5.jpg",
+         "width": 1000
+        },
+        "videos": null,
+        "id": "UGluOmUxX0FmcVBTaHdDeG5WSGFjekw3d3E5VkZ6SS1ITzIxbWxSTVkzS21rcHB6NTdqVWZFbk5YTWM="
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

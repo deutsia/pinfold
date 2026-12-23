@@ -1,0 +1,340 @@
+{
+ "resource_response": {
+  "status": "success",
+  "code": 0,
+  "http_status": 200,
+  "message": "ok",
+  "endpoint_name": "v3_search_pins",
+  "bookmark": "BOOKMARK_PLACEHOLDER",
+  "data": {
+   "results": [
+    {
+     "description": "Example description",
+     "is_downstream_promotion": false,
+     "is_unsafe_for_comments": false,
+     "link_utm_applicable_and_replaced": 1,
+     "type": "pin",
+     "image_signature": "b93f3fd4efadb82396256cb3d928b0c5",
+     "promoted_is_lead_ad": false,
+     "is_eligible_for_filters": false,
+     "image_crop": {
+      "min_y": 0,
+      "max_y": 1
+     },
+     "is_eligible_for_related_products": false,
+     "is_go_linkless": false,
+     "board": {
+      "pin_count": 49,
+      "cover_images": {
+       "236x": {
+        "url": "https://i.pinimg.com/236x/15/95/4e/15954e6ef8fe0e83a9a296f17e064a39.jpg",
+        "width": 236
+       }
+      },
+      "images": {
+       "236x": [
+        {
+         "url": "https://i.pinimg.com/236x/4a/db/b5/4adbb5f0c36516e8e6dd64f7bab10459.jpg",
+         "width": 236,
+         "height": 419,
+         "dominant_color": "#462B18"
+        },
+        {
+         "url": "https://i.pinimg.com/236x/24/2f/a9/242fa958bcef2a06ac8941b5148f6d80.jpg",
+         "width": 236,
+         "height": 419,
+         "dominant_color": "#94785B"
+        }
+       ]
+      },
+      "privacy": "public",
+      "board_order_modified_at": "Thu, 29 Oct 2026 19:23:35 +0000",
+      "id": "1137229412097121103",
+      "image_cover_hd_url": "https://i.pinimg.com/474x/15/95/4e/15954e6ef8fe0e83a9a296f17e064a39.jpg",
+      "image_cover_url": "https://i.pinimg.com/200x150/15/95/4e/15954e6ef8fe0e83a9a296f17e064a39.jpg",
+      "image_thumbnail_url": "https://i.pinimg.com/upload/1137229412097121103_board_thumbnail_2026-10-29-10-56-55_76868_60.jpg",
+      "name": "Example name",
+      "type": "board",
+      "url": "/example_user/example-board/",
+      "section_count": 0,
+      "collaborator_count": 0,
+      "is_collaborative": false,
+      "owner": {
+       "image_medium_url": "https://i.pinimg.com/75x75_RS-webp/9a/4e/b2/9a4eb24b49a1dd7ba0bf5919942a2d8e.webp",
+       "full_name": "Example User",
+       "follower_count": 58,
+       "image_large_url": "https://i.pinimg.com/140x140_RS-webp/9a/4e/b2/9a4eb24b49a1dd7ba0bf5919942a2d8e.webp",
+       "id": "1137229480814286883",
+       "explicitly_followed_by_me": false,
+       "image_small_url": "https://i.pinimg.com/30x30_RS-webp/9a/4e/b2/9a4eb24b49a1dd7ba0bf5919942a2d8e.webp",
+       "is_ads_only_profile": false,
+       "type": "user",
+       "is_verified_merchant": false,
+       "username": "example_user"
+      }
+     },
+     "pinner": {
+      "image_medium_url": "https://i.pinimg.com/75x75_RS-webp/9a/4e/b2/9a4eb24b49a1dd7ba0bf5919942a2d8e.webp",
+      "full_name": "Example User",
+      "follower_count": 58,
+      "image_large_url": "https://i.pinimg.com/140x140_RS-webp/9a/4e/b2/9a4eb24b49a1dd7ba0bf5919942a2d8e.webp",
+      "id": "1137229480814286883",
+      "explicitly_followed_by_me": false,
+      "image_small_url": "https://i.pinimg.com/30x30_RS-webp/9a/4e/b2/9a4eb24b49a1dd7ba0bf5919942a2d8e.webp",
+      "is_ads_only_profile": false,
+      "type": "user",
+      "is_verified_merchant": false,
+      "username": "example_user"
+     },
+     "id": "e1_AfqPShxG76g19hLG6U8isPk9VpIs1J2zYwYr26WX9IIYudgeDOBajA",
+     "ad_match_reason": 0,
+     "videos": {
+      "video_list": {
+       "V_HLSV4": {
+        "url": "https://v1.pinimg.com/videos/iht/hls/9f/8c/5c/9f8c5ce130a974645fe59a8c16b0cf27.m3u8",
+        "width": 576,
+        "height": 1024,
+        "duration": 17267,
+        "thumbnail": "https://i.pinimg.com/videos/thumbnails/originals/9f/8c/5c/9f8c5ce130a974645fe59a8c16b0cf27.0000000.jpg"
+       },
+       "V_720P": {
+        "url": "https://v1.pinimg.com/videos/iht/expMp4/9f/8c/5c/9f8c5ce130a974645fe59a8c16b0cf27_720w.mp4",
+        "width": 576,
+        "height": 1024,
+        "duration": 17267,
+        "thumbnail": "https://i.pinimg.com/videos/thumbnails/originals/9f/8c/5c/9f8c5ce130a974645fe59a8c16b0cf27.0000000.jpg"
+       }
+      },
+      "id": "5526641717339621264"
+     },
+     "dominant_color": "#978d57",
+     "is_oos_product": false,
+     "aggregated_pin_data": {},
+     "link": "https://example.com/page",
+     "is_eligible_for_pdp": false,
+     "is_stale_product": false,
+     "promoted_is_removable": false,
+     "grid_title": "Example grid_title",
+     "pin_join": {
+      "visual_annotation": [
+       "Simple Lunches To Make",
+       "Easy Yummy Dishes"
+      ]
+     },
+     "native_creator": {
+      "image_medium_url": "https://i.pinimg.com/75x75_RS-webp/9a/4e/b2/9a4eb24b49a1dd7ba0bf5919942a2d8e.webp",
+      "full_name": "Example User",
+      "follower_count": 58,
+      "image_large_url": "https://i.pinimg.com/140x140_RS-webp/9a/4e/b2/9a4eb24b49a1dd7ba0bf5919942a2d8e.webp",
+      "id": "1137229480814286883",
+      "explicitly_followed_by_me": false,
+      "image_small_url": "https://i.pinimg.com/30x30_RS-webp/9a/4e/b2/9a4eb24b49a1dd7ba0bf5919942a2d8e.webp",
+      "is_ads_only_profile": false,
+      "type": "user",
+      "is_verified_merchant": false,
+      "username": "example_user"
+     },
+     "should_open_in_stream": false,
+     "domain": "amazon.com",
+     "is_eligible_for_web_closeup": false,
+     "seo_alt_text": "Example seo_alt_text",
+     "alt_text": "Example alt_text",
+     "reaction_counts": {
+      "1": 337
+     },
+     "images": {
+      "170x": {
+       "width": 236,
+       "height": 419,
+       "url": "https://i.pinimg.com/236x/b9/3f/3f/b93f3fd4efadb82396256cb3d928b0c5.jpg"
+      },
+      "236x": {
+       "width": 236,
+       "height": 419,
+       "url": "https://i.pinimg.com/236x/b9/3f/3f/b93f3fd4efadb82396256cb3d928b0c5.jpg"
+      },
+      "474x": {
+       "width": 474,
+       "height": 842,
+       "url": "https://i.pinimg.com/474x/b9/3f/3f/b93f3fd4efadb82396256cb3d928b0c5.jpg"
+      },
+      "736x": {
+       "width": 576,
+       "height": 1024,
+       "url": "https://i.pinimg.com/736x/b9/3f/3f/b93f3fd4efadb82396256cb3d928b0c5.jpg"
+      }
+     },
+     "is_eligible_for_aggregated_comments": true,
+     "is_eligible_for_pre_loved_goods_label": false
+    },
+    {
+     "description": "Example description",
+     "is_downstream_promotion": false,
+     "is_unsafe_for_comments": false,
+     "link_utm_applicable_and_replaced": 1,
+     "type": "pin",
+     "image_signature": "9184cd23841fb8a92709d65f4cf8a55d",
+     "promoted_is_lead_ad": false,
+     "is_eligible_for_filters": false,
+     "image_crop": {
+      "min_y": 0,
+      "max_y": 1
+     },
+     "is_eligible_for_related_products": false,
+     "is_go_linkless": false,
+     "board": {
+      "pin_count": 460,
+      "cover_images": {
+       "236x": {
+        "url": "https://i.pinimg.com/236x/3a/0b/e7/3a0be72ee0b581ef5f828dd06e318beb.jpg",
+        "width": 236
+       }
+      },
+      "images": {
+       "236x": [
+        {
+         "url": "https://i.pinimg.com/236x/52/65/f9/5265f9262bc201cc3c19af649f8c37e6.jpg",
+         "width": 236,
+         "height": 418,
+         "dominant_color": "#858585"
+        },
+        {
+         "url": "https://i.pinimg.com/236x/3c/a0/20/3ca020d8b6c269451699309c6f613416.jpg",
+         "width": 236,
+         "height": 418,
+         "dominant_color": "#F0F0F0"
+        }
+       ]
+      },
+      "privacy": "public",
+      "board_order_modified_at": "Wed, 16 Dec 2026 15:50:12 +0000",
+      "id": "978829368951821524",
+      "image_cover_hd_url": "https://i.pinimg.com/474x/3a/0b/e7/3a0be72ee0b581ef5f828dd06e318beb.jpg",
+      "image_cover_url": "https://i.pinimg.com/200x150/3a/0b/e7/3a0be72ee0b581ef5f828dd06e318beb.jpg",
+      "image_thumbnail_url": "https://i.pinimg.com/upload/978829368951821524_board_thumbnail_2026-12-13-15-18-59_41348_60.jpg",
+      "name": "Example name",
+      "type": "board",
+      "url": "/example_user/example-board/",
+      "section_count": 0,
+      "collaborator_count": 0,
+      "is_collaborative": false,
+      "owner": {
+       "image_medium_url": "https://i.pinimg.com/75x75_RS/12/d0/47/12d04780c3cfe6bd05cf2fe273f290e9.jpg",
+       "full_name": "Example User",
+       "follower_count": 805,
+       "image_large_url": "https://i.pinimg.com/140x140_RS/12/d0/47/12d04780c3cfe6bd05cf2fe273f290e9.jpg",
+       "id": "978829437670012278",
+       "explicitly_followed_by_me": false,
+       "image_small_url": "https://i.pinimg.com/30x30_RS/12/d0/47/12d04780c3cfe6bd05cf2fe273f290e9.jpg",
+       "is_ads_only_profile": false,
+       "type": "user",
+       "is_verified_merchant": false,
+       "username": "example_user"
+      }
+     },
+     "pinner": {
+      "image_medium_url": "https://i.pinimg.com/75x75_RS/12/d0/47/12d04780c3cfe6bd05cf2fe273f290e9.jpg",
+      "full_name": "Example User",
+      "follower_count": 805,
+      "image_large_url": "https://i.pinimg.com/140x140_RS/12/d0/47/12d04780c3cfe6bd05cf2fe273f290e9.jpg",
+      "id": "978829437670012278",
+      "explicitly_followed_by_me": false,
+      "image_small_url": "https://i.pinimg.com/30x30_RS/12/d0/47/12d04780c3cfe6bd05cf2fe273f290e9.jpg",
+      "is_ads_only_profile": false,
+      "type": "user",
+      "is_verified_merchant": false,
+      "username": "example_user"
+     },
+     "id": "e1_AfqPShwpWbXjy_DivdvEMEC-wJIRCDEPFQy1sn_lcWgxrw_9n2Jm",
+     "ad_match_reason": 0,
+     "videos": {
+      "video_list": {
+       "V_HLSV4": {
+        "url": "https://v1.pinimg.com/videos/iht/hls/7e/45/6f/7e456fa25cceaf7339d2ab19fbdc0fb8.m3u8",
+        "width": 576,
+        "height": 1024,
+        "duration": 45600,
+        "thumbnail": "https://i.pinimg.com/videos/thumbnails/originals/7e/45/6f/7e456fa25cceaf7339d2ab19fbdc0fb8.0000000.jpg",
+        "captions_urls": {
+         "en-au": "https://v1.pinimg.com/videos/captions/en-au/7e/45/6f/7e456fa25cceaf7339d2ab19fbdc0fb8.vtt"
+        }
+       },
+       "V_720P": {
+        "url": "https://v1.pinimg.com/videos/iht/expMp4/7e/45/6f/7e456fa25cceaf7339d2ab19fbdc0fb8_720w.mp4",
+        "width": 576,
+        "height": 1024,
+        "duration": 45600,
+        "thumbnail": "https://i.pinimg.com/videos/thumbnails/originals/7e/45/6f/7e456fa25cceaf7339d2ab19fbdc0fb8.0000000.jpg",
+        "captions_urls": {
+         "en-au": "https://v1.pinimg.com/videos/captions/en-au/7e/45/6f/7e456fa25cceaf7339d2ab19fbdc0fb8.vtt"
+        }
+       }
+      },
+      "id": "5437603286289014578"
+     },
+     "dominant_color": "#915a2d",
+     "is_oos_product": false,
+     "aggregated_pin_data": {},
+     "link": "https://example.com/page",
+     "is_eligible_for_pdp": false,
+     "link_domain": {
+      "id": "www.instagram.com"
+     },
+     "is_stale_product": false,
+     "promoted_is_removable": false,
+     "pin_join": {
+      "visual_annotation": [
+       "Simple Delicious Food",
+       "To Go Food Ideas"
+      ]
+     },
+     "native_creator": {
+      "image_medium_url": "https://i.pinimg.com/75x75_RS/12/d0/47/12d04780c3cfe6bd05cf2fe273f290e9.jpg",
+      "full_name": "Example User",
+      "follower_count": 805,
+      "image_large_url": "https://i.pinimg.com/140x140_RS/12/d0/47/12d04780c3cfe6bd05cf2fe273f290e9.jpg",
+      "id": "978829437670012278",
+      "explicitly_followed_by_me": false,
+      "image_small_url": "https://i.pinimg.com/30x30_RS/12/d0/47/12d04780c3cfe6bd05cf2fe273f290e9.jpg",
+      "is_ads_only_profile": false,
+      "type": "user",
+      "is_verified_merchant": false,
+      "username": "example_user"
+     },
+     "should_open_in_stream": false,
+     "domain": "instagram.com",
+     "is_eligible_for_web_closeup": false,
+     "seo_alt_text": "Example seo_alt_text",
+     "reaction_counts": {
+      "1": 21132,
+      "7": 1
+     },
+     "images": {
+      "170x": {
+       "width": 236,
+       "height": 419,
+       "url": "https://i.pinimg.com/236x/91/84/cd/9184cd23841fb8a92709d65f4cf8a55d.jpg"
+      },
+      "236x": {
+       "width": 236,
+       "height": 419,
+       "url": "https://i.pinimg.com/236x/91/84/cd/9184cd23841fb8a92709d65f4cf8a55d.jpg"
+      },
+      "474x": {
+       "width": 474,
+       "height": 842,
+       "url": "https://i.pinimg.com/474x/91/84/cd/9184cd23841fb8a92709d65f4cf8a55d.jpg"
+      },
+      "736x": {
+       "width": 736,
+       "height": 1308,
+       "url": "https://i.pinimg.com/736x/91/84/cd/9184cd23841fb8a92709d65f4cf8a55d.jpg"
+      }
+     },
+     "is_eligible_for_aggregated_comments": true,
+     "is_eligible_for_pre_loved_goods_label": false
+    }
+   ]
+  }
+ }
+}

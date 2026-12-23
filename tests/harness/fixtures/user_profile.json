@@ -1,0 +1,89 @@
+{
+ "resource_response": {
+  "status": "success",
+  "code": 0,
+  "http_status": 200,
+  "message": "ok",
+  "endpoint_name": "v3_get_user_handler",
+  "data": {
+   "partner": {
+    "enable_profile_address": false
+   },
+   "is_primary_website_verified": true,
+   "is_verified_merchant": true,
+   "board_count": 33,
+   "about": "Example bio",
+   "website_url": "https://example.com",
+   "impressum_url": null,
+   "eligible_profile_tabs": [
+    {
+     "id": "17361585331682",
+     "type": "profiletab",
+     "tab_type": 1,
+     "name": "Example name",
+     "is_default": false
+    },
+    {
+     "id": "17364650148322",
+     "type": "profiletab",
+     "tab_type": 0,
+     "name": "Example name",
+     "is_default": true
+    }
+   ],
+   "domain_verified": true,
+   "indexed": true,
+   "follower_count": 1034271,
+   "is_private_profile": false,
+   "is_gco_account": false,
+   "seo_canonical_domain": "www.pinterest.com",
+   "image_medium_url": "https://i.pinimg.com/75x75_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg",
+   "type": "user",
+   "username": "example_user",
+   "seo_description": "Example",
+   "id": "23292260481238480",
+   "pin_count": 774820,
+   "full_name": "Example User",
+   "is_inspirational_merchant": false,
+   "is_ads_only_profile": false,
+   "seo_title": "Example title",
+   "domain_url": "example.com",
+   "first_name": "Example",
+   "is_partner": true,
+   "following_count": 11,
+   "created_at": "Fri, 30 Dec 2011 16:47:37 +0000",
+   "profile_cover": {
+    "type": "profilecoversource",
+    "images": {
+     "originals": {
+      "url": "https://i.pinimg.com/originals/ed/cc/8e/edcc8e630a997cd47103fd5acdce26ea.jpg",
+      "width": 1024,
+      "height": 576
+     },
+     "750x": {
+      "url": "https://i.pinimg.com/736x/ed/cc/8e/edcc8e630a997cd47103fd5acdce26ea.jpg",
+      "width": 736,
+      "height": 414
+     },
+     "736x": {
+      "url": "https://i.pinimg.com/736x/ed/cc/8e/edcc8e630a997cd47103fd5acdce26ea.jpg",
+      "width": 736,
+      "height": 414
+     },
+     "474x": {
+      "url": "https://i.pinimg.com/474x/ed/cc/8e/edcc8e630a997cd47103fd5acdce26ea.jpg",
+      "width": 474,
+      "height": 266
+     },
+     "1200x": {
+      "url": "https://i.pinimg.com/1200x/ed/cc/8e/edcc8e630a997cd47103fd5acdce26ea.jpg",
+      "width": 1024,
+      "height": 576
+     }
+    },
+    "source": "image"
+   },
+   "image_xlarge_url": "https://i.pinimg.com/280x280_RS/28/06/8c/28068cc96b5268f3a9d05396a876087f.jpg"
+  }
+ }
+}

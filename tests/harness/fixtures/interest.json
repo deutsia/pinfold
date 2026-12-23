@@ -1,0 +1,25 @@
+{
+ "resource_response": {
+  "status": "success",
+  "code": 0,
+  "http_status": 200,
+  "message": "ok",
+  "endpoint_name": "v3_interest_info",
+  "data": {
+   "image_size": 1,
+   "enum_type": -1,
+   "creation_time": 1,
+   "id": "925056443165",
+   "name": "Example name",
+   "key": "animals",
+   "background_color": "#ECE8E7",
+   "url_name": "animals",
+   "image_signature": "c015090b37e6c04fbc080bae7a56e1c9",
+   "is_followed": false,
+   "is_new": false,
+   "image_source": "g",
+   "has_related": true,
+   "type": "interest"
+  }
+ }
+}

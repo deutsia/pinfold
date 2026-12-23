@@ -1,0 +1,286 @@
+{
+ "resource_response": {
+  "status": "success",
+  "code": 0,
+  "http_status": 200,
+  "message": "ok",
+  "endpoint_name": "v3_get_pins_handler",
+  "bookmark": "BOOKMARK_PLACEHOLDER",
+  "data": [
+   {
+    "is_eligible_for_pdp": true,
+    "created_at": "Wed, 23 Dec 2026 03:32:57 +0000",
+    "should_open_in_stream": false,
+    "is_oos_product": false,
+    "grid_attribution": {
+     "is_primary_website_verified": true,
+     "is_verified_merchant": true
+    },
+    "seo_title": "Example title",
+    "is_eligible_for_related_products": false,
+    "story_pin_data": {
+     "has_affiliate_products": false,
+     "metadata": {
+      "version": "0.16.0",
+      "pin_title": "Example pin_title",
+      "is_compatible": false,
+      "canvas_aspect_ratio": 0.6666666666666666,
+      "compatible_version": "0.16.0",
+      "pin_image_signature": "6828aef3834c9f9ce3127a981df1a7b6",
+      "root_user_id": "23292260481238480",
+      "root_pin_id": "23292123068924021",
+      "is_promotable": true,
+      "is_editable": false
+     },
+     "has_product_pins": false,
+     "pages": [
+      {
+       "blocks": [
+        {
+         "block_type": 2,
+         "image": {
+          "images": {
+           "originals": {
+            "url": "https://i.pinimg.com/originals/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+            "width": 1200,
+            "height": 1800
+           },
+           "1200x": {
+            "url": "https://i.pinimg.com/1200x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+            "width": 1200,
+            "height": 1800
+           },
+           "474x": {
+            "url": "https://i.pinimg.com/474x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+            "width": 474,
+            "height": 711
+           },
+           "236x": {
+            "url": "https://i.pinimg.com/236x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+            "width": 236,
+            "height": 354
+           },
+           "736x": {
+            "url": "https://i.pinimg.com/736x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+            "width": 736,
+            "height": 1104
+           }
+          },
+          "dominant_color": "#929eaa"
+         },
+         "image_signature": "6828aef3834c9f9ce3127a981df1a7b6",
+         "block_style": {
+          "x_coord": 0,
+          "rotation": 0,
+          "width": 100,
+          "height": 100,
+          "corner_radius": 0,
+          "y_coord": 0
+         },
+         "type": "story_pin_image_block"
+        }
+       ]
+      }
+     ],
+     "pages_preview": [
+      {
+       "blocks": [
+        {
+         "block_type": 2,
+         "image": {
+          "images": {
+           "originals": {
+            "url": "https://i.pinimg.com/originals/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+            "width": 1200,
+            "height": 1800
+           },
+           "1200x": {
+            "url": "https://i.pinimg.com/1200x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+            "width": 1200,
+            "height": 1800
+           },
+           "474x": {
+            "url": "https://i.pinimg.com/474x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+            "width": 474,
+            "height": 711
+           },
+           "236x": {
+            "url": "https://i.pinimg.com/236x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+            "width": 236,
+            "height": 354
+           },
+           "736x": {
+            "url": "https://i.pinimg.com/736x/68/28/ae/6828aef3834c9f9ce3127a981df1a7b6.jpg",
+            "width": 736,
+            "height": 1104
+           }
+          },
+          "dominant_color": "#929eaa"
+         },
+         "image_signature": "6828aef3834c9f9ce3127a981df1a7b6",
+         "block_style": {
+          "x_coord": 0,
+          "rotation": 0,
+          "width": 100,
+          "height": 100,
+          "corner_radius": 0,
+          "y_coord": 0
+         },
+         "type": "story_pin_image_block"
+        }
+       ]
+      }
+     ],
+     "is_deleted": false,
+     "id": "4146146734358704064",
+     "page_count": 1,
+     "static_page_count": 1,
+     "total_video_duration": 0,
+     "type": "storypindata"
+    },
+    "promoted_is_lead_ad": false,
+    "seo_url": "/pin/23292123068924021/",
+    "digital_media_source_type": null,
+    "is_stale_product": false,
+    "is_video": false
+   },
+   {
+    "is_eligible_for_pdp": true,
+    "created_at": "Wed, 23 Dec 2026 01:56:56 +0000",
+    "should_open_in_stream": false,
+    "is_oos_product": false,
+    "grid_attribution": {
+     "is_primary_website_verified": true,
+     "is_verified_merchant": true
+    },
+    "seo_title": "Example title",
+    "is_eligible_for_related_products": false,
+    "story_pin_data": {
+     "has_affiliate_products": false,
+     "metadata": {
+      "version": "0.16.0",
+      "pin_title": "Example pin_title",
+      "is_compatible": false,
+      "canvas_aspect_ratio": 0.6666666666666666,
+      "compatible_version": "0.16.0",
+      "pin_image_signature": "e873770075df56673c844cf6fa508b33",
+      "root_user_id": "23292260481238480",
+      "root_pin_id": "23292123068923830",
+      "is_promotable": true,
+      "is_editable": false
+     },
+     "has_product_pins": false,
+     "pages": [
+      {
+       "blocks": [
+        {
+         "block_type": 2,
+         "image": {
+          "images": {
+           "originals": {
+            "url": "https://i.pinimg.com/originals/e8/73/77/e873770075df56673c844cf6fa508b33.jpg",
+            "width": 1200,
+            "height": 1800
+           },
+           "1200x": {
+            "url": "https://i.pinimg.com/1200x/e8/73/77/e873770075df56673c844cf6fa508b33.jpg",
+            "width": 1200,
+            "height": 1800
+           },
+           "474x": {
+            "url": "https://i.pinimg.com/474x/e8/73/77/e873770075df56673c844cf6fa508b33.jpg",
+            "width": 474,
+            "height": 711
+           },
+           "236x": {
+            "url": "https://i.pinimg.com/236x/e8/73/77/e873770075df56673c844cf6fa508b33.jpg",
+            "width": 236,
+            "height": 354
+           },
+           "736x": {
+            "url": "https://i.pinimg.com/736x/e8/73/77/e873770075df56673c844cf6fa508b33.jpg",
+            "width": 736,
+            "height": 1104
+           }
+          },
+          "dominant_color": "#dd9786"
+         },
+         "image_signature": "e873770075df56673c844cf6fa508b33",
+         "block_style": {
+          "x_coord": 0,
+          "rotation": 0,
+          "width": 100,
+          "height": 100,
+          "corner_radius": 0,
+          "y_coord": 0
+         },
+         "type": "story_pin_image_block"
+        }
+       ]
+      }
+     ],
+     "pages_preview": [
+      {
+       "blocks": [
+        {
+         "block_type": 2,
+         "image": {
+          "images": {
+           "originals": {
+            "url": "https://i.pinimg.com/originals/e8/73/77/e873770075df56673c844cf6fa508b33.jpg",
+            "width": 1200,
+            "height": 1800
+           },
+           "1200x": {
+            "url": "https://i.pinimg.com/1200x/e8/73/77/e873770075df56673c844cf6fa508b33.jpg",
+            "width": 1200,
+            "height": 1800
+           },
+           "474x": {
+            "url": "https://i.pinimg.com/474x/e8/73/77/e873770075df56673c844cf6fa508b33.jpg",
+            "width": 474,
+            "height": 711
+           },
+           "236x": {
+            "url": "https://i.pinimg.com/236x/e8/73/77/e873770075df56673c844cf6fa508b33.jpg",
+            "width": 236,
+            "height": 354
+           },
+           "736x": {
+            "url": "https://i.pinimg.com/736x/e8/73/77/e873770075df56673c844cf6fa508b33.jpg",
+            "width": 736,
+            "height": 1104
+           }
+          },
+          "dominant_color": "#dd9786"
+         },
+         "image_signature": "e873770075df56673c844cf6fa508b33",
+         "block_style": {
+          "x_coord": 0,
+          "rotation": 0,
+          "width": 100,
+          "height": 100,
+          "corner_radius": 0,
+          "y_coord": 0
+         },
+         "type": "story_pin_image_block"
+        }
+       ]
+      }
+     ],
+     "is_deleted": false,
+     "id": "4145953546762133888",
+     "page_count": 1,
+     "static_page_count": 1,
+     "total_video_duration": 0,
+     "type": "storypindata"
+    },
+    "promoted_is_lead_ad": false,
+    "seo_url": "/pin/23292123068923830/",
+    "digital_media_source_type": null,
+    "is_stale_product": false,
+    "is_video": false
+   }
+  ]
+ }
+}

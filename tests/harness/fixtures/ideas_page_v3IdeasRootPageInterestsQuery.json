@@ -1,0 +1,21 @@
+{
+ "data": {
+  "v3IdeasRootPageInterestsQuery": {
+   "__typename": "V3IdeasRootPageInterests",
+   "data": [
+    {
+     "name": "Example name",
+     "url": "/ideas/christmas/958415991991/",
+     "originInterestId": "958415991991",
+     "isHolidayInterest": true
+    },
+    {
+     "name": "Example name",
+     "url": "/ideas/animals/925056443165/",
+     "originInterestId": "925056443165",
+     "isHolidayInterest": false
+    }
+   ]
+  }
+ }
+}
