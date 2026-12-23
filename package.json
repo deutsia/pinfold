@@ -12,8 +12,7 @@
 		"guard": "node scripts/guard.mjs",
 		"test": "node scripts/guard.mjs && vitest run --maxWorkers=2",
 		"test:browser": "npm run build:fakes && vitest run --config vitest.browser.config.ts",
-		"cap:sync": "cap sync android",
-		"android:web": "vite build && cap sync android"
+		"android:web": "node scripts/android-web.mjs"
 	},
 	"devDependencies": {
 		"@capacitor/cli": "9.2.1",
