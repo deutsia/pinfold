@@ -56,7 +56,39 @@ public class AppLockTest {
             return new ServiceWorkerController() {
                 @Override
                 public ServiceWorkerWebSettings getServiceWorkerWebSettings() {
-                    throw new UnsupportedOperationException();
+                    return new ServiceWorkerWebSettings() {
+                        @Override
+                        public void setCacheMode(int mode) {}
+
+                        @Override
+                        public int getCacheMode() {
+                            return 0;
+                        }
+
+                        @Override
+                        public void setAllowContentAccess(boolean allow) {}
+
+                        @Override
+                        public boolean getAllowContentAccess() {
+                            return false;
+                        }
+
+                        @Override
+                        public void setAllowFileAccess(boolean allow) {}
+
+                        @Override
+                        public boolean getAllowFileAccess() {
+                            return false;
+                        }
+
+                        @Override
+                        public void setBlockNetworkLoads(boolean flag) {}
+
+                        @Override
+                        public boolean getBlockNetworkLoads() {
+                            return true;
+                        }
+                    };
                 }
 
                 @Override
