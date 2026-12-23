@@ -1,17 +1,11 @@
+import { instanceOf, netOf } from '$lib/instance.ts';
 import type { RouteConfig } from '$lib/native/index.ts';
 
-/** What Pinterest and others get to see. One sentence that is true for the chosen connection. */
+/** Who sees what is searched for. One sentence that is true with and without an instance. */
 export function whoSees(config: RouteConfig | null): string {
-	switch (config?.mode) {
-		case 'tor':
-			return 'Pinterest sees what you search for, but not your internet address. You chose Tor.';
-		case 'proxy':
-			return 'Pinterest sees what you search for, and the address of the proxy you chose.';
-		case 'instance':
-			return /\.(?:onion|i2p)(?:[:/]|$)/i.test(config.base)
-				? 'The instance you chose sees what you search for, but not your internet address.'
-				: 'The instance you chose sees what you search for and your internet address.';
-		default:
-			return 'Pinterest sees what you search for, and your internet address unless you choose another connection.';
-	}
+	const base = instanceOf(config);
+	if (!base) return 'Pinterest sees what you search for, and your internet address.';
+	return netOf(base) === 'web'
+		? 'The instance you chose sees what you search for, and your internet address.'
+		: 'The instance you chose sees what you search for, but not your internet address.';
 }

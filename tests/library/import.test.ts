@@ -4,7 +4,7 @@ import { loadData } from '../../src/lib/data/load.ts';
 import { pinTable } from '../../src/lib/data/tables.svelte.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
 import { PinFetch } from '../../src/routes/import/parts/pin-fetch.svelte.ts';
-import { getOldShare, ImportProblem, pickFile, readFile, whoSees } from '../../src/routes/import/parts/read.ts';
+import { getOldShare, ImportProblem, pickFile, readFile } from '../../src/routes/import/parts/read.ts';
 import { idOf, seedOf } from './seed.ts';
 
 const LIVE = ['23292123068924021', '23292123064886823', '23292123064886824'];
@@ -79,10 +79,12 @@ test('paste.rs answers are told apart', async () => {
 		expect(e).toBeInstanceOf(ImportProblem);
 		expect((e as Error).message).toMatch(text);
 	}
-	for (const [code, kind] of [['ROUTE_DOWN', 'route-down'], ['OFFLINE', 'offline'], ['TIMEOUT', 'timeout'], ['BLOCKED', 'route-blocked']] as const) {
+	for (const [code, kind] of [['OFFLINE', 'offline'], ['TIMEOUT', 'timeout'], ['BLOCKED', 'route-blocked']] as const) {
 		fakes.router.failWith = code;
 		await expect(getOldShare(URL_, never)).rejects.toMatchObject({ kind });
 	}
+	fakes.router.failWith = 'ROUTE_DOWN';
+	await expect(getOldShare(URL_, never)).rejects.toThrow('paste.rs cannot be reached right now.');
 	fakes.router.failWith = 'NOT_ALLOWED';
 	await expect(getOldShare(URL_, never)).rejects.toBeInstanceOf(ImportProblem);
 	expect(fakes.router.requests.every((r) => r.kind === 'legacy-share' && r.url === URL_)).toBe(true);
@@ -98,10 +100,4 @@ test('files: each problem has its own words, and an old share inside a file is k
 	await expect(pickFile()).rejects.toThrow(/too large/);
 	fakes.device.failWith = 'CANCELLED';
 	expect(await pickFile()).toBeNull();
-});
-
-test('only Tor is said to hide the address', () => {
-	expect(whoSees({ mode: 'direct' })).toMatch(/see your internet address/);
-	expect(whoSees({ mode: 'tor', port: 9050 })).toMatch(/not your internet address/);
-	expect(whoSees({ mode: 'proxy', type: 'http', host: 'a.example', port: 1 })).toMatch(/see its address/);
 });

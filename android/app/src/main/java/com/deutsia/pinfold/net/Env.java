@@ -19,6 +19,6 @@ final class Env {
     /** Used by .onion and .i2p instances. */
     int torPort = 9050;
     int i2pPort = 4444;
-    /** 0: by route. */
+    /** 0: by the way to the other end. */
     int timeoutMs;
 }

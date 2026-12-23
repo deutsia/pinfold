@@ -110,11 +110,11 @@ test('topics and similar pins use the instance search', async () => {
 	expect(sent().url.searchParams.get('q')).toBe('cats');
 });
 
-test('cursors do not cross over to another route', async () => {
+test('cursors do not cross over between an instance and Pinterest', async () => {
 	const { next } = await api.searchPins('a');
 	await api.searchPins('a', { cursor: 'pinterest-bookmark' });
 	expect(sent().url.searchParams.has('bookmark')).toBe(false);
-	await Router.setRoute({ config: { mode: 'direct' }, confirmDirect: true });
+	await Router.setRoute({ config: { mode: 'direct' }, confirmed: true });
 	await api.searchPins('a', { cursor: next });
 	expect(sent()).toMatchObject({ kind: 'api', options: { bookmarks: [''] } });
 });

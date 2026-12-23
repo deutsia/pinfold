@@ -167,7 +167,7 @@
 	<main class="page">
 		<div class="note"><b>What leaves this phone</b><p>Searches and images go to Pinterest from your own internet address. Nothing goes to the makers of Pinfold.</p></div>
 		<h2 class="type-section">Connection</h2>
-		<Row title="Route" sub="Direct" href="/settings/privacy" />
+		<Row title="Binternet instance" sub="Off" href="/settings/instance" />
 		<h2 class="type-section">On this phone</h2>
 		{#each [['Keep viewing history', 'Off. Nothing is recorded.'], ['Keep recent searches', 'Up to 20, only here'], ['App lock', 'Ask for screen lock when opening'], ['Hide in recent apps', 'Also blocks screenshots']] as [label, sub], i (label)}
 			<Switch {label} {sub} checked={on[i]} onchange={(v) => (on[i] = v)} />

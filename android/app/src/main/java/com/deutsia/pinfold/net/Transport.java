@@ -38,21 +38,23 @@ import okio.ForwardingSource;
 import okio.Okio;
 
 /**
- * The connections of one route. It is made for one RouteConfig, never changes it, and is closed when the route changes.
+ * The connections to Pinterest or to one instance. It is made for one RouteConfig and closed when that changes.
  * After close() no request of any kind can start or continue on it.
  */
 final class Transport {
+    /** SOCKS leads to .onion through the Tor app on this phone, HTTP to .i2p through the I2P app. */
     enum Via { PLAIN, SOCKS, HTTP }
 
     static final String USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
-    static final String LOCALHOST = "127.0.0.1";
+    private static final String LOCALHOST = "127.0.0.1";
     private static final int MAX_REDIRECTS = 3;
     /** Held here because the JVM forgets the level of a logger nobody refers to. */
     private static final List<Logger> QUIET = new ArrayList<>();
     private static volatile String socksUser = "";
 
-    final RouteConfig route;
+    /** Only its form of picture address is ever replaced. */
+    volatile RouteConfig route;
     final int epoch;
     private final Env env;
     private final Via via;
@@ -68,8 +70,7 @@ final class Transport {
         this.epoch = epoch;
         this.env = env;
         this.via = route.via;
-        int ms = env.timeoutMs != 0 ? env.timeoutMs : timeoutFor(route);
-        boolean cleartext = route.mode == RouteConfig.Mode.INSTANCE && via != Via.PLAIN;
+        int ms = env.timeoutMs != 0 ? env.timeoutMs : timeoutFor(via);
         OkHttpClient.Builder b = new OkHttpClient.Builder()
             .connectionPool(pool)
             .cookieJar(CookieJar.NO_COOKIES)
@@ -78,9 +79,9 @@ final class Transport {
             .proxy(proxy())
             .dns(dns())
             .socketFactory(env.sockets)
-            .connectionSpecs(cleartext
-                ? Arrays.asList(ConnectionSpec.MODERN_TLS, ConnectionSpec.CLEARTEXT)
-                : Collections.singletonList(ConnectionSpec.MODERN_TLS))
+            .connectionSpecs(via == Via.PLAIN
+                ? Collections.singletonList(ConnectionSpec.MODERN_TLS)
+                : Arrays.asList(ConnectionSpec.MODERN_TLS, ConnectionSpec.CLEARTEXT))
             .connectTimeout(ms, TimeUnit.MILLISECONDS)
             .readTimeout(ms, TimeUnit.MILLISECONDS)
             .writeTimeout(ms, TimeUnit.MILLISECONDS)
@@ -90,11 +91,6 @@ final class Transport {
             })
             .addInterceptor(this::policed)
             .addNetworkInterceptor(this::lastCheck);
-        if (via == Via.HTTP) {
-            // OkHttp would introduce itself to the proxy by name and version.
-            b.proxyAuthenticator((r, response) -> "OkHttp-Preemptive".equalsIgnoreCase(challenge(response))
-                ? response.request().newBuilder().header("User-Agent", USER_AGENT).build() : null);
-        }
         if (env.ssl != null) b.sslSocketFactory(env.ssl, env.trust);
         plain = b.build();
         text = plain.newBuilder().callTimeout(3L * ms, TimeUnit.MILLISECONDS).build();
@@ -103,40 +99,24 @@ final class Transport {
         silence();
     }
 
-    private static String challenge(Response response) {
-        String header = response.header("Proxy-Authenticate");
-        return header == null ? "" : header.trim();
-    }
-
-    private static int timeoutFor(RouteConfig route) {
-        if (route.mode == RouteConfig.Mode.INSTANCE && route.via == Via.HTTP) return 60_000;
-        return route.via == Via.SOCKS ? 30_000 : 15_000;
-    }
-
-    private String proxyHost() {
-        return route.mode == RouteConfig.Mode.PROXY ? route.host : LOCALHOST;
+    private static int timeoutFor(Via via) {
+        return via == Via.HTTP ? 60_000 : via == Via.SOCKS ? 30_000 : 15_000;
     }
 
     private Proxy proxy() {
         if (via == Via.PLAIN) return Proxy.NO_PROXY;
-        int port = route.mode != RouteConfig.Mode.INSTANCE ? route.port : via == Via.SOCKS ? env.torPort : env.i2pPort;
-        return new Proxy(via == Via.SOCKS ? Proxy.Type.SOCKS : Proxy.Type.HTTP, InetSocketAddress.createUnresolved(proxyHost(), port));
+        return via == Via.SOCKS
+            ? new Proxy(Proxy.Type.SOCKS, InetSocketAddress.createUnresolved(LOCALHOST, env.torPort))
+            : new Proxy(Proxy.Type.HTTP, InetSocketAddress.createUnresolved(LOCALHOST, env.i2pPort));
     }
 
     private Dns dns() {
-        switch (via) {
-            case PLAIN:
-                return this::publicAddresses;
-            case HTTP:
-                return host -> {
-                    if (host.equals(proxyHost())) return env.dns.lookup(host);
-                    throw new UnknownHostException("not looked up");
-                };
-            default:
-                return host -> {
-                    throw new UnknownHostException("not looked up");
-                };
-        }
+        if (via == Via.PLAIN) return this::publicAddresses;
+        return host -> {
+            // Where the I2P app listens. A number, so nobody is asked for it.
+            if (via == Via.HTTP && host.equals(LOCALHOST)) return Collections.singletonList(InetAddress.getByName(LOCALHOST));
+            throw new UnknownHostException("not looked up");
+        };
     }
 
     private List<InetAddress> publicAddresses(String host) throws UnknownHostException {
@@ -148,7 +128,7 @@ final class Transport {
         throw e;
     }
 
-    /** Tor gives connections with different user names different paths, so a new route cannot be joined to the old one. */
+    /** Tor gives connections with different user names different paths, so what comes later cannot be joined to what was before. */
     private static void newSocksUser() {
         byte[] b = new byte[12];
         new SecureRandom().nextBytes(b);
@@ -196,7 +176,7 @@ final class Transport {
     }
 
     RouteException explain(Exception e, Flight flight) {
-        return flight.explain(e, via != Via.PLAIN, env.online.getAsBoolean());
+        return flight.explain(e, route.isInstance(), env.online.getAsBoolean());
     }
 
     /** For the player: keeps the address and the byte range of each request and nothing else. */

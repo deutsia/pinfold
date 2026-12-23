@@ -1,6 +1,6 @@
 # Pinfold
 
-Pinfold is an Android app for looking at public pictures from Pinterest without an account. It has no ads of its own, no trackers and no server behind it: your phone asks Pinterest directly, or over the connection you choose.
+Pinfold is an Android app for looking at public pictures from Pinterest without an account. It has no ads of its own, no trackers and no server behind it: your phone asks Pinterest itself, or a Binternet instance if you turn one on.
 
 It is an independent project and not affiliated with Pinterest.
 
@@ -16,18 +16,17 @@ It is an independent project and not affiliated with Pinterest.
 
 Old share links and codes can still be opened. New ones are no longer made: they put your list on a public website.
 
-## Connections
+## Binternet instances
 
-You choose how Pinfold reaches Pinterest. It never changes this by itself, and when the connection fails it stops and says so.
+Pictures come from Pinterest, which sees your internet address and what you search for, like any website you visit.
 
-| Connection | Who sees your internet address | What works |
-| --- | --- | --- |
-| Direct | Pinterest | Everything |
-| Tor, through an app such as Orbot | Not Pinterest | Everything, if Pinterest accepts it |
-| Proxy (SOCKS5 or HTTP, without password) | The operator of the proxy | Everything, if Pinterest accepts it |
-| [Binternet](https://github.com/AhwxOrg/Binternet) instance | The operator of the instance, unless it is reached through Tor or I2P | Search and pictures |
+If you prefer, turn on a [Binternet](https://github.com/AhwxOrg/Binternet) instance under Settings. It fetches from Pinterest for you. Search and pictures work through it; boards, people and videos do not.
 
-Whichever you choose, somebody at the other end sees what is searched for. The same follows or a rare search can show that it is you again. Websites open in your browser, which does not use the connection chosen in Pinfold. The app lists what it cannot hide under Settings, Privacy.
+- Addresses ending in `.i2p` need an I2P app on the phone with its HTTP proxy at port 4444, addresses ending in `.onion` a Tor app with its SOCKS port at 9050. Pinfold uses them by itself. The operator of such an instance does not see your internet address; the operator of any other instance does. Both see what you search for.
+- While an instance is on, nothing goes to Pinterest around it, also when it does not answer.
+- If the I2P or Tor app is not running, another app on the phone could listen at its port and see what is asked for.
+
+Pinfold sends no cookies, but the same follows or a rare search can still show that it is you again. Websites open in your browser, outside Pinfold.
 
 What you save is kept on the phone and is not encrypted by Pinfold. The app lock covers the screen; it does not protect the data from somebody who can read the storage of the phone.
 

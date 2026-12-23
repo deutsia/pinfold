@@ -15,9 +15,6 @@
     <string name="player_retry">Try again</string>
     <string name="player_loading">Loading</string>
     <string name="player_failed">This video could not be played.</string>
-    <string name="player_tor_down">Tor is not running. Nothing was sent.</string>
-    <string name="player_proxy_down">The proxy does not answer. Nothing was sent.</string>
-    <string name="player_route_down">The connection is down. Nothing was sent.</string>
     <string name="player_offline">No connection.</string>
     <string name="player_timeout">The answer took too long.</string>
 

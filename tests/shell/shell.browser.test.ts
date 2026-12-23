@@ -87,10 +87,12 @@ test('first run: every address leads to the welcome screen, no request is made, 
 	await close();
 });
 
-test('first run: a connection can be chosen first, and Start keeps it', async () => {
+test('first run: an instance can be turned on first, and Start keeps it', async () => {
 	const { page, close } = await open('/', FRESH);
-	await page.getByRole('button', { name: 'Choose a connection first' }).click();
-	await arrive(page, '/settings/privacy');
+	await page.getByRole('button', { name: 'Use a Binternet instance' }).click();
+	await arrive(page, '/settings/instance');
+	await page.getByRole('switch', { name: 'Use an instance' }).click();
+	await page.locator('.toast').getByText(/^Now using proxyrr4qm….*b32\.i2p$/).waitFor();
 	await page.evaluate(() => history.back());
 	await arrive(page, '/welcome');
 	await page.getByRole('button', { name: 'Start' }).click();
@@ -289,15 +291,30 @@ test('theme and accent follow the settings', async () => {
 	await close();
 });
 
-test('a connection that can no longer be used is asked about, and never replaced', async () => {
+test('an instance that can no longer be used is asked about, and never replaced', async () => {
 	const { page, close } = await open('/', { ...USED, route: { config: null, blocked: 'retired-instance' } });
-	const sheet = page.getByRole('dialog', { name: 'Choose a connection' });
-	await sheet.getByText('The instance you used before no longer works.').waitFor();
+	const sheet = page.getByRole('dialog', { name: 'Pinterest or an instance?' });
+	await sheet.getByText('The instance you used no longer works.').waitFor();
 	await send(page, { kind: 'text', value: 'https://www.pinterest.com/pin/1/' });
 	expect(await page.getByRole('dialog').count()).toBe(1);
-	await sheet.getByRole('button', { name: 'Later' }).click();
+	await page.keyboard.press('Escape');
 	await page.getByRole('dialog', { name: 'Open this pin?' }).waitFor();
 	expect(await lookups(page)).toBe(0);
+	await close();
+});
+
+test('one tap goes on without an instance, or leads to picking another', async () => {
+	const { page, close } = await open('/', { ...USED, route: { config: null, blocked: 'damaged' } });
+	const sheet = page.getByRole('dialog', { name: 'Pinterest or an instance?' });
+	await sheet.getByText(/Your saved instance setting no longer works\..*Pinterest itself, which then sees your internet address/).waitFor();
+	await sheet.getByRole('button', { name: 'Pick another instance' }).click();
+	await arrive(page, '/settings/instance');
+	await page.reload();
+	await page.getByRole('button', { name: 'Go on without' }).waitFor();
+	await page.goBack();
+	await sheet.getByRole('button', { name: 'Use Pinterest' }).click();
+	await sheet.waitFor({ state: 'detached' });
+	await page.locator('[data-pin]').first().waitFor();
 	await close();
 });
 
@@ -385,7 +402,7 @@ test.each(LOOKS)('$theme at $textScale x text: axe, control sizes, nothing wider
 		{ name: 'welcome', open: () => open('/', { ...FRESH, store: look }, { textScale }), ready: 'Pictures, without an account.' },
 		{ name: 'topics', open: () => open('/welcome?step=topics', { store: look }, { textScale }), ready: 'What do you like?' },
 		{ name: 'incoming', open: () => open('/', { store: look }, { textScale }), ready: HOME },
-		{ name: 'connection', open: () => open('/', { store: [...look, setting('onboarded', true)], route: { config: null, blocked: 'damaged' } }, { textScale }), ready: HOME },
+		{ name: 'instance', open: () => open('/', { store: [...look, setting('onboarded', true)], route: { config: null, blocked: 'damaged' } }, { textScale }), ready: HOME },
 		{ name: 'missing', open: () => open('/nowhere', { store: look }, { textScale }), ready: 'There is nothing here' },
 		{ name: 'storage', open: () => withOld({}, { store: look }, failing('failReads', 'STORAGE_ERROR'), { textScale, colorScheme: theme === 'light' ? 'light' : 'dark' }), ready: 'Pinfold cannot read its storage' },
 		{ name: 'move', open: () => withOld({ 'pinfold-favorites': JSON.stringify(oldPins(8)), 'pinfold-collages': JSON.stringify([{ id: 'a', name: 'Kitchen', pins: oldPins(2) }]) }, FRESH, failing('failWrites', 'STORAGE_FULL'), { textScale, colorScheme: theme === 'light' ? 'light' : 'dark' }), ready: 'Your library is not moved yet' }
@@ -395,7 +412,7 @@ test.each(LOOKS)('$theme at $textScale x text: axe, control sizes, nothing wider
 		await page.getByText(ready).first().waitFor();
 		if (name === 'incoming') await send(page, { kind: 'text', value: 'https://pin.it/abc123' });
 		if (name === 'topics') for (const t of ['nature', 'baking']) await page.getByRole('button', { name: t }).click();
-		if (name === 'incoming' || name === 'connection') await page.getByRole('dialog').waitFor();
+		if (name === 'incoming' || name === 'instance') await page.getByRole('dialog').waitFor();
 		await page.waitForTimeout(name === 'move' ? 1500 : 600);
 		if (shots) await page.screenshot({ path: `${shots}/${name}-${theme}-${textScale}.png` });
 		await page.evaluate(AXE);

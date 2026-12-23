@@ -49,7 +49,7 @@ final class Flight extends EventListener {
     }
 
     /** Turns any failure into one RouterCode. */
-    RouteException explain(Exception e, boolean proxied, boolean online) {
+    RouteException explain(Exception e, boolean instance, boolean online) {
         if (cancelled) return new RouteException("CANCELLED");
         for (Throwable t = e; t != null; t = t.getCause()) {
             if (t instanceof RouteException) return (RouteException) t;
@@ -58,7 +58,7 @@ final class Flight extends EventListener {
         boolean late = e instanceof InterruptedIOException || c != null && c.isCanceled();
         if (phase == Phase.CONNECTING) {
             if (!online) return new RouteException("OFFLINE");
-            if (proxied) return new RouteException("ROUTE_DOWN");
+            if (instance) return new RouteException("ROUTE_DOWN");
         }
         if (late) return new RouteException("TIMEOUT");
         if (phase == Phase.SECURING && e instanceof SSLException) return new RouteException("TLS");

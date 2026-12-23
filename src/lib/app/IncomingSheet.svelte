@@ -64,7 +64,7 @@
 		} catch (e) {
 			if (job.signal.aborted) return;
 			const kind = e instanceof ApiError ? e.kind : 'unreadable';
-			problem = kind === 'not-on-route' ? 'The chosen instance cannot look up short links.' : describe(kind, app.route?.config).title;
+			problem = kind === 'not-on-route' ? 'The instance cannot look up short links.' : describe(kind, app.route?.config).title;
 		} finally {
 			if (running === job) running = null;
 		}
@@ -76,7 +76,7 @@
 		<p class="what">{what}</p>
 		<p class="type-small note">
 			{#if shown.kind === 'short'}
-				Only Pinterest knows where a short link leads. Pinfold asks it over the connection you chose.
+				Only Pinterest knows where a short link leads, so Pinfold asks there.
 			{:else}
 				This came from another app. Nothing has been loaded yet.
 			{/if}

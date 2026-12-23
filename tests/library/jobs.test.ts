@@ -145,7 +145,7 @@ test('downloads count what was really saved', async () => {
 
 	device.failWith = 'ROUTE_DOWN';
 	await downloadAll(pins);
-	expect(last().text).toBe('Nothing was saved. The connection is down. Nothing was sent.');
+	expect(last().text).toBe('Nothing was saved. Pinterest cannot be reached right now.');
 
 	device.failWith = null;
 	expect(await downloadAll(pins, (n) => n < 3)).toHaveLength(1);

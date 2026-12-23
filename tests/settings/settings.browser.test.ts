@@ -66,123 +66,123 @@ async function open(path: string, route: Route = {}, store: Op[] = [], options: 
 	return { ...o, stored, calls, says, click };
 }
 const note = (page: Page) => page.locator('.note').innerText();
-const TOR = { config: { mode: 'tor', port: 9050 } } satisfies Route;
+const I2P = { config: { mode: 'instance', base: 'http://name.i2p' } } satisfies Route;
+const INSTANCE = '/settings/instance';
+const isOn = (page: Page) => page.getByRole('switch', { name: 'Use an instance' }).getAttribute('aria-checked');
 
-test('choosing Direct after Tor asks; Cancel changes nothing; a test of Direct is not offered before', async () => {
-	const { page, click, says, problems, close } = await open('/settings/privacy', TOR);
-	await expect.poll(() => note(page)).toMatch(/through Tor/);
-	await click(/^Route/, 'link');
-	await page.getByText('In use now').waitFor();
-	await click(/^Direct/, 'radio');
-	await page.getByRole('button', { name: 'Use direct connection' }).waitFor();
-	expect(await page.getByRole('button', { name: 'Test', exact: true }).count()).toBe(0);
-	await click('Use direct connection');
+test('turning a hidden instance off asks once; Cancel changes nothing; the address is still there afterwards', async () => {
+	const { page, click, says, stored, problems, close } = await open('/settings/privacy', I2P);
+	await expect.poll(() => note(page)).toMatch(/through name\.i2p\..*not your internet address/);
+	await page.goto(app.origin + INSTANCE);
+	await click('Use an instance', 'switch');
 	const sheet = page.getByRole('alertdialog');
-	expect(await sheet.innerText()).toMatch(/From now on Pinterest sees your internet address/);
+	expect(await sheet.innerText()).toMatch(/Pinterest will then see your internet address/);
 	await sheet.getByRole('button', { name: 'Cancel' }).click();
 	await sheet.waitFor({ state: 'detached' });
-	await page.goBack();
-	await expect.poll(() => note(page)).toMatch(/through Tor/);
-
-	await click(/^Route/, 'link');
-	await click(/^Direct/, 'radio');
-	await click('Use direct connection');
-	await sheet.getByRole('button', { name: 'Use direct connection' }).click();
-	await says('Now in use: Direct');
-	await page.getByRole('button', { name: 'Test', exact: true }).waitFor();
-	await page.goBack();
-	await expect.poll(() => note(page)).toMatch(/from your own internet address/);
+	expect(await isOn(page)).toBe('true');
+	await click('Use an instance', 'switch');
+	await sheet.getByRole('button', { name: 'Turn off' }).click();
+	await says('Instance turned off');
+	expect(await isOn(page)).toBe('false');
+	await expect.poll(() => stored('instance')).toBe('http://name.i2p');
+	await click('Use an instance', 'switch');
+	await says('Now using name.i2p');
 	expect(problems).toEqual([]);
 	await close();
 });
 
-test('from Tor, a proxy or web instance is neither used nor tested without a question', async () => {
-	const { page, click, says, close } = await open('/settings/privacy/route', TOR);
-	await click(/^Binternet instance/, 'radio');
+test('the last instance is offered again on the next visit', async () => {
+	const { page, close } = await open(INSTANCE, {}, [setting('instance', 'https://pics.example.org')]);
+	expect(await page.getByLabel('Address').inputValue()).toBe('https://pics.example.org');
+	expect(await isOn(page)).toBe('false');
+	await close();
+});
+
+test('from I2P an open instance is neither used nor tested without a question', async () => {
+	const { page, click, says, close } = await open(INSTANCE, I2P);
 	await click(/bn\.opnxng\.com/);
 	await click('Test');
 	const sheet = page.getByRole('alertdialog');
-	expect(await sheet.innerText()).toMatch(/shows your internet address to the operator of bn\.opnxng\.com/);
+	expect(await sheet.innerText()).toMatch(/shows your internet address to whoever runs it/);
 	await sheet.getByRole('button', { name: 'Cancel' }).click();
 	await sheet.waitFor({ state: 'detached' });
 	expect(await page.getByText(/It works/).count()).toBe(0);
 	await click('Use this instance');
-	expect(await sheet.innerText()).toMatch(/the operator of bn\.opnxng\.com sees your internet address/);
-	await sheet.getByRole('button', { name: 'Use this connection' }).click();
-	await says(/Now in use: bn\.opnxng\.com/);
+	expect(await sheet.innerText()).toMatch(/Use bn\.opnxng\.com\?[\s\S]*will then see your internet address/);
+	await sheet.getByRole('button', { name: 'Use it' }).click();
+	await says('Now using bn.opnxng.com');
+	expect(await page.getByRole('button', { name: 'Use this instance' }).count()).toBe(0);
 	await click('Test');
-	await page.getByText(/It works\. The instance answered/).waitFor();
+	await page.getByText(/^It works/).waitFor();
 	await close();
 });
 
-test('a bad address stays in the field with a reason, and the old route stays in use', async () => {
-	const { page, click, close } = await open('/settings/privacy/route', TOR);
-	await click(/^Binternet instance/, 'radio');
-	const field = page.getByLabel('Address', { exact: true });
+test('what an address needs is said only for I2P and Tor', async () => {
+	const { page, close } = await open(INSTANCE);
+	const field = page.getByLabel('Address');
+	expect(await field.inputValue()).toMatch(/\.b32\.i2p$/);
+	await page.getByText('Needs an I2P app running on this phone.').waitFor();
+	await field.fill('https://pics.example.org');
+	await page.getByText('can see your searches and your internet address.').waitFor();
+	expect(await page.getByText(/^Needs/).count()).toBe(0);
+	await field.fill(`http://${'a'.repeat(56)}.onion`);
+	await page.getByText(/Needs a Tor app/).waitFor();
+	await close();
+});
+
+test('a bad address stays in the field with a reason, and nothing changes', async () => {
+	const { page, click, close } = await open(INSTANCE);
+	const field = page.getByLabel('Address');
 	await field.fill('http://toolittle.onion');
-	await click('Use this instance');
+	await click('Use an instance', 'switch');
 	await page.getByRole('alert').getByText(/56 letters/).waitFor();
 	expect(await field.inputValue()).toBe('http://toolittle.onion');
 	expect(await field.evaluate((f) => f === document.activeElement)).toBe(true);
+	expect(await isOn(page)).toBe('false');
+	await field.fill('pics.example.org');
+	expect(await page.getByRole('alert').count()).toBe(0);
 	await click('Test');
-	await page.getByRole('alert').getByText(/56 letters/).waitFor();
-	expect(await page.getByText('In use', { exact: true }).locator('xpath=ancestor::button').innerText()).toMatch(/^Tor/);
-
-	await click(/^Proxy/, 'radio');
-	await page.getByLabel('Name or number').fill('socks5://10.0.0.1');
-	await page.getByLabel('Port').fill('99999');
-	await click('Use this proxy');
-	await page.getByRole('alert').getByText('A number from 1 to 65535').waitFor();
-	await page.getByLabel('Port').fill('1080');
-	await click('Use this proxy');
-	await page.getByRole('alertdialog').getByRole('button', { name: 'Use this connection' }).click();
-	await page.getByRole('alert').getByText(/Only a name or number/).waitFor();
-	expect(await page.getByLabel('Name or number').inputValue()).toBe('socks5://10.0.0.1');
+	await page.getByRole('alert').getByText(/Start with https/).waitFor();
 	await close();
 });
 
-test('a test names what is wrong, and a late result is not shown for changed fields', async () => {
-	const { page, click, close } = await open('/settings/privacy/route', TOR);
+test('a test names what is wrong, and a late result is not shown for another address', async () => {
+	const { page, click, close } = await open(INSTANCE, I2P);
 	await page.evaluate(() => (window.__pinfold.router.testCode = 'ROUTE_DOWN'));
 	await click('Test');
-	await page.getByText(/Is a Tor app running, with port 9050/).waitFor();
+	await page.getByText(/Is your I2P app running/).waitFor();
 	await page.evaluate(() => Object.assign(window.__pinfold.router, { testCode: null, delayMs: 400 }));
 	await click('Test');
-	await page.getByLabel('Port').fill('9150');
+	await page.getByLabel('Address').fill('http://other.i2p');
 	await page.waitForTimeout(600);
 	expect(await page.getByText(/It works/).count()).toBe(0);
-	await click('Use Tor');
-	await page.locator('.toast').getByText('Now in use: Tor, port 9150').waitFor();
 	await close();
 });
 
-test('without a route the screens say that nothing is sent, and Direct needs no second question', async () => {
-	const { page, click, says, close } = await open('/settings/privacy', { config: null, blocked: 'unset' });
-	await expect.poll(() => note(page)).toMatch(/sends nothing until you choose one/);
-	await click(/^Route/, 'link');
-	await page.getByText(/sends nothing until you choose one/).waitFor();
-	expect(await page.getByRole('radio', { checked: true }).count()).toBe(0);
-	await click(/^Direct/, 'radio');
-	await click('Use direct connection');
-	await says('Now in use: Direct');
+test('a setting that no longer works: the screens say so, and either way out is one tap', async () => {
+	const lost = { config: null, blocked: 'damaged' } as const;
+	const { page, close } = await open('/settings/privacy', lost);
+	await expect.poll(() => note(page)).toMatch(/no longer works\. Nothing loads until you choose/);
 	await close();
-
-	const lost = await open('/settings/privacy/route', { config: null, blocked: 'damaged' });
-	await lost.click(/^Direct/, 'radio');
-	await lost.click('Use direct connection');
-	await lost.page.getByRole('alertdialog').getByText(/Pinterest sees your internet address/).waitFor();
-	await lost.close();
+	const without = await open(INSTANCE, lost);
+	expect(await without.page.getByRole('switch').count()).toBe(0);
+	await without.click('Go on without');
+	await without.says('Instance turned off');
+	expect(await isOn(without.page)).toBe('false');
+	await without.close();
+	const other = await open(INSTANCE, lost);
+	await other.click('Use this instance');
+	await other.says(/^Now using/);
+	expect(await isOn(other.page)).toBe('true');
+	await other.close();
 });
 
-test('radio groups work with the arrow keys, also one inside the other', async () => {
-	const { page, close } = await open('/settings/privacy/route', TOR);
-	const checked = () => page.getByRole('radio', { checked: true }).allInnerTexts();
-	await page.getByRole('radio', { name: /^Tor/ }).focus();
-	await page.keyboard.press('ArrowDown');
-	expect((await checked())[0]).toMatch(/^Proxy/);
-	await page.getByRole('radio', { name: 'SOCKS5' }).focus();
+test('radio groups work with the arrow keys', async () => {
+	const { page, stored, close } = await open('/settings');
+	await page.getByRole('radio', { name: 'System' }).focus();
 	await page.keyboard.press('ArrowRight');
-	expect(await checked()).toEqual([expect.stringMatching(/^Proxy/), 'HTTP']);
+	await expect.poll(() => stored('theme')).toBe('light');
+	expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe('Light');
 	await close();
 });
 
@@ -246,7 +246,7 @@ test('erase lists what goes and asks once; a failure is told', async () => {
 	const { page, click, says, calls, close } = await open('/settings/privacy', {}, FULL);
 	await click('Erase everything');
 	const sheet = page.getByRole('alertdialog');
-	expect(await sheet.innerText()).toMatch(/collections[\s\S]*History[\s\S]*connection[\s\S]*gallery/);
+	expect(await sheet.innerText()).toMatch(/collections[\s\S]*History[\s\S]*instance[\s\S]*gallery/);
 	expect(await calls('eraseAll')).toEqual([]);
 	await page.evaluate(() => (window.__pinfold.device.failWith = 'IO'));
 	await sheet.getByRole('button', { name: 'Erase everything' }).click();
@@ -346,27 +346,26 @@ test('About asks before it opens a website, unless that is turned off', async ()
 	await page.getByRole('dialog').getByText('Open this website?').waitFor();
 	expect(await calls('openExternal')).toEqual([]);
 	await close();
-	const direct = await open('/settings/about', {}, [setting('askBeforeOpening', false)]);
-	await direct.click(/^Source code/);
-	await expect.poll(() => direct.calls('openExternal')).toEqual([{ url: 'https://github.com/deutsia/pinfold' }]);
-	await direct.close();
+	const unasked = await open('/settings/about', {}, [setting('askBeforeOpening', false)]);
+	await unasked.click(/^Source code/);
+	await expect.poll(() => unasked.calls('openExternal')).toEqual([{ url: 'https://github.com/deutsia/pinfold' }]);
+	await unasked.close();
 });
 
 interface View { name: string; path: string; route?: Route; store?: Op[]; act?: (page: Page) => Promise<unknown> }
-const radio = (name: RegExp) => (page: Page) => page.getByRole('radio', { name }).click();
 const button = (name: RegExp) => (page: Page) => page.getByRole('button', { name }).click();
 const VIEWS: View[] = [
 	{ name: 'settings', path: '/settings', store: FULL },
 	{ name: 'storage', path: '/settings', act: button(/^Loaded pictures/) },
 	{ name: 'privacy', path: '/settings/privacy' },
-	{ name: 'privacy-tor', path: '/settings/privacy', route: TOR, store: FULL },
+	{ name: 'privacy-instance', path: '/settings/privacy', route: I2P, store: FULL },
 	{ name: 'erase', path: '/settings/privacy', act: button(/^Erase/) },
-	{ name: 'route-unset', path: '/settings/privacy/route', route: { config: null, blocked: 'unset' } },
-	{ name: 'route-direct', path: '/settings/privacy/route' },
-	{ name: 'route-tor', path: '/settings/privacy/route', route: TOR },
-	{ name: 'route-proxy', path: '/settings/privacy/route', act: async (p) => { await radio(/^Proxy/)(p); await button(/^Use this/)(p); } },
-	{ name: 'route-instance', path: '/settings/privacy/route', act: async (p) => { await radio(/^Binternet/)(p); await button(/opnxng/)(p); await button(/^Test/)(p); } },
-	{ name: 'limits', path: '/settings/privacy/limits', store: FULL },
+	{ name: 'instance-off', path: INSTANCE },
+	{ name: 'instance-on', path: INSTANCE, route: { config: { mode: 'instance', base: 'https://bn.opnxng.com' } }, act: button(/^Test/) },
+	{ name: 'instance-other', path: INSTANCE, route: I2P, act: button(/opnxng/) },
+	{ name: 'instance-question', path: INSTANCE, route: I2P, act: (p) => p.getByRole('switch').click() },
+	{ name: 'instance-bad', path: INSTANCE, act: async (p) => { await p.getByLabel('Address').fill('http://a.onion'); await button(/^Test/)(p); } },
+	{ name: 'instance-lost', path: INSTANCE, route: { config: null, blocked: 'retired-instance' } },
 	{ name: 'following', path: '/settings/following', store: FULL },
 	{ name: 'hidden', path: '/settings/hidden', store: FULL },
 	{ name: 'hidden-empty', path: '/settings/hidden' },

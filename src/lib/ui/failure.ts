@@ -1,7 +1,8 @@
 import type { ApiError, FailureKind } from '../api/types.ts';
+import { instanceOf, netOf } from '../instance.ts';
 import type { RouteConfig } from '../native/index.ts';
 
-export type Remedy = 'retry' | 'connection' | 'details';
+export type Remedy = 'retry' | 'instance' | 'details';
 export interface FailureText {
 	title: string;
 	/** For a row in a list that stays. */
@@ -10,19 +11,18 @@ export interface FailureText {
 	remedies: Remedy[];
 }
 
-/** What the current route is called when it does not answer. */
-function silentRoute(config: RouteConfig | null): string {
-	if (config?.mode === 'tor') return 'Tor is not running. Nothing was sent.';
-	if (config?.mode === 'proxy') return 'The proxy does not answer. Nothing was sent.';
-	if (config?.mode === 'instance') {
-		if (/\.i2p(?:[:/]|$)/i.test(config.base)) return 'I2P or the instance does not answer. Nothing was sent anywhere else.';
-		if (/\.onion(?:[:/]|$)/i.test(config.base)) return 'Tor or the instance does not answer. Nothing was sent anywhere else.';
-		return 'The instance does not answer. Nothing was sent anywhere else.';
-	}
-	return 'The connection is down. Nothing was sent.';
-}
+const CHECK = {
+	web: 'It may be down. Try again, or pick another one.',
+	i2p: 'Check that your I2P app is running, then try again.',
+	onion: 'Check that your Tor app is running, then try again.'
+};
 
-export function describe(kind: FailureKind, route: RouteConfig | null = null): FailureText {
+/** `config` tells who was asked: Pinterest, or the instance that is on. */
+export function describe(kind: FailureKind, config: RouteConfig | null = null): FailureText {
+	const base = instanceOf(config);
+	const said = (title: string, text: string, ...remedies: Remedy[]): FailureText => ({
+		title, short: title, text, remedies: base && remedies.includes('retry') ? [...remedies, 'instance'] : remedies
+	});
 	switch (kind) {
 		case 'offline':
 			return {
@@ -31,57 +31,49 @@ export function describe(kind: FailureKind, route: RouteConfig | null = null): F
 				text: 'This page loads by itself when the connection is back.',
 				remedies: ['retry']
 			};
-		case 'route-down': {
-			const title = silentRoute(route);
-			return {
-				title,
-				short: title,
-				text: 'Start it and try again, or choose another connection. Pinfold never switches by itself.',
-				remedies: ['retry', 'connection']
-			};
-		}
+		case 'route-down':
+			return base
+				? said('The instance is not answering.', CHECK[netOf(base)], 'retry')
+				: said('Pinterest cannot be reached right now.', 'Wait a little, then try again.', 'retry');
 		case 'route-blocked':
 			return {
-				title: 'Choose a connection first.',
-				short: 'No connection is chosen. Nothing was sent.',
-				text: 'Pinfold sends nothing until you have chosen how it reaches Pinterest.',
-				remedies: ['connection']
+				title: 'Your instance setting needs a look.',
+				short: 'Your instance setting needs a look.',
+				text: 'Nothing loads until you pick an instance or go on without one.',
+				remedies: ['instance']
 			};
 		case 'not-on-route':
-			return {
-				title: 'This connection cannot do that.',
-				short: 'This connection cannot do that.',
-				text: 'An instance can search and show pictures. Boards, people and videos need another connection.',
-				remedies: ['connection']
-			};
+			return said(
+				'The instance cannot do that.',
+				'It can search and show pictures. Turn it off to see boards, people and videos.',
+				'instance'
+			);
 		case 'refused':
-			return {
-				title: 'Pinterest is not answering this phone right now.',
-				short: 'Pinterest is not answering right now.',
-				text: 'Wait a little, then try again.',
-				remedies: ['retry']
-			};
+			return base
+				? said('The instance is not answering right now.', CHECK[netOf(base)], 'retry')
+				: {
+						title: 'Pinterest is not answering this phone right now.',
+						short: 'Pinterest is not answering right now.',
+						text: 'Wait a little, then try again.',
+						remedies: ['retry']
+					};
 		case 'not-found':
-			return {
-				title: 'This is no longer on Pinterest.',
-				short: 'This is no longer on Pinterest.',
-				text: 'It was removed, or it is not public.',
-				remedies: []
-			};
+			return said('This is no longer on Pinterest.', 'It was removed, or it is not public.');
 		case 'unreadable':
-			return {
-				title: 'Pinterest changed something and Pinfold cannot read it.',
-				short: 'Pinfold could not read the answer.',
-				text: 'An update may be needed.',
-				remedies: ['retry', 'details']
-			};
+			return base
+				? said('Pinfold cannot read what the instance sent.', 'It may not be a Binternet instance, or it only lets browsers in.', 'retry')
+				: {
+						title: 'Pinterest changed something and Pinfold cannot read it.',
+						short: 'Pinfold could not read the answer.',
+						text: 'An update may be needed.',
+						remedies: ['retry', 'details']
+					};
 		case 'timeout':
-			return {
-				title: 'The answer took too long.',
-				short: 'The answer took too long.',
-				text: 'The connection may be slow right now.',
-				remedies: ['retry']
-			};
+			return said(
+				'The answer took too long.',
+				base && netOf(base) !== 'web' ? CHECK[netOf(base)] : 'The connection may be slow right now.',
+				'retry'
+			);
 		case 'cancelled':
 			return { title: 'Stopped.', short: 'Stopped.', text: 'Nothing more is loading.', remedies: ['retry'] };
 	}
@@ -90,7 +82,7 @@ export function describe(kind: FailureKind, route: RouteConfig | null = null): F
 const REFUSED_PAUSE_MS = 15_000;
 const firstSeen = new WeakMap<ApiError, number>();
 
-/** How long "Try again" stays locked after Pinterest refused, counted from when the error first showed. */
+/** How long "Try again" stays locked after a refusal, counted from when the error first showed. */
 export function lockedFor(error: ApiError, now = Date.now()): number {
 	if (error.kind !== 'refused') return 0;
 	const since = firstSeen.get(error) ?? now;

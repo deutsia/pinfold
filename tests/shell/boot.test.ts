@@ -39,7 +39,7 @@ test('a first start waits for the user, and nothing can leave before', async () 
 	expect(s.fakes.router.requests).toEqual([]);
 });
 
-test('Start stores the choice and only then opens the direct route', async () => {
+test('Start stores the choice and only then lets Pinterest be asked', async () => {
 	const s = await start({ route: UNSET });
 	await s.boot();
 	const order: string[] = [];
@@ -71,22 +71,22 @@ test('with full storage Start changes nothing and opens nothing', async () => {
 	expect((await s.Router.getRoute()).blocked).toBe('unset');
 });
 
-test('a connection chosen before Start is kept, also when the app was closed in between', async () => {
+test('an instance turned on before Start is kept, also when the app was closed in between', async () => {
 	const s = await start({ route: UNSET });
 	await s.boot();
-	await s.Router.setRoute({ config: { mode: 'tor', port: 9050 } });
-	expect(s.app.route?.config).toEqual({ mode: 'tor', port: 9050 });
+	await s.Router.setRoute({ config: { mode: 'instance', base: 'http://name.i2p' } });
+	expect(s.app.route?.config).toMatchObject({ base: 'http://name.i2p' });
 	const store = Object.entries(s.fakes.store.dump().meta).map(([k, v]): Op => ({ ns: 'meta', k, v }));
 
-	const again = await start({ route: { config: { mode: 'tor', port: 9050 } }, store });
+	const again = await start({ route: { config: { mode: 'instance', base: 'http://name.i2p' } }, store });
 	await again.boot();
 	expect(again.app.firstRun).toBe(true);
 	await again.agree(false);
-	expect(again.app.route?.config).toEqual({ mode: 'tor', port: 9050 });
+	expect(again.app.route?.config).toMatchObject({ base: 'http://name.i2p' });
 	expect(again.app.firstRun).toBe(false);
 });
 
-test('Start never goes direct when another connection was in use before', async () => {
+test('Start never uses Pinterest when an instance was in use before', async () => {
 	const s = await start({ route: { config: null, blocked: 'damaged' }, store: [{ ns: 'meta', k: 'first-run', v: 'true' }] });
 	await s.boot();
 	expect(s.app.firstRun).toBe(true);
@@ -94,7 +94,7 @@ test('Start never goes direct when another connection was in use before', async 
 	expect([s.app.firstRun, s.settings.current.onboarded, s.app.route?.blocked]).toEqual([true, false, 'damaged']);
 });
 
-test('people who had the app before go straight in, with their data and route', async () => {
+test('people who had the app before go straight in, with their data', async () => {
 	for (const [k, v] of Object.entries(OLD)) localStorage.setItem(k, JSON.stringify(v));
 	const s = await start({ route: UNSET });
 	await s.boot();

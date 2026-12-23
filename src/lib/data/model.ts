@@ -17,6 +17,8 @@ export interface Settings {
 	onlineSuggestions: boolean; suggestionsDeclined: boolean; hideAi: boolean; hideShopping: boolean;
 	hideInRecents: boolean; blockScreenshots: boolean; appLock: boolean;
 	askBeforeOpening: boolean; clearCacheOnStart: boolean; cacheMb: number;
+	/** The instance that was used last, for turning it on again. The router alone knows whether one is on. */
+	instance: string;
 	onboarded: boolean;
 }
 export type SaveResult = { ok: true } | { ok: false; reason: 'full' | 'error' };

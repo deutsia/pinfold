@@ -54,10 +54,13 @@ final class RouterCore {
     static final class TestResult {
         final String code;
         final long ms;
+        /** The form of picture address the instance uses, when the test showed it. */
+        final String images;
 
-        TestResult(String code, long ms) {
+        TestResult(String code, long ms, String images) {
             this.code = code;
             this.ms = ms;
+            this.images = images;
         }
     }
 
@@ -66,8 +69,8 @@ final class RouterCore {
     static final long MAX_VIDEO = 300L << 20;
     static final long DEFAULT_CACHE = 250L << 20;
     private static final int PREFETCH_MAX = 60;
-    private static final String TEST_API = "https://www.pinterest.com/resource/AdvancedTypeaheadResource/get/"
-        + "?source_url=%2F&data=%7B%22options%22%3A%7B%22term%22%3A%22flowers%22%2C%22pin_scope%22%3A%22pins%22%2C%22count%22%3A1%7D%7D";
+    /** RouteConfig.privacy() of a setting that can no longer be read. */
+    private static final int UNKNOWN = 2;
 
     private final Env env;
     private final Prefs prefs;
@@ -77,8 +80,8 @@ final class RouterCore {
     private final Map<String, Flight> named = new ConcurrentHashMap<>();
     private volatile Transport current;
     private String blocked = "unset";
-    /** Set once a route other than direct was in use, until direct is confirmed. */
-    private boolean guarded;
+    /** RouteConfig.privacy() of what was used last. Anything that hides less has to be confirmed. */
+    private int guard;
     private int epoch = 1;
     private long cacheMax;
     private Cache cache;
@@ -126,7 +129,7 @@ final class RouterCore {
         String text = read("route");
         if (text == null) return;
         blocked = "damaged";
-        guarded = true;
+        guard = UNKNOWN;
         try {
             JSONObject o = new JSONObject(text);
             if (o.optInt("v") != 1) return;
@@ -134,13 +137,13 @@ final class RouterCore {
                 String reason = o.optString("blocked");
                 if (!isReason(reason)) return;
                 blocked = reason;
-                guarded = o.optBoolean("guarded", true);
+                guard = o.optInt("guard", UNKNOWN);
                 return;
             }
             RouteConfig route = RouteConfig.parse(o.optJSONObject("config"));
             current = new Transport(route, epoch, env, cache);
             blocked = null;
-            guarded = route.mode != RouteConfig.Mode.DIRECT;
+            guard = route.privacy();
         } catch (JSONException | RouteException e) {
             // Stays damaged.
         }
@@ -150,7 +153,7 @@ final class RouterCore {
         return "unset".equals(s) || "damaged".equals(s) || "retired-instance".equals(s);
     }
 
-    // Route
+    // Pinterest or an instance
 
     synchronized void onChange(Consumer<String> l) {
         listener = l;
@@ -164,7 +167,7 @@ final class RouterCore {
     synchronized String stateJson() {
         RouteConfig route = current == null ? null : current.route;
         boolean any = route != null;
-        boolean full = any && route.mode != RouteConfig.Mode.INSTANCE;
+        boolean full = any && !route.isInstance();
         try {
             return new JSONObject()
                 .put("config", any ? route.toJson() : JSONObject.NULL)
@@ -177,26 +180,26 @@ final class RouterCore {
         }
     }
 
-    synchronized String setRoute(JSONObject config, boolean confirmDirect) throws RouteException {
+    synchronized String setRoute(JSONObject config, boolean confirmed) throws RouteException {
         RouteConfig route = RouteConfig.parse(config);
-        boolean direct = route.mode == RouteConfig.Mode.DIRECT;
-        if (direct && guarded && !confirmDirect) throw new RouteException("NEEDS_CONFIRM");
+        if (route.privacy() < guard && !confirmed) throw new RouteException("NEEDS_CONFIRM");
         store(new String[] {"config"}, route.toJson());
-        guarded = !direct;
+        guard = route.privacy();
         return change(route, null);
     }
 
     synchronized String block(String reason) throws RouteException {
         if (!isReason(reason)) throw new RouteException("INVALID_ROUTE");
-        boolean guard = guarded || !"unset".equals(reason);
+        // The retired instances were on the open web.
+        int least = "damaged".equals(reason) ? UNKNOWN : "retired-instance".equals(reason) ? 1 : 0;
+        guard = Math.max(guard, least);
         RouteException failed = null;
         try {
-            store(new String[] {"blocked", "guarded"}, reason, guard);
+            store(new String[] {"blocked", "guard"}, reason, guard);
         } catch (RouteException e) {
             failed = e;
         }
         // Blocking takes effect at once, even when it could not be stored.
-        guarded = guard;
         String state = change(null, reason);
         if (failed != null) throw failed;
         return state;
@@ -231,25 +234,27 @@ final class RouterCore {
         return t;
     }
 
-    TestResult test(JSONObject config) {
+    /** One small search through the given instance, without switching to it. */
+    TestResult test(JSONObject config, boolean confirmed) {
         long start = System.nanoTime();
         String code = null;
+        String images = null;
         Transport t = null;
         try {
             RouteConfig route = RouteConfig.parse(config);
+            if (!route.isInstance()) throw new RouteException("INVALID_ROUTE");
             synchronized (this) {
-                // A test of direct would already show the real address.
-                if (route.mode == RouteConfig.Mode.DIRECT && guarded) throw new RouteException("NEEDS_CONFIRM");
+                // The test itself would already show the real address.
+                if (route.privacy() < guard && !confirmed) throw new RouteException("NEEDS_CONFIRM");
                 t = new Transport(route, 0, env, null);
                 tests.add(t);
             }
-            boolean instance = route.mode == RouteConfig.Mode.INSTANCE;
-            Reply r = exchange(t, new Flight(), instance ? Kind.INSTANCE_SEARCH : Kind.API,
-                HttpUrl.get(instance ? route.base + "/search.php?q=flowers" : TEST_API));
+            Reply r = exchange(t, new Flight(), Kind.INSTANCE_SEARCH, HttpUrl.get(route.base + "/search.php?q=flowers"));
             // Bot checks and login pages also answer with 200.
-            boolean known = instance ? r.body.contains("img-container") || r.body.contains("img-result")
-                : r.body.contains("\"resource_response\"");
+            boolean known = r.body.contains("img-container") || r.body.contains("img-result");
             if (r.status != 200 || !known) code = "BAD_CONTENT";
+            Boolean byPath = code == null ? RouteConfig.picturesByPath(r.body) : null;
+            if (byPath != null) images = byPath ? "path" : "query";
         } catch (RouteException e) {
             code = e.code;
         } finally {
@@ -258,7 +263,7 @@ final class RouterCore {
                 t.close();
             }
         }
-        return new TestResult(code, "INVALID_ROUTE".equals(code) ? 0 : (System.nanoTime() - start) / 1_000_000);
+        return new TestResult(code, "INVALID_ROUTE".equals(code) ? 0 : (System.nanoTime() - start) / 1_000_000, images);
     }
 
     // Text
@@ -284,9 +289,25 @@ final class RouterCore {
         try {
             if (flight.isCancelled()) throw new RouteException("CANCELLED");
             Transport t = route();
-            return exchange(t, flight, Kind.fromPage(kind), url == null ? null : HttpUrl.parse(url));
+            Reply r = exchange(t, flight, Kind.fromPage(kind), url == null ? null : HttpUrl.parse(url));
+            if (t.route.isInstance() && r.status == 200) learn(t, r.body);
+            return r;
         } finally {
             named.remove(id, flight);
+        }
+    }
+
+    /** Search results show in which form this instance gives out pictures. Nobody has to be asked. */
+    private void learn(Transport t, String page) {
+        Boolean byPath = RouteConfig.picturesByPath(page);
+        synchronized (this) {
+            if (byPath == null || byPath == t.route.imagesByPath || t != current) return;
+            t.route = t.route.withPicturesByPath(byPath);
+            try {
+                store(new String[] {"config"}, t.route.toJson());
+            } catch (RouteException e) {
+                // The next search tells it again.
+            }
         }
     }
 
@@ -401,7 +422,7 @@ final class RouterCore {
 
     Call.Factory mediaCalls() throws RouteException {
         Transport t = route();
-        if (t.route.mode == RouteConfig.Mode.INSTANCE) throw new RouteException("NOT_ON_ROUTE");
+        if (t.route.isInstance()) throw new RouteException("NOT_ON_ROUTE");
         return t.player();
     }
 
@@ -410,7 +431,7 @@ final class RouterCore {
         Transport t = current;
         if (t == null || cacheMax() == 0) return;
         for (String url : urls.subList(0, Math.min(urls.size(), PREFETCH_MAX))) {
-            // The route in use when this was asked for; a change ends it.
+            // What was in use when this was asked for; a change ends it.
             if (t != current) return;
             try (ImageReply r = openImage(t, new Flight(), url)) {
                 byte[] b = new byte[32 << 10];

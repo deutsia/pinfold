@@ -364,14 +364,12 @@ test('a code from outside asks before each request, and the way back does not im
 });
 
 const KINDS = [
-	['OFFLINE', 'No connection.'], ['ROUTE_DOWN', 'Tor is not running. Nothing was sent.'], ['TIMEOUT', 'The answer took too long.'],
-	['BLOCKED', 'Choose a connection first.'], ['NOT_ALLOWED', 'paste.rs sent something Pinfold cannot use.']
+	['OFFLINE', 'No connection.'], ['ROUTE_DOWN', 'paste.rs cannot be reached right now.'], ['TIMEOUT', 'The answer took too long.'],
+	['BLOCKED', 'Your instance setting needs a look.'], ['NOT_ALLOWED', 'paste.rs sent something Pinfold cannot use.']
 ] as const;
-test('every way the code can fail is named, over Tor too', async () => {
-	const { page, close } = await app.open('/import?code=abcde', {
-		seed: { ...seedOf({ pins: 1 }), route: { config: { mode: 'tor', port: 9050 } } }
-	});
-	await page.getByText('The requests go through Tor.', { exact: false }).waitFor();
+test('every way the code can fail is named', async () => {
+	const { page, close } = await app.open('/import?code=abcde', { seed: seedOf({ pins: 1 }) });
+	await page.getByText('Both see your internet address and what is asked for.').waitFor();
 	for (const [code, text] of KINDS) {
 		await page.evaluate((c) => (window.__pinfold.router.failWith = c), code);
 		await button(page, /^(Get the collection|Try again)$/).click();
@@ -411,7 +409,7 @@ test('an instance cannot fetch old codes, and that is said before anything is se
 	const { page, close } = await app.open('/import?code=abcde', {
 		seed: { ...seedOf({}), route: { config: { mode: 'instance', base: 'https://pins.example.org', images: 'query' } } }
 	});
-	await page.getByText('This connection cannot do that.').waitFor();
+	await page.getByText('The instance cannot do that.').waitFor();
 	expect(await button(page, 'Get the collection').count()).toBe(0);
 	expect(await page.evaluate(() => window.__pinfold.router.requests)).toEqual([]);
 	await close();

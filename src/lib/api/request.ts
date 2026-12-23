@@ -4,7 +4,7 @@ import { ApiError, type FailureKind } from './types.ts';
 const KIND_OF_CODE: Partial<Record<NativeCode, FailureKind>> = {
 	OFFLINE: 'offline',
 	ROUTE_DOWN: 'route-down',
-	// The handshake failed, so the request itself was never sent.
+	// The handshake failed: nobody trustworthy is there.
 	TLS: 'route-down',
 	BLOCKED: 'route-blocked',
 	INVALID_ROUTE: 'route-blocked',

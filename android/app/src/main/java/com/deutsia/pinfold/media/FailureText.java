@@ -7,14 +7,10 @@ import com.deutsia.pinfold.net.RouteException;
 final class FailureText {
     private FailureText() {}
 
-    /** routeState is Router.routeStateJson(). */
-    static int of(Throwable error, String routeState) {
+    static int of(Throwable error) {
         for (Throwable t = error; t != null; t = t.getCause()) {
             if (!(t instanceof RouteException)) continue;
             switch (((RouteException) t).code) {
-                case "ROUTE_DOWN":
-                    if (routeState.contains("\"mode\":\"tor\"")) return R.string.player_tor_down;
-                    return routeState.contains("\"mode\":\"proxy\"") ? R.string.player_proxy_down : R.string.player_route_down;
                 case "OFFLINE":
                     return R.string.player_offline;
                 case "TIMEOUT":

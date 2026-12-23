@@ -24,6 +24,7 @@ export const DEFAULTS: Settings = {
 	askBeforeOpening: true,
 	clearCacheOnStart: true,
 	cacheMb: 250,
+	instance: '',
 	onboarded: false
 };
 
@@ -42,6 +43,7 @@ export function validSettings(raw: Record<string, unknown>): Partial<Settings> {
 		const choices: readonly unknown[] | undefined = CHOICES[key as keyof Settings];
 		if (choices) return choices.includes(value);
 		if (key === 'cacheMb') return Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 10_000;
+		if (key === 'instance') return typeof value === 'string' && value.length <= 400;
 		return typeof value === 'boolean';
 	});
 	return Object.fromEntries(good) as Partial<Settings>;

@@ -194,17 +194,17 @@ test('a switch moves only when the setting has changed', async () => {
 	expect(s.getAttribute('aria-checked')).toBe('true');
 });
 
-test('states: unreadable is not empty, a dead Tor is named, offline retries by itself', async () => {
+test('states: unreadable is not empty, a silent instance is named, offline retries by itself', async () => {
 	const onretry = vi.fn();
 	const view = render(State, { error: new ApiError('unreadable', 200), onretry });
-	expect(screen.getByRole('alert').textContent).toContain('cannot read it');
+	expect((await screen.findByRole('alert')).textContent).toContain('cannot read it');
 	expect(screen.getByRole('button', { name: 'Copy details' })).toBeTruthy();
 
 	const { Router } = await import('../../src/lib/native/index.ts');
-	await Router.setRoute({ config: { mode: 'tor', port: 9050 } });
+	await Router.setRoute({ config: { mode: 'instance', base: 'http://name.i2p' } });
 	await view.rerender({ error: new ApiError('route-down') });
-	await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Tor is not running. Nothing was sent.'));
-	expect(screen.getByRole('link', { name: 'Connection settings' }).getAttribute('href')).toBe('/settings/privacy');
+	await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('The instance is not answering. Check that your I2P app is running'));
+	expect(screen.getByRole('link', { name: 'Instance settings' }).getAttribute('href')).toBe('/settings/instance');
 
 	await fireEvent(window, new Event('online'));
 	expect(onretry).not.toHaveBeenCalled();

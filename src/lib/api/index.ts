@@ -43,7 +43,7 @@ export async function searchPins(q: string, o?: Opts & { videosOnly?: boolean })
 			throw toApiError(e);
 		}
 	}
-	// A cursor from before a change of route starts over; lists drop the repeats.
+	// A cursor from an instance starts over; lists drop the repeats.
 	const own = cursor && isInstanceCursor(cursor) ? null : cursor;
 	const scope = o?.videosOnly ? 'videos' : 'pins';
 	return ask('BaseSearchResource', searchPath(scope, query), searchOptions(query, scope), { ...o, cursor: own }, readPins);

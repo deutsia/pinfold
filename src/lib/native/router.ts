@@ -1,8 +1,9 @@
+/** Where pictures come from: Pinterest itself, or one Binternet instance. */
 export type RouteConfig =
 	| { mode: 'direct' }
-	| { mode: 'tor'; port: number }
-	| { mode: 'proxy'; type: 'socks5' | 'http'; host: string; port: number }
-	| { mode: 'instance'; base: string; images: 'query' | 'path' };
+	/** `images` is the form of its picture addresses. When it is left out or wrong, the first search corrects it. */
+	| { mode: 'instance'; base: string; images?: ImageForm };
+export type ImageForm = 'query' | 'path';
 export type BlockReason = 'unset' | 'damaged' | 'retired-instance';
 export interface RouteState {
 	config: RouteConfig | null;      // null when blocked
@@ -13,11 +14,11 @@ export interface RouteState {
 export type RequestKind = 'api' | 'instance-search' | 'legacy-share' | 'short-link';
 export interface RouterPlugin {
 	getRoute(): Promise<RouteState>;
-	/** Validates natively. Rejects INVALID_ROUTE and keeps the old route. */
-	setRoute(o: { config: RouteConfig; confirmDirect?: boolean }): Promise<RouteState>;
+	/** Validates natively. Rejects INVALID_ROUTE, or NEEDS_CONFIRM when it hides less than what was used last. Then nothing changes. */
+	setRoute(o: { config: RouteConfig; confirmed?: boolean }): Promise<RouteState>;
 	block(o: { reason: BlockReason }): Promise<RouteState>;
-	/** One small request through the given route, without switching to it. */
-	testRoute(o: { config: RouteConfig }): Promise<{ ok: boolean; code: RouterCode | null; ms: number }>;
+	/** One small search through the given instance, without switching to it. NEEDS_CONFIRM as above. */
+	testRoute(o: { config: RouteConfig; confirmed?: boolean }): Promise<{ ok: boolean; code: RouterCode | null; ms: number; images: ImageForm | null }>;
 	/** Resolves for every HTTP status. Rejects only with a RouterCode. */
 	request(o: { id: string; kind: RequestKind; url: string }): Promise<{
 		status: number; contentType: string; body: string; location: string | null; epoch: number;

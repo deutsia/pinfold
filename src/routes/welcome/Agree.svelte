@@ -23,7 +23,7 @@
 			r.reason === 'full'
 				? "The phone's storage is full, so your choice could not be stored. Free some space and try again."
 				: r.reason === 'route'
-					? 'The connection could not be set. Choose one first.'
+					? 'Your instance setting needs a look first.'
 					: 'Your choice could not be stored. Try again.';
 	}
 </script>
@@ -41,11 +41,9 @@
 		{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 		{#if canStart}
 			<Button kind="main" wide {busy} onclick={start}>Start</Button>
-			<Button wide onclick={() => goto('/settings/privacy')}>
-				{config && config.mode !== 'direct' ? 'Change the connection' : 'Choose a connection first'}
-			</Button>
+			<Button wide onclick={() => goto('/settings/instance')}>Use a Binternet instance</Button>
 		{:else}
-			<Button kind="main" wide onclick={() => goto('/settings/privacy')}>Choose a connection</Button>
+			<Button kind="main" wide onclick={() => goto('/settings/instance')}>Instance settings</Button>
 		{/if}
 	</div>
 </main>

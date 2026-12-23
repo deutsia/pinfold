@@ -111,9 +111,9 @@ test('coming back to Home finds the same place', async () => {
 
 const FAILURES: [string, { code?: RouterCode; reply?: CannedReply }, RegExp][] = [
 	['offline', { code: 'OFFLINE' }, /No connection/],
-	['route-down', { code: 'ROUTE_DOWN' }, /Nothing was sent/],
-	['route-blocked', { code: 'BLOCKED' }, /Choose a connection first/],
-	['not-on-route', { code: 'NOT_ON_ROUTE' }, /This connection cannot do that/],
+	['route-down', { code: 'ROUTE_DOWN' }, /Pinterest cannot be reached/],
+	['route-blocked', { code: 'BLOCKED' }, /Your instance setting needs a look/],
+	['not-on-route', { code: 'NOT_ON_ROUTE' }, /The instance cannot do that/],
 	['refused', { reply: { status: 200, body: '<html>Checking your browser</html>' } }, /not answering this phone/],
 	['not-found', { reply: { status: 404, body: '{"resource_response":{"error":{"http_status":404,"code":40}}}' } }, /no longer on Pinterest/],
 	['unreadable', { reply: { status: 200, body: '{"resource_response":{"data":{"other":[]}}}' } }, /cannot read it/],
@@ -143,7 +143,7 @@ test('an instance searches pictures and says plainly that it cannot search board
 	});
 	await page.locator('main li').first().waitFor();
 	await page.getByRole('tab', { name: 'Boards' }).click();
-	await page.getByText('This connection cannot do that.').waitFor();
+	await page.getByText('The instance cannot do that.').waitFor();
 	await close();
 });
 

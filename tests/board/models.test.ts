@@ -76,7 +76,7 @@ test('leaving stops what is loading, and coming back asks again', async () => {
 	expect(fakes.router.requests.length).toBe(before);
 });
 
-test('coming back after the connection was changed tries again by itself', async () => {
+test('coming back after an instance was turned on or off tries again by itself', async () => {
 	fakes.router.failWith = 'ROUTE_DOWN';
 	const m = new PersonModel('example_user');
 	await m.start();

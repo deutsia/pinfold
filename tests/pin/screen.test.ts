@@ -121,16 +121,16 @@ test('a video plays with sound; a failure offers another try; an instance says t
 
 	await Router.setRoute({ config: { mode: 'instance', base: 'https://binternet.example.org', images: 'query' } });
 	await fireEvent.click(button('Play video'));
-	expect((await screen.findByRole('alert')).textContent).toContain('This connection cannot play video.');
-	expect(screen.getByRole('link', { name: 'Connection settings' }).getAttribute('href')).toBe('/settings/privacy');
+	expect((await screen.findByRole('alert')).textContent).toContain('The instance cannot play videos.');
+	expect(screen.getByRole('link', { name: 'Instance settings' }).getAttribute('href')).toBe('/settings/instance');
 	await Router.block({ reason: 'damaged' });
 });
 
-test('without any connection the video says that one has to be chosen', async () => {
+test('with a damaged instance setting the video says so', async () => {
 	await Router.block({ reason: 'unset' });
 	open({ video: { url: 'https://v1.pinimg.com/a.m3u8', type: 'hls', durationMs: 0, w: 0, h: 0 } });
 	await fireEvent.click(button('Play video'));
-	expect((await screen.findByRole('alert')).textContent).toContain('No connection is chosen. Nothing was sent.');
+	expect((await screen.findByRole('alert')).textContent).toContain('Your instance setting needs a look.');
 });
 
 test('a GIF moves by itself, but waits for a tap with reduced motion', async () => {

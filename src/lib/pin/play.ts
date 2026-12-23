@@ -4,7 +4,7 @@ import { codeOf, Player, Router } from '../native/index.ts';
 import { describe } from '../ui/failure.ts';
 import { pinName } from '../ui/pin-info.ts';
 
-export interface PlayProblem { text: string; retry: boolean; connection: boolean }
+export interface PlayProblem { text: string; retry: boolean; instance: boolean }
 
 /** Opens the player. The result says why nothing was played, or is null. */
 export async function playVideo(pin: Pin): Promise<PlayProblem | null> {
@@ -16,10 +16,10 @@ export async function playVideo(pin: Pin): Promise<PlayProblem | null> {
 		});
 		return null;
 	} catch (e) {
-		if (codeOf(e) !== 'NOT_ON_ROUTE') return { text: 'This video did not load.', retry: true, connection: false };
-		// The player refuses in the same way when no connection is chosen at all.
+		if (codeOf(e) !== 'NOT_ON_ROUTE') return { text: 'This video did not load.', retry: true, instance: false };
+		// The player refuses in the same way when the instance setting is damaged.
 		const route = await Router.getRoute().catch(() => null);
-		const text = route && !route.config ? describe('route-blocked').short : 'This connection cannot play video.';
-		return { text, retry: false, connection: true };
+		const text = route && !route.config ? describe('route-blocked').title : 'The instance cannot play videos.';
+		return { text, retry: false, instance: true };
 	}
 }

@@ -12,7 +12,7 @@ import java.util.Set;
 /** Media3's own policy asks up to three more times. Asking again does not help when the answer was a clear no. */
 @UnstableApi
 final class RetryPolicy extends DefaultLoadErrorHandlingPolicy {
-    private static final Set<String> MAY_PASS = Set.of("TIMEOUT", "IO", "OFFLINE", "ROUTE_DOWN");
+    private static final Set<String> MAY_PASS = Set.of("TIMEOUT", "IO", "OFFLINE");
 
     @Override
     public long getRetryDelayMsFor(LoadErrorInfo info) {

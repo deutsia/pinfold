@@ -25,7 +25,7 @@ const others = new Set<() => void>();
 /** For screens that keep more than a list: `run` is called with each clearScreens(). */
 export const alsoClear = (run: () => void) => void others.add(run);
 
-/** For "Erase everything" and a change of route. */
+/** For "Erase everything" and when an instance is turned on or off. */
 export function clearScreens(): void {
 	screens.clear();
 	for (const run of others) run();

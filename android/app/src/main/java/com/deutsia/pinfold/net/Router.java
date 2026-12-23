@@ -43,10 +43,6 @@ public final class Router {
         return core.mediaCalls();
     }
 
-    public String routeStateJson() {
-        return core.stateJson();
-    }
-
     private static final class StoredPrefs implements RouterCore.Prefs {
         private final SharedPreferences prefs;
 

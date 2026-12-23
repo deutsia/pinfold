@@ -33,7 +33,7 @@ final class PlayerRequest {
         this.muted = muted;
     }
 
-    /** Null when it cannot be played whatever the route is. Which hosts are allowed is the router's decision. */
+    /** Null when it can never be played. Which hosts are allowed is the router's decision. */
     static PlayerRequest of(String url, String type, String title, int width, int height, boolean loop, boolean muted) {
         if (url == null || !url.startsWith("https://")) return null;
         boolean hls = "hls".equals(type);

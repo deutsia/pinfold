@@ -6,11 +6,11 @@
 	import { parseImportField, type LegacyShare } from '$lib/data/legacy.ts';
 	import { library } from '$lib/data/library.svelte.ts';
 	import { settings } from '$lib/data/settings.svelte.ts';
-	import { Router, type RouteConfig } from '$lib/native/index.ts';
+	import { Router } from '$lib/native/index.ts';
 	import { Button, Field, Header, notSaved, overlay, State, Switch, toast } from '$lib/ui/index.ts';
 	import { collectionHref, freeName, nameProblem, number, pinCount } from '../../library/parts/local.ts';
 	import { PinFetch } from './pin-fetch.svelte.ts';
-	import { getOldShare, ImportProblem, pickFile, whoSees, type Found } from './read.ts';
+	import { getOldShare, ImportProblem, pickFile, type Found } from './read.ts';
 	import Swatches from './Swatches.svelte';
 
 	let { incoming }: { incoming: string } = $props();
@@ -36,7 +36,6 @@
 	let name = $state('');
 	let nameError = $state<string | null>(null);
 	let useLook = $state(true);
-	let route = $state.raw<RouteConfig | null>(null);
 	let canFetch = $state(true);
 	let running: AbortController | null = null;
 
@@ -70,7 +69,6 @@
 	async function askFirst(next: Step) {
 		show(next);
 		const state = await Router.getRoute().catch(() => null);
-		route = state?.config ?? null;
 		canFetch = !!state?.config && state.config.mode !== 'instance';
 		if (!canFetch) failure = new ApiError(state?.config ? 'not-on-route' : 'route-blocked');
 	}
@@ -197,7 +195,7 @@
 		<h2 class="type-heading">Get this collection?</h2>
 		<p>The code <b class="code">{code}</b> stands for a collection on paste.rs, a public website. Pinfold gets the list there and then asks Pinterest for each pin.</p>
 		{#if canFetch}
-			<p class="note">{whoSees(route)}</p>
+			<p class="note">Both see your internet address and what is asked for.</p>
 		{/if}
 		{#if problem}<p class="error" role="alert">{problem}</p>{/if}
 	</section>

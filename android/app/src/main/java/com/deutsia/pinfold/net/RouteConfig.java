@@ -3,77 +3,49 @@ package com.deutsia.pinfold.net;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.util.Locale;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import okhttp3.HttpUrl;
 
-/** A checked route. Anything doubtful is INVALID_ROUTE; there is no default. */
+/** Where pictures come from: Pinterest itself, or one Binternet instance. Checked; anything doubtful is INVALID_ROUTE, there is no default. */
 final class RouteConfig {
-    enum Mode { DIRECT, TOR, PROXY, INSTANCE }
-
     private static final String LABEL = "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?";
     /** At least two labels, and a last label that cannot be part of a number address such as 127.1 or 0x7f.1. */
     private static final Pattern NAME = Pattern.compile("(" + LABEL + "\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?");
-    private static final Pattern SINGLE_NAME = Pattern.compile("[a-z]([a-z0-9-]{0,61}[a-z0-9])?");
-    private static final String BYTE = "(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)";
-    private static final Pattern IPV4 = Pattern.compile("(" + BYTE + "\\.){3}" + BYTE);
     private static final Pattern ONION = Pattern.compile("(.+\\.)?[a-z2-7]{56}\\.onion");
     private static final Pattern LOCAL = Pattern.compile(
         "(.+\\.)?(localhost|local|localdomain|internal|intranet|lan|home|corp|private|home\\.arpa|test|invalid)");
-    /** HttpUrl repairs odd spellings; a route must not need repair. */
+    /** HttpUrl repairs odd spellings; an address must not need repair. */
     private static final Pattern BASE = Pattern.compile("https?://[^/\\\\?#@%\\s]+(/[A-Za-z0-9._~-]+)*/?", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PICTURE =
+        Pattern.compile("<img\\b[^<>]{0,2000}?\\ssrc\\s*=\\s*[\"']?([^\"'\\s<>]{1,2000})", Pattern.CASE_INSENSITIVE);
+    /** Not after a second slash: that would be the address at Pinterest itself. */
+    private static final Pattern IN_PATH = Pattern.compile("(^|(?<!/)/)i\\.pinimg\\.com/");
 
-    final Mode mode;
     final Transport.Via via;
-    /** tor: the SOCKS port. proxy: the proxy's port. */
-    final int port;
-    final String host;
-    /** Instance address without a trailing slash. */
+    /** Address of the instance without a trailing slash. Null: Pinterest itself. */
     final String base;
+    /** The two forms in which instances give out pictures: /i.pinimg.com/... or /image_proxy.php?url=... */
     final boolean imagesByPath;
     private final HttpUrl baseUrl;
 
-    private RouteConfig(Mode mode, Transport.Via via, String host, int port, String base, boolean imagesByPath) {
-        this.mode = mode;
+    private RouteConfig(Transport.Via via, String base, boolean imagesByPath) {
         this.via = via;
-        this.host = host;
-        this.port = port;
         this.base = base;
         this.baseUrl = base == null ? null : HttpUrl.parse(base);
         this.imagesByPath = imagesByPath;
     }
 
     static RouteConfig parse(JSONObject o) throws RouteException {
-        String mode = text(o, "mode");
-        switch (mode) {
-            case "direct":
-                return new RouteConfig(Mode.DIRECT, Transport.Via.PLAIN, null, 0, null, false);
-            case "tor":
-                return new RouteConfig(Mode.TOR, Transport.Via.SOCKS, null, port(o), null, false);
-            case "proxy":
-                return proxy(o);
-            case "instance":
-                return instance(o);
-            default:
-                throw invalid();
-        }
-    }
-
-    private static RouteConfig proxy(JSONObject o) throws RouteException {
-        String type = text(o, "type");
-        String host = text(o, "host").trim().toLowerCase(Locale.ROOT);
-        if (!type.equals("socks5") && !type.equals("http")) throw invalid();
-        boolean ok = IPV4.matcher(host).matches() || SINGLE_NAME.matcher(host).matches() || NAME.matcher(host).matches();
-        // The proxy's own name is looked up by the phone, which must never happen with these two.
-        if (!ok || host.length() > 253 || host.endsWith(".onion") || host.endsWith(".i2p")) throw invalid();
-        return new RouteConfig(Mode.PROXY, type.equals("http") ? Transport.Via.HTTP : Transport.Via.SOCKS, host, port(o), null, false);
-    }
-
-    private static RouteConfig instance(JSONObject o) throws RouteException {
-        String images = text(o, "images");
-        String base = text(o, "base").trim();
-        if (!images.equals("query") && !images.equals("path")) throw invalid();
+        Object mode = o == null ? null : o.opt("mode");
+        if ("direct".equals(mode)) return new RouteConfig(Transport.Via.PLAIN, null, false);
+        // Also what the first preview stored for its Tor and proxy modes.
+        if (!"instance".equals(mode)) throw invalid();
+        Object images = o.opt("images");
+        Object given = o.opt("base");
+        if (!(given instanceof String) || images != null && !images.equals("query") && !images.equals("path")) throw invalid();
+        String base = ((String) given).trim();
         HttpUrl u = BASE.matcher(base).matches() ? HttpUrl.parse(base) : null;
         if (u == null) throw invalid();
         String host = u.host();
@@ -91,19 +63,7 @@ final class RouteConfig {
         }
         String clean = u.toString();
         if (clean.endsWith("/")) clean = clean.substring(0, clean.length() - 1);
-        return new RouteConfig(Mode.INSTANCE, via, null, 0, clean, images.equals("path"));
-    }
-
-    private static String text(JSONObject o, String key) throws RouteException {
-        Object v = o == null ? null : o.opt(key);
-        if (!(v instanceof String)) throw invalid();
-        return (String) v;
-    }
-
-    private static int port(JSONObject o) throws RouteException {
-        Object v = o.opt("port");
-        if (!(v instanceof Integer) || (Integer) v < 1 || (Integer) v > 65535) throw invalid();
-        return (Integer) v;
+        return new RouteConfig(via, clean, "path".equals(images));
     }
 
     private static RouteException invalid() {
@@ -112,16 +72,34 @@ final class RouteConfig {
 
     JSONObject toJson() {
         try {
-            JSONObject o = new JSONObject().put("mode", mode.name().toLowerCase(Locale.ROOT));
-            if (mode == Mode.TOR) o.put("port", port);
-            if (mode == Mode.PROXY) {
-                o.put("type", via == Transport.Via.HTTP ? "http" : "socks5").put("host", host).put("port", port);
-            }
-            if (mode == Mode.INSTANCE) o.put("base", base).put("images", imagesByPath ? "path" : "query");
+            JSONObject o = new JSONObject().put("mode", isInstance() ? "instance" : "direct");
+            if (isInstance()) o.put("base", base).put("images", imagesByPath ? "path" : "query");
             return o;
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    boolean isInstance() {
+        return base != null;
+    }
+
+    /** What stays hidden: 0 nothing, 1 the user from Pinterest, 2 the internet address from everybody at the other end. */
+    int privacy() {
+        return !isInstance() ? 0 : via == Transport.Via.PLAIN ? 1 : 2;
+    }
+
+    /** The form of picture address that a page of search results uses, or null when it shows none. */
+    static Boolean picturesByPath(String page) {
+        for (Matcher m = PICTURE.matcher(page); m.find(); ) {
+            if (m.group(1).contains("image_proxy.php?")) return false;
+            if (IN_PATH.matcher(m.group(1)).find()) return true;
+        }
+        return null;
+    }
+
+    RouteConfig withPicturesByPath(boolean byPath) {
+        return new RouteConfig(via, base, byPath);
     }
 
     /** True for addresses at the instance itself. */
@@ -133,9 +111,9 @@ final class RouteConfig {
             && (url.encodedPath() + "/").startsWith(baseUrl.encodedPath().equals("/") ? "/" : baseUrl.encodedPath() + "/");
     }
 
-    /** Where this route gets a picture from. */
+    /** Where a picture is loaded from. */
     HttpUrl imageUrl(HttpUrl canonical) {
-        if (mode != Mode.INSTANCE) return canonical;
+        if (!isInstance()) return canonical;
         if (imagesByPath) return HttpUrl.get(base + "/" + canonical.host() + canonical.encodedPath());
         return HttpUrl.get(base + "/image_proxy.php").newBuilder().addQueryParameter("url", canonical.toString()).build();
     }

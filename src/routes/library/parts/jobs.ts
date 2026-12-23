@@ -126,8 +126,8 @@ export async function downloadAll(pins: Pin[], step: Step = () => true): Promise
 	if (stills > 0) parts.push(`${stills === 1 ? 'One video was' : `${number(stills)} videos were`} saved as a picture.`);
 	if (stopped) parts.push('Stopped.');
 	else if (HOPELESS.has(codeOf(reason) ?? 'IO')) {
-		const route = codeOf(reason) === 'ROUTE_DOWN' ? await Router.getRoute().catch(() => null) : null;
-		parts.push(nativeText(reason, route?.config).replace(/^Not saved\. /, ''));
+		const state = codeOf(reason) === 'ROUTE_DOWN' ? await Router.getRoute().catch(() => null) : null;
+		parts.push(nativeText(reason, state?.config).replace(/^Not saved\. /, ''));
 	} else if (left.length > 0) parts.push('The others did not load. They are still selected.');
 	toast(parts.join(' '));
 	return left;

@@ -254,7 +254,7 @@ test.each([
 	['http://localhost:8080', 'damaged'],
 	['http://plain.example', 'damaged'],
 	[5, 'damaged']
-])('route %s', async (proxyUrl, wanted) => {
+])('old address %s', async (proxyUrl, wanted) => {
 	const { app, report } = await upgrade({ settings: { proxyUrl, theme: 'dark', themeColor: 'sage' } });
 	const { config, blocked } = await app.Router.getRoute();
 	expect(blocked ?? config).toEqual(wanted);
@@ -262,7 +262,7 @@ test.each([
 	expect(app.fakes.router.requests).toEqual([]);
 });
 
-test('damaged settings block the network instead of going direct', async () => {
+test('damaged settings block the network instead of using Pinterest', async () => {
 	const { app, report } = await upgrade({ favorites: [oldPin(1)], settings: '{"proxyUrl":"http://abc' });
 	expect((await app.Router.getRoute()).blocked).toBe('damaged');
 	expect(report).toMatchObject({ status: 'done', routeNeedsChoice: true, damaged: ['pinfold-settings'] });
@@ -270,11 +270,11 @@ test('damaged settings block the network instead of going direct', async () => {
 	expect(app.settings.current.onboarded).toBe(true);
 });
 
-test('a route the user already chose is left alone', async () => {
+test('an instance the user already chose is left alone', async () => {
 	oldStorage({ settings: { proxyUrl: '' } });
-	const app = await boot({ route: { config: { mode: 'tor', port: 9050 } } });
+	const app = await boot({ route: { config: { mode: 'instance', base: `http://${ONION}` } } });
 	expect((await app.migrate.migrate()).routeNeedsChoice).toBe(false);
-	expect((await app.Router.getRoute()).config).toEqual({ mode: 'tor', port: 9050 });
+	expect((await app.Router.getRoute()).config).toMatchObject({ base: `http://${ONION}` });
 });
 
 const accents = { rose: 'rose', sunset: 'rose', sage: 'leaf', amber: 'ochre', ocean: 'sea', lavender: 'iris', other: 'rose' };

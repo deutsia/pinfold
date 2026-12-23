@@ -8,12 +8,12 @@
 	import { settings } from '$lib/data/settings.svelte.ts';
 	import { HISTORY_LIMIT } from '$lib/data/tables.svelte.ts';
 	import { Device } from '$lib/native/index.ts';
-	import { Button, Confirm, Header, Row, Sheet, Switch, toast } from '$lib/ui/index.ts';
+	import { Button, Confirm, Header, Sheet, Switch, toast } from '$lib/ui/index.ts';
 	import { change, changeAppLock, changeCache, changeWindow, count, KEEP, keepOf, keepPatch, type Keep } from '../change.ts';
 	import Choice from '../Choice.svelte';
 	import { questions } from '../question.svelte.ts';
 	import { watchRoute } from '../route.svelte.ts';
-	import { stateName, whatLeaves } from './explain.ts';
+	import { whatLeaves } from './explain.ts';
 
 	const route = watchRoute();
 	const s = $derived(settings.current);
@@ -80,13 +80,19 @@
 	}
 	const setWindow = (patch: Partial<Pick<Settings, 'hideInRecents' | 'blockScreenshots'>>) => changeWindow(patch);
 
+	const KNOW = [
+		'Pinfold has no account, sends no cookies and collects no statistics. Pinterest may still notice that the same follows or a rare search come back.',
+		'What you save stays on this phone. Pinfold does not encrypt it, and Android’s own backup leaves it out. You can save a backup file in Settings.',
+		'Apps you share something with can see it, and downloads are in your gallery.'
+	];
+
 	let erase = $state(false);
 	let erasing = $state(false);
 	const GOES = [
 		'Everything in your library and all collections',
 		'Follows, and what you have hidden',
 		'History, searches and loaded pictures',
-		'All settings, also the connection'
+		'All settings, also the instance'
 	];
 	async function eraseAll() {
 		erasing = true;
@@ -110,15 +116,14 @@
 	<div class="note" aria-live="polite">
 		<b>What leaves this phone</b>
 		{#if route.failed}
-			<p>The connection setting could not be read just now.</p>
+			<p>This could not be read just now.</p>
 		{:else}
 			<p>{note.join(' ')}</p>
 		{/if}
 	</div>
 
-	<h2>Connection</h2>
-	<Row title="Route" sub={route.state ? stateName(route.state) : null} href="/settings/privacy/route" />
 	{#if route.state?.caps.browse}
+		<h2>While searching</h2>
 		<Switch
 			label="Suggestions while typing"
 			sub={s.onlineSuggestions ? 'Pinterest gets the words while you type them' : 'Off. Words are sent only when you search'}
@@ -126,7 +131,6 @@
 			onchange={(onlineSuggestions) => change({ onlineSuggestions })}
 		/>
 	{/if}
-	<Row title="What Pinfold cannot hide" href="/settings/privacy/limits" />
 
 	<h2>On this phone</h2>
 	<Switch
@@ -184,10 +188,13 @@
 	<h2>Leaving the app</h2>
 	<Switch
 		label="Ask before opening a website"
-		sub="Your browser does not use the connection chosen here"
+		sub="Websites open in your browser, outside Pinfold"
 		checked={s.askBeforeOpening}
 		onchange={(askBeforeOpening) => change({ askBeforeOpening })}
 	/>
+
+	<h2>Good to know</h2>
+	{#each KNOW as line (line)}<p class="know">{line}</p>{/each}
 
 	<div class="after"><Button wide onclick={() => (erase = true)}>Erase everything</Button></div>
 </main>
@@ -218,6 +225,10 @@
 
 <style>
 	.quiet {
+		color: var(--ink-2);
+	}
+	.know {
+		padding-block: 4px;
 		color: var(--ink-2);
 	}
 	ul {

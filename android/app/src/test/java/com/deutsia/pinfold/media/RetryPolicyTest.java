@@ -23,7 +23,7 @@ public class RetryPolicyTest {
 
     @Test
     public void aPassingFaultIsTriedAgain() {
-        for (String code : new String[] {"TIMEOUT", "IO", "OFFLINE", "ROUTE_DOWN"}) {
+        for (String code : new String[] {"TIMEOUT", "IO", "OFFLINE"}) {
             assertFalse(code, RetryPolicy.isFinal(new RouteException(code)));
         }
         assertFalse(RetryPolicy.isFinal(new SocketTimeoutException()));

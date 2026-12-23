@@ -22,14 +22,14 @@
 	const SLOW_MS = 8000;
 	const COLUMNS = [[1.32, 0.95, 1.5, 1.1], [1.02, 1.55, 1.2, 0.9]];
 
-	let route = $state.raw<RouteConfig | null>(null);
+	/** Undefined until it is known who was asked. */
+	let config = $state.raw<RouteConfig | null>();
 	let slow = $state(false);
 	let locked = $state(0);
-	const text = $derived(error ? describe(error.kind, route) : null);
+	const text = $derived(error && config !== undefined ? describe(error.kind, config) : null);
 
 	$effect(() => {
-		if (error?.kind !== 'route-down') return;
-		Router.getRoute().then((s) => (route = s.config), () => {});
+		if (error) Router.getRoute().then((s) => (config = s.config), () => (config = null));
 	});
 
 	$effect(() => {
@@ -80,7 +80,7 @@
 		{/if}
 		{#if slow}
 			<div class="slow">
-				<p>Still waiting for Pinterest</p>
+				<p>Still loading</p>
 				{#if oncancel}<Button kind="quiet" onclick={oncancel}>Cancel</Button>{/if}
 			</div>
 		{/if}
@@ -99,8 +99,8 @@
 		<p class="type-small">{text.short}</p>
 		{#if onretry && text.remedies.includes('retry')}
 			<Button kind="quiet" disabled={locked > 0} onclick={onretry}>Try again</Button>
-		{:else if text.remedies.includes('connection')}
-			<Button kind="quiet" href="/settings/privacy">Connection settings</Button>
+		{:else if text.remedies.includes('instance')}
+			<Button kind="quiet" href="/settings/instance">Instance settings</Button>
 		{/if}
 	</div>
 {:else if text}
@@ -114,8 +114,8 @@
 						{locked > 0 ? `Try again in ${locked} s` : 'Try again'}
 					</Button>
 				{/if}
-				{#if text.remedies.includes('connection')}
-					<Button kind={text.remedies.includes('retry') ? 'plain' : 'main'} href="/settings/privacy">Connection settings</Button>
+				{#if text.remedies.includes('instance')}
+					<Button kind={text.remedies.includes('retry') ? 'plain' : 'main'} href="/settings/instance">Instance settings</Button>
 				{/if}
 				{#if text.remedies.includes('details')}<Button onclick={copyDetails}>Copy details</Button>{/if}
 			</div>

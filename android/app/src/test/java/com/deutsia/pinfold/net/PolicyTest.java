@@ -53,7 +53,7 @@ public class PolicyTest {
     }
 
     @Test
-    public void routeIsStoredInOneSpelling() throws Exception {
+    public void addressIsStoredInOneSpelling() throws Exception {
         JSONObject c = new JSONObject().put("mode", "instance").put("images", "path").put("junk", 1)
             .put("base", " HTTP://" + "A2".repeat(28) + ".ONION/ ");
         JSONObject out = RouteConfig.parse(c).toJson();
@@ -65,6 +65,20 @@ public class PolicyTest {
         assertEquals(Transport.Via.HTTP, RouteConfig.parse(c).via);
         c.put("base", "https://bn.opnxng.com");
         assertEquals(Transport.Via.PLAIN, RouteConfig.parse(c).via);
+    }
+
+    @Test
+    public void formOfPictureAddresses() {
+        for (String src : new String[] {"/i.pinimg.com/a.jpg", "i.pinimg.com/a.jpg", "https://b.example/sub/i.pinimg.com/a.jpg"}) {
+            assertEquals(src, true, RouteConfig.picturesByPath("<img class=x src=\"" + src + "\">"));
+        }
+        for (String src : new String[] {"/image_proxy.php?url=https://i.pinimg.com/a.jpg", "image_proxy.php?url=https%3A%2F%2Fi.pinimg.com%2Fa.jpg"}) {
+            assertEquals(src, false, RouteConfig.picturesByPath("<img src='/logo.png'><img src='" + src + "'>"));
+        }
+        for (String page : new String[] {"", "<img>", "<img src='https://i.pinimg.com/a.jpg'>", "<img src='//i.pinimg.com/a.jpg'>", "<a href='/i.pinimg.com/a'>",
+            "<img data-src='/i.pinimg.com/a'>", "<img ".repeat(100_000)}) {
+            assertNull(RouteConfig.picturesByPath(page));
+        }
     }
 
     @Test

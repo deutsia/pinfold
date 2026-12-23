@@ -168,9 +168,9 @@ test('boards that need an account: the pins open by themselves and the tab says 
 
 const KINDS: [string, unknown, RegExp][] = [
 	['offline', 'OFFLINE', /No connection\./],
-	['route-down', 'ROUTE_DOWN', /The connection is down\. Nothing was sent\./],
-	['route-blocked', 'BLOCKED', /Choose a connection first\./],
-	['not-on-route', 'NOT_ON_ROUTE', /This connection cannot do that\./],
+	['route-down', 'ROUTE_DOWN', /Pinterest cannot be reached right now\./],
+	['route-blocked', 'BLOCKED', /Your instance setting needs a look\./],
+	['not-on-route', 'NOT_ON_ROUTE', /The instance cannot do that\./],
 	['refused', { status: 429, body: '' }, /Pinterest is not answering this phone right now\./],
 	['unreadable', { status: 200, body: '{}' }, /Pinfold cannot read it\./],
 	['timeout', 'TIMEOUT', /The answer took too long\./],

@@ -14,6 +14,7 @@ const ROUTES = [
 	'/import',
 	'/settings',
 	'/settings/privacy',
+	'/settings/instance',
 	'/settings/hidden',
 	'/settings/following',
 	'/settings/about',
@@ -53,7 +54,7 @@ test('the policy is active and the harness sees violations', async () => {
 });
 
 test('fakes can be steered from a browser test, and drawn pictures load or fail on demand', async () => {
-	const { page, close } = await app.open('/', { seed: { route: { config: { mode: 'tor', port: 9050 } } } });
+	const { page, close } = await app.open('/');
 	const result = await page.evaluate(async () => {
 		window.__pinfold.router.failWith = 'ROUTE_DOWN';
 		const load = (src: string) =>

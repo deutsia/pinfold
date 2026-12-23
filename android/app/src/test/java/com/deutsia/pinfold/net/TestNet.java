@@ -41,6 +41,7 @@ import okio.Buffer;
  */
 final class TestNet implements Closeable {
     static final String ONION = "http://" + "a2".repeat(28) + ".onion";
+    static final JSONObject DIRECT = new JSONObject(Map.of("mode", "direct"));
     static final String PIN = "https://www.pinterest.com/resource/PinResource/get/?data=x";
     static final String JPG = "https://i.pinimg.com/736x/aa/bb/cc.jpg";
     static final String MP4 = "https://v1.pinimg.com/videos/mc/720p/aa/bb.mp4";
@@ -93,21 +94,22 @@ final class TestNet implements Closeable {
         return core();
     }
 
-    RouterCore route(String json) throws Exception {
-        core().setRoute(new JSONObject(json), true);
+    RouterCore direct() throws Exception {
+        core().setRoute(DIRECT, true);
         return core;
     }
 
-    RouterCore direct() throws Exception {
-        return route("{\"mode\":\"direct\"}");
-    }
-
-    RouterCore tor() throws Exception {
-        return route("{\"mode\":\"tor\",\"port\":" + socks.port() + "}");
+    RouterCore onion() throws Exception {
+        return instance(ONION);
     }
 
     RouterCore instance(String base) throws Exception {
-        return route("{\"mode\":\"instance\",\"images\":\"query\",\"base\":\"" + base + "\"}");
+        core().setRoute(config(base), true);
+        return core;
+    }
+
+    static JSONObject config(String base) {
+        return new JSONObject(Map.of("mode", "instance", "base", base));
     }
 
     static MockResponse picture() {

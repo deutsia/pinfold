@@ -34,8 +34,7 @@
 		'/import': 'Import',
 		'/settings': 'Settings',
 		'/settings/privacy': 'Privacy',
-		'/settings/privacy/route': 'Route',
-		'/settings/privacy/limits': 'What Pinfold cannot hide',
+		'/settings/instance': 'Binternet instance',
 		'/settings/hidden': 'Hidden',
 		'/settings/following': 'Following',
 		'/settings/about': 'About',
@@ -50,6 +49,8 @@
 
 	let routerRuns = $state(false);
 	let settled = $state(false);
+	/** Counts the answers to where pictures come from. The screen behind the question then starts again. */
+	let chosen = $state(0);
 
 	followMoves(mayShow);
 	afterNavigate(() => {
@@ -81,13 +82,13 @@
 	<Starting />
 {:else}
 	<!-- Each screen on its own: an error in one leaves the bar and the others working. -->
-	{#key path}
+	{#key `${chosen} ${path}`}
 		<svelte:boundary>
 			{@render children()}
 			{#snippet failed(error, reset)}<Crash {error} retry={reset} />{/snippet}
 		</svelte:boundary>
 	{/key}
 	{#if hasBar(path)}<BottomBar active={place.active} onselect={goToPlace} />{/if}
-	<Notices onidle={(idle) => (settled = idle)} />
+	<Notices onidle={(idle) => (settled = idle)} onchosen={() => chosen++} />
 	<IncomingSheet />
 {/if}

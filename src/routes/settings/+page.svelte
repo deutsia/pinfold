@@ -5,22 +5,19 @@
 	import { readDamaged } from '$lib/data/migrate.ts';
 	import type { Settings } from '$lib/data/model.ts';
 	import { settings } from '$lib/data/settings.svelte.ts';
+	import { instanceState } from '$lib/instance.ts';
 	import { Router } from '$lib/native/index.ts';
 	import { Button, Confirm, Header, Row, Sheet, Switch, toast } from '$lib/ui/index.ts';
 	import Accents from './Accents.svelte';
 	import { change, changeCache, count } from './change.ts';
 	import Choice from './Choice.svelte';
 	import { saveBackup, saveDamaged } from './files.ts';
-	import { stateName } from './privacy/explain.ts';
 	import { watchRoute } from './route.svelte.ts';
 
 	const route = watchRoute();
 	const s = $derived(settings.current);
 
-	const HISTORY: Record<Settings['history'], string> = { off: 'history off', session: 'history until closed', keep: 'history on' };
-	const privacy = $derived(
-		route.state?.config ? `${stateName(route.state)}. ${HISTORY[s.history].replace(/^h/, 'H')}` : route.state ? stateName(route.state) : null
-	);
+	const HISTORY: Record<Settings['history'], string> = { off: 'History off', session: 'History until closed', keep: 'History on' };
 
 	const THEMES = [
 		{ value: 'system', label: 'System' },
@@ -86,7 +83,8 @@
 
 <Header title="Settings" back sticky />
 <main data-screen="settings" class="set">
-	<Row title="Privacy" sub={privacy} icon="lock" href="/settings/privacy" />
+	<Row title="Privacy" sub={HISTORY[s.history]} href="/settings/privacy" />
+	<Row title="Binternet instance" sub={route.state && instanceState(route.state)} href="/settings/instance" />
 
 	<h2>Appearance</h2>
 	<Choice label="Theme" options={THEMES} value={s.theme} onchange={(theme) => change({ theme })} />

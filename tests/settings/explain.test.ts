@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, expect, test } from 'vitest';
 import { fakes } from '../../src/lib/native/fake/index.ts';
-import { Router, type RouteConfig, type RouterCode } from '../../src/lib/native/index.ts';
-import {
-	addressProblem, facts, hidesAddress, hostOf, I2P_PORT, KNOWN_INSTANCES, netOf, revealsTo, routeName, stateName, testText, TOR_PORT, whatLeaves
-} from '../../src/routes/settings/privacy/explain.ts';
+import { Router, type BlockReason, type RouteConfig, type RouterCode } from '../../src/lib/native/index.ts';
+import { hostOf, instanceState, netOf, shortHost } from '../../src/lib/instance.ts';
+import { addressProblem, KNOWN_INSTANCES, NEEDS, operatorSees, testText } from '../../src/routes/settings/instance/explain.ts';
+import { whatLeaves } from '../../src/routes/settings/privacy/explain.ts';
 import { clearsOnStart } from '../../src/lib/app/native-settings.ts';
 import { keepOf, keepPatch } from '../../src/routes/settings/change.ts';
 import { DEFAULTS } from '../../src/lib/data/settings.svelte.ts';
@@ -15,30 +15,22 @@ const MAIN = join(import.meta.dirname, '../../android/app/src/main');
 const java = (name: string) => readFileSync(join(MAIN, `java/com/deutsia/pinfold/${name}.java`), 'utf8');
 
 const ONION = `http://${'a'.repeat(56)}.onion`;
-const DIRECT: RouteConfig = { mode: 'direct' };
-const TOR: RouteConfig = { mode: 'tor', port: 9050 };
-const PROXY: RouteConfig = { mode: 'proxy', type: 'http', host: '127.0.0.1', port: 8080 };
-const instance = (base: string): RouteConfig => ({ mode: 'instance', base, images: 'query' });
-const WEB = instance('https://bn.opnxng.com');
+const PINTEREST: RouteConfig = { mode: 'direct' };
+const WEB = 'https://bn.opnxng.com';
+const instance = (base: string): RouteConfig => ({ mode: 'instance', base });
 const quiet = { asYouType: false, follows: 0 };
-const state = (config: RouteConfig | null) => ({
-	config, blocked: config ? null : ('unset' as const),
-	caps: { search: !!config, browse: !!config && config.mode !== 'instance', images: !!config, video: !!config && config.mode !== 'instance' }
-});
 
 beforeEach(() => fakes.reset());
 
 test('the texts agree with the native code they describe', () => {
 	const env = java('net/Env');
-	expect(env).toContain(`torPort = ${TOR_PORT};`);
-	expect(env).toContain(`i2pPort = ${I2P_PORT};`);
+	expect(env).toContain('torPort = 9050;');
+	expect(env).toContain('i2pPort = 4444;');
 
 	const transport = java('net/Transport');
-	// "The way to a proxy is not encrypted", "names are not looked up", "no cookies", "it never goes around".
 	expect(transport).toContain('CookieJar.NO_COOKIES');
 	expect(transport).toContain('env.sockets');
 	expect(transport).toContain('via == Via.PLAIN ? Proxy.Type.DIRECT : via == Via.SOCKS ? Proxy.Type.SOCKS : Proxy.Type.HTTP');
-	expect(transport).toContain('InetSocketAddress.createUnresolved(proxyHost(), port)');
 
 	const config = java('net/RouteConfig');
 	expect(config).toMatch(/endsWith\("\.onion"\)\) \{[\s\S]{0,120}via = Transport\.Via\.SOCKS/);
@@ -46,15 +38,13 @@ test('the texts agree with the native code they describe', () => {
 
 	const policy = java('net/HostPolicy');
 	expect(policy).toContain('if (kind != Kind.INSTANCE_SEARCH && kind != Kind.IMAGE) throw new RouteException("NOT_ON_ROUTE")');
-	expect(policy).toContain('if (route.mode == RouteConfig.Mode.INSTANCE) return route.owns(url)');
+	expect(policy).toContain('if (route.isInstance()) return route.owns(url)');
 	// All hosts there are. A new one has to be explained to the user first.
 	const hosts = new Set([...policy.matchAll(/host\.equals\("([^"]+)"\)/g)].map((m) => m[1]));
 	expect([...hosts].sort()).toEqual(['i.pinimg.com', 'paste.rs', 'pin.it', 's.pinimg.com', 'v1.pinimg.com', 'www.pinterest.com']);
 
 	const core = java('net/RouterCore');
-	expect(core).toContain('if (direct && guarded && !confirmDirect) throw new RouteException("NEEDS_CONFIRM")');
-	expect(core).toContain('q=flowers');
-	expect(core).toContain('%22flowers%22');
+	expect(core).toContain('if (route.privacy() < guard && !confirmed) throw new RouteException("NEEDS_CONFIRM")');
 
 	const manifest = readFileSync(join(MAIN, 'AndroidManifest.xml'), 'utf8');
 	expect(manifest).toContain('android:allowBackup="false"');
@@ -63,53 +53,28 @@ test('the texts agree with the native code they describe', () => {
 	expect(java('device/WindowPrivacy')).toContain('Build.VERSION.SDK_INT < 33');
 });
 
-test('the note says who gets what on each route', () => {
-	const note = (c: RouteConfig | null, o = quiet) => whatLeaves(state(c), o).join(' ');
-	expect(note(DIRECT)).toBe(
-		'Searches and pictures go to Pinterest from your own internet address. Nothing goes to the makers of Pinfold.'
-	);
-	expect(note(TOR)).toMatch(/through Tor\. Pinterest does not see your internet address/);
-	expect(note(PROXY)).toMatch(/Pinterest sees the proxy’s address, and the proxy sees yours/);
-	expect(note(WEB)).toMatch(/go to bn\.opnxng\.com\. Its operator sees them, and your internet address/);
-	expect(note(instance(ONION))).toMatch(/through Tor to a{10}….*\.onion\. Its operator sees them, but not your internet address/);
-	expect(note(instance('http://example.i2p'))).toMatch(/through I2P to example\.i2p/);
-	expect(note(null)).toBe('No connection is chosen yet. Pinfold sends nothing until you choose one.');
-});
-
-test('the note names follows and typing only where they are sent', () => {
+test('the note says who gets what', () => {
+	const note = (config: RouteConfig | null, o = quiet) => whatLeaves({ config, blocked: config ? null : 'damaged' }, o).join(' ');
+	expect(note(PINTEREST)).toBe('Pictures come from Pinterest, which sees your searches and your internet address, like any website you visit.');
+	expect(note(instance(WEB))).toMatch(/through bn\.opnxng\.com\. .* your searches and your internet address/);
+	expect(note(instance(ONION))).toMatch(/through a{10}….*\.onion\. .*not your internet address/);
+	expect(note(null)).toBe('Your saved instance setting no longer works. Nothing loads until you choose.');
 	const on = { asYouType: true, follows: 3 };
-	const direct = whatLeaves(state(DIRECT), on).join(' ');
-	expect(direct).toMatch(/asked for what you follow/);
-	expect(direct).toMatch(/while you type/);
-	expect(whatLeaves(state(WEB), on).join(' ')).not.toMatch(/follow|type/);
-	expect(whatLeaves(state(null), on)).toHaveLength(1);
+	expect(note(PINTEREST, on)).toMatch(/what you follow.*while you type/);
+	expect(note(instance(WEB), on)).not.toMatch(/follow|type/);
 });
 
-test('only Tor and I2P are said to hide the address from the other end', () => {
-	const cases: [RouteConfig, boolean][] = [
-		[DIRECT, false], [TOR, true], [PROXY, false], [WEB, false], [instance(ONION), true], [instance('http://a.i2p'), true],
+test('only I2P and Tor are said to hide the address from the operator', () => {
+	const cases: [string, 'web' | 'onion' | 'i2p'][] = [
+		[WEB, 'web'], [ONION, 'onion'], ['http://a.i2p', 'i2p'], ['HTTP://A.I2P', 'i2p'],
 		// The end of the host decides, nothing else in the address.
-		[instance('https://example.org/x.onion'), false], [instance('https://onion.example.org'), false], [instance('HTTP://A.I2P'), true]
+		['https://example.org/x.onion', 'web'], ['https://onion.example.org', 'web']
 	];
-	for (const [config, hides] of cases) {
-		expect(hidesAddress(config), JSON.stringify(config)).toBe(hides);
-		const f = facts(config.mode, config.mode === 'instance' ? netOf(config.base) : 'web');
-		const other = f.sees.filter((s) => !/network|relay/i.test(s.who));
-		const learnsIt = other.some((s) => /(^|\s)your internet address/i.test(s.what) && !/not your internet address/i.test(s.what));
-		expect(learnsIt, JSON.stringify(config)).toBe(!hides);
+	for (const [base, net] of cases) {
+		expect(netOf(base), base).toBe(net);
+		expect(/not your internet address/.test(operatorSees(base)), base).toBe(net !== 'web');
+		expect(NEEDS[net] === null, base).toBe(net === 'web');
 	}
-});
-
-test('leaving a hiding route for one that shows the address asks first, by name', () => {
-	const now = state(TOR);
-	expect(revealsTo(now, DIRECT)).toBe('Pinterest');
-	expect(revealsTo(now, PROXY)).toBe('the operator of the proxy');
-	expect(revealsTo(now, WEB)).toBe('the operator of bn.opnxng.com');
-	expect(revealsTo(now, instance(ONION))).toBeNull();
-	expect(revealsTo(state(instance('http://a.i2p')), DIRECT)).toBe('Pinterest');
-	expect(revealsTo(state(DIRECT), WEB)).toBeNull();
-	expect(revealsTo({ config: null, blocked: 'damaged' }, PROXY)).not.toBeNull();
-	expect(revealsTo({ config: null, blocked: 'unset' }, DIRECT)).toBeNull();
 });
 
 test('every result of a test has its own words, and only real successes sound like one', () => {
@@ -117,15 +82,16 @@ test('every result of a test has its own words, and only real successes sound li
 		'BLOCKED', 'NOT_ALLOWED', 'NOT_ON_ROUTE', 'ROUTE_DOWN', 'OFFLINE', 'TIMEOUT', 'CANCELLED', 'TOO_LARGE', 'BAD_CONTENT', 'TLS',
 		'INVALID_ROUTE', 'NEEDS_CONFIRM', 'IO'
 	];
-	for (const config of [DIRECT, TOR, PROXY, WEB, instance(ONION), instance('http://a.i2p')]) {
-		expect(testText(config, null, 1234)).toMatch(/^It works\. .* in 1\.2 seconds\.$/);
-		for (const code of codes) expect(testText(config, code, 10), code).not.toMatch(/It works/);
+	for (const base of [WEB, ONION, 'http://a.i2p']) {
+		expect(testText(base, null, 1234)).toBe('It works. It answered in 1.2 seconds.');
+		for (const code of codes) expect(testText(base, code, 10), code).not.toMatch(/It works/);
 	}
-	expect(testText({ mode: 'tor', port: 9150 }, 'ROUTE_DOWN', 0)).toContain('9150');
-	expect(testText(instance('http://a.i2p'), 'ROUTE_DOWN', 0)).toContain('4444');
+	expect(testText('http://a.i2p', 'ROUTE_DOWN', 0)).toContain('I2P app');
+	expect(testText(ONION, 'ROUTE_DOWN', 0)).toContain('Tor app');
+	expect(testText(WEB, 'ROUTE_DOWN', 0)).not.toMatch(/app/);
 });
 
-test('addresses the router refuses get a reason; the known instances are accepted', async () => {
+test('addresses the router refuses get a reason; the known instances are accepted, the I2P one first', async () => {
 	const bad: [string, RegExp][] = [
 		['', /Type an address/], ['bn.opnxng.com', /Start with https/], ['http://bn.opnxng.com', /must start with https/],
 		['http://short.onion', /56 letters/], ['https://name.i2p', /starts with http:/], ['https://localhost', /public name/],
@@ -135,20 +101,20 @@ test('addresses the router refuses get a reason; the known instances are accepte
 		await expect(Router.setRoute({ config: instance(base) }), base).rejects.toMatchObject({ code: 'INVALID_ROUTE' });
 		expect(addressProblem(base), base).toMatch(reason);
 	}
+	expect(netOf(KNOWN_INSTANCES[0].base)).toBe('i2p');
 	for (const { base, images } of KNOWN_INSTANCES) {
-		const s = await Router.setRoute({ config: { mode: 'instance', base, images } });
-		expect(s.config).toMatchObject({ base });
+		const s = await Router.setRoute({ config: { mode: 'instance', base, images }, confirmed: true });
+		expect(s.config).toEqual({ mode: 'instance', base, images });
 	}
-	expect((await Router.getRoute()).config?.mode).toBe('instance');
 });
 
-test('names of routes are short and unmistakable', () => {
-	expect(routeName(DIRECT)).toBe('Direct');
-	expect(routeName(TOR)).toBe('Tor, port 9050');
-	expect(routeName(PROXY)).toBe('Proxy, 127.0.0.1:8080');
-	expect(routeName(WEB)).toBe('bn.opnxng.com');
-	expect(routeName(instance(ONION))).toMatch(/\.onion through Tor$/);
-	expect(stateName({ config: null, blocked: 'damaged' })).toMatch(/Nothing is sent/);
+test('the row in Settings is short', () => {
+	const row = (config: RouteConfig | null, blocked: BlockReason | null = null) => instanceState({ config, blocked });
+	expect(row(PINTEREST)).toBe('Off');
+	expect(row(null, 'unset')).toBe('Off');
+	expect(row(null, 'damaged')).toBe('Needs your choice');
+	expect(row(instance(WEB))).toBe('bn.opnxng.com');
+	expect(shortHost(ONION)).toHaveLength(21);
 	expect(hostOf('nonsense')).toBe('');
 });
 

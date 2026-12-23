@@ -81,6 +81,10 @@ public class RouterLeakTest {
         return core.request("1", "api", TestNet.PIN);
     }
 
+    private RouterCore.Reply search(RouterCore core) throws IOException {
+        return core.request("1", "instance-search", TestNet.ONION + "/search.php?q=x");
+    }
+
     private JSONObject state() throws Exception {
         return new JSONObject(net.core().stateJson());
     }
@@ -101,55 +105,19 @@ public class RouterLeakTest {
             () -> core.mediaCalls().newCall(new Request.Builder().url(TestNet.MP4).build()).execute());
     }
 
+    /** What an instance can do. The rest must be refused before anything is sent. */
+    private void allFailOnOnion(RouterCore core) throws Exception {
+        rejects("ROUTE_DOWN", () -> search(core));
+        rejects("ROUTE_DOWN", () -> core.openImage(TestNet.JPG));
+        rejects("ROUTE_DOWN", () -> core.fetchToFile(TestNet.JPG, 1 << 20));
+        rejects("NOT_ON_ROUTE", () -> api(core));
+        rejects("NOT_ON_ROUTE", () -> core.request("2", "legacy-share", "https://paste.rs/abc"));
+        rejects("NOT_ON_ROUTE", () -> core.request("3", "short-link", "https://pin.it/abc"));
+        rejects("NOT_ON_ROUTE", () -> core.fetchToFile(TestNet.MP4, 1 << 20));
+        rejects("NOT_ON_ROUTE", core::mediaCalls);
+    }
+
     // Transport
-
-    @Test
-    public void torCarriesEverythingAndNamesAreNotLookedUp() throws Exception {
-        RouterCore core = net.tor();
-        net.web.enqueue(new MockResponse().setBody("{}"));
-        net.web.enqueue(TestNet.picture());
-        net.web.enqueue(new MockResponse().setBody("shared"));
-        net.web.enqueue(new MockResponse().setResponseCode(206).setHeader("Content-Type", "video/mp4").setBody("abc"));
-        assertEquals("{}", api(core).body);
-        try (ImageReply r = core.openImage(TestNet.JPG)) {
-            assertArrayEquals(TestNet.JPEG, TestNet.readAll(r.body));
-        }
-        assertEquals("shared", core.request("s", "legacy-share", "https://paste.rs/abc").body);
-        try (Response r = core.mediaCalls().newCall(new Request.Builder().url(TestNet.MP4).build()).execute()) {
-            assertEquals("abc", r.body().string());
-        }
-        assertEquals(Arrays.asList("www.pinterest.com:443", "i.pinimg.com:443", "paste.rs:443", "v1.pinimg.com:443"),
-            net.socks.targets);
-        nothingOutsideSocks();
-    }
-
-    @Test
-    public void socks5ProxyBehavesLikeTor() throws Exception {
-        RouterCore core = net.route("{\"mode\":\"proxy\",\"type\":\"socks5\",\"host\":\"127.0.0.1\",\"port\":" + net.socks.port() + "}");
-        net.web.enqueue(new MockResponse().setBody("{}"));
-        api(core);
-        assertEquals(Collections.singletonList("www.pinterest.com:443"), net.socks.targets);
-        nothingOutsideSocks();
-    }
-
-    @Test
-    public void httpProxyLooksUpOnlyItselfAndLearnsNothingAboutTheApp() throws Exception {
-        net.addresses.put("proxy.example", "127.0.0.1");
-        try (TestNet proxy = new TestNet()) {
-            proxy.web.useHttps(net.env.ssl, true);
-            proxy.web.enqueue(new MockResponse().setSocketPolicy(SocketPolicy.UPGRADE_TO_SSL_AT_END).clearHeaders());
-            proxy.web.enqueue(new MockResponse().setBody("{}"));
-            RouterCore core = net.route("{\"mode\":\"proxy\",\"type\":\"http\",\"host\":\"proxy.example\",\"port\":"
-                + proxy.web.getPort() + "}");
-            assertEquals("{}", api(core).body);
-            assertEquals(Collections.singletonList("proxy.example"), net.lookups);
-            assertEquals(Collections.singletonList("127.0.0.1:" + proxy.web.getPort()), net.connections);
-            RecordedRequest connect = proxy.web.takeRequest();
-            assertEquals("CONNECT www.pinterest.com:443 HTTP/1.1", connect.getRequestLine());
-            assertFalse(connect.getHeaders().toString().contains("okhttp"));
-            assertEquals(0, net.web.getRequestCount());
-        }
-    }
 
     @Test
     public void i2pInstanceGoesToTheLocalHttpProxyOnly() throws Exception {
@@ -159,7 +127,7 @@ public class RouterLeakTest {
             RouterCore core = net.instance("http://name.i2p");
             assertEquals("page", core.request("1", "instance-search", "http://name.i2p/search.php?q=x").body);
             assertEquals("GET http://name.i2p/search.php?q=x HTTP/1.1", i2p.plain.takeRequest().getRequestLine());
-            assertFalse(net.lookups.contains("name.i2p"));
+            assertEquals(Collections.emptyList(), net.lookups);
             assertEquals(Collections.singletonList("127.0.0.1:" + i2p.plain.getPort()), net.connections);
         }
     }
@@ -211,11 +179,11 @@ public class RouterLeakTest {
     }
 
     @Test
-    public void torUserNameIsRandomAndNewForEachRoute() throws Exception {
-        net.web.enqueue(new MockResponse());
-        net.web.enqueue(new MockResponse());
-        api(net.tor());
-        api(net.tor());
+    public void torUserNameIsRandomAndNewEachTime() throws Exception {
+        net.plain.enqueue(new MockResponse());
+        net.plain.enqueue(new MockResponse());
+        search(net.onion());
+        search(net.onion());
         assertEquals(2, net.socks.users.size());
         assertNotEquals(net.socks.users.get(0), net.socks.users.get(1));
         assertTrue(net.socks.users.get(0).length() >= 16);
@@ -224,47 +192,62 @@ public class RouterLeakTest {
     // Failing closed
 
     @Test
-    public void stoppedSocksMeansRouteDownAndNoDirectConnection() throws Exception {
-        RouterCore core = net.tor();
+    public void stoppedTorAppMeansRouteDownAndNoOtherConnection() throws Exception {
+        RouterCore core = net.onion();
         net.socks.close();
-        for (Action a : everything(core)) rejects("ROUTE_DOWN", a);
+        allFailOnOnion(core);
         core.prefetch(Collections.singletonList(TestNet.JPG));
         nothingSent();
     }
 
     @Test
     public void socksDyingLaterStillNeverFallsBack() throws Exception {
-        RouterCore core = net.tor();
-        net.web.enqueue(new MockResponse().setBody("{}"));
-        api(core);
+        RouterCore core = net.onion();
+        net.plain.enqueue(new MockResponse().setBody("page"));
+        search(core);
         net.socks.close();
-        rejects("ROUTE_DOWN", () -> api(core));
+        rejects("ROUTE_DOWN", () -> search(core));
         nothingOutsideSocks();
-        assertEquals(1, net.web.getRequestCount());
+        assertEquals(1, net.plain.getRequestCount());
+        assertEquals(0, net.web.getRequestCount());
     }
 
     @Test
     public void socksRefusalAndSilenceAreRouteDown() throws Exception {
         net.env.timeoutMs = 400;
-        RouterCore core = net.tor();
+        RouterCore core = net.onion();
         net.socks.reply = 1;
-        rejects("ROUTE_DOWN", () -> api(core));
+        rejects("ROUTE_DOWN", () -> search(core));
         net.socks.silent = true;
-        rejects("ROUTE_DOWN", () -> api(core));
+        rejects("ROUTE_DOWN", () -> search(core));
         nothingOutsideSocks();
+        assertEquals(0, net.plain.getRequestCount());
         assertEquals(0, net.web.getRequestCount());
     }
 
     @Test
-    public void stoppedHttpProxyIsRouteDown() throws Exception {
-        RouterCore core = net.route("{\"mode\":\"proxy\",\"type\":\"http\",\"host\":\"127.0.0.1\",\"port\":1}");
-        for (Action a : everything(core)) rejects("ROUTE_DOWN", a);
+    public void stoppedI2pAppMeansRouteDownAndNoOtherConnection() throws Exception {
+        net.env.i2pPort = 1;
+        RouterCore core = net.instance("http://name.i2p");
+        rejects("ROUTE_DOWN", () -> core.request("1", "instance-search", "http://name.i2p/search.php?q=x"));
+        rejects("ROUTE_DOWN", () -> core.openImage(TestNet.JPG));
+        rejects("NOT_ON_ROUTE", () -> api(core));
         assertEquals(new TreeSet<>(Collections.singletonList("127.0.0.1:1")), new TreeSet<>(net.connections));
+        assertEquals(Collections.emptyList(), net.lookups);
         assertEquals(0, net.web.getRequestCount());
     }
 
     @Test
-    public void missingRouteIsBlocked() throws Exception {
+    public void silentInstanceOnTheOpenWebIsRouteDownToo() throws Exception {
+        net.addresses.put("instance.example", "");
+        RouterCore core = net.instance("https://instance.example");
+        rejects("ROUTE_DOWN", () -> core.openImage(TestNet.JPG));
+        assertEquals(Collections.singletonList("instance.example"), net.lookups);
+        assertEquals(Collections.emptyList(), net.connections);
+    }
+
+    @Test
+    public void missingChoiceIsBlocked() throws Exception {
         for (Action a : everything(net.core())) rejects("BLOCKED", a);
         net.core().prefetch(Collections.singletonList(TestNet.JPG));
         assertEquals("unset", state().getString("blocked"));
@@ -276,9 +259,9 @@ public class RouterLeakTest {
     }
 
     @Test
-    public void damagedRouteIsBlocked() throws Exception {
+    public void damagedChoiceIsBlocked() throws Exception {
         for (String text : new String[] {"", "{", "null", "[]", "{}", "{\"v\":1}", "{\"v\":1,\"config\":{\"mode\":\"Direct\"}}",
-            "{\"v\":1,\"config\":{\"mode\":\"tor\"}}", "{\"v\":1,\"config\":{\"mode\":\"tor\",\"port\":0}}",
+            "{\"v\":1,\"config\":{\"mode\":\"instance\"}}", "{\"v\":1,\"config\":{\"mode\":\"instance\",\"base\":\"http://a.example\"}}",
             "{\"v\":2,\"config\":{\"mode\":\"direct\"}}", "{\"v\":1,\"blocked\":\"no\",\"config\":{\"mode\":\"direct\"}}"}) {
             net.prefs.values.put("route", text);
             RouterCore core = net.restart();
@@ -292,10 +275,29 @@ public class RouterLeakTest {
     }
 
     @Test
-    public void routeSurvivesARestart() throws Exception {
-        net.tor();
+    public void torAndProxyOfTheFirstPreviewStayBlockedUntilTheUserChooses() throws Exception {
+        for (String config : new String[] {"{\"mode\":\"tor\",\"port\":9050}",
+            "{\"mode\":\"proxy\",\"type\":\"socks5\",\"host\":\"127.0.0.1\",\"port\":1080}",
+            "{\"mode\":\"proxy\",\"type\":\"http\",\"host\":\"proxy.example\",\"port\":8080}"}) {
+            net.prefs.values.put("route", "{\"v\":1,\"config\":" + config + "}");
+            RouterCore core = net.restart();
+            assertEquals("damaged", state().getString("blocked"));
+            assertTrue(state().isNull("config"));
+            for (Action a : everything(core)) rejects("BLOCKED", a);
+            rejects("INVALID_ROUTE", () -> core.setRoute(new JSONObject(config), true));
+            rejects("NEEDS_CONFIRM", () -> core.setRoute(TestNet.DIRECT, false));
+            rejects("NEEDS_CONFIRM", () -> core.setRoute(TestNet.config("https://instance.example"), false));
+        }
+        nothingSent();
+        net.core().setRoute(TestNet.config(TestNet.ONION), false);
+        assertEquals("instance", state().getJSONObject("config").getString("mode"));
+    }
+
+    @Test
+    public void instanceSurvivesARestart() throws Exception {
+        net.onion();
         net.restart();
-        assertEquals("tor", state().getJSONObject("config").getString("mode"));
+        assertEquals(TestNet.ONION, state().getJSONObject("config").getString("base"));
         net.core().block("retired-instance");
         net.restart();
         assertEquals("retired-instance", state().getString("blocked"));
@@ -304,24 +306,19 @@ public class RouterLeakTest {
     }
 
     @Test
-    public void invalidRouteIsRejectedAndTheOldOneKept() throws Exception {
-        net.tor();
+    public void invalidAddressIsRejectedAndTheOldOneKept() throws Exception {
+        net.onion();
         String before = net.core().stateJson();
         for (String base : new String[] {"HTTP://A.ONION", "https://x.i2p", "a.onion", TestNet.ONION.substring(7), "", "garbage",
             "http://instance.example", "https://127.0.0.1", "https://127.1", "https://0x7f.1", "https://[::1]", "https://localhost",
             "https://router.lan", "https://u:p@instance.example", "https://instance.example/?a=b", "https://instance.example/#a",
             "https://instance.example.", "https:/instance.example", "https:\\\\instance.example", "ftp://instance.example",
             "https://inst\nance.example"}) {
-            JSONObject c = new JSONObject().put("mode", "instance").put("images", "query").put("base", base);
-            rejects("INVALID_ROUTE", () -> net.core().setRoute(c, true));
+            rejects("INVALID_ROUTE", () -> net.core().setRoute(TestNet.config(base), true));
         }
-        for (String c : new String[] {"{}", "{\"mode\":\"\"}", "{\"mode\":\"DIRECT\"}", "{\"mode\":\"tor\",\"port\":70000}",
-            "{\"mode\":\"tor\",\"port\":\"9050\"}", "{\"mode\":\"tor\",\"port\":9050.5}",
-            "{\"mode\":\"proxy\",\"type\":\"socks4\",\"host\":\"a.example\",\"port\":1}",
-            "{\"mode\":\"proxy\",\"type\":\"http\",\"host\":\"http://a.example\",\"port\":1}",
-            "{\"mode\":\"proxy\",\"type\":\"http\",\"host\":\"\",\"port\":1}",
-            "{\"mode\":\"proxy\",\"type\":\"socks5\",\"host\":\"abc.onion\",\"port\":1}",
-            "{\"mode\":\"instance\",\"base\":\"https://instance.example\"}"}) {
+        for (String c : new String[] {"{}", "{\"mode\":\"\"}", "{\"mode\":\"DIRECT\"}", "{\"mode\":\"instance\"}",
+            "{\"mode\":\"instance\",\"base\":1}",
+            "{\"mode\":\"instance\",\"images\":\"other\",\"base\":\"https://instance.example\"}"}) {
             rejects("INVALID_ROUTE", () -> net.core().setRoute(new JSONObject(c), true));
         }
         rejects("INVALID_ROUTE", () -> net.core().setRoute(null, true));
@@ -330,8 +327,8 @@ public class RouterLeakTest {
     }
 
     @Test
-    public void routeThatCannotBeStoredIsNotUsed() throws Exception {
-        net.tor();
+    public void choiceThatCannotBeStoredIsNotUsed() throws Exception {
+        net.onion();
         String before = net.core().stateJson();
         net.prefs.full = true;
         rejects("IO", () -> net.direct());
@@ -339,21 +336,35 @@ public class RouterLeakTest {
     }
 
     @Test
-    public void directAfterTorNeedsConfirmation() throws Exception {
-        JSONObject direct = new JSONObject("{\"mode\":\"direct\"}");
-        net.core().setRoute(direct, false);
-        net.tor();
-        rejects("NEEDS_CONFIRM", () -> net.core().setRoute(direct, false));
-        assertEquals("NEEDS_CONFIRM", net.core().test(direct).code);
-        assertEquals("tor", state().getJSONObject("config").getString("mode"));
-        net.core().block("unset");
-        rejects("NEEDS_CONFIRM", () -> net.core().setRoute(direct, false));
-        net.restart();
-        rejects("NEEDS_CONFIRM", () -> net.core().setRoute(direct, false));
-        assertEquals("NEEDS_CONFIRM", net.core().test(direct).code);
+    public void hidingLessThanBeforeNeedsConfirmation() throws Exception {
+        JSONObject open = TestNet.config("https://instance.example");
+        net.core().setRoute(TestNet.DIRECT, false);
+        net.core().setRoute(open, false);
+        net.core().setRoute(TestNet.config("https://other.example"), false);
+        rejects("NEEDS_CONFIRM", () -> net.core().setRoute(TestNet.DIRECT, false));
+        net.core().setRoute(TestNet.config(TestNet.ONION), false);
+        net.core().setRoute(TestNet.config("http://name.i2p"), false);
+        for (int i = 0; i < 2; i++) {
+            for (JSONObject less : new JSONObject[] {TestNet.DIRECT, open}) {
+                rejects("NEEDS_CONFIRM", () -> net.core().setRoute(less, false));
+            }
+            assertEquals("NEEDS_CONFIRM", net.core().test(open, false).code);
+            // Neither blocking nor a restart makes it forget.
+            net.core().block("unset");
+            net.restart();
+        }
         nothingSent();
-        net.core().setRoute(direct, true);
+        net.core().setRoute(open, true);
+        rejects("NEEDS_CONFIRM", () -> net.core().setRoute(TestNet.DIRECT, false));
+        net.core().setRoute(TestNet.DIRECT, true);
         assertEquals("direct", state().getJSONObject("config").getString("mode"));
+    }
+
+    @Test
+    public void afterARetiredInstanceAnotherOneNeedsNoConfirmation() throws Exception {
+        net.core().block("retired-instance");
+        rejects("NEEDS_CONFIRM", () -> net.core().setRoute(TestNet.DIRECT, false));
+        net.core().setRoute(TestNet.config("https://instance.example"), false);
     }
 
     @Test
@@ -369,30 +380,29 @@ public class RouterLeakTest {
 
     @Test
     public void onlyListedHostsAreContacted() throws Exception {
-        for (RouterCore core : new RouterCore[] {net.direct(), net.tor()}) {
-            for (String url : new String[] {"https://evil.example/t/pinimg.com.jpg", "http://i.pinimg.com/a.jpg",
-                "https://i.pinimg.com.evil.example/a.jpg", "https://evil.example/https://i.pinimg.com/a.jpg",
-                "https://i.pinimg.com:444/a.jpg", "https://u@i.pinimg.com/a.jpg", "https://127.0.0.1/a.jpg", "https://i.pinimg.com/a?b",
-                "", "i.pinimg.com/a.jpg", "file:///data/a.jpg"}) {
-                rejects("NOT_ALLOWED", () -> core.openImage(url));
-                rejects("NOT_ALLOWED", () -> core.fetchToFile(url, 100));
-                core.prefetch(Collections.singletonList(url));
-            }
-            String[][] bad = {{"api", "https://www.pinterest.com/"}, {"api", "https://pinterest.com/resource/a"},
-                {"api", "https://www.pinterest.com/resource/../login"}, {"api", "http://www.pinterest.com/resource/a"},
-                {"api", "https://evil.example/resource/a"}, {"legacy-share", "https://paste.rs/"}, {"legacy-share", "https://paste.rs/a/b"},
-                {"legacy-share", "https://paste.rs/a?b"}, {"legacy-share", "https://paste.rs.evil.example/a"},
-                {"short-link", "https://pin.it/a/b"}, {"short-link", "https://pin.it/"}, {"other", TestNet.PIN}, {null, TestNet.PIN},
-                {"image", TestNet.JPG}, {"api", null}};
-            for (String[] b : bad) rejects("NOT_ALLOWED", () -> core.request("1", b[0], b[1]));
-            rejects("NOT_ALLOWED", () -> core.mediaCalls().newCall(new Request.Builder().url("https://evil.example/a.mp4").build()).execute());
-            rejects("NOT_ON_ROUTE", () -> core.request("1", "instance-search", "https://instance.example/search.php"));
+        RouterCore core = net.direct();
+        for (String url : new String[] {"https://evil.example/t/pinimg.com.jpg", "http://i.pinimg.com/a.jpg",
+            "https://i.pinimg.com.evil.example/a.jpg", "https://evil.example/https://i.pinimg.com/a.jpg",
+            "https://i.pinimg.com:444/a.jpg", "https://u@i.pinimg.com/a.jpg", "https://127.0.0.1/a.jpg", "https://i.pinimg.com/a?b",
+            "", "i.pinimg.com/a.jpg", "file:///data/a.jpg"}) {
+            rejects("NOT_ALLOWED", () -> core.openImage(url));
+            rejects("NOT_ALLOWED", () -> core.fetchToFile(url, 100));
+            core.prefetch(Collections.singletonList(url));
         }
+        String[][] bad = {{"api", "https://www.pinterest.com/"}, {"api", "https://pinterest.com/resource/a"},
+            {"api", "https://www.pinterest.com/resource/../login"}, {"api", "http://www.pinterest.com/resource/a"},
+            {"api", "https://evil.example/resource/a"}, {"legacy-share", "https://paste.rs/"}, {"legacy-share", "https://paste.rs/a/b"},
+            {"legacy-share", "https://paste.rs/a?b"}, {"legacy-share", "https://paste.rs.evil.example/a"},
+            {"short-link", "https://pin.it/a/b"}, {"short-link", "https://pin.it/"}, {"other", TestNet.PIN}, {null, TestNet.PIN},
+            {"image", TestNet.JPG}, {"api", null}};
+        for (String[] b : bad) rejects("NOT_ALLOWED", () -> core.request("1", b[0], b[1]));
+        rejects("NOT_ALLOWED", () -> core.mediaCalls().newCall(new Request.Builder().url("https://evil.example/a.mp4").build()).execute());
+        rejects("NOT_ON_ROUTE", () -> core.request("1", "instance-search", "https://instance.example/search.php"));
         nothingSent();
     }
 
     @Test
-    public void instanceRouteContactsTheInstanceOnly() throws Exception {
+    public void onlyTheInstanceIsContactedWhileOneIsOn() throws Exception {
         RouterCore core = net.instance("https://instance.example");
         rejects("NOT_ON_ROUTE", () -> api(core));
         rejects("NOT_ON_ROUTE", () -> core.request("1", "legacy-share", "https://paste.rs/abc"));
@@ -416,7 +426,8 @@ public class RouterLeakTest {
 
     @Test
     public void pathStyleInstanceAddress() throws Exception {
-        RouterCore core = net.route("{\"mode\":\"instance\",\"images\":\"path\",\"base\":\"https://instance.example/sub/\"}");
+        RouterCore core = net.core();
+        core.setRoute(TestNet.config("https://instance.example/sub/").put("images", "path"), false);
         net.web.enqueue(TestNet.picture());
         core.openImage(TestNet.JPG).close();
         assertEquals("/sub/i.pinimg.com/736x/aa/bb/cc.jpg", net.web.takeRequest().getPath());
@@ -438,7 +449,7 @@ public class RouterLeakTest {
 
     @Test
     public void redirectsToForeignOrPrivateHostsAreRefused() throws Exception {
-        for (RouterCore core : new RouterCore[] {net.direct(), net.tor(), net.instance("https://instance.example")}) {
+        for (RouterCore core : new RouterCore[] {net.direct(), net.instance("https://instance.example")}) {
             for (String to : new String[] {"https://evil.example/a.jpg", "https://192.168.1.1/a.jpg", "http://i.pinimg.com/b.jpg",
                 "https://localhost/a.jpg", "file:///a.jpg", "http://instance.example/a.jpg"}) {
                 net.web.enqueue(new MockResponse().setResponseCode(302).setHeader("Location", to));
@@ -453,9 +464,12 @@ public class RouterLeakTest {
             }
         }
         assertFalse(net.lookups.contains("evil.example"));
-        assertFalse(net.socks.targets.toString().contains("evil"));
         Set<String> to = new TreeSet<>(net.connections);
         assertEquals(new TreeSet<>(Collections.singletonList("151.101.0.84:443")), to);
+        RouterCore onion = net.onion();
+        net.plain.enqueue(new MockResponse().setResponseCode(302).setHeader("Location", "https://evil.example/a.jpg"));
+        rejects("NOT_ALLOWED", () -> onion.openImage(TestNet.JPG));
+        assertEquals(1, net.socks.targets.size());
     }
 
     @Test
@@ -613,7 +627,7 @@ public class RouterLeakTest {
         rejects("TIMEOUT", () -> api(net.direct()));
     }
 
-    // Changing the route
+    // Changing the setting
 
     private static String codeOf(CompletableFuture<?> f) throws Exception {
         try {
@@ -639,7 +653,7 @@ public class RouterLeakTest {
     }
 
     @Test
-    public void switchingRouteCancelsEverythingRunning() throws Exception {
+    public void switchingCancelsEverythingRunning() throws Exception {
         RouterCore core = net.direct();
         net.web.setDispatcher(new Dispatcher() {
             @Override
@@ -661,13 +675,13 @@ public class RouterLeakTest {
         assertEquals('x', film.read());
         for (int i = 0; i < 4; i++) net.web.takeRequest();
         int epoch = state().getInt("epoch");
-        net.tor();
+        net.onion();
         assertEquals(epoch + 1, state().getInt("epoch"));
         assertEquals("CANCELLED", codeOf(search));
         assertEquals("CANCELLED", codeOf(picture));
         assertEquals("CANCELLED", codeOf(file));
         rejects("CANCELLED", () -> TestNet.readAll(film));
-        // A player opened on the old route cannot keep using it.
+        // A player opened before cannot keep using it.
         int before = net.connections.size();
         rejects("CANCELLED", () -> player.newCall(new Request.Builder().url(TestNet.MP4).build()).execute());
         assertEquals(before, net.connections.size());
@@ -692,27 +706,50 @@ public class RouterLeakTest {
     // Test button
 
     @Test
-    public void testUsesTheGivenRouteWithoutSwitching() throws Exception {
+    public void testAsksTheGivenInstanceWithoutSwitching() throws Exception {
         net.direct();
         String before = net.core().stateJson();
-        net.web.enqueue(new MockResponse().setBody("{\"resource_response\":{}}"));
-        JSONObject tor = new JSONObject("{\"mode\":\"tor\",\"port\":" + net.socks.port() + "}");
-        assertNull(net.core().test(tor).code);
-        assertEquals(1, net.socks.targets.size());
-        nothingOutsideSocks();
-        net.web.enqueue(html(200));
-        assertEquals("BAD_CONTENT", net.core().test(tor).code);
-        net.web.enqueue(html(403));
-        assertEquals("BAD_CONTENT", net.core().test(tor).code);
-        assertEquals("INVALID_ROUTE", net.core().test(new JSONObject()).code);
-        JSONObject instance = new JSONObject().put("mode", "instance").put("images", "query").put("base", TestNet.ONION);
+        JSONObject onion = TestNet.config(TestNet.ONION);
         net.plain.enqueue(new MockResponse().setBody("<div class=\"img-container\">"));
-        assertNull(net.core().test(instance).code);
+        RouterCore.TestResult fine = net.core().test(onion, false);
+        assertNull(fine.code);
+        assertNull(fine.images);
+        assertEquals("/search.php?q=flowers", net.plain.takeRequest().getPath());
+        net.plain.enqueue(new MockResponse().setBody("<a class=\"img-result\"><img src=\"/i.pinimg.com/236x/a.jpg\">"));
+        assertEquals("path", net.core().test(onion, false).images);
         net.plain.enqueue(new MockResponse().setBody("<html>checking your browser</html>"));
-        assertEquals("BAD_CONTENT", net.core().test(instance).code);
+        assertEquals("BAD_CONTENT", net.core().test(onion, false).code);
+        net.plain.enqueue(html(403));
+        assertEquals("BAD_CONTENT", net.core().test(onion, false).code);
+        assertEquals("INVALID_ROUTE", net.core().test(new JSONObject(), true).code);
+        assertEquals("INVALID_ROUTE", net.core().test(TestNet.DIRECT, true).code);
         net.socks.close();
-        assertEquals("ROUTE_DOWN", net.core().test(tor).code);
+        assertEquals("ROUTE_DOWN", net.core().test(onion, false).code);
         assertEquals(before, net.core().stateJson());
+        nothingOutsideSocks();
+        assertEquals(0, net.web.getRequestCount());
+    }
+
+    @Test
+    public void searchResultsTeachTheFormOfPictureAddresses() throws Exception {
+        RouterCore core = net.onion();
+        int epoch = state().getInt("epoch");
+        net.plain.enqueue(new MockResponse().setBody("<img src=\"/logo.png\"><img alt='' src='/i.pinimg.com/236x/a.jpg'>"));
+        search(core);
+        net.plain.takeRequest();
+        net.plain.enqueue(TestNet.picture());
+        core.openImage(TestNet.JPG).close();
+        assertEquals("/i.pinimg.com/736x/aa/bb/cc.jpg", net.plain.takeRequest().getPath());
+        // Kept, and not mistaken for a new choice.
+        assertEquals(epoch, state().getInt("epoch"));
+        net.restart();
+        assertEquals("path", state().getJSONObject("config").getString("images"));
+        net.plain.enqueue(new MockResponse().setBody("<p>No pictures</p>"));
+        search(net.core());
+        assertEquals("path", state().getJSONObject("config").getString("images"));
+        net.plain.enqueue(new MockResponse().setBody("<img src=\"/image_proxy.php?url=https://i.pinimg.com/236x/a.jpg\">"));
+        search(net.core());
+        assertEquals("query", state().getJSONObject("config").getString("images"));
         nothingOutsideSocks();
     }
 
@@ -751,12 +788,12 @@ public class RouterLeakTest {
     }
 
     @Test
-    public void routeListenerHearsEveryChange() throws Exception {
+    public void listenerHearsEveryChange() throws Exception {
         List<String> heard = new java.util.ArrayList<>();
         java.util.function.Consumer<String> first = heard::add;
         java.util.function.Consumer<String> second = heard::add;
         net.core().onChange(first);
-        net.tor();
+        net.onion();
         assertEquals(Collections.singletonList(net.core().stateJson()), heard);
         net.core().onChange(second);
         net.core().offChange(first);

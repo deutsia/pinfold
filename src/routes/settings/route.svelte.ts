@@ -1,6 +1,6 @@
 import { Router, type RouteState } from '$lib/native/index.ts';
 
-/** The route as the router reports it, kept up to date while a screen shows it. Call it while a component is being set up. */
+/** Whether an instance is on, as the router reports it, kept up to date while a screen shows it. Call it while a component is being set up. */
 export function watchRoute(): { readonly state: RouteState | null; readonly failed: boolean; put(s: RouteState): void } {
 	let state = $state.raw<RouteState | null>(null);
 	let failed = $state(false);

@@ -1,6 +1,6 @@
 export type PinId = string;
 
-/** url is always the original https pinimg address. Never a proxy address. w/h are 0 when unknown. */
+/** url is always the original https pinimg address. Never one at an instance. w/h are 0 when unknown. */
 export interface ImageRef { url: string; w: number; h: number }
 export interface ImageSet {
 	/** ascending by width, at least one entry */
@@ -49,9 +49,9 @@ export interface Page<T> { items: T[]; next: string | null }
 
 export type FailureKind =
 	| 'offline'          // no network at all
-	| 'route-down'       // Tor, I2P or proxy did not answer. Nothing was sent
-	| 'route-blocked'    // no usable route configured
-	| 'not-on-route'     // this route cannot do this
+	| 'route-down'       // the instance, or the app that leads to it, did not answer
+	| 'route-blocked'    // the instance setting is damaged or missing
+	| 'not-on-route'     // an instance cannot do this
 	| 'refused'          // 403, 429, bot check, login wall
 	| 'not-found'
 	| 'unreadable'       // answered, but not in a form we know

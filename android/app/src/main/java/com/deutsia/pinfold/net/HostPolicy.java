@@ -18,7 +18,7 @@ final class HostPolicy {
     private HostPolicy() {}
 
     static void check(RouteConfig route, Kind kind, HttpUrl url) throws RouteException {
-        if (route.mode == RouteConfig.Mode.INSTANCE) {
+        if (route.isInstance()) {
             if (kind != Kind.INSTANCE_SEARCH && kind != Kind.IMAGE) throw new RouteException("NOT_ON_ROUTE");
         } else if (kind == Kind.INSTANCE_SEARCH) {
             throw new RouteException("NOT_ON_ROUTE");
@@ -29,7 +29,7 @@ final class HostPolicy {
     }
 
     private static boolean allowed(RouteConfig route, Kind kind, HttpUrl url) {
-        if (route.mode == RouteConfig.Mode.INSTANCE) return route.owns(url);
+        if (route.isInstance()) return route.owns(url);
         if (!url.isHttps() || url.port() != 443) return false;
         String host = url.host();
         String path = url.encodedPath();

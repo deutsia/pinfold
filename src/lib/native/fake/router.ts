@@ -14,9 +14,6 @@ function capsOf(config: RouteConfig | null): RouteState['caps'] {
 const LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
 const LAST = '[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?';
 const NAME = new RegExp(`^(?:${LABEL}\\.)+${LAST}$`);
-const SINGLE_NAME = new RegExp(`^${LAST}$`);
-const BYTE = '(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
-const IPV4 = new RegExp(`^(?:${BYTE}\\.){3}${BYTE}$`);
 const ONION = /^(?:.+\.)?[a-z2-7]{56}\.onion$/;
 const LOCAL = /^(?:.+\.)?(?:localhost|local|localdomain|internal|intranet|lan|home|corp|private|home\.arpa|test|invalid)$/;
 const BASE = /^https?:\/\/[^/\\?#@%\s]+(?:\/[A-Za-z0-9._~-]+)*\/?$/i;
@@ -30,13 +27,6 @@ function parse(text: string): URL | null {
 	}
 }
 
-function validHost(h: unknown): boolean {
-	if (typeof h !== 'string') return false;
-	const host = h.trim().toLowerCase();
-	return (IPV4.test(host) || SINGLE_NAME.test(host) || NAME.test(host)) && host.length <= 253 && !/\.(?:onion|i2p)$/.test(host);
-}
-const validPort = (p: unknown) => Number.isInteger(p) && (p as number) > 0 && (p as number) < 65536;
-
 function validInstance(base: unknown): boolean {
 	if (typeof base !== 'string' || !BASE.test(base.trim())) return false;
 	const parsed = parse(base.trim());
@@ -48,25 +38,20 @@ function validInstance(base: unknown): boolean {
 }
 
 function validRoute(c: RouteConfig | undefined): boolean {
-	switch (c?.mode) {
-		case 'direct':
-			return true;
-		case 'tor':
-			return validPort(c.port);
-		case 'proxy':
-			return (c.type === 'socks5' || c.type === 'http') && validHost(c.host) && validPort(c.port);
-		case 'instance':
-			return validInstance(c.base) && (c.images === 'query' || c.images === 'path');
-		default:
-			return false;
-	}
+	if (c?.mode !== 'instance') return c?.mode === 'direct';
+	return validInstance(c.base) && (c.images === undefined || c.images === 'query' || c.images === 'path');
+}
+
+/** RouteConfig.privacy() in Java. */
+function privacy(c: RouteConfig): number {
+	return c.mode === 'direct' ? 0 : /\.(?:onion|i2p)$/i.test(new URL(c.base).hostname) ? 2 : 1;
 }
 
 function createFakeRouter() {
 	let config: RouteConfig | null;
 	let blocked: BlockReason | null;
-	/** Set once a route other than direct was in use, until direct is confirmed. */
-	let guarded: boolean;
+	/** privacy() of what was used last. Anything that hides less has to be confirmed. */
+	let guard: number;
 	let epoch: number;
 	let cacheMax: number;
 	const listeners = new Set<(s: RouteState) => void>();
@@ -87,7 +72,7 @@ function createFakeRouter() {
 			const route = readSeed().route ?? {};
 			blocked = route.blocked ?? null;
 			config = blocked ? null : (route.config ?? { mode: 'direct' });
-			guarded = config ? config.mode !== 'direct' : blocked !== 'unset';
+			guard = config ? privacy(config) : blocked === 'unset' ? 0 : blocked === 'damaged' ? 2 : 1;
 			epoch = 1;
 			cacheMax = 250 * 1024 * 1024;
 			cancelAll();
@@ -162,23 +147,23 @@ function createFakeRouter() {
 
 	const plugin: RouterPlugin = {
 		getRoute: async () => state(),
-		async setRoute({ config: next, confirmDirect }) {
+		async setRoute({ config: next, confirmed }) {
 			if (!validRoute(next)) throw nativeError('INVALID_ROUTE');
-			const direct = next.mode === 'direct';
-			if (direct && guarded && confirmDirect !== true) throw nativeError('NEEDS_CONFIRM');
-			guarded = !direct;
-			return change(next, null);
+			if (privacy(next) < guard && confirmed !== true) throw nativeError('NEEDS_CONFIRM');
+			guard = privacy(next);
+			return change(next.mode === 'direct' ? next : { ...next, base: next.base.trim().replace(/\/$/, ''), images: next.images ?? 'query' }, null);
 		},
 		async block({ reason }) {
-			guarded ||= reason !== 'unset';
+			guard = Math.max(guard, reason === 'unset' ? 0 : reason === 'damaged' ? 2 : 1);
 			return change(null, reason);
 		},
-		async testRoute({ config: tested }) {
-			if (!validRoute(tested)) return { ok: false, code: 'INVALID_ROUTE', ms: 0 };
+		async testRoute({ config: tested, confirmed }) {
+			const refused = (code: RouterCode) => ({ ok: false, code, ms: 0, images: null });
+			if (tested.mode === 'direct' || !validRoute(tested)) return refused('INVALID_ROUTE');
 			// The test itself would show the real address.
-			if (tested.mode === 'direct' && guarded) return { ok: false, code: 'NEEDS_CONFIRM', ms: 0 };
+			if (privacy(tested) < guard && confirmed !== true) return refused('NEEDS_CONFIRM');
 			await pause(control.delayMs);
-			return { ok: control.testCode === null, code: control.testCode, ms: control.delayMs };
+			return { ok: control.testCode === null, code: control.testCode, ms: control.delayMs, images: control.testCode ? null : 'query' };
 		},
 		request({ id, kind, url }) {
 			return new Promise((resolve, reject) => {

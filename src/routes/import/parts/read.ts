@@ -2,7 +2,7 @@ import { send } from '$lib/api/request.ts';
 import { ApiError } from '$lib/api/types.ts';
 import { BackupError, LIMITS, readBackup, type BackupPreview } from '$lib/data/backup.ts';
 import { readLegacyShare, type LegacyShare } from '$lib/data/legacy.ts';
-import { codeOf, Device, type RouteConfig } from '$lib/native/index.ts';
+import { codeOf, Device } from '$lib/native/index.ts';
 import { nativeText } from '$lib/ui/index.ts';
 
 export type Found = { kind: 'file'; preview: BackupPreview } | { kind: 'share'; share: LegacyShare };
@@ -44,7 +44,7 @@ export async function pickFile(): Promise<Found | null> {
 	return text === null ? null : readFile(text);
 }
 
-/** Gets an old collection from paste.rs. Throws ImportProblem, or ApiError when the connection is the reason. */
+/** Gets an old collection from paste.rs. Throws ImportProblem, or ApiError when paste.rs was not reached. */
 export async function getOldShare(url: string, signal: AbortSignal): Promise<LegacyShare> {
 	let reply: Awaited<ReturnType<typeof send>>;
 	try {
@@ -54,6 +54,7 @@ export async function getOldShare(url: string, signal: AbortSignal): Promise<Leg
 		if (e instanceof ApiError && (e.kind === 'refused' || e.kind === 'unreadable')) {
 			throw new ImportProblem('paste.rs sent something Pinfold cannot use.');
 		}
+		if (e instanceof ApiError && e.kind === 'route-down') throw new ImportProblem('paste.rs cannot be reached right now.');
 		throw e;
 	}
 	if (reply.status === 404 || reply.status === 410) throw new ImportProblem('paste.rs does not have this collection any more.');
@@ -62,18 +63,4 @@ export async function getOldShare(url: string, signal: AbortSignal): Promise<Leg
 	const share = readLegacyShare(reply.body);
 	if (!share) throw new ImportProblem('What is behind this code is not a Pinfold collection.');
 	return share;
-}
-
-/** Who learns what when the code is fetched. */
-export function whoSees(route: RouteConfig | null): string {
-	switch (route?.mode) {
-		case 'direct':
-			return 'paste.rs and Pinterest see your internet address and what is asked for.';
-		case 'tor':
-			return 'The requests go through Tor. paste.rs and Pinterest see what is asked for, but not your internet address.';
-		case 'proxy':
-			return 'The requests go through your proxy. paste.rs and Pinterest see its address and what is asked for.';
-		default:
-			return '';
-	}
 }

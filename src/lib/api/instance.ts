@@ -2,7 +2,7 @@ import { refused, type Reply } from './request.ts';
 import { ApiError, type Page, type PersonRef, type Pin } from './types.ts';
 import { canonicalImageUrl, parsePinterestLink, safeColor } from './urls.ts';
 
-/** Marks our own cursors, so one from another route is never sent to an instance or the other way round. */
+/** Marks our own cursors, so one from Pinterest is never sent to an instance or the other way round. */
 const CURSOR = 'instance:';
 export const isInstanceCursor = (cursor: string) => cursor.startsWith(CURSOR);
 

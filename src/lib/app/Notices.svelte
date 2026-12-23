@@ -1,36 +1,31 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { forgetDamaged, readDamaged } from '../data/migrate.ts';
-	import { Device } from '../native/index.ts';
+	import { WHY_ASK } from '../instance.ts';
+	import { Device, Router } from '../native/index.ts';
 	import { Button, Confirm, nativeText, Sheet, toast } from '../ui/index.ts';
 	import { app } from './app.svelte.ts';
 	import { openScreen } from './moves.svelte.ts';
 
-	/** Things to settle once the app is open: a connection to choose, old data that could not be read. */
-	let { onidle }: { onidle: (idle: boolean) => void } = $props();
-
-	const WHY = {
-		unset: 'No connection is chosen on this phone.',
-		damaged: 'The connection you had chosen could not be read, and Pinfold does not guess.',
-		'retired-instance': 'The instance you used before no longer works.'
-	};
+	/** Things to settle once the app is open: an instance that can no longer be used, old data that could not be read. */
+	let { onidle, onchosen }: { onidle: (idle: boolean) => void; onchosen: () => void } = $props();
 
 	const blocked = $derived(app.firstRun ? null : (app.route?.blocked ?? null));
 	const names = $derived(app.report?.damaged.map(plainName) ?? []);
 
-	let routeSeen = $state(false);
+	let instanceSeen = $state(false);
 	let damagedSeen = $state(false);
 	let discarding = $state(false);
 	let busy = $state(false);
 
-	/** The privacy screens say the same themselves, and are where this leads. */
-	const askRoute = $derived(blocked !== null && !routeSeen && !page.url.pathname.startsWith('/settings/privacy'));
-	const askDamaged = $derived(!askRoute && names.length > 0 && !damagedSeen);
+	/** The screen this leads to says the same itself. */
+	const askInstance = $derived(blocked !== null && !instanceSeen && page.url.pathname !== '/settings/instance');
+	const askDamaged = $derived(!askInstance && names.length > 0 && !damagedSeen);
 	let why = $state('');
 	$effect(() => {
-		if (blocked) why = WHY[blocked];
+		if (blocked) why = WHY_ASK[blocked];
 	});
-	$effect(() => onidle(!askRoute && !askDamaged && !discarding));
+	$effect(() => onidle(!askInstance && !askDamaged && !discarding));
 
 	$effect(() => {
 		const { status, counts } = app.report ?? {};
@@ -53,6 +48,18 @@
 	}
 	const joined = $derived(new Intl.ListFormat('en', { type: 'conjunction' }).format([...new Set(names)]));
 
+	async function goWithout() {
+		busy = true;
+		try {
+			// The sheet has said what this means.
+			await Router.setRoute({ config: { mode: 'direct' }, confirmed: true });
+			onchosen();
+		} catch {
+			toast('Not changed. The phone could not store it.');
+		} finally {
+			busy = false;
+		}
+	}
 	async function exportText() {
 		busy = true;
 		try {
@@ -80,18 +87,17 @@
 	}
 </script>
 
-<Sheet open={askRoute} title="Choose a connection" onclose={() => (routeSeen = true)}>
-	<p>{why} Nothing is sent until you choose one. What you saved is still here.</p>
+<Sheet open={askInstance} title="Pinterest or an instance?" onclose={() => (instanceSeen = true)}>
+	<p>{why} You can use Pinterest itself, which then sees your internet address, or pick another instance.</p>
 	<div class="buttons">
+		<Button kind="main" wide {busy} onclick={goWithout}>Use Pinterest</Button>
 		<Button
-			kind="main"
 			wide
 			onclick={() => {
-				routeSeen = true;
-				void openScreen('/settings/privacy');
-			}}>Choose a connection</Button
+				instanceSeen = true;
+				void openScreen('/settings/instance');
+			}}>Pick another instance</Button
 		>
-		<Button wide onclick={() => (routeSeen = true)}>Later</Button>
 	</div>
 </Sheet>
 

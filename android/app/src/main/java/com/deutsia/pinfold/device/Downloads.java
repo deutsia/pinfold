@@ -18,7 +18,7 @@ import java.util.Set;
 final class Downloads {
     static final long MAX_IMAGE = 40L * 1024 * 1024;
     static final long MAX_VIDEO = 300L * 1024 * 1024;
-    /** The next address would fail the same way, and on Tor every attempt takes half a minute. */
+    /** The next address would fail the same way, and through I2P every attempt takes up to a minute. */
     private static final Set<String> FINAL = Set.of("BLOCKED", "ROUTE_DOWN", "OFFLINE", "CANCELLED", "STORAGE_FULL");
 
     interface Source {

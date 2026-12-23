@@ -119,21 +119,18 @@ test('search, a board, its owner: follow and hide, and take both back in the set
 	await close();
 });
 
-test('another route: nothing goes out on the old one, and what the new one cannot do is said', async () => {
+test('with an instance on, nothing goes to Pinterest, and what the instance cannot do is said', async () => {
 	const { page, problems, close } = await app.open('/', { seed: USED });
 	await pins(page).first().waitFor();
 	await place(page, 'Library');
 	await link(page, 'Open settings').click();
-	await link(page, /^Privacy/).click();
-	await link(page, /^Route/).click();
-	await page.getByRole('radio', { name: /instance/i }).click();
-	await button(page, 'Use this instance').waitFor();
+	await link(page, /^Binternet instance Off/).click();
 	await page.getByLabel('Address').fill('https://binternet.example.org');
 	const before = (await requests(page)).length;
-	await button(page, 'Use this instance').click();
-	await says(page, /^Now in use/);
+	await page.getByRole('switch', { name: 'Use an instance' }).click();
+	await says(page, 'Now using binternet.example.org');
 	await button(page, 'Go back').click();
-	await button(page, 'Go back').click();
+	await link(page, /^Binternet instance binternet\.example\.org/).waitFor();
 	await button(page, 'Go back').click();
 	await arrive(page, '/library');
 	await place(page, 'Search');
@@ -145,7 +142,7 @@ test('another route: nothing goes out on the old one, and what the new one canno
 	for (const r of sent) expect(r).toEqual({ kind: 'instance-search', url: expect.stringMatching(/^https:\/\/binternet\.example\.org\//) });
 
 	await page.getByRole('tab', { name: 'Boards' }).click();
-	await page.getByText('This connection cannot do that.').waitFor();
+	await page.getByText('The instance cannot do that.').waitFor();
 	expect((await requests(page)).every((r, i) => i < before || r.kind === 'instance-search')).toBe(true);
 	expect(problems).toEqual([]);
 	await close();

@@ -14,17 +14,17 @@ export function notSaved(r: SaveResult): string {
 	return !r.ok && r.reason === 'full' ? "Not saved. The phone's storage is full." : 'Not saved. The phone could not store it.';
 }
 
-/** One sentence for an error from a native plugin. With the route it can name what does not answer. */
-export function nativeText(e: unknown, route: RouteConfig | null = null): string {
+/** One sentence for an error from a native plugin. With `config` it can name what does not answer. */
+export function nativeText(e: unknown, config: RouteConfig | null = null): string {
 	switch (codeOf(e)) {
 		case 'BLOCKED':
-			return 'Choose a connection first. Nothing was sent.';
+			return describe('route-blocked').title;
 		case 'ROUTE_DOWN':
-			return describe('route-down', route).title;
+			return describe('route-down', config).title;
 		case 'OFFLINE':
 			return 'No connection.';
 		case 'NOT_ON_ROUTE':
-			return 'This connection cannot do that.';
+			return describe('not-on-route').title;
 		case 'TIMEOUT':
 			return 'The answer took too long.';
 		case 'TOO_LARGE':

@@ -136,7 +136,7 @@
 					<p>{problem.text}</p>
 					<div>
 						{#if problem.retry}<Button kind="main" onclick={play}>Try again</Button>{/if}
-						{#if problem.connection}<Button href="/settings/privacy">Connection settings</Button>{/if}
+						{#if problem.instance}<Button href="/settings/instance">Instance settings</Button>{/if}
 					</div>
 				</div>
 			{:else}

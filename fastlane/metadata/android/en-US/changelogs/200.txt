@@ -2,6 +2,6 @@ A new Pinfold.
 • Home shows topics, boards and people you follow
 • Favorites and collages are now together in Library
 • Search also finds videos, boards and people
-• New connections: Tor and proxy. Pinfold stops when a connection fails
+• Binternet instances, also on I2P and Tor, are now one setting
 • Collections are passed on as files. Old links can still be opened
 • Backups, app lock, dark and black themes

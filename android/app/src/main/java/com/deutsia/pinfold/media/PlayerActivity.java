@@ -204,7 +204,7 @@ public class PlayerActivity extends Activity {
 
     private void fail(Exception cause) {
         failed = true;
-        failure = FailureText.of(cause, Router.get(this).routeStateJson());
+        failure = FailureText.of(cause);
         stopPlayer();
         showState();
         showControls();

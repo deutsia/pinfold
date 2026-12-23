@@ -67,7 +67,7 @@ test('a source that fails leaves the others, shows its old pictures, and is trie
 	expect(bad.load).toHaveBeenCalledTimes(2);
 });
 
-test('something this connection cannot do is not asked again', async () => {
+test('something an instance cannot do is not asked again', async () => {
 	const good = source('good', 1000, [1, 1]);
 	const board = source('board', 5000, ['not-on-route']);
 	const load = blend({ sources: () => [good, board] });

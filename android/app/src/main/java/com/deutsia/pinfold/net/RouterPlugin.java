@@ -79,8 +79,12 @@ public class RouterPlugin extends Plugin {
 
     @PluginMethod
     public void setRoute(PluginCall call) {
-        boolean confirmed = Boolean.TRUE.equals(call.getBoolean("confirmDirect", false));
+        boolean confirmed = confirmed(call);
         changes.execute(() -> answer(call, () -> new JSObject(core.setRoute(call.getObject("config"), confirmed))));
+    }
+
+    private static boolean confirmed(PluginCall call) {
+        return Boolean.TRUE.equals(call.getBoolean("confirmed", false));
     }
 
     @PluginMethod
@@ -91,8 +95,8 @@ public class RouterPlugin extends Plugin {
     @PluginMethod
     public void testRoute(PluginCall call) {
         requests.execute(() -> answer(call, () -> {
-            RouterCore.TestResult r = core.test(call.getObject("config"));
-            return new JSObject().put("ok", r.code == null).put("code", orNull(r.code)).put("ms", r.ms);
+            RouterCore.TestResult r = core.test(call.getObject("config"), confirmed(call));
+            return new JSObject().put("ok", r.code == null).put("code", orNull(r.code)).put("ms", r.ms).put("images", orNull(r.images));
         }));
     }
 

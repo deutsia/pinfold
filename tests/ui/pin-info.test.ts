@@ -41,14 +41,22 @@ test('a size learned from the file is used only when the pin has none', () => {
 	expect(pinSize(known).w).toBe(736);
 });
 
-test('a route that is down is named, and a direct connection is never offered', () => {
-	const of = (base: string) => failureText('route-down', { mode: 'instance', base, images: 'path' }).title;
-	expect(failureText('route-down', { mode: 'tor', port: 9050 }).title).toBe('Tor is not running. Nothing was sent.');
-	expect(of('http://abc.onion')).toMatch(/^Tor/);
-	expect(of('http://abc.i2p/x')).toMatch(/^I2P/);
-	expect(of('https://bn.example.org')).toMatch(/^The instance/);
-	expect(nativeText(Object.assign(new Error('ROUTE_DOWN'), { code: 'ROUTE_DOWN' }), { mode: 'tor', port: 9050 })).toBe('Tor is not running. Nothing was sent.');
-	expect(JSON.stringify(failureText('route-down', null))).not.toMatch(/direct/i);
+test('with an instance on, every failure names the instance, and offers its settings', () => {
+	const on = (base: string) => ({ mode: 'instance', base }) as const;
+	const down = (base: string) => failureText('route-down', on(base));
+	for (const base of ['http://abc.onion', 'http://abc.i2p/x', 'https://bn.example.org']) {
+		expect(down(base).title).toBe('The instance is not answering.');
+		for (const kind of ['route-down', 'refused', 'unreadable', 'timeout'] as const) {
+			const text = failureText(kind, on(base));
+			expect(text.remedies).toEqual(['retry', 'instance']);
+			expect(text.title + text.text).not.toMatch(/Pinterest/);
+		}
+	}
+	expect(down('http://abc.onion').text).toMatch(/Tor app/);
+	expect(down('http://abc.i2p/x').text).toMatch(/I2P app/);
+	expect(down('https://bn.example.org').text).toMatch(/pick another/);
+	expect(nativeText(Object.assign(new Error('ROUTE_DOWN'), { code: 'ROUTE_DOWN' }), on('http://a.i2p'))).toBe('The instance is not answering.');
+	expect(failureText('route-down')).toMatchObject({ title: 'Pinterest cannot be reached right now.', remedies: ['retry'] });
 });
 
 test('after a refusal the retry stays locked for the asked time', () => {

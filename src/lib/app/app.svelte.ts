@@ -14,7 +14,7 @@ export type Phase =
 	| 'unreadable'
 	| 'ready';
 
-/** There from the first start until "Start" was tapped, also when a connection was chosen in between. */
+/** There from the first start until "Start" was tapped, also when an instance was turned on in between. */
 const FIRST_RUN = { ns: 'meta', k: 'first-run' } as const;
 
 let phase = $state<Phase>('starting');
@@ -49,7 +49,7 @@ async function readRoute() {
 		listening = true;
 		await Router.addListener('route', (next) => {
 			route = next;
-			// Lists that came over the old connection.
+			// Lists that came from where pictures came from before.
 			clearScreens();
 		}).catch(() => (listening = false));
 	}
@@ -59,7 +59,7 @@ async function readRoute() {
 async function isFirstRun(): Promise<boolean> {
 	if (settings.current.onboarded) return false;
 	if (route?.blocked === 'unset') {
-		// If this fails nothing is lost: without a route the router lets nothing out.
+		// If this fails nothing is lost: without a setting the router lets nothing out.
 		await Store.write({ ops: [{ ...FIRST_RUN, v: 'true' }] }).catch(() => {});
 		return true;
 	}
@@ -68,7 +68,7 @@ async function isFirstRun(): Promise<boolean> {
 }
 
 /**
- * Old data, settings, route, then the screens. Never rejects; `app.phase` tells how it went, and calling it again
+ * Old data, settings, the instance, then the screens. Never rejects; `app.phase` tells how it went, and calling it again
  * tries again. With `skipMove` the app opens without what could not be moved. The next start tries that again.
  */
 export async function boot({ skipMove = false } = {}): Promise<void> {
@@ -109,7 +109,7 @@ export async function agree(keepOnPhone: boolean): Promise<StartResult> {
 	if (!saved.ok) return saved;
 	if (!route?.config) {
 		try {
-			// No confirmDirect: when another route was in use before, this must fail.
+			// Not confirmed: when an instance was in use before, this must fail.
 			route = await Router.setRoute({ config: { mode: 'direct' } });
 		} catch {
 			await settings.set({ onboarded: false });

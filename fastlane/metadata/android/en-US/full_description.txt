@@ -10,11 +10,10 @@ Pinfold shows public pictures from Pinterest without an account. It has no ads o
 • Download pictures and videos to your gallery.
 • Pass a collection on as a file, and keep a backup of everything.
 
-<b>Choose who sees what</b>
-• Connect directly, through Tor, through a proxy, or through a Binternet instance. Tor needs a Tor app such as Orbot.
-• If the connection you chose fails, Pinfold stops and says so. It never changes to another one by itself.
+<b>Private</b>
+• No account, no cookies, no statistics. Pinterest sees your internet address and what you search for, like any website.
+• Or search through a Binternet instance, also on I2P or Tor with an app for it. Boards, people and videos do not work through an instance.
 • Viewing history is off until you turn it on.
-• With a direct connection, Pinterest sees your internet address and what you search for. The app explains this for each connection, and lists what it cannot hide.
 
 What you save stays on your phone. Pinfold does not encrypt it.
 

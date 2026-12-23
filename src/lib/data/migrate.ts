@@ -209,7 +209,7 @@ function routeOf(old: OldData): RouteConfig | BlockReason {
 	return { mode: 'instance', base: href.replace(/\/+$/, ''), images: hostname === I2P_INSTANCE ? 'path' : 'query' };
 }
 
-/** Sets the route once. A route chosen since, or by an earlier attempt, is left alone. True = the user must choose. */
+/** Turns the old instance on, once. What was chosen since, or by an earlier attempt, is left alone. True = the user must choose. */
 async function moveRoute(old: OldData): Promise<boolean> {
 	try {
 		if ((await Router.getRoute()).blocked !== 'unset') return await routeBlocked();
@@ -220,7 +220,7 @@ async function moveRoute(old: OldData): Promise<boolean> {
 			try {
 				await Router.setRoute({ config: wanted });
 			} catch {
-				// Never direct instead: the user had asked for something else.
+				// Never Pinterest instead: the user had asked for something else.
 				await Router.block({ reason: 'damaged' });
 			}
 		}

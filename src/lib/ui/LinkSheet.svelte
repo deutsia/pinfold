@@ -40,7 +40,7 @@
 			{#if address.startsWith('http:')}
 				This address is not encrypted. Others on the network can see and change the page.
 			{:else}
-				It opens in your browser, which does not use the connection chosen in Pinfold.
+				It opens in your browser.
 			{/if}
 		</p>
 		<div class="buttons">
