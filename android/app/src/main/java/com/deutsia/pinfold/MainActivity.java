@@ -22,9 +22,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(StorePlugin.class);
         registerPlugin(DevicePlugin.class);
         registerPlugin(PlayerPlugin.class);
-        // Same layout on every API level: the page draws behind both bars.
-        EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
+        // Same layout on every API level: the page draws behind both bars. Before super.onCreate() it would build the
+        // window with the splash theme, which has a title bar.
+        EdgeToEdge.enable(this);
         // Null when this phone has no usable WebView.
         if (bridge == null) return;
 
