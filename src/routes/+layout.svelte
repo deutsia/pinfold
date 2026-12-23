@@ -61,8 +61,9 @@
 		if (page.route.id !== '/dev-kit') showAppearance(settings.current);
 		void passSettings();
 	});
+	const listens = $derived(ready && path !== '/welcome' && settled);
 	$effect(() => {
-		if (ready && path !== '/welcome' && settled) return listen();
+		if (listens) return listen();
 	});
 </script>
 

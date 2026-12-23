@@ -24,7 +24,7 @@ async function start(seed: FakeSeed) {
 	const setCache = vi.spyOn(native.Router, 'setCache');
 	return { ...shell, ...native, fakes, settings, setCache, passSettings };
 }
-const OLD = { 'pinfold-favorites': [{ id: '12', title: 'A', images: { '236x': { url: 'https://i.pinimg.com/236x/a/b/c.jpg' } } }] };
+const OLD = { 'pinfold-favorites': [{ id: '12', title: 'A', images: { '236x': 'https://i.pinimg.com/236x/a/b/c.jpg' } }] };
 
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());

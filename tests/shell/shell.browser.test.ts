@@ -4,6 +4,7 @@ import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import type { FakeSeed } from '../../src/lib/native/fake/control.ts';
 import type { Incoming, Op } from '../../src/lib/native/index.ts';
+import { drawnPictures } from '../ui/art.ts';
 import { startHarness, type Harness, type OpenOptions } from '../harness/browser.ts';
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -302,13 +303,14 @@ async function withOld(old: Record<string, string>, seed: FakeSeed, before?: (pa
 		window.__pinfoldSeed = seed;
 		for (const [k, v] of Object.entries(old)) localStorage.setItem(k, v);
 	}, { old, seed });
+	await drawnPictures(opened.page);
 	await before?.(opened.page);
 	await opened.page.goto(app.origin, { waitUntil: 'load' });
 	return opened;
 }
 const oldPins = (n: number) =>
 	Array.from({ length: n }, (_, i) => ({
-		id: String(1000 + i), title: `Old pin ${i}`, images: { '236x': { url: `https://i.pinimg.com/236x/aa/bb/cc/sample${i}.jpg` } }
+		id: String(1000 + i), title: `Old pin ${i}`, images: { '236x': `https://i.pinimg.com/236x/aa/bb/cc/sample${i}.jpg` }
 	}));
 
 test('old data: one message after the move, and damaged text can be kept', async () => {

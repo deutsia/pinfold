@@ -96,6 +96,6 @@ export function receive(i: Incoming): void {
 
 /** Android keeps what arrives until this is called, so call it when the screens are there. */
 export function listen(): () => void {
-	const listening = Device.addListener('incoming', receive);
+	const listening = Device.addListener('incoming', (i) => receive(i));
 	return () => void listening.then((l) => l.remove()).catch(() => {});
 }
