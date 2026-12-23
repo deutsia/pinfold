@@ -1,0 +1,116 @@
+<script lang="ts" module>
+	export interface Job { text: string; done: number; total: number }
+</script>
+
+<script lang="ts">
+	import { Button, Icon, type IconName } from '$lib/ui/index.ts';
+	import { number } from './local.ts';
+
+	interface Props {
+		count: number;
+		/** Work that is going on. It takes the place of the buttons. */
+		job: Job | null;
+		onadd: () => void;
+		ondownload: () => void;
+		onremove: () => void;
+		onstop: () => void;
+	}
+	let { count, job, onadd, ondownload, onremove, onstop }: Props = $props();
+
+	const actions: { icon: IconName; word: string; name: string; run: () => void }[] = [
+		{ icon: 'plus', word: 'Add to', name: 'Add to a collection', run: () => onadd() },
+		{ icon: 'download', word: 'Download', name: 'Download selected pins', run: () => ondownload() },
+		{ icon: 'delete', word: 'Remove', name: 'Remove selected pins', run: () => onremove() }
+	];
+	let height = $state(0);
+
+	// Messages have to sit above this bar, which lies over the main one.
+	$effect(() => {
+		document.body.style.setProperty('--bar-height', `${height}px`);
+		return () => document.body.style.removeProperty('--bar-height');
+	});
+</script>
+
+<div class="space" style:height="{height}px"></div>
+<div class="bar" role="toolbar" aria-label="Selected pins" bind:offsetHeight={height}>
+	{#if job}
+		<div class="job">
+			<p role="status">{job.text} {number(Math.min(job.done + 1, job.total))} of {number(job.total)}</p>
+			<Button kind="quiet" onclick={onstop}>Stop</Button>
+			<span class="line" style:transform="scaleX({job.done / job.total})"></span>
+		</div>
+	{:else}
+		{#each actions as a (a.icon)}
+			<button type="button" class="act" aria-label={a.name} disabled={count === 0} onclick={a.run}>
+				<Icon name={a.icon} />
+				<span>{a.word}</span>
+			</button>
+		{/each}
+	{/if}
+</div>
+
+<style>
+	.bar {
+		position: fixed;
+		inset: auto 0 0;
+		z-index: calc(var(--layer-bar) + 1);
+		display: flex;
+		min-height: calc(65px + var(--safe-bottom));
+		padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+		background: var(--raised);
+		border-top: 1px solid var(--line);
+	}
+	.act {
+		flex: 1;
+		min-width: 0;
+		min-height: 64px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 2px;
+		color: var(--ink);
+		cursor: pointer;
+	}
+	.act:active {
+		background: var(--sunk);
+	}
+	.act:focus-visible {
+		outline-offset: -4px;
+		border-radius: 10px;
+	}
+	.act:disabled {
+		color: var(--ink-2);
+		cursor: default;
+	}
+	.act:disabled :global(svg) {
+		opacity: 0.6;
+	}
+	.act span {
+		font-size: min(0.8125rem, 17px);
+		line-height: 1.25;
+		font-weight: 600;
+	}
+	.job {
+		position: relative;
+		flex: 1;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding-inline: 16px 8px;
+		font-variant-numeric: tabular-nums;
+	}
+	p {
+		flex: 1;
+	}
+	.line {
+		position: absolute;
+		inset: -1px 0 auto;
+		height: 2px;
+		background: var(--accent);
+		transform-origin: left;
+	}
+	:dir(rtl) > .line {
+		transform-origin: right;
+	}
+</style>

@@ -1,0 +1,165 @@
+// What can be done to several pins at once. Each one says truthfully how far it got.
+import type { Pin, PinId } from '$lib/api/types.ts';
+import { BackupError, exportCollection, FILE_MIME, fileName } from '$lib/data/backup.ts';
+import { library } from '$lib/data/library.svelte.ts';
+import type { Collection, SaveResult } from '$lib/data/model.ts';
+import { codeOf, Device, Router, type NativeCode } from '$lib/native/index.ts';
+import { nativeText, notSaved, pictureUrls, toast } from '$lib/ui/index.ts';
+import { number, pinCount } from './local.ts';
+
+type Undo = () => Promise<SaveResult>;
+/** Called before each step. False stops the work there. */
+export type Step = (done: number) => boolean;
+
+const why = (r: SaveResult) => (!r.ok && r.reason === 'full' ? "The phone's storage is full." : 'The phone could not store it.');
+
+/** Takes back removals, the last one first. What could not be put back can be tried again. */
+async function putBack(undos: Undo[], done: string): Promise<void> {
+	const left: Undo[] = [];
+	let problem: SaveResult | null = null;
+	for (const undo of undos.toReversed()) {
+		const r: SaveResult = problem ?? (await undo());
+		if (r.ok) continue;
+		problem = r;
+		left.unshift(undo);
+	}
+	if (problem) toast(`Not put back. ${why(problem)}`, { label: 'Try again', run: () => putBack(left, done) });
+	else toast(done);
+}
+
+function offerUndo(text: string, undos: Undo[], done = 'Put back') {
+	toast(text, undos.length > 0 ? { label: 'Undo', run: () => putBack(undos, done) } : undefined);
+}
+
+export async function removeFromCollection(c: Collection, ids: PinId[]): Promise<boolean> {
+	const { result, undo } = await library.removeFromCollection(c.id, ids);
+	if (!result.ok) {
+		toast(`Not removed. ${why(result)}`);
+		return false;
+	}
+	offerUndo(ids.length === 1 ? `Removed from ${c.name}. Still in All saved.` : `Removed ${pinCount(ids.length)} from ${c.name}. Still in All saved.`, [undo]);
+	return true;
+}
+
+/** Removes from everywhere. Returns how many are gone. */
+export async function removeFromLibrary(ids: PinId[], step: Step = () => true): Promise<number> {
+	const undos: Undo[] = [];
+	let problem: SaveResult | null = null;
+	for (const id of ids) {
+		if (!step(undos.length)) break;
+		const { result, undo } = await library.remove(id);
+		if (!result.ok) {
+			problem = result;
+			break;
+		}
+		undos.push(undo);
+	}
+	const n = undos.length;
+	if (n === ids.length) offerUndo(`Removed ${pinCount(n)} from Library`, undos);
+	else if (n > 0) offerUndo(`Removed ${number(n)} of ${number(ids.length)} from Library.${problem ? ` ${why(problem)}` : ''}`, undos);
+	else toast(problem ? `Not removed. ${why(problem)}` : 'Stopped. Nothing was removed.');
+	return n;
+}
+
+export async function deleteCollection(c: Collection): Promise<boolean> {
+	const { result, undo } = await library.deleteCollection(c.id);
+	if (!result.ok) {
+		toast(`Not deleted. ${why(result)}`);
+		return false;
+	}
+	offerUndo(`${c.name} is deleted.${c.pinIds.length > 0 ? ' Its pins are still in All saved.' : ''}`, [undo], `${c.name} is back`);
+	return true;
+}
+
+export async function addToCollection(c: Collection, pins: Pin[], step: Step = () => true): Promise<boolean> {
+	const missing = pins.filter((p) => !c.pinIds.includes(p.id));
+	if (missing.length === 0) {
+		toast(pins.length === 1 ? `Already in ${c.name}` : `All of them are already in ${c.name}`);
+		return true;
+	}
+	let done = 0;
+	let problem: SaveResult | null = null;
+	// Each one goes to the front, so the first is added last.
+	for (const pin of missing.toReversed()) {
+		if (!step(done)) break;
+		const r = await library.save(pin, c.id);
+		if (!r.ok) {
+			problem = r;
+			break;
+		}
+		done++;
+	}
+	if (done === missing.length) toast(`Added ${pinCount(done)} to ${c.name}`);
+	else if (done > 0) toast(`Added ${number(done)} of ${number(missing.length)} to ${c.name}.${problem ? ` ${why(problem)}` : ''}`);
+	else toast(problem ? notSaved(problem) : 'Stopped. Nothing was added.');
+	return done === missing.length;
+}
+
+/** After one of these the next download would fail the same way. */
+const HOPELESS = new Set<NativeCode | null>([
+	'BLOCKED', 'ROUTE_DOWN', 'OFFLINE', 'NOT_ON_ROUTE', 'STORAGE_FULL', 'STORAGE_ERROR', 'PERMISSION_DENIED', 'NOT_SUPPORTED'
+]);
+
+/** Saves to the gallery one after another. Returns the pins that are not there. */
+export async function downloadAll(pins: Pin[], step: Step = () => true): Promise<Pin[]> {
+	const left: Pin[] = [];
+	let reason: unknown = null;
+	let stopped = false;
+	let stills = 0;
+	for (const [i, pin] of pins.entries()) {
+		stopped ||= !step(i);
+		if (stopped || HOPELESS.has(codeOf(reason) ?? 'IO')) {
+			left.push(pin);
+			continue;
+		}
+		const video = pin.video?.type === 'mp4' ? pin.video.url : null;
+		try {
+			await Device.saveMedia(video ? { urls: [video], type: 'video' } : { urls: pictureUrls(pin), type: 'image' });
+			if (pin.video && !video) stills++;
+		} catch (e) {
+			reason = e;
+			left.push(pin);
+		}
+	}
+	const saved = pins.length - left.length;
+	const parts: string[] = [];
+	if (left.length === 0) parts.push(`Saved ${pins.length === 1 ? 'it' : `all ${number(saved)}`} to the gallery, in Pinfold.`);
+	else parts.push(saved > 0 ? `Saved ${number(saved)} of ${number(pins.length)}.` : 'Nothing was saved.');
+	if (stills > 0) parts.push(`${stills === 1 ? 'One video was' : `${number(stills)} videos were`} saved as a picture.`);
+	if (stopped) parts.push('Stopped.');
+	else if (HOPELESS.has(codeOf(reason) ?? 'IO')) {
+		const route = codeOf(reason) === 'ROUTE_DOWN' ? await Router.getRoute().catch(() => null) : null;
+		parts.push(nativeText(reason, route?.config).replace(/^Not saved\. /, ''));
+	} else if (left.length > 0) parts.push('The others did not load. They are still selected.');
+	toast(parts.join(' '));
+	return left;
+}
+
+function fileProblem(e: unknown, c: Collection): string {
+	if (!(e instanceof BackupError)) return nativeText(e);
+	switch (e.problem) {
+		case 'too-many':
+			return `A file can hold 500 pins. This collection has ${number(c.pinIds.length)}.`;
+		case 'too-large':
+			return 'This collection is too large for one file.';
+		default:
+			return 'The collection could not be read. Try again.';
+	}
+}
+
+export async function shareAsFile(c: Collection): Promise<void> {
+	try {
+		await Device.shareFile({ name: fileName(c.name), mime: FILE_MIME, text: exportCollection(c.id) });
+	} catch (e) {
+		if (codeOf(e) !== 'CANCELLED') toast(fileProblem(e, c));
+	}
+}
+
+export async function saveAsFile(c: Collection): Promise<void> {
+	try {
+		const { saved } = await Device.exportFile({ name: fileName(c.name), mime: FILE_MIME, text: exportCollection(c.id) });
+		if (saved) toast('File saved');
+	} catch (e) {
+		if (codeOf(e) !== 'CANCELLED') toast(fileProblem(e, c));
+	}
+}

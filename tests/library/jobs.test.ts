@@ -1,0 +1,184 @@
+import { beforeEach, expect, test, vi } from 'vitest';
+import { library } from '../../src/lib/data/library.svelte.ts';
+import { loadData } from '../../src/lib/data/load.ts';
+import { collectionTable, pinTable } from '../../src/lib/data/tables.svelte.ts';
+import { fakes } from '../../src/lib/native/fake/index.ts';
+import type { ToastAction } from '../../src/lib/ui/toast.svelte.ts';
+import {
+	addToCollection, deleteCollection, downloadAll, removeFromCollection, removeFromLibrary, saveAsFile, shareAsFile
+} from '../../src/routes/library/parts/jobs.ts';
+import { readFile } from '../../src/routes/import/parts/read.ts';
+import { collectionKey, idOf, range, samplePin, seedOf } from './seed.ts';
+
+const said: { text: string; action?: ToastAction }[] = [];
+vi.mock('../../src/lib/ui/index.ts', async () => ({
+	...(await import('../../src/lib/ui/pin-actions.ts')),
+	toast: (text: string, action?: ToastAction) => said.push({ text, action })
+}));
+
+const last = () => said.at(-1)!;
+const press = () => last().action!.run();
+const state = () => ({ pins: library.pins.map((s) => s.pin.id), collections: library.collections.map((c) => [c.name, c.pinIds]) });
+const collection = (i: number) => library.collections.find((c) => c.id === collectionKey(i))!;
+
+beforeEach(async () => {
+	said.length = 0;
+	(globalThis as { __pinfoldSeed?: unknown }).__pinfoldSeed = seedOf({
+		pins: 12,
+		collections: [['Kitchen', [3, 1, 2, 5]], ['Balcony', [2, 7]]]
+	});
+	fakes.reset();
+	await loadData();
+	await Promise.all([pinTable.reload(), collectionTable.reload()]);
+	expect(library.pins).toHaveLength(12);
+});
+
+test('removing several from everywhere can be undone, with every place as it was, also on disk', async () => {
+	const before = state();
+	const steps: number[] = [];
+	expect(await removeFromLibrary([1, 2, 3].map(idOf), (n) => !!steps.push(n))).toBe(3);
+	expect(steps).toEqual([0, 1, 2]);
+	expect(last().text).toBe('Removed 3 pins from Library');
+	expect(collection(0).pinIds).toEqual([idOf(5)]);
+	await press();
+	expect(state()).toEqual(before);
+	expect(last().text).toBe('Put back');
+	await Promise.all([pinTable.reload(), collectionTable.reload()]);
+	expect(state()).toEqual(before);
+});
+
+test('an undo that cannot be stored says so and can be tried again', async () => {
+	const before = state();
+	await removeFromLibrary([1, 2, 3].map(idOf));
+	fakes.store.failWrites = 'STORAGE_FULL';
+	await press();
+	expect(last().text).toBe("Not put back. The phone's storage is full.");
+	fakes.store.failWrites = null;
+	await press();
+	expect(state()).toEqual(before);
+});
+
+test('removal that stops half way tells how far it got and takes back only that', async () => {
+	const before = state();
+	expect(await removeFromLibrary(range(0, 5).map(idOf), (n) => n < 2)).toBe(2);
+	expect(last().text).toBe('Removed 2 of 5 from Library.');
+	await press();
+	expect(state()).toEqual(before);
+
+	await removeFromLibrary(range(0, 5).map(idOf), (n) => {
+		if (n === 3) fakes.store.failWrites = 'STORAGE_ERROR';
+		return true;
+	});
+	expect(last().text).toBe('Removed 3 of 5 from Library. The phone could not store it.');
+	fakes.store.failWrites = null;
+	await press();
+	expect(state()).toEqual(before);
+
+	fakes.store.failWrites = 'STORAGE_ERROR';
+	expect(await removeFromLibrary([idOf(1)])).toBe(0);
+	expect(last()).toEqual({ text: 'Not removed. The phone could not store it.', action: undefined });
+	expect(state()).toEqual(before);
+});
+
+test('leaving a collection keeps the pin in the library, and undo restores the order', async () => {
+	const before = state();
+	expect(await removeFromCollection(collection(0), [1, 5].map(idOf))).toBe(true);
+	expect(last().text).toBe('Removed 2 pins from Kitchen. Still in All saved.');
+	expect(library.isSaved(idOf(1))).toBe(true);
+	await press();
+	expect(state()).toEqual(before);
+	fakes.store.failWrites = 'STORAGE_FULL';
+	expect(await removeFromCollection(collection(0), [idOf(1)])).toBe(false);
+	expect(last().text).toBe("Not removed. The phone's storage is full.");
+	expect(state()).toEqual(before);
+});
+
+test('a deleted collection comes back whole; a failed deletion deletes nothing', async () => {
+	const before = state();
+	expect(await deleteCollection(collection(0))).toBe(true);
+	expect(library.collections).toHaveLength(1);
+	expect(library.pins).toHaveLength(12);
+	expect(last().text).toBe('Kitchen is deleted. Its pins are still in All saved.');
+	await press();
+	expect(state()).toEqual(before);
+	fakes.store.failWrites = 'STORAGE_ERROR';
+	expect(await deleteCollection(collection(0))).toBe(false);
+	expect(state()).toEqual(before);
+});
+
+test('adding keeps the order, skips what is there, and is honest about a full phone', async () => {
+	await addToCollection(collection(1), [7, 8, 9].map((n) => samplePin(n)));
+	expect(collection(1).pinIds).toEqual([8, 9, 2, 7].map(idOf));
+	expect(last().text).toBe('Added 2 pins to Balcony');
+	await addToCollection(collection(1), [samplePin(8)]);
+	expect(last().text).toBe('Already in Balcony');
+	const ok = await addToCollection(collection(1), range(0, 4).map((n) => samplePin(n)), (n) => {
+		if (n === 1) fakes.store.failWrites = 'STORAGE_FULL';
+		return true;
+	});
+	expect(ok).toBe(false);
+	expect(last().text).toBe("Added 1 of 3 to Balcony. The phone's storage is full.");
+});
+
+test('downloads count what was really saved', async () => {
+	const pins = range(0, 4).map((n) => samplePin(n));
+	expect(await downloadAll(pins)).toEqual([]);
+	expect(last().text).toBe('Saved all 4 to the gallery, in Pinfold.');
+
+	const device = fakes.device;
+	const left = await downloadAll(pins, (n) => {
+		device.failWith = n === 1 || n === 2 ? 'BAD_CONTENT' : null;
+		return true;
+	});
+	expect(left.map((p) => p.id)).toEqual([1, 2].map(idOf));
+	expect(last().text).toBe('Saved 2 of 4. The others did not load. They are still selected.');
+
+	device.failWith = 'BAD_CONTENT';
+	expect(await downloadAll(pins)).toHaveLength(4);
+	expect(last().text).toMatch(/^Nothing was saved\./);
+
+	device.calls.length = 0;
+	device.failWith = 'STORAGE_FULL';
+	expect(await downloadAll(pins)).toHaveLength(4);
+	expect(device.calls).toHaveLength(1);
+	expect(last().text).toBe("Nothing was saved. The phone's storage is full.");
+
+	device.failWith = 'ROUTE_DOWN';
+	await downloadAll(pins);
+	expect(last().text).toBe('Nothing was saved. The connection is down. Nothing was sent.');
+
+	device.failWith = null;
+	expect(await downloadAll(pins, (n) => n < 3)).toHaveLength(1);
+	expect(last().text).toBe('Saved 3 of 4. Stopped.');
+});
+
+test('a video that has no file is saved as a picture, and the message says so', async () => {
+	const video = (type: 'mp4' | 'hls') => ({ url: `https://v1.pinimg.com/a.${type}`, type, durationMs: 1000, w: 1, h: 1 });
+	await downloadAll([samplePin(1, { video: video('mp4') }), samplePin(2, { video: video('hls') })]);
+	expect(fakes.device.calls.map((c) => (c.args as { type: string }).type)).toEqual(['video', 'image']);
+	expect(last().text).toBe('Saved all 2 to the gallery, in Pinfold. One video was saved as a picture.');
+});
+
+test('a shared file can be read back with every pin in order', async () => {
+	await shareAsFile(collection(0));
+	const { name, text } = fakes.device.calls.at(-1)!.args as { name: string; text: string };
+	expect(name).toBe('Kitchen.pinfold.json');
+	const found = readFile(text);
+	expect(found.kind === 'file' && found.preview.data.collections[0].pinIds).toEqual([3, 1, 2, 5].map(idOf));
+	expect(said).toEqual([]);
+
+	fakes.device.exportSaved = false;
+	await saveAsFile(collection(0));
+	expect(said).toEqual([]);
+	fakes.device.exportSaved = true;
+	await saveAsFile(collection(0));
+	expect(last().text).toBe('File saved');
+});
+
+test('more than 500 pins do not fit in a shared file, and nothing is sent', async () => {
+	await library.createCollection('Huge', range(0, 501).map((n) => samplePin(n)));
+	const huge = library.collections.find((c) => c.name === 'Huge')!;
+	await shareAsFile(huge);
+	expect(last().text).toBe('A file can hold 500 pins. This collection has 501.');
+	expect(fakes.device.calls).toEqual([]);
+});
