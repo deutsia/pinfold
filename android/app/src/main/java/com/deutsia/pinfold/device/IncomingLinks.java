@@ -1,6 +1,7 @@
 package com.deutsia.pinfold.device;
 
 import android.content.Intent;
+import com.deutsia.pinfold.BuildConfig;
 
 /** What another app handed over, limited to the two forms the manifest announces. */
 final class IncomingLinks {
@@ -16,8 +17,9 @@ final class IncomingLinks {
         if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return null;
         try {
             if (Intent.ACTION_VIEW.equals(intent.getAction())) {
-                boolean ours = intent.getScheme() != null && intent.getScheme().equalsIgnoreCase("pinfold");
-                return ours ? checked("link", intent.getDataString()) : null;
+                boolean ours = BuildConfig.LINK_SCHEME.equalsIgnoreCase(intent.getScheme());
+                // The page knows one form, also in the preview app.
+                return ours ? checked("link", "pinfold:" + intent.getData().getEncodedSchemeSpecificPart()) : null;
             }
             if (Intent.ACTION_SEND.equals(intent.getAction())) {
                 CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);

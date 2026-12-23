@@ -6,10 +6,23 @@ apply plugin: 'com.android.application'
 def appVersion = new JsonSlurper().parse(rootProject.file('../package.json')).version
 def (vMajor, vMinor, vPatch) = appVersion.tokenize('.')*.toInteger()
 
-// Release signing stays outside the repo: -PpinfoldKeystore=/path/to/signing.properties
-def signingFile = providers.gradleProperty('pinfoldKeystore').orNull
-def signing = new Properties()
-if (signingFile) file(signingFile).withInputStream { signing.load(it) }
+// Signing stays outside the repo. Without it the APK is built unsigned.
+//   release: -PpinfoldKeystore=/path/to/signing.properties
+//   preview: -PpinfoldPreviewKeystore=/path/to/preview.properties, a key of its own
+def signingFrom = { String name ->
+    def path = providers.gradleProperty(name).orNull
+    if (!path) return null
+    def values = new Properties()
+    file(path).withInputStream { values.load(it) }
+    return values
+}
+def signing = [release: signingFrom('pinfoldKeystore'), preview: signingFrom('pinfoldPreviewKeystore')]
+
+// The preview app has links of its own, so that Android never has to ask which of the two should open one.
+def linkScheme = { type, String scheme ->
+    type.manifestPlaceholders.linkScheme = scheme
+    type.buildConfigField 'String', 'LINK_SCHEME', "\"$scheme\""
+}
 
 android {
     namespace = "com.deutsia.pinfold"
@@ -21,6 +34,7 @@ android {
         targetSdk = rootProject.ext.targetSdkVersion
         versionCode = vMajor * 10000 + vMinor * 100 + vPatch
         versionName = appVersion
+        linkScheme(it, 'pinfold')
     }
     androidResources {
         ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
@@ -32,12 +46,12 @@ android {
         unitTests.returnDefaultValues = true
     }
     signingConfigs {
-        release {
-            if (signingFile) {
-                storeFile = file(signing.storeFile)
-                storePassword = signing.storePassword
-                keyAlias = signing.keyAlias
-                keyPassword = signing.keyPassword
+        signing.each { name, values ->
+            if (values) create(name) {
+                storeFile = file(values.storeFile)
+                storePassword = values.storePassword
+                keyAlias = values.keyAlias
+                keyPassword = values.keyPassword
             }
         }
     }
@@ -45,9 +59,18 @@ android {
         release {
             minifyEnabled = true
             shrinkResources = true
-            signingConfig = signingFile ? signingConfigs.release : null
+            signingConfig = signingConfigs.findByName('release')
             vcsInfo.include = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        // The release, as a second app that installs beside it. Named in src/preview/res.
+        preview {
+            initWith release
+            applicationIdSuffix = '.preview'
+            versionNameSuffix = '-preview'
+            signingConfig = signingConfigs.findByName('preview')
+            matchingFallbacks = ['release']
+            linkScheme(it, 'pinfold-preview')
         }
     }
     // No Google-encrypted dependency blob in the APK (F-Droid rejects it).

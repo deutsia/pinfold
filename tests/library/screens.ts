@@ -1,4 +1,5 @@
 import type { Page } from 'playwright-core';
+import type { Settings } from '../../src/lib/data/model.ts';
 import type { Harness, OpenApp } from '../harness/browser.ts';
 import { drawnPictures } from '../ui/art.ts';
 import { collectionKey, mockLibrary, range, samplePin, seedOf, type SeedPlan } from './seed.ts';
@@ -34,14 +35,11 @@ function screen(name: string, path: string, plan: SeedPlan, then?: (page: Page) 
 	return {
 		name,
 		async open(app, theme, textScale) {
-			const opened = await app.open('/settings', { seed: seedOf(plan), textScale });
+			const look = { theme: theme as Settings['theme'], reduceMotion: true };
+			const opened = await app.open('/settings', { seed: seedOf({ ...plan, settings: { ...plan.settings, ...look } }), textScale });
 			const { page } = opened;
 			await drawnPictures(page);
 			await page.goto(app.origin + path);
-			await page.evaluate((t) => {
-				document.documentElement.dataset.theme = t;
-				document.documentElement.dataset.motion = 'reduced';
-			}, theme);
 			await page.locator('main :is(li, p, h2, button)').first().waitFor();
 			await then?.(page);
 			await page.waitForTimeout(450);

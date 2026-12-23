@@ -280,33 +280,17 @@ test('appearance changes at once and Reset touches nothing else', async () => {
 	await close();
 });
 
-test('a backup is saved, and one that is opened shows its content before anything is added', async () => {
+test('a backup is saved, and opening one leads to the import screen', async () => {
 	const { page, click, says, calls, close } = await open('/settings', {}, FULL);
 	await click(/^Save a backup/);
 	await says('File saved');
 	const [{ name, text }] = (await calls('exportFile')) as { name: string; text: string }[];
 	expect(name).toMatch(/^pinfold-backup-.*\.pinfold\.json$/);
 
-	const load = (t: string | null) => page.evaluate((t) => void (window.__pinfold.device.importText = t), t);
-	const file = JSON.parse(text);
-	file.pins.push({ pin: pin(9), rank: 1 }, { pin: { id: 'x' }, rank: 1 });
-	await load(JSON.stringify(file));
-	await click(/^Open a backup/);
-	const sheet = page.getByRole('dialog');
-	expect(await sheet.innerText()).toMatch(/2 pictures, 1 already in your library[\s\S]*1 entry left out/);
-	const pins = () => page.evaluate(() => Object.keys(window.__pinfold.store.dump().pin).length);
-	expect(await pins()).toBe(1);
-	await sheet.getByRole('button', { name: 'Add' }).click();
-	await says('Added');
-	expect(await pins()).toBe(2);
-	await sheet.waitFor({ state: 'detached' });
-
-	await load('{"hello":1}');
-	await click(/^Open a backup/);
-	await says('This is not a Pinfold file.');
-	await load(null);
-	await click(/^Open a backup/);
-	expect(await sheet.count()).toBe(0);
+	expect(Object.keys(JSON.parse(text))).toContain('pins');
+	// Opening one is the same screen as for shared collections, see tests/library and tests/e2e.
+	await click(/^Open a backup/, 'link');
+	await page.getByRole('button', { name: 'Choose a file' }).waitFor();
 	await close();
 });
 

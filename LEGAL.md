@@ -6,7 +6,7 @@ Pinfold is an independent, open-source project. It is **not** affiliated with, e
 
 ## Nature of the Software
 
-Pinfold is a client-side application that accesses publicly available content on the internet. It functions as an alternative frontend — similar in principle to a web browser — that retrieves and displays publicly accessible information. The application does not circumvent any technical protection measures, does not bypass any access controls, and does not access any non-public or authenticated-only content. No login credentials are collected, stored, or used.
+Pinfold is a client-side application that accesses publicly available content on the internet. It functions as an alternative frontend — similar in principle to a web browser — that retrieves and displays publicly accessible information. The application does not circumvent any technical protection measures, does not bypass any access controls, and does not access any non-public or authenticated-only content. No Pinterest login credentials are collected, stored, or used.
 
 The project draws on techniques documented in other open-source projects, including [Binternet](https://github.com/AhwxOrg/Binternet) (GPL-3.0) and [py3-pinterest](https://github.com/bstoilov/py3-pinterest), both of which have operated openly for years.
 
@@ -20,7 +20,7 @@ Users are solely responsible for ensuring that their use of this software compli
 
 ## Intellectual Property
 
-All content retrieved and displayed by Pinfold is the property of its respective owners. Pinfold does not host, store on remote servers, or redistribute any third-party content. All content is fetched on-demand at the user's request and cached only locally on the user's own device, analogous to how a web browser operates.
+All content retrieved and displayed by Pinfold is the property of its respective owners. Pinfold does not host, store on remote servers, or redistribute any third-party content. Content is fetched by the user's own device while the user has the app open, and is kept only on that device, analogous to how a web browser operates. What a user saves, downloads, or passes on is the user's own choice and responsibility.
 
 ## Fair Use & Interoperability
 

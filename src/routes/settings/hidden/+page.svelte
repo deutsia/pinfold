@@ -43,7 +43,7 @@
 		{/each}
 	{/if}
 	{#if hidden.pins.length > 0}
-		<h2>{count(hidden.pins.length, 'picture')}</h2>
+		<h2>{count(hidden.pins.length, 'pin')}</h2>
 		{#each hidden.pins.slice(0, most) as p (p.id)}
 			<Row title={titleOf(p)} sub={p.author ? `from ${p.author.name || p.author.username}` : null}>
 				{#snippet lead()}

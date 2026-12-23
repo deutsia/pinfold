@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { clearsOnStart, MB } from '$lib/app/native-settings.ts';
-	import { applyBackup, type BackupPreview } from '$lib/data/backup.ts';
 	import { follows } from '$lib/data/follows.svelte.ts';
 	import { hidden } from '$lib/data/hidden.svelte.ts';
 	import { readDamaged } from '$lib/data/migrate.ts';
@@ -11,7 +10,7 @@
 	import Accents from './Accents.svelte';
 	import { change, changeCache, count } from './change.ts';
 	import Choice from './Choice.svelte';
-	import { contents, openBackup, saveBackup, saveDamaged } from './files.ts';
+	import { saveBackup, saveDamaged } from './files.ts';
 	import { stateName } from './privacy/explain.ts';
 	import { watchRoute } from './route.svelte.ts';
 
@@ -68,11 +67,6 @@
 
 	// Files
 	let picking = $state(false);
-	let found = $state.raw<BackupPreview | null>(null);
-	let shown = $state.raw<BackupPreview | null>(null);
-	let adding = $state(false);
-	const lines = $derived(shown ? contents(shown) : []);
-	const nothing = $derived(shown !== null && !Object.values(shown.counts).some((n) => n > 0) && Object.keys(shown.data.settings).length === 0);
 
 	/** One system dialog at a time. */
 	async function pick(run: () => Promise<unknown>) {
@@ -80,23 +74,6 @@
 		picking = true;
 		await run();
 		picking = false;
-	}
-	const load = () =>
-		pick(async () => {
-			const preview = await openBackup();
-			if (preview) found = shown = preview;
-		});
-	async function add() {
-		if (!found) return;
-		adding = true;
-		const r = await applyBackup(found);
-		adding = false;
-		if (!r.ok) {
-			toast(r.reason === 'full' ? "Nothing was added. The phone's storage is full." : 'Nothing was added. The phone could not store it.');
-			return;
-		}
-		found = null;
-		toast('Added');
 	}
 
 	let damaged = $state.raw<{ key: string; text: string }[]>([]);
@@ -123,7 +100,7 @@
 	<Row
 		title="Hidden"
 		sub={hidden.people.length + hidden.pins.length > 0
-			? `${count(hidden.people.length, 'person', 'people')}, ${count(hidden.pins.length, 'picture')}`
+			? `${count(hidden.people.length, 'person', 'people')}, ${count(hidden.pins.length, 'pin')}`
 			: 'Nobody and nothing'}
 		href="/settings/hidden"
 	/>
@@ -152,7 +129,7 @@
 
 	<h2>Your data</h2>
 	<Row title="Save a backup" sub="Library, follows, hidden, looks. The file is not encrypted" onclick={() => pick(saveBackup)} />
-	<Row title="Open a backup" sub="Shows what is in it before anything is added" onclick={load} />
+	<Row title="Open a backup" sub="Shows what is in it before anything is added" href="/import" />
 	{#if damaged.length > 0}
 		<Row
 			title="Old data that could not be read"
@@ -193,18 +170,6 @@
 	<div class="buttons"><Button wide busy={emptying} disabled={bytes === 0} onclick={empty}>{used && bytes !== 0 ? `Delete ${used === 'Less than 1 MB' ? 'them' : used} now` : 'Nothing to delete'}</Button></div>
 </Sheet>
 
-<Sheet open={found !== null} title={shown?.kind === 'collection' ? 'Add this collection?' : 'Add this backup?'} onclose={() => (found = null)}>
-	{#if nothing}
-		<p>There is nothing in this file that Pinfold can use.</p>
-	{:else}
-		<ul>
-			{#each lines as line (line)}<li>{line}</li>{/each}
-		</ul>
-		<p class="explain">It is added to what you have. Nothing is removed.</p>
-		<div class="buttons"><Button kind="main" wide busy={adding} onclick={add}>Add</Button></div>
-	{/if}
-</Sheet>
-
 <style>
 	.quiet {
 		margin: 4px -8px 0;
@@ -214,12 +179,5 @@
 	}
 	.buttons {
 		margin-top: 20px;
-	}
-	li {
-		padding-block: 10px;
-		border-bottom: 1px solid var(--line);
-	}
-	ul + .explain {
-		margin-top: 12px;
 	}
 </style>

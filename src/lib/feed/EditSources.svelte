@@ -66,7 +66,7 @@
 			{#each ideas as t (t.name)}
 				<li>
 					<button type="button" class="type-body" aria-label="Add {t.name}" onclick={() => add(t)}>
-						<span>{t.name}</span><Icon name="plus" size={18} />
+						<span class="name">{t.name}</span><Icon name="plus" size={18} />
 					</button>
 				</li>
 			{/each}
@@ -130,5 +130,12 @@
 	p {
 		margin-top: 20px;
 		color: var(--ink-2);
+	}
+	/* As on the welcome screen. */
+	.name {
+		display: block;
+	}
+	.name::first-letter {
+		text-transform: uppercase;
 	}
 </style>
