@@ -114,7 +114,7 @@ class Handler(BaseHTTPRequestHandler):
         if path in FILES:
             name, kind = FILES[path]
             with open(os.path.join(SITE, name), 'rb') as f:
-                return self.reply(200, f.read(), kind, 'public, max-age=300')
+                return self.reply(200, f.read(), kind, 'public, max-age=300, no-transform')
         if path == '/health':
             with lock:
                 db.execute('SELECT 1 FROM share LIMIT 1').fetchone()

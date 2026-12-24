@@ -4,7 +4,7 @@ Description=Cloudflare tunnel for pinfold.deutsia.com
 After=network-online.target
 
 [Service]
-ExecStart=%h/cloudflared --no-autoupdate --config %h/pinfold-share/tunnel.yml tunnel run
+ExecStart=%h/cloudflared --no-autoupdate --config %h/.cloudflared/pinfold.yml tunnel run
 Restart=always
 RestartSec=5
 NoNewPrivileges=true

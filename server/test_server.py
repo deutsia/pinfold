@@ -1,4 +1,4 @@
-import http.client, os, subprocess, sys, tempfile, time, unittest
+import base64, hashlib, http.client, os, re, subprocess, sys, tempfile, time, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); PORT = 18791; ID = 'A' * 22
 
 class Test(unittest.TestCase):
@@ -33,5 +33,9 @@ class Test(unittest.TestCase):
     def test_page(self):
         self.assertIn(b'Open in Pinfold', self.ask('GET', '/')[1]); self.assertIn(b'preview', self.ask('GET', '/.well-known/assetlinks.json')[1])
         self.assertEqual(self.ask('HEAD', '/'), (200, b''))
+        # Only the page's own script may run: the key is in the address, and Cloudflare likes to add scripts.
+        page = self.ask('GET', '/')[1]
+        script = base64.b64encode(hashlib.sha256(re.search(rb'<script>(.*?)</script>', page, re.S)[1]).digest())
+        self.assertIn(b"script-src 'sha256-" + script + b"'", page)
 
 if __name__ == '__main__': unittest.main()
