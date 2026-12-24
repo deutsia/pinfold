@@ -3,7 +3,7 @@ import type { ImageSet } from '../../src/lib/api/types.ts';
 import {
 	canonicalImageUrl, cleanLink, originalGuess, parsePinterestLink, pickImage, safeColor, safeLink, videoFiles, type PinterestTarget
 } from '../../src/lib/api/urls.ts';
-import { LOOK_AROUND, TOPICS, topicsOfDay } from '../../src/lib/data/topics.ts';
+import { LOOK_AROUND, TOPICS, topicSearches, topicsOfDay } from '../../src/lib/data/topics.ts';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -141,4 +141,10 @@ test('bundled topics', () => {
 	const week = Array.from({ length: 7 }, (_, i) => day(i + 1));
 	expect(week.every((topics) => topics.length === 3 && topics.every(Boolean))).toBe(true);
 	expect(new Set(week.map((topics) => topics.map((t) => t.name).join())).size).toBe(7);
+});
+
+test('hairstyles can be chosen, as European and Asian ones, but nobody gets them unasked', () => {
+	expect(TOPICS.map((t) => t.name)).toContain('hairstyles');
+	expect(topicSearches('hairstyles')).toEqual(['european hairstyles', 'asian hairstyles']);
+	for (let d = 1; d <= 7; d++) expect(topicsOfDay(new Date(2026, 11, d)).map((t) => t.name)).not.toContain('hairstyles');
 });

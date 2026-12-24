@@ -46,12 +46,12 @@ export const LOOK_AROUND: readonly Topic[] = TOPICS.slice(0, 12);
 
 /** For people who follow nothing: a place, something for the home or the hands, something to wear or look at. */
 const DAYS: readonly (readonly string[])[] = [
-	['travel', 'crafts', 'hairstyles'],
-	['nature', 'recipes', 'hairstyles'],
 	['travel', 'interior design', 'outfits'],
+	['nature', 'recipes', 'illustration'],
+	['architecture', 'crafts', 'photography'],
 	['gardening', 'small kitchens', 'watercolor'],
 	['travel', 'ceramics', 'outfits'],
-	['nature', 'interior design', 'hairstyles'],
+	['nature', 'interior design', 'drawing'],
 	['hiking', 'baking', 'photography']
 ];
 

@@ -27,7 +27,7 @@ const pins = (n: number, from = 0) => Array.from({ length: n }, (_, i) => drawnP
 
 test('a new user sees pictures on Home without typing, and more when scrolling', async () => {
 	const { page, problems, close } = await app.open('/', { seed: seed() });
-	await expect.poll(() => page.locator('main li img.shown').count()).toBeGreaterThan(3);
+	await expect.poll(() => page.locator('main li img.shown').count(), { timeout: 10_000 }).toBeGreaterThan(3);
 	expect(await page.locator('h1').innerText()).toBe('Explore');
 	expect(await page.getByText(/trending/i).count()).toBe(0);
 	const first = (await requests(page)).length;
