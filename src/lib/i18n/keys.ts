@@ -80,6 +80,8 @@ export interface Places {
 	'topic.crafts': never;
 	'topic.travel': never;
 	'topic.hairstyles': never;
+	'topic.hairstylesEuropean': never;
+	'topic.hairstylesAsian': never;
 	'topic.baking': never;
 	'topic.drawing': never;
 	'topic.tattoos': never;

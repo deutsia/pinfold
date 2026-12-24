@@ -3,7 +3,7 @@ import {
 } from '../api/index.ts';
 import { boardKey, followName, personKey, topicKey } from '../data/follows.svelte.ts';
 import type { Follow } from '../data/model.ts';
-import { topicsOfDay, topicWords } from '../data/topics.ts';
+import { topicSearches, topicsOfDay, topicWords } from '../data/topics.ts';
 
 /** One place Home takes pictures from. */
 export interface Source {
@@ -22,15 +22,30 @@ async function lookUp(key: string, username: string, slug: string, signal?: Abor
 	return id;
 }
 
-/** Most topics are found by search, with the words of the user's language. */
-const inWords = (topic: Topic): Topic => ({ ...topic, name: topicWords(topic.name) });
+/** Most topics are found by search, with the words of the user's language. Several searches take turns. */
+async function loadTopic(topic: Topic, o: Opts): Promise<Page<Pin>> {
+	const names = topicSearches(topic.name);
+	if (names.length === 1) return getTopicPins({ ...topic, name: names[0] }, o);
+	// One place for each search. Null is one that has no more.
+	const cursors: (string | null)[] = o.cursor ? JSON.parse(o.cursor) : names.map(() => '');
+	const answers = await Promise.allSettled(
+		names.map((name, i) => (cursors[i] === null ? { items: [], next: null } : getTopicPins({ id: null, name }, { ...o, cursor: cursors[i] || null })))
+	);
+	const failed = answers.find((a) => a.status === 'rejected');
+	if (failed && answers.every((a, i) => a.status === 'rejected' || cursors[i] === null)) throw failed.reason;
+	const lists = answers.map((a) => (a.status === 'fulfilled' ? a.value.items : []));
+	const items = Array.from({ length: Math.max(...lists.map((l) => l.length)) }, (_, i) => lists.flatMap((l) => l.slice(i, i + 1))).flat();
+	// A search that failed is asked for the same page again next time.
+	const next = answers.map((a, i) => (a.status === 'fulfilled' ? a.value.next : cursors[i]));
+	return { items, next: next.every((n) => n === null) ? null : JSON.stringify(next) };
+}
 
 export function sourceOf(follow: Follow): Source {
 	const { key } = follow;
 	const name = followName(follow);
 	switch (follow.kind) {
 		case 'topic':
-			return { key, name, load: (o) => getTopicPins(inWords(follow.topic), o) };
+			return { key, name, load: (o) => loadTopic(follow.topic, o) };
 		case 'person': {
 			const { username } = follow.person;
 			return { key, name, load: (o) => getProfilePins(username, o) };
@@ -60,7 +75,7 @@ export function sourceOf(follow: Follow): Source {
 
 /** For people who follow nothing: three broad subjects, chosen on the phone. */
 export const exploreSources = (day = new Date()): Source[] =>
-	topicsOfDay(day).map((topic) => ({ key: topicKey(topic.name), name: topicWords(topic.name), load: (o) => getTopicPins(inWords(topic), o) }));
+	topicsOfDay(day).map((topic) => ({ key: topicKey(topic.name), name: topicWords(topic.name), load: (o) => loadTopic(topic, o) }));
 
 /** Follows a pin could have come from, judging by the pin alone. */
 export function keysOfPin(pin: Pin): string[] {

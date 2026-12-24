@@ -81,6 +81,8 @@
 	"topic.crafts": "crafts",
 	"topic.travel": "travel",
 	"topic.hairstyles": "hairstyles",
+	"topic.hairstylesEuropean": { "description": "Words sent to Pinterest's search, not shown. Half of the pictures of the topic Hairstyles.", "other": "european hairstyles" },
+	"topic.hairstylesAsian": { "description": "Words sent to Pinterest's search, not shown. The other half.", "other": "asian hairstyles" },
 	"topic.baking": "baking",
 	"topic.drawing": "drawing",
 	"topic.tattoos": "tattoos",

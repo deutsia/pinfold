@@ -45,7 +45,8 @@ test('a new user gets pictures of three subjects without following anything', as
 	expect(h.feed.exploring).toBe(true);
 	await h.feed.view!.list.start();
 	expect(h.ids().length).toBeGreaterThan(10);
-	expect(h.requests()).toHaveLength(3);
+	const { topicSearches, topicsOfDay } = await import('../../src/lib/data/topics.ts');
+	expect(h.queries().toSorted()).toEqual(topicsOfDay().flatMap((t) => topicSearches(t.name)).toSorted());
 	expect(h.kept()?.sourceKeys[0]).toBe('explore');
 });
 
@@ -247,4 +248,22 @@ test('the user refreshing during a quiet refresh wins', async () => {
 	await new Promise((r) => setTimeout(r, 80));
 	expect(h.feed.newCount).toBe(0);
 	expect(h.ids()).not.toContain('1001');
+});
+
+test('Hairstyles mixes two searches, page by page, and one of them is enough', async () => {
+	const h = await home();
+	const { sourceOf } = await import('../../src/lib/feed/sources.ts');
+	const { load } = sourceOf(topic('hairstyles'));
+	const first = await load({});
+	expect(h.queries()).toEqual(['european hairstyles', 'asian hairstyles']);
+	expect(first.items.length).toBeGreaterThan(1);
+	expect(first.next).not.toBeNull();
+	await load({ cursor: first.next });
+	const bookmarks = (h.requests() as { bookmarks?: string[] }[]).slice(2).map((r) => r.bookmarks?.[0]);
+	expect(bookmarks).toHaveLength(2);
+	expect(bookmarks.every(Boolean)).toBe(true);
+	h.fakes.router.handler = failFor(['asian hairstyles']);
+	expect((await load({})).items.length).toBeGreaterThan(0);
+	h.fakes.router.handler = failFor(['asian hairstyles', 'european hairstyles']);
+	await expect(load({})).rejects.toMatchObject({ kind: 'timeout' });
 });

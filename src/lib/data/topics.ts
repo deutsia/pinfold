@@ -29,6 +29,10 @@ export function topicWords(name: string): string {
 	const key = WORDS[name.trim().toLowerCase()];
 	return key ? t(key) : name;
 }
+/** What a topic is searched with, in the user's language. The built-in Hairstyles is made of two searches. */
+export const topicSearches = (name: string): string[] =>
+	name.trim().toLowerCase() === 'hairstyles' ? [t('topic.hairstylesEuropean'), t('topic.hairstylesAsian')] : [topicWords(name)];
+
 /** Topics are kept as people type them, mostly in lower case. */
 export const topicTitle = (name: string) => upperFirst(topicWords(name));
 
@@ -42,12 +46,12 @@ export const LOOK_AROUND: readonly Topic[] = TOPICS.slice(0, 12);
 
 /** For people who follow nothing: a place, something for the home or the hands, something to wear or look at. */
 const DAYS: readonly (readonly string[])[] = [
+	['travel', 'crafts', 'hairstyles'],
+	['nature', 'recipes', 'hairstyles'],
 	['travel', 'interior design', 'outfits'],
-	['nature', 'recipes', 'illustration'],
-	['architecture', 'crafts', 'photography'],
 	['gardening', 'small kitchens', 'watercolor'],
 	['travel', 'ceramics', 'outfits'],
-	['nature', 'interior design', 'drawing'],
+	['nature', 'interior design', 'hairstyles'],
 	['hiking', 'baking', 'photography']
 ];
 
