@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import type { HistoryEntry } from '$lib/data/contracts.ts';
 	import { alsoClear } from '$lib/list/index.ts';
 
@@ -13,6 +14,7 @@
 	import { screenKey } from '$lib/app/index.ts';
 	import type { Pin } from '$lib/api/types.ts';
 	import { history as viewed } from '$lib/data/history.svelte.ts';
+	import { HISTORY_LIMIT } from '$lib/data/tables.svelte.ts';
 	import { settings } from '$lib/data/settings.svelte.ts';
 	import { Button, Confirm, Header, IconButton, notSaved, PinActions, Row, State, toast } from '$lib/ui/index.ts';
 	import DayGrid from '../parts/DayGrid.svelte';
@@ -30,8 +32,9 @@
 	});
 	const days = $derived(groupByDay(entries));
 	const mode = $derived(settings.current.history);
+	const keptDays = $derived(settings.current.historyDays);
 	const span = $derived(
-		mode === 'session' ? 'Kept until Pinfold closes.' : settings.current.historyDays === 0 ? 'The last 1,000, on this phone.' : `The last ${settings.current.historyDays} days, on this phone.`
+		mode === 'session' ? t('recent.session') : keptDays === 0 ? t('recent.limit', { count: HISTORY_LIMIT }) : t('recent.days', { count: keptDays })
 	);
 
 	let menuPin = $state.raw<Pin | null>(null);
@@ -60,20 +63,20 @@
 	async function forget(pin: Pin) {
 		menuPin = null;
 		const r = await viewed.remove(pin.id);
-		toast(r.ok ? 'Removed from Recently viewed' : 'Not removed. Try again.');
+		toast(t(r.ok ? 'recent.removed' : 'fail.notRemoved'));
 	}
 	async function clear() {
 		const r = await viewed.clear();
-		toast(r.ok ? 'Recently viewed is cleared' : 'Not cleared. Try again.');
+		toast(t(r.ok ? 'recent.cleared' : 'fail.notCleared'));
 	}
 </script>
 
-<svelte:head><title>Recently viewed</title></svelte:head>
+<svelte:head><title>{t('place.recent')}</title></svelte:head>
 
 <div class="head" bind:offsetHeight={head}>
-	<Header title="Recently viewed" back>
+	<Header title={t('place.recent')} back>
 		{#snippet actions()}
-			{#if mode !== 'off'}<IconButton name="settings" label="Open history settings" href="/settings/privacy" />{/if}
+			{#if mode !== 'off'}<IconButton name="settings" label={t('recent.settings')} href="/settings/privacy" />{/if}
 		{/snippet}
 	</Header>
 </div>
@@ -81,7 +84,7 @@
 	{#if days.length > 0}
 		<div class="tools">
 			<p class="type-small">{span}</p>
-			<Button kind="quiet" onclick={() => (clearing = true)}>Clear</Button>
+			<Button kind="quiet" onclick={() => (clearing = true)}>{t('recent.clear')}</Button>
 		</div>
 		{#each days as day (day.key)}
 			<section>
@@ -91,29 +94,25 @@
 		{/each}
 	{:else if mode === 'off'}
 		<div class="off">
-			<h2 class="type-heading">Want to find pictures again?</h2>
-			<p>
-				Turn this on, and the pins you open show up here{settings.current.historyDays === 0
-					? ''
-					: ` for ${settings.current.historyDays} days`}. The list stays on this phone, and you can clear it at any time.
-			</p>
-			<Button kind="main" {busy} onclick={turnOn}>Turn on</Button>
+			<h2 class="type-heading">{t('recent.offer')}</h2>
+			<p>{keptDays === 0 ? t('recent.offerText') : t('recent.offerDays', { count: keptDays })}</p>
+			<Button kind="main" {busy} onclick={turnOn}>{t('all.turnOn')}</Button>
 		</div>
 	{:else}
-		<State empty={{ text: 'Pins you open appear here.' }} />
+		<State empty={{ text: t('recent.empty') }} />
 	{/if}
 </main>
 
 <PinActions pin={menuPin} onclose={() => (menuPin = null)} canHide={false}>
 	{#snippet extra(pin)}
-		<Row title="Remove from Recently viewed" icon="close" onclick={() => forget(pin)} />
+		<Row title={t('recent.remove')} icon="close" onclick={() => forget(pin)} />
 	{/snippet}
 </PinActions>
 <Confirm
 	open={clearing}
-	title="Clear Recently viewed?"
-	text="The list is emptied for good. Saved pins stay."
-	action="Clear the list"
+	title={t('recent.clearTitle')}
+	text={t('recent.clearText')}
+	action={t('recent.clearAction')}
 	danger
 	onconfirm={clear}
 	onclose={() => (clearing = false)}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import { Button } from '../ui/index.ts';
 	import { app, boot } from './app.svelte.ts';
 	import OldLibrary from './OldLibrary.svelte';
@@ -8,14 +9,12 @@
 </script>
 
 <Trouble
-	title="Your library isn't moved yet"
-	text={full
-		? "The phone's storage is full. Everything you saved is still here. Free some space, then try again."
-		: "That didn't work this time. Everything you saved is still here."}
+	title={t('trouble.moveTitle')}
+	text={t(full ? 'trouble.moveFull' : 'trouble.moveFailed')}
 >
-	<Button kind="main" onclick={() => boot()}>Try again</Button>
-	<Button onclick={() => boot({ skipMove: true })}>Go on without it for now</Button>
+	<Button kind="main" onclick={() => boot()}>{t('all.tryAgain')}</Button>
+	<Button onclick={() => boot({ skipMove: true })}>{t('trouble.moveSkip')}</Button>
 	{#snippet more()}
-		<OldLibrary title="What you saved before" text="You can look at it and download pictures for now." />
+		<OldLibrary title={t('trouble.before')} text={t('trouble.beforeText')} />
 	{/snippet}
 </Trouble>

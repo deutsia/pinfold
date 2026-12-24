@@ -1,9 +1,9 @@
 import {
-	ApiError, getBoard, getBoardPins, getProfilePins, getTopicPins, isNumericId, toApiError, type Opts, type Page, type Pin
+	ApiError, getBoard, getBoardPins, getProfilePins, getTopicPins, isNumericId, toApiError, type Opts, type Page, type Pin, type Topic
 } from '../api/index.ts';
 import { boardKey, followName, personKey, topicKey } from '../data/follows.svelte.ts';
 import type { Follow } from '../data/model.ts';
-import { topicsOfDay } from '../data/topics.ts';
+import { topicsOfDay, topicWords } from '../data/topics.ts';
 
 /** One place Home takes pictures from. */
 export interface Source {
@@ -22,12 +22,15 @@ async function lookUp(key: string, username: string, slug: string, signal?: Abor
 	return id;
 }
 
+/** Most topics are found by search, with the words of the user's language. */
+const inWords = (topic: Topic): Topic => ({ ...topic, name: topicWords(topic.name) });
+
 export function sourceOf(follow: Follow): Source {
 	const { key } = follow;
 	const name = followName(follow);
 	switch (follow.kind) {
 		case 'topic':
-			return { key, name, load: (o) => getTopicPins(follow.topic, o) };
+			return { key, name, load: (o) => getTopicPins(inWords(follow.topic), o) };
 		case 'person': {
 			const { username } = follow.person;
 			return { key, name, load: (o) => getProfilePins(username, o) };
@@ -57,7 +60,7 @@ export function sourceOf(follow: Follow): Source {
 
 /** For people who follow nothing: three broad subjects, chosen on the phone. */
 export const exploreSources = (day = new Date()): Source[] =>
-	topicsOfDay(day).map((topic) => ({ key: topicKey(topic.name), name: topic.name, load: (o) => getTopicPins(topic, o) }));
+	topicsOfDay(day).map((topic) => ({ key: topicKey(topic.name), name: topicWords(topic.name), load: (o) => getTopicPins(inWords(topic), o) }));
 
 /** Follows a pin could have come from, judging by the pin alone. */
 export function keysOfPin(pin: Pin): string[] {

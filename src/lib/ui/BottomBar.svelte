@@ -3,16 +3,17 @@
 </script>
 
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import Icon from './Icon.svelte';
 
 	/** onselect is also called for the active place: go to its root, then to the top. */
 	let { active, onselect }: { active: Place; onselect: (place: Place) => void } = $props();
 
-	const places: { key: Place; label: string }[] = [
-		{ key: 'home', label: 'Home' },
-		{ key: 'search', label: 'Search' },
-		{ key: 'library', label: 'Library' }
-	];
+	const places: { key: Place; label: string }[] = $derived([
+		{ key: 'home', label: t('place.home') },
+		{ key: 'search', label: t('place.search') },
+		{ key: 'library', label: t('place.library') }
+	]);
 	let height = $state(0);
 
 	$effect(() => {
@@ -23,7 +24,7 @@
 </script>
 
 <div class="space" style:height="{height}px"></div>
-<nav aria-label="Main" bind:offsetHeight={height}>
+<nav aria-label={t('place.main')} bind:offsetHeight={height}>
 	{#each places as p (p.key)}
 		<button type="button" aria-current={p.key === active ? 'page' : undefined} onclick={() => onselect(p.key)}>
 			<Icon name={p.key} />

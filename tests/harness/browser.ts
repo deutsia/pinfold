@@ -73,6 +73,8 @@ export interface OpenOptions {
 	/** 2 = 200% text */
 	textScale?: number;
 	colorScheme?: 'light' | 'dark';
+	/** The phone's language. en-XA and ar-XB are the test languages. */
+	locale?: string;
 }
 export interface OpenApp {
 	page: Page;
@@ -101,13 +103,14 @@ export async function startHarness(): Promise<Harness> {
 
 	return {
 		origin,
-		async open(path, { seed, width = 360, height = 780, textScale = 1, colorScheme = 'light' } = {}) {
+		async open(path, { seed, width = 360, height = 780, textScale = 1, colorScheme = 'light', locale = 'en-US' } = {}) {
 			const context = await browser.newContext({
 				viewport: { width, height },
 				deviceScaleFactor: 2,
 				hasTouch: true,
 				isMobile: true,
-				colorScheme
+				colorScheme,
+				locale
 			});
 			const problems: string[] = [];
 			await context.exposeFunction('__reportProblem', (text: string) => void problems.push(text));

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, type Key } from '$lib/i18n/index.svelte.ts';
 	import '../app.css';
 	import { onMount, type Snippet } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
@@ -20,29 +21,30 @@
 	let { children }: { children: Snippet } = $props();
 
 	/** Read out by the screen reader after each move. A screen can set a better one. */
-	const TITLES: Record<string, string> = {
-		'/': 'Home',
-		'/search': 'Search',
-		'/search/results': 'Results',
-		'/pin/[id]': 'Pin',
-		'/board/[username]/[slug]': 'Board',
-		'/person/[username]': 'Profile',
-		'/library': 'Library',
-		'/library/[id]': 'Collection',
-		'/library/recent': 'Recently viewed',
-		'/library/search': 'Search the library',
-		'/import': 'Import',
-		'/settings': 'Settings',
-		'/settings/privacy': 'Privacy',
-		'/settings/instance': 'Binternet instance',
-		'/settings/hidden': 'Hidden',
-		'/settings/following': 'Following',
-		'/settings/about': 'About',
-		'/settings/about/licenses': 'Licenses',
-		'/settings/donate': 'Donate',
-		'/welcome': 'Welcome'
+	const TITLES: Record<string, Key & `place.${string}`> = {
+		'/': 'place.home',
+		'/search': 'place.search',
+		'/search/results': 'place.results',
+		'/pin/[id]': 'place.pin',
+		'/board/[username]/[slug]': 'place.board',
+		'/person/[username]': 'place.profile',
+		'/library': 'place.library',
+		'/library/[id]': 'place.collection',
+		'/library/recent': 'place.recent',
+		'/library/search': 'place.searchLibrary',
+		'/import': 'place.import',
+		'/settings': 'place.settings',
+		'/settings/privacy': 'place.privacy',
+		'/settings/instance': 'place.instance',
+		'/settings/hidden': 'place.hidden',
+		'/settings/following': 'place.following',
+		'/settings/about': 'place.about',
+		'/settings/about/licenses': 'place.licenses',
+		'/settings/donate': 'place.donate',
+		'/welcome': 'place.welcome'
 	};
 
+	const name = $derived(TITLES[page.route.id ?? '']);
 	const path = $derived(page.url.pathname);
 	const ready = $derived(app.phase === 'ready');
 	const allowed = $derived(mayShow(path));
@@ -72,7 +74,7 @@
 	});
 </script>
 
-<svelte:head><title>{TITLES[page.route.id ?? ''] ?? 'Pinfold'}</title></svelte:head>
+<svelte:head><title>{name ? t(name) : 'Pinfold'}</title></svelte:head>
 
 {#if app.phase === 'move-failed'}
 	<MoveTrouble />

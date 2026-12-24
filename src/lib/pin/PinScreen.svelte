@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pieces, t } from '../i18n/index.svelte.ts';
 	import { onMount, untrack } from 'svelte';
 	import type { Page, Pin, PinId } from '../api/types.ts';
 	import { canFindRelated, isNumericId } from '../api/index.ts';
@@ -99,14 +100,14 @@
 	}
 </script>
 
-<svelte:head><title>{title || 'Picture'}</title></svelte:head>
+<svelte:head><title>{title || t('pin.picture')}</title></svelte:head>
 
 {#if pin}
 	<main data-screen="pin">
 		<div class="hero">
-			<div class="float back"><IconButton name="back" label="Go back" over onclick={() => window.history.back()} /></div>
+			<div class="float back"><IconButton name="back" label={t('all.goBack')} over onclick={() => window.history.back()} /></div>
 			<Stage bind:this={stage} {pin} bind:index bind:moving onopen={() => (viewing = true)} />
-			<div class="float more"><IconButton name="more" label="More actions" over aria-haspopup="dialog" onclick={() => (menu = true)} /></div>
+			<div class="float more"><IconButton name="more" label={t('all.moreActions')} over aria-haspopup="dialog" onclick={() => (menu = true)} /></div>
 		</div>
 
 		<div class="page">
@@ -120,43 +121,45 @@
 							onclick={() => void downloadPin(onlyPicture(pin, index))}
 						/>
 					{/if}
-					<IconButton name="share" label="Share" onclick={share} />
+					<IconButton name="share" label={t('pin.share')} onclick={share} />
 				</div>
 			</div>
 
 			{#if title && title.length <= LONG_TITLE}
-				<div class="title"><Clamped lines={3}><h1 class="type-heading">{title}</h1></Clamped></div>
+				<div class="title"><Clamped lines={3}><h1 class="type-heading" dir="auto">{title}</h1></Clamped></div>
 			{:else}
-				<h1 class="only-spoken">{pinName(pin)}</h1>
-				{#if title}<div class="title"><Clamped lines={4}><p>{title}</p></Clamped></div>{/if}
+				<h1 class="only-spoken" dir="auto">{pinName(pin)}</h1>
+				{#if title}<div class="title"><Clamped lines={4}><p dir="auto">{title}</p></Clamped></div>{/if}
 			{/if}
 
 			{#if pin.author || pin.board}
 				<p class={['by', { first: !title }]}>
-					{#if pin.author}
-						<a href={personPath(pin.author.username)} onclick={() => pin.author && passPerson(pin.author)}>{pin.author.name || pin.author.username}</a>
-					{/if}
-					{#if pin.author && pin.board}<span>in</span>{/if}
-					{#if pin.board}
-						<a href={boardPath(pin.board)}>{pin.board.name}</a>
-					{/if}
+					{#each pin.author && pin.board ? pieces('pin.by') : [{ place: pin.author ? 'person' : 'board' }] as piece, i (i)}
+						{#if piece.place === 'person' && pin.author}
+							<a href={personPath(pin.author.username)} onclick={() => pin.author && passPerson(pin.author)}><bdi>{pin.author.name || pin.author.username}</bdi></a>
+						{:else if piece.place === 'board' && pin.board}
+							<a href={boardPath(pin.board)}><bdi>{pin.board.name}</bdi></a>
+						{:else if 'text' in piece}
+							<span>{piece.text}</span>
+						{/if}
+					{/each}
 				</p>
 			{/if}
 
-			{#if text}<div class="about"><Clamped lines={4}><p>{text}</p></Clamped></div>{/if}
+			{#if text}<div class="about"><Clamped lines={4}><p class="words" dir="auto">{text}</p></Clamped></div>{/if}
 			{#if link}
 				<button type="button" class="site type-label" aria-haspopup="dialog" onclick={openSite}>
-					<Icon name="open-out" size={20} /><span>{site}</span>
+					<Icon name="open-out" size={20} /><span dir="ltr">{site}</span>
 				</button>
 			{/if}
-			{#if pin.aiMarked}<p class="type-small quiet">Pinterest labels this picture as AI.</p>{/if}
-			{#if details.gone}<p class="type-small quiet" role="status">This pin is no longer on Pinterest.</p>{/if}
+			{#if pin.aiMarked}<p class="type-small quiet">{t('pin.ai')}</p>{/if}
+			{#if details.gone}<p class="type-small quiet" role="status">{t('pin.gone')}</p>{/if}
 		</div>
 		{#if trouble}<State error={trouble} compact onretry={() => void details.start()} />{/if}
 
 		{#if canFindRelated(pin)}
-			<h2 class="type-section">More like this</h2>
-			<PinGrid {list} screenKey={key} empty={{ text: 'Nothing similar found.' }} label="More like this" />
+			<h2 class="type-section">{t('pin.similar')}</h2>
+			<PinGrid {list} screenKey={key} empty={{ text: t('pin.noSimilar') }} label={t('pin.similar')} />
 		{/if}
 	</main>
 
@@ -174,7 +177,7 @@
 		/>
 	{/if}
 {:else}
-	<Header title="Picture" back />
+	<Header title={t('pin.picture')} back />
 	<main data-screen="pin">
 		{#if details.loading}
 			<State loading="line" oncancel={details.cancel} />
@@ -182,9 +185,9 @@
 		{:else if details.error}
 			<State error={details.error} onretry={() => void details.start()} />
 		{:else if details.gone}
-			<State empty={{ text: 'This pin is no longer on Pinterest.', action: 'Search', href: '/search' }} />
+			<State empty={{ text: t('pin.gone'), action: t('search.action'), href: '/search' }} />
 		{:else if !isNumericId(id)}
-			<State empty={{ text: "This picture can't be opened from a link.", action: 'Search', href: '/search' }} />
+			<State empty={{ text: t('pin.noLink'), action: t('search.action'), href: '/search' }} />
 		{/if}
 	</main>
 {/if}
@@ -202,16 +205,16 @@
 		top: calc(8px + var(--safe-top));
 	}
 	.back {
-		inset-inline-start: calc(8px + var(--safe-left));
+		inset-inline-start: calc(8px + var(--safe-start));
 	}
 	.more {
-		inset-inline-end: calc(8px + var(--safe-right));
+		inset-inline-end: calc(8px + var(--safe-end));
 	}
 	.page,
 	h2 {
 		max-width: 40rem;
 		margin-inline: auto;
-		padding-inline: calc(16px + var(--safe-left)) calc(16px + var(--safe-right));
+		padding-inline: calc(16px + var(--safe-start)) calc(16px + var(--safe-end));
 	}
 	.act {
 		display: flex;

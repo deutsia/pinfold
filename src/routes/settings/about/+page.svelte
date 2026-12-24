@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import { settings } from '$lib/data/settings.svelte.ts';
 	import { Device } from '$lib/native/index.ts';
 	import { Header, LinkSheet, openAddress, Row } from '$lib/ui/index.ts';
@@ -15,16 +16,16 @@
 	const visit = (url: string) => (settings.current.askBeforeOpening ? void (link = url) : void openAddress(url));
 </script>
 
-<svelte:head><title>About Pinfold</title></svelte:head>
+<svelte:head><title>{t('place.aboutApp')}</title></svelte:head>
 
-<Header title="About" back sticky />
+<Header title={t('place.about')} back sticky />
 <main data-screen="settings-about" class="set">
-	<p class="lead">Pictures from Pinterest, without an account. Pinfold is an independent app, not affiliated with Pinterest.</p>
-	<Row title="Version" sub={info?.version || 'Unknown'} />
+	<p class="lead">{t('about.text')}</p>
+	<Row title={t('about.version')} sub={info?.version || t('about.unknown')} />
 	{#if info?.webView}<Row title="Android System WebView" sub={info.webView} />{/if}
-	<Row title="Source code" sub="github.com/deutsia/pinfold" icon="open-out" onclick={() => visit(SOURCE)} />
-	<Row title="Based on Binternet" sub="github.com/AhwxOrg/Binternet" icon="open-out" onclick={() => visit(BINTERNET)} />
-	<Row title="Licenses" sub="Pinfold: GNU General Public License, version 3" href="/settings/about/licenses" />
+	<Row title={t('about.source')} sub="github.com/deutsia/pinfold" icon="open-out" onclick={() => visit(SOURCE)} />
+	<Row title={t('about.basedOn')} sub="github.com/AhwxOrg/Binternet" icon="open-out" onclick={() => visit(BINTERNET)} />
+	<Row title={t('place.licenses')} sub={t('about.license', { license: 'GNU General Public License, version 3' })} href="/settings/about/licenses" />
 </main>
 
 <LinkSheet url={link} onclose={() => (link = null)} />

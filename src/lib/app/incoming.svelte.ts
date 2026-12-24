@@ -1,4 +1,5 @@
 // Links and texts from other apps. Nothing is fetched, saved or opened before the user has agreed to it in the preview.
+import { t } from '../i18n/index.svelte.ts';
 import { resolveShortLink } from '../api/short-link.ts';
 import type { PinterestTarget } from '../api/urls.ts';
 import { parseIncoming } from '../data/legacy.ts';
@@ -57,7 +58,7 @@ export function receive(i: Incoming): void {
 	const h = handle(i);
 	if (h.kind === 'unknown') {
 		preview = null;
-		toast("Pinfold can't open this link.");
+		toast(t('link.unknown'));
 	} else if (h.kind === 'import') {
 		preview = null;
 		void openScreen(h.path);

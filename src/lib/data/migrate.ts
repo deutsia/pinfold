@@ -1,5 +1,6 @@
 // Moves what older versions kept in localStorage into the store. The rule above all others: no saved pin is lost.
 // Old favourites, collages, follows and settings stay untouched until the copy has been read back and compared.
+import { t } from '../i18n/index.svelte.ts';
 import type { Pin, PinId } from '../api/types.ts';
 import { codeOf, Router, Store, type BlockReason, type Ns, type Op, type RouteConfig } from '../native/index.ts';
 import { PinConverter, convertFollows, type OldFollows } from './convert-old.ts';
@@ -131,7 +132,7 @@ function convert(texts: Map<string, string>, now: number): OldData {
 		return [
 			{
 				id,
-				name: typeof raw.name === 'string' && raw.name.trim() !== '' ? raw.name : 'Untitled',
+				name: typeof raw.name === 'string' && raw.name.trim() !== '' ? raw.name : t('library.untitled'),
 				pins: onePerId(pinsOf(listOf(raw.pins), COLLAGES)),
 				createdAt,
 				updatedAt: timeOf(raw.updatedAt, createdAt)
@@ -173,7 +174,7 @@ function collectionsOf(old: OldData, now: number): Collection[] {
 	let id = 'favorites';
 	while (all.some((c) => c.id === id)) id += '-1';
 	return [
-		{ id, name: 'Favorites', pinIds: old.favorites.map((p) => p.id), createdAt: now, updatedAt: now },
+		{ id, name: t('library.favorites'), pinIds: old.favorites.map((p) => p.id), createdAt: now, updatedAt: now },
 		...all
 	];
 }

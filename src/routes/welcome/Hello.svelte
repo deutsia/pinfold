@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { begin } from '$lib/app/index.ts';
 	import { Button } from '$lib/ui/index.ts';
@@ -21,7 +22,7 @@
 		const r = await begin();
 		busy = false;
 		if (r.ok) return goto('/welcome?step=topics');
-		problem = r.reason === 'full' ? "Your phone's storage is full. Free up some space, then try again." : "That didn't work. Try again.";
+		problem = t(r.reason === 'full' ? 'welcome.full' : 'welcome.failed');
 	}
 </script>
 
@@ -36,10 +37,10 @@
 		{/each}
 	</div>
 	<div class="words">
-		<h1>Find pictures you love.</h1>
-		<p>Browse Pinterest without an account, and keep your favorites on your phone.</p>
+		<h1>{t('welcome.title')}</h1>
+		<p>{t('welcome.text')}</p>
 		{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
-		<Button kind="main" wide {busy} onclick={start}>Get started</Button>
+		<Button kind="main" wide {busy} onclick={start}>{t('welcome.start')}</Button>
 	</div>
 </main>
 
@@ -51,6 +52,12 @@
 		max-width: 40rem;
 		margin-inline: auto;
 		padding-top: var(--safe-top);
+	}
+	/* From right to left, the wall's edge would make the page wider than the screen. */
+	@media (max-width: 40rem) {
+		main {
+			overflow-x: clip;
+		}
 	}
 	/* Takes what the words leave, and runs off the edges like a wall that goes on. */
 	.wall {
@@ -90,7 +97,7 @@
 		font-size: min(2.25rem, 54px);
 		line-height: 1.12;
 		font-weight: 650;
-		letter-spacing: -0.025em;
+		letter-spacing: calc(-0.025em * var(--tight));
 		text-wrap: balance;
 	}
 	p {

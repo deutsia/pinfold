@@ -1,15 +1,15 @@
 // Changes that concern the phone as well as the store. The phone comes first: a setting is only shown as on when it is.
+import { t } from '$lib/i18n/index.svelte.ts';
 import { clearsOnStart, MB } from '$lib/app/native-settings.ts';
 import type { HistoryMode, SaveResult, Settings } from '$lib/data/model.ts';
 import { settings } from '$lib/data/settings.svelte.ts';
 import { codeOf, Device, Router } from '$lib/native/index.ts';
 import { toast } from '$lib/ui/index.ts';
 
-const NOT_CHANGED = 'Not changed. Try again.';
-const FULL = "Not changed. The phone's storage is full.";
+const notChanged = (full: boolean) => t(full ? 'fail.notChangedFull' : 'fail.notChanged');
 
 function told(r: SaveResult): boolean {
-	if (!r.ok) toast(r.reason === 'full' ? FULL : NOT_CHANGED);
+	if (!r.ok) toast(notChanged(r.reason === 'full'));
 	return r.ok;
 }
 
@@ -23,7 +23,7 @@ async function changeWithPhone(patch: Partial<Settings>, apply: (s: Settings) =>
 	try {
 		await apply({ ...before, ...patch });
 	} catch (e) {
-		toast(codeOf(e) === 'STORAGE_FULL' ? FULL : NOT_CHANGED);
+		toast(notChanged(codeOf(e) === 'STORAGE_FULL'));
 		return false;
 	}
 	if (await change(patch)) return true;
@@ -43,7 +43,7 @@ export async function changeAppLock(wanted: boolean): Promise<boolean> {
 	try {
 		({ enabled } = await Device.setAppLock({ enabled: wanted }));
 	} catch (e) {
-		toast(codeOf(e) === 'NOT_SUPPORTED' ? "Set a screen lock in Android's settings first." : NOT_CHANGED);
+		toast(codeOf(e) === 'NOT_SUPPORTED' ? t('privacy.lockNeedsScreen') : notChanged(false));
 		return false;
 	}
 	const kept = enabled === settings.current.appLock || (await change({ appLock: enabled }));
@@ -51,15 +51,13 @@ export async function changeAppLock(wanted: boolean): Promise<boolean> {
 }
 
 export type Keep = 'session' | '7' | '30' | '0';
-export const KEEP: { value: Keep; label: string }[] = [
-	{ value: 'session', label: 'Until closed' },
-	{ value: '7', label: '7 days' },
-	{ value: '30', label: '30 days' },
-	{ value: '0', label: 'No limit' }
+export const keepOptions = (): { value: Keep; label: string }[] => [
+	{ value: 'session', label: t('privacy.untilClosed') },
+	{ value: '7', label: t('privacy.days', { count: 7 }) },
+	{ value: '30', label: t('privacy.days', { count: 30 }) },
+	{ value: '0', label: t('privacy.noLimit') }
 ];
 export const keepOf = (s: Settings): Keep => (s.history === 'session' ? 'session' : (String(s.historyDays) as Keep));
 export function keepPatch(keep: Keep): { history: HistoryMode; historyDays?: 7 | 30 | 0 } {
 	return keep === 'session' ? { history: 'session' } : { history: 'keep', historyDays: Number(keep) as 7 | 30 | 0 };
 }
-
-export const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;

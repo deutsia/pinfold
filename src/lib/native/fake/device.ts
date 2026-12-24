@@ -1,10 +1,14 @@
-import type { DevicePlugin, Incoming } from '../device.ts';
+import type { DevicePlugin, Incoming, PhoneLanguage } from '../device.ts';
 import { nativeError, type FakeControl } from './control.ts';
 import { storeControl, fakeStore } from './store.ts';
 
 function createFakeDevice() {
 	const listeners = new Set<(i: Incoming) => void>();
 	const waiting: Incoming[] = [];
+	const languageListeners = new Set<(l: PhoneLanguage) => void>();
+	// Android picks the one the app has. Here the test languages count as well.
+	const phone = (tag: string): PhoneLanguage => ({ language: ['en-XA', 'ar-XB'].includes(tag) ? tag : 'en', locales: [tag] });
+	let spoken = phone(globalThis.navigator?.language ?? 'en');
 
 	const control: FakeControl['device'] & { reset(): void } = {
 		failWith: null,
@@ -15,6 +19,10 @@ function createFakeDevice() {
 		emitIncoming(i) {
 			if (listeners.size === 0) waiting.push(i);
 			else for (const cb of listeners) cb(i);
+		},
+		setLanguage(tag) {
+			spoken = phone(tag);
+			for (const cb of languageListeners) cb(spoken);
 		},
 		reset() {
 			control.failWith = control.importText = null;
@@ -68,16 +76,23 @@ function createFakeDevice() {
 			called('info');
 			return { version: '0.0.0-fake', sdk: 36, webView: '0', fontScale: 1 };
 		},
+		language: async () => spoken,
 		async eraseAll() {
 			called('eraseAll');
 			await fakeStore.clear({ ns: Object.keys(storeControl.dump()) as Parameters<typeof fakeStore.clear>[0]['ns'] });
 		},
-		async addListener(_event, cb) {
-			listeners.add(cb);
-			for (const i of waiting.splice(0)) cb(i);
+		async addListener(event: 'incoming' | 'language', cb: ((i: Incoming) => void) | ((l: PhoneLanguage) => void)) {
+			if (event === 'language') {
+				const heard = cb as (l: PhoneLanguage) => void;
+				languageListeners.add(heard);
+				return { remove: async () => void languageListeners.delete(heard) };
+			}
+			const got = cb as (i: Incoming) => void;
+			listeners.add(got);
+			for (const i of waiting.splice(0)) got(i);
 			return {
 				async remove() {
-					listeners.delete(cb);
+					listeners.delete(got);
 				}
 			};
 		}

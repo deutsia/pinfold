@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import type { Pin } from '../api/types.ts';
 	import { library } from '../data/library.svelte.ts';
 	import { Button, chooseCollection, savePin } from '../ui/index.ts';
@@ -21,10 +22,10 @@
 		kind={saved ? 'plain' : 'main'}
 		icon={saved ? 'saved' : 'save'}
 		busy={busy && !saved}
-		aria-label={saved ? 'Saved. Choose collection' : undefined}
+		aria-label={saved ? t('pin.savedChoose') : undefined}
 		onclick={() => (saved ? chooseCollection(pin) : save())}
 	>
-		{saved ? 'Saved' : 'Save'}
+		{t(saved ? 'pin.saved' : 'pin.save')}
 	</Button>
 	<span class="flap"></span>
 </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import { library } from '$lib/data/library.svelte.ts';
 	import { BoardTile, Button, Header, IconButton, notSaved, Row, State, toast } from '$lib/ui/index.ts';
 	import { ALL, collectionHref, covers, pinCount, pinsOf } from './parts/local.ts';
@@ -10,27 +11,27 @@
 
 	async function create(name: string) {
 		const { result } = await library.createCollection(name);
-		toast(result.ok ? `${name} is ready` : notSaved(result));
+		toast(result.ok ? t('library.ready', { name }) : notSaved(result));
 		return result.ok;
 	}
 </script>
 
-<svelte:head><title>Library</title></svelte:head>
+<svelte:head><title>{t('place.library')}</title></svelte:head>
 
-<Header title="Library">
+<Header title={t('place.library')}>
 	{#snippet actions()}
-		{#if !empty}<IconButton name="search" label="Search the library" href="/library/search" />{/if}
-		<IconButton name="settings" label="Open settings" href="/settings" />
+		{#if !empty}<IconButton name="search" label={t('place.searchLibrary')} href="/library/search" />{/if}
+		<IconButton name="settings" label={t('all.openSettings')} href="/settings" />
 	{/snippet}
 </Header>
 <main data-screen="library">
 	{#if empty}
-		<State empty={{ text: 'Pictures you save appear here.', action: 'Find something', href: '/search' }} />
+		<State empty={{ text: t('library.empty'), action: t('library.find'), href: '/search' }} />
 	{:else}
 		<ul class="tiles">
 			<li>
 				<BoardTile
-					name="All saved"
+					name={t('library.allSaved')}
 					sub={pinCount(library.pins.length)}
 					covers={covers(library.pins.slice(0, 3).map((s) => s.pin))}
 					href="/library/{ALL}"
@@ -42,15 +43,15 @@
 		</ul>
 	{/if}
 	<div class="below">
-		<Button wide onclick={() => (naming = true)}>New collection</Button>
+		<Button wide onclick={() => (naming = true)}>{t('library.new')}</Button>
 		<div class="rows">
-			<Row title="Recently viewed" href="/library/recent" />
-			<Row title="Import" href="/import" />
+			<Row title={t('place.recent')} href="/library/recent" />
+			<Row title={t('place.import')} href="/import" />
 		</div>
 	</div>
 </main>
 
-<NameSheet open={naming} title="New collection" action="Create" onsave={create} onclose={() => (naming = false)} />
+<NameSheet open={naming} title={t('library.new')} action={t('library.create')} onsave={create} onclose={() => (naming = false)} />
 
 <style>
 	.tiles {

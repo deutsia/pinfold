@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.svelte.ts';
 import { Device } from '../native/index.ts';
 import { toast } from '../ui/index.ts';
 
@@ -7,7 +8,7 @@ export function frames(error: unknown): string[] {
 	return [...stack.matchAll(/([\w.-]+\.js:\d+:\d+)\)?$/gm)].slice(0, 6).map((m) => m[1]);
 }
 
-/** Copies what helps to find a fault. Nothing in it tells what the user looked at. */
+/** Copies what helps to find a fault, in English for whoever reads it. Nothing in it tells what the user looked at. */
 export async function copyDetails(problem: string, error?: unknown): Promise<void> {
 	const about = await Device.info().catch(() => null);
 	const kind = error instanceof Error ? error.name : typeof error;
@@ -19,8 +20,8 @@ export async function copyDetails(problem: string, error?: unknown): Promise<voi
 	];
 	try {
 		await Device.copyText({ text: lines.join('\n') });
-		toast('Details copied. Your searches are not in them.');
+		toast(t('trouble.detailsCopied'));
 	} catch {
-		toast("Couldn't copy the details.");
+		toast(t('trouble.detailsFailed'));
 	}
 }

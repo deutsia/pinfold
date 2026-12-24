@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends { id: string }">
+	import { t } from '../i18n/index.svelte.ts';
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import { loadScreen, saveScreen, type FullPagedList } from '../list/index.ts';
 	import { Button, State } from '../ui/index.ts';
@@ -60,7 +61,7 @@
 {:else if list.error ?? list.moreError}
 	<State error={list.error ?? list.moreError} onretry={() => list.retry()} />
 {:else if list.stalled}
-	<State empty={{ text: 'Nothing found so far.' }} onmore={() => void list.retry()} />
+	<State empty={{ text: t('all.nothingSoFar') }} onmore={() => void list.retry()} />
 {:else if list.phase === 'end'}
 	<State empty={{ text: empty }} />
 {/if}
@@ -72,7 +73,7 @@
 		{:else if list.moreError}
 			<State error={list.moreError} compact onretry={() => list.retry()} />
 		{:else if list.stalled}
-			<Button wide onclick={() => list.retry()}>Look for more</Button>
+			<Button wide onclick={() => list.retry()}>{t('all.lookForMore')}</Button>
 		{/if}
 	{/if}
 </div>

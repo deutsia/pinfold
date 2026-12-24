@@ -1,3 +1,4 @@
+import { t } from './i18n/index.svelte.ts';
 import type { BlockReason, RouteConfig, RouteState } from './native/index.ts';
 
 /** Which network leads to an instance. The router decides it from the end of the host name. */
@@ -27,15 +28,12 @@ export function shortHost(base: string): string {
 export const instanceOf = (config: RouteConfig | null | undefined): string | null => (config?.mode === 'instance' ? config.base : null);
 
 /** Why Pinfold asks where pictures should come from. `damaged` is also what the first preview's Tor and proxy settings turn into, so its text can't speak of an instance. */
-export const WHY_ASK: Record<BlockReason, string> = {
-	unset: 'Pinfold no longer knows if you use an instance.',
-	damaged: 'Your old setting for loading pictures no longer works.',
-	'retired-instance': 'The instance you used no longer works.'
-};
+const WHY_ASK = { unset: 'instance.whyUnset', damaged: 'instance.whyDamaged', 'retired-instance': 'instance.whyRetired' } as const;
+export const whyAsk = (reason: BlockReason): string => t(WHY_ASK[reason]);
 
 /** For the row in Settings. */
 export function instanceState({ config, blocked }: Pick<RouteState, 'config' | 'blocked'>): string {
 	const base = instanceOf(config);
 	if (base) return shortHost(base);
-	return config || blocked === 'unset' ? 'Off' : 'Needs your choice';
+	return t(config || blocked === 'unset' ? 'instance.stateOff' : 'instance.stateChoice');
 }

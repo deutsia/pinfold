@@ -1,19 +1,18 @@
+import { t } from '$lib/i18n/index.svelte.ts';
 import { BackupError, exportAll, FILE_MIME, fileName } from '$lib/data/backup.ts';
 import { codeOf, Device } from '$lib/native/index.ts';
 import { nativeText, toast } from '$lib/ui/index.ts';
 
 function problem(e: unknown): string {
 	if (e instanceof BackupError) {
-		return e.problem === 'too-large' || e.problem === 'too-many'
-			? "That's too much for one file."
-			: "Your library isn't loaded yet. Try again.";
+		return t(e.problem === 'too-large' || e.problem === 'too-many' ? 'settings.fileTooMuch' : 'import.notReady');
 	}
-	return codeOf(e) === 'STORAGE_FULL' ? "Not finished. The phone's storage is full." : nativeText(e);
+	return codeOf(e) === 'STORAGE_FULL' ? t('settings.fileFull') : nativeText(e);
 }
 
 async function write(name: string, mime: string, text: string): Promise<boolean> {
 	const { saved } = await Device.exportFile({ name, mime, text });
-	if (saved) toast('File saved');
+	if (saved) toast(t('job.fileSaved'));
 	return saved;
 }
 

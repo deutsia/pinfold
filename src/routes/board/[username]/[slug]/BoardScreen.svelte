@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import { onMount, untrack } from 'svelte';
 	import type { PersonRef } from '$lib/api/types.ts';
 	import { followBoard } from '$lib/data/follows.svelte.ts';
@@ -38,13 +39,13 @@
 	});
 </script>
 
-<svelte:head><title>{model.name ?? 'Board'}</title></svelte:head>
+<svelte:head><title>{model.name ?? t('place.board')}</title></svelte:head>
 
 <PullRefresh onrefresh={() => (hiddenOwner ? undefined : model.refresh())}>
 	<TopBar name={model.name ?? ''} after={heading}>
 		{#snippet actions()}
 			<MoreMenu
-				title={model.name ?? 'Board'}
+				title={model.name ?? t('place.board')}
 				onrefresh={() => model.refresh()}
 				onshare={() => shareAddress(ref?.username ?? username, ref?.slug ?? slug)}
 				person={hiddenOwner || !board ? null : owner}
@@ -56,9 +57,9 @@
 	<main data-screen="board">
 		<div class="head">
 			{#if model.name !== null}
-				<h1 class="type-title" dir="auto" bind:this={heading}>{model.name}</h1>
+				<h1 class="type-title" bind:this={heading}><bdi>{model.name}</bdi></h1>
 			{:else}
-				<h1 class="only-spoken">Board</h1>
+				<h1 class="only-spoken">{t('place.board')}</h1>
 			{/if}
 			{#if hiddenOwner}
 				<!-- The notice says the rest. -->
@@ -67,8 +68,8 @@
 					<a class="who" href={personPath(owner.username)} onclick={() => passPerson({ ...owner, name: owner.name || owner.username })}>
 						<Face person={owner} size={40} />
 						<span class="words">
-							<span class="type-label" dir="auto">{owner.name || owner.username}</span>
-							<span class="type-small count">{amount(board.pinCount, 'pin')}</span>
+							<span class="type-label"><bdi>{owner.name || owner.username}</bdi></span>
+							<span class="type-small count">{t('count.pins', { count: amount(board.pinCount) })}</span>
 						</span>
 					</a>
 					<FollowButton follow={ref && followBoard(ref)} />
@@ -84,9 +85,9 @@
 		{#if hiddenOwner}
 			<HiddenNotice person={hiddenOwner} />
 		{:else if gone}
-			<State empty={{ text: "This board was removed, or it isn't public.", action: 'Go back', onaction: back }} />
+			<State empty={{ text: t('board.gone'), action: t('all.goBack'), onaction: back }} />
 		{:else if needsAccount(error) && nothing}
-			<State empty={{ text: 'Pinterest shows this board only to people with an account.', action: 'Go back', onaction: back }} />
+			<State empty={{ text: t('board.needsAccount'), action: t('all.goBack'), onaction: back }} />
 		{:else if !list}
 			{#if error}
 				<State {error} onretry={model.retryDetails} />
@@ -97,13 +98,13 @@
 			{#if error && !list.error}<State {error} compact onretry={model.retryDetails} />{/if}
 			{#if model.sections.error}
 				<div class="sections">
-					<p class="type-small">The sections of this board didn't load.</p>
+					<p class="type-small">{t('board.sectionsFailed')}</p>
 					<State error={model.sections.error} compact onretry={() => model.sections.load()} />
 				</div>
 			{:else if sections.length > 0}
 				<TabRow
-					label="Sections"
-					tabs={[{ key: ALL, label: 'All' }, ...sections.map((s) => ({ key: s.id, label: s.name }))]}
+					label={t('board.sections')}
+					tabs={[{ key: ALL, label: t('all.everything') }, ...sections.map((s) => ({ key: s.id, label: s.name }))]}
 					active={model.section}
 					onselect={(s) => model.select(s)}
 				/>
@@ -113,8 +114,8 @@
 					<PinGrid
 						{list}
 						screenKey={key}
-						label="Pictures on this board"
-						empty={{ text: model.section === ALL ? 'This board has no pins.' : 'This section has no pins.' }}
+						label={t('board.pictures')}
+						empty={{ text: t(model.section === ALL ? 'board.empty' : 'board.sectionEmpty') }}
 					/>
 				{/key}
 			</div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { list as inOne, t } from '$lib/i18n/index.svelte.ts';
 	import { onMount, untrack } from 'svelte';
 	import { followPerson } from '$lib/data/follows.svelte.ts';
 	import { hidden } from '$lib/data/hidden.svelte.ts';
@@ -29,10 +30,12 @@
 	const gone = $derived(error?.kind === 'not-found' && nothing);
 	const counts = $derived(
 		profile
-			? ([[profile.followers, 'follower'], [profile.pinCount, 'pin'], [profile.boardCount, 'board']] as const)
-					.filter(([n]) => n > 0)
-					.map(([n, one]) => amount(n, one))
-					.join(', ')
+			? inOne(
+					([[profile.followers, 'count.followers'], [profile.pinCount, 'count.pins'], [profile.boardCount, 'count.boards']] as const)
+						.filter(([n]) => n > 0)
+						.map(([n, text]) => t(text, { count: amount(n) })),
+					{ type: 'unit' }
+				)
 			: ''
 	);
 
@@ -63,8 +66,8 @@
 				<div class="who">
 					<Face person={person ?? { username, name: username, avatar: null }} size={64} />
 					<div class="words">
-						<h1 class="type-heading" dir="auto" bind:this={heading}>{name}</h1>
-						<p class="type-small">@{person?.username ?? username}</p>
+						<h1 class="type-heading" bind:this={heading}><bdi>{name}</bdi></h1>
+						<p class="type-small"><bdi>@{person?.username ?? username}</bdi></p>
 					</div>
 				</div>
 				{#if !hiddenPerson && !gone}<FollowButton follow={person && followPerson(person)} />{/if}
@@ -83,13 +86,13 @@
 			<HiddenNotice person={hiddenPerson} />
 		{:else if gone}
 			<State
-				empty={{ text: "This person isn't on Pinterest any more, or the profile isn't public.", action: 'Go back', onaction: () => window.history.back() }}
+				empty={{ text: t('person.gone'), action: t('all.goBack'), onaction: () => window.history.back() }}
 			/>
 		{:else}
 			{#if error && !list.error}<State {error} compact onretry={() => model.details.load()} />{/if}
 			<TabRow
-				label="What to show"
-				tabs={[{ key: 'boards', label: 'Boards' }, { key: 'pins', label: 'Pins' }]}
+				label={t('home.whatToShow')}
+				tabs={[{ key: 'boards', label: t('person.boards') }, { key: 'pins', label: t('person.pins') }]}
 				active={model.tab}
 				onselect={(t) => model.select(t as Tab)}
 			/>
@@ -102,9 +105,9 @@
 						onpins={() => model.select('pins')}
 					/>
 				{:else if needsAccount(model.pins.error) && model.pins.items.length === 0}
-					<State empty={{ text: 'Pinterest shows these pins only to people with an account.' }} />
+					<State empty={{ text: t('person.pinsNeedAccount') }} />
 				{:else}
-					<PinGrid list={model.pins} screenKey={key} label="Pins from {name}" empty={{ text: 'There are no public pins here.' }} />
+					<PinGrid list={model.pins} screenKey={key} label={t('person.pinsFrom', { name })} empty={{ text: t('person.noPins') }} />
 				{/if}
 			</div>
 		{/if}

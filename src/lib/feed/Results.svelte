@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { list as joined, t } from '../i18n/index.svelte.ts';
 	import { onDestroy, untrack } from 'svelte';
 	import { searchBoards, searchPeople, searchPins, type Board, type Page, type Pin, type Profile } from '../api/index.ts';
 	import { leftOut, loadScreen, pagedList, type LeftOut } from '../list/index.ts';
@@ -32,24 +33,23 @@
 
 	const nothing = $derived(!!list && list.phase === 'end' && list.items.length === 0 && Object.values(list.leftOut).every((n) => n === 0));
 	const shorter = fewerWords(q);
-	const empty = `${{ pins: 'Nothing', videos: 'No videos', boards: 'No boards', people: 'No people' }[type]} for “${q}”.`;
-	const count = (n: number, one: string, many: string) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
-	const boardSub = (b: Board) =>
-		[b.pinCount > 0 ? count(b.pinCount, 'pin', 'pins') : '', b.owner?.name || b.username].filter(Boolean).join(', ');
-	const personSub = (p: Profile) =>
-		`@${p.username}${p.followers > 0 ? `, ${count(p.followers, 'follower', 'followers')}` : ''}`;
+	const NOTHING = { pins: 'search.noPictures', videos: 'search.noVideos', boards: 'search.noBoards', people: 'search.noPeople' } as const;
+	const empty = $derived(t(NOTHING[type], { words: q }));
+	const inOne = (...parts: string[]) => joined(parts.filter(Boolean), { type: 'unit' });
+	const boardSub = (b: Board) => inOne(b.pinCount > 0 ? t('count.pins', { count: b.pinCount }) : '', b.owner?.name || b.username);
+	const personSub = (p: Profile) => inOne(`@${p.username}`, p.followers > 0 ? t('count.followers', { count: p.followers }) : '');
 </script>
 
 {#if pins}
-	<PinGrid list={pins} {screenKey} empty={{ text: empty }} label="Results" />
+	<PinGrid list={pins} {screenKey} empty={{ text: empty }} label={t('place.results')} />
 {:else if boards}
-	<ItemList list={boards} {screenKey} {empty} label="Boards" tiles>
+	<ItemList list={boards} {screenKey} {empty} label={t('search.boards')} tiles>
 		{#snippet item(b)}
 			<BoardTile name={b.name} sub={boardSub(b)} covers={b.covers.map((image) => ({ image }))} href={boardPath(b)} onclick={() => passBoard(b)} />
 		{/snippet}
 	</ItemList>
 {:else if people}
-	<ItemList list={people} {screenKey} {empty} label="People">
+	<ItemList list={people} {screenKey} {empty} label={t('search.people')}>
 		{#snippet item(p)}<PersonRow person={p} sub={personSub(p)} href={personPath(p.username)} onclick={() => passPerson(p)} />{/snippet}
 	</ItemList>
 {/if}
@@ -57,12 +57,12 @@
 {#if nothing}
 	<div class="less">
 		{#if shorter.length > 0}
-			<p>Try fewer words:</p>
+			<p>{t('search.fewerWords')}</p>
 			<div>
-				{#each shorter as w (w)}<Button onclick={() => props.onsearch(w)}>{w}</Button>{/each}
+				{#each shorter as w (w)}<Button onclick={() => props.onsearch(w)}><bdi>{w}</bdi></Button>{/each}
 			</div>
 		{:else}
-			<p>Try another word.</p>
+			<p>{t('search.otherWord')}</p>
 		{/if}
 	</div>
 {/if}

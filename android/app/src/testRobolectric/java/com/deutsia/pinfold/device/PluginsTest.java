@@ -123,6 +123,15 @@ public class PluginsTest {
     }
 
     @Test
+    public void tellsThePageItsLanguage() throws Exception {
+        RuntimeEnvironment.setQualifiers("+tlh-rDE");
+        activity.onConfigurationChanged(RuntimeEnvironment.getApplication().getResources().getConfiguration());
+        JSONObject said = ask("Device", "language", "{}").data;
+        assertEquals("a language without texts is shown in English", "en", said.getString("language"));
+        assertTrue(said.getJSONArray("locales").length() > 0);
+    }
+
+    @Test
     public void cancellingAFileDialogIsNoError() throws Exception {
         Answer imported = send("Device", "importFile", "{'maxBytes':100}");
         answerDialog(Activity.RESULT_CANCELED, null);

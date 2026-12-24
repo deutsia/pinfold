@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import { Button, Field, Sheet } from '$lib/ui/index.ts';
 	import { nameProblem } from './local.ts';
 
@@ -40,7 +41,7 @@
 <Sheet {open} {title} {onclose}>
 	<div class="form">
 		<Field
-			label="Name of the collection"
+			label={t('library.name')}
 			bind:value
 			{error}
 			maxlength={100}

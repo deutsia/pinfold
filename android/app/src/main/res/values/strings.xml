@@ -1,26 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">Pinfold</string>
-    <string name="title_activity_main">Pinfold</string>
+<!-- The texts of the native screens. A language has its own folder, such as values-b+de. See TRANSLATING.md. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name" translatable="false">Pinfold</string>
+    <string name="title_activity_main" translatable="false">Pinfold</string>
+    <!-- Not a text: the name of the file in src/languages that goes with this one. It keeps both parts of the app in one language. -->
+    <string name="language" translatable="false" tools:ignore="Untranslatable">en</string>
 
-    <!-- Player (N3) -->
+    <!-- Video player. Except for the messages at the end, these are the spoken names of buttons. -->
     <string name="player_play">Play</string>
     <string name="player_pause">Pause</string>
     <string name="player_back_10">Back 10 seconds</string>
     <string name="player_forward_10">Forward 10 seconds</string>
+    <!-- The bar that shows how far the video has played. -->
     <string name="player_position">Position</string>
     <string name="player_sound_on">Turn sound on</string>
     <string name="player_sound_off">Turn sound off</string>
     <string name="player_close">Close</string>
+    <!-- A button with words, under one of the messages below. -->
     <string name="player_retry">Try again</string>
     <string name="player_loading">Loading</string>
     <string name="player_failed">This video didn\'t load.</string>
     <string name="player_offline">No connection.</string>
     <string name="player_timeout">This is taking too long.</string>
 
-    <!-- App lock and sharing (N2) -->
-    <string name="lock_title">Pinfold is locked</string>
+    <!-- App lock. %1$s is the name of the app, "Pinfold". -->
+    <string name="lock_title">%1$s is locked</string>
+    <!-- "It" is the app. The screen lock is the PIN, pattern, password or fingerprint of the phone. -->
     <string name="lock_reason">Unlock it with your screen lock.</string>
     <string name="lock_unlock">Unlock</string>
+
+    <!-- Title above Android's list of apps to share something with. -->
     <string name="share_with">Share with</string>
 </resources>

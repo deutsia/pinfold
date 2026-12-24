@@ -1,15 +1,14 @@
 <script lang="ts">
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import { parsePinterestLink } from '$lib/api/urls.ts';
 	import { followBoard, followName, followPerson, follows, followTopic } from '$lib/data/follows.svelte.ts';
 	import type { Follow } from '$lib/data/model.ts';
 	import { Button, Field, Header, IconButton, PersonRow, Row, toast } from '$lib/ui/index.ts';
-	import { count } from '../change.ts';
+	import { topicFrom, topicWords } from '$lib/data/topics.ts';
 
 	const topics = $derived(follows.list.filter((f) => f.kind === 'topic'));
 	const boards = $derived(follows.list.filter((f) => f.kind === 'board'));
 	const people = $derived(follows.list.filter((f) => f.kind === 'person'));
-
-	const NOT_STORED = 'Not changed. Try again.';
 
 	let text = $state('');
 	let error = $state<string | null>(null);
@@ -23,55 +22,55 @@
 			case 'profile':
 				return followPerson({ username: link.username, name: '', avatar: null });
 			case 'search':
-				return followTopic({ id: null, name: link.query.slice(0, 100) });
+				return followTopic(topicFrom(link.query.slice(0, 100)));
 			case 'pin':
 			case 'short':
-				return "This only works with the link of a board or person.";
+				return t('follow.wrongLink');
 		}
-		if (/^https?:\/\//i.test(value)) return 'Only links of boards and people on Pinterest work here.';
-		return followTopic({ id: null, name: value.slice(0, 100).toWellFormed() });
+		if (/^https?:\/\//i.test(value)) return t('follow.otherSite');
+		return followTopic(topicFrom(value.slice(0, 100).toWellFormed()));
 	}
 
 	async function add() {
 		const value = text.trim();
 		if (busy) return;
-		if (value === '') return void (error = 'Type a topic, or paste a link.');
+		if (value === '') return void (error = t('follow.nothing'));
 		const follow = wanted(value);
 		if (typeof follow === 'string') return void (error = follow);
-		if (follows.isFollowed(follow.key)) return void (error = 'You follow this already.');
+		if (follows.isFollowed(follow.key)) return void (error = t('follow.already'));
 		busy = true;
 		const r = await follows.toggle(follow);
 		busy = false;
-		if (!r.ok) return void (error = NOT_STORED);
+		if (!r.ok) return void (error = t('fail.notChanged'));
 		text = '';
-		toast(`Following ${followName(follow)}`);
+		toast(t('follow.started', { name: followName(follow) }));
 	}
 
 	async function remove(f: Follow) {
 		const at = follows.list.findIndex((x) => x.key === f.key);
 		const r = await follows.toggle(f);
-		if (!r.ok) return toast(NOT_STORED);
-		toast(`No longer following ${followName(f)}`, {
-			label: 'Undo',
+		if (!r.ok) return toast(t('fail.notChanged'));
+		toast(t('follow.stopped', { name: followName(f) }), {
+			label: t('all.undo'),
 			run: async () => {
 				if (follows.isFollowed(f.key)) return;
 				// Back to its old place, between whatever is there now.
 				const back = await follows.replaceAll(follows.list.toSpliced(at, 0, f));
-				if (!back.ok) toast(NOT_STORED);
+				if (!back.ok) toast(t('fail.notChanged'));
 			}
 		});
 	}
 </script>
 
 {#snippet stop(f: Follow)}
-	<IconButton name="close" size={20} label="Stop following {followName(f)}" onclick={() => remove(f)} />
+	<IconButton name="close" size={20} label={t('follow.stop', { name: followName(f) })} onclick={() => remove(f)} />
 {/snippet}
 
-<svelte:head><title>Following</title></svelte:head>
+<svelte:head><title>{t('place.following')}</title></svelte:head>
 
-<Header title="Following" back sticky />
+<Header title={t('place.following')} back sticky />
 <main data-screen="settings-following" class="set">
-	<p class="lead">New pictures from these show up on Home. The list stays on your phone, and people aren't notified.</p>
+	<p class="lead">{t('follow.text')}</p>
 	<div class="add"><form
 		onsubmit={(e) => {
 			e.preventDefault();
@@ -79,28 +78,28 @@
 		}}
 	>
 		<div class="field">
-			<Field label="Topic, or link of a board or person" bind:value={text} {error} maxlength={500} oninput={() => (error = null)} onsubmit={add} />
+			<Field label={t('follow.field')} bind:value={text} {error} maxlength={500} oninput={() => (error = null)} onsubmit={add} />
 		</div>
-		<Button type="submit" {busy}>Follow</Button>
+		<Button type="submit" {busy}>{t('board.follow')}</Button>
 	</form></div>
 
 	{#if follows.list.length === 0}
-		<p class="empty">What you follow appears here and on Home.</p>
+		<p class="empty">{t('follow.empty')}</p>
 	{/if}
 	{#if topics.length > 0}
-		<h2>{count(topics.length, 'topic')}</h2>
+		<h2>{t('count.topics', { count: topics.length })}</h2>
 		{#each topics as f (f.key)}
-			<Row title={followName(f)} href="/search/results?q={encodeURIComponent(f.topic.name)}" arrow={false}>
+			<Row title={followName(f)} href="/search/results?q={encodeURIComponent(topicWords(f.topic.name))}" arrow={false}>
 				{#snippet end()}{@render stop(f)}{/snippet}
 			</Row>
 		{/each}
 	{/if}
 	{#if boards.length > 0}
-		<h2>{count(boards.length, 'board')}</h2>
+		<h2>{t('count.boards', { count: boards.length })}</h2>
 		{#each boards as f (f.key)}
 			<Row
 				title={followName(f)}
-				sub="by {f.board.username}"
+				sub={t('follow.by', { name: f.board.username })}
 				href="/board/{encodeURIComponent(f.board.username)}/{encodeURIComponent(f.board.slug)}"
 				arrow={false}
 			>
@@ -109,7 +108,7 @@
 		{/each}
 	{/if}
 	{#if people.length > 0}
-		<h2>{count(people.length, 'person', 'people')}</h2>
+		<h2>{t('count.people', { count: people.length })}</h2>
 		{#each people as f (f.key)}
 			<PersonRow person={f.person}>
 				{#snippet end()}{@render stop(f)}{/snippet}

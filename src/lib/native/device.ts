@@ -1,6 +1,11 @@
 import type { RouterCode } from './router.ts';
 
 export type Incoming = { kind: 'link'; value: string } | { kind: 'text'; value: string };
+/** `language` is the one Android picked among those of the app. `locales` are the phone's, the one it prefers first. */
+export interface PhoneLanguage {
+	language: string;
+	locales: string[];
+}
 export interface DevicePlugin {
 	/** Fetches through the router. First url that works wins. Asks for storage permission on API 26-28. */
 	saveMedia(o: { urls: string[]; type: 'image' | 'video' }): Promise<{ name: string; bytes: number; usedIndex: number }>;
@@ -18,9 +23,11 @@ export interface DevicePlugin {
 	setWindowPrivacy(o: { hideInRecents: boolean; blockScreenshots: boolean }): Promise<{ hideNeedsScreenshotBlock: boolean }>;
 	setAppLock(o: { enabled: boolean }): Promise<{ enabled: boolean }>;                         // asks for the screen lock first
 	info(): Promise<{ version: string; sdk: number; webView: string; fontScale: number }>;
+	language(): Promise<PhoneLanguage>;
 	/** clearApplicationUserData(); the process ends. */
 	eraseAll(): Promise<void>;
 	addListener(e: 'incoming', cb: (i: Incoming) => void): Promise<{ remove(): Promise<void> }>; // kept until first listener
+	addListener(e: 'language', cb: (l: PhoneLanguage) => void): Promise<{ remove(): Promise<void> }>;
 }
 
 export type DeviceCode = 'PERMISSION_DENIED' | 'STORAGE_FULL' | 'NOT_SUPPORTED' | 'NO_APP' | RouterCode;

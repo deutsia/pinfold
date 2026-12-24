@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+	import { language, t } from '../i18n/index.svelte.ts';
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import type { Pin, PinId } from '../api/types.ts';
@@ -44,8 +45,8 @@
 		label?: string;
 	}
 	let {
-		list, onopen, onmenu, menuExtra, screenKey, empty = { text: 'Nothing here.' }, filtered = true,
-		selected = null, onselect, label = 'Pictures'
+		list, onopen, onmenu, menuExtra, screenKey, empty = { text: t('list.empty') }, filtered = true,
+		selected = null, onselect, label = t('list.pictures')
 	}: Props = $props();
 
 	const GAP = 8;
@@ -216,7 +217,7 @@
 	let counted = 0;
 	$effect(() => {
 		const n = items.length;
-		if (counted > 0 && n > counted) news = `${n - counted} more pictures loaded`;
+		if (counted > 0 && n > counted) news = t('list.morePictures', { count: n - counted });
 		counted = n;
 	});
 
@@ -243,9 +244,9 @@
 		const off = (text: string, action: string, patch: { hideAi: false } | { hideShopping: false }) => ({
 			text, action, onaction: () => void showLeftOut(patch)
 		});
-		if (ai > 0) return off(ai === 1 ? 'There is an AI picture here, and those are turned off.' : `There are ${ai} AI pictures here, and those are turned off.`, 'Show AI pictures', { hideAi: false });
-		if (products > 0) return off(products === 1 ? 'There is a product here, and those are turned off.' : `There are ${products} products here, and those are turned off.`, 'Show products', { hideShopping: false });
-		return hidden > 0 ? { text: 'You have hidden everything here.', action: 'See what is hidden', href: '/settings/hidden' } : null;
+		if (ai > 0) return off(t('list.ai', { count: ai }), t('list.showAi'), { hideAi: false });
+		if (products > 0) return off(t('list.products', { count: products }), t('list.showProducts'), { hideShopping: false });
+		return hidden > 0 ? { text: t('list.allHidden'), action: t('list.seeHidden'), href: '/settings/hidden' } : null;
 	});
 	async function showLeftOut(patch: { hideAi: false } | { hideShopping: false }) {
 		const r = await settings.set(patch);
@@ -254,6 +255,8 @@
 		await list.refresh();
 	}
 
+	/** The first column is where reading starts. */
+	const left = (b: { x: number; w: number }) => (language.rtl ? width - b.x - b.w : b.x);
 	const allowed = (pin: Pin) => !filtered || hidden.allows(pin);
 	function undoHide(pin: Pin) {
 		if (hidden.pins.some((p) => p.id === pin.id)) void hidden.unhide('pin', pin.id);
@@ -272,7 +275,7 @@
 		<ul aria-label={label}>
 			{#each tiles as { pin, b, i } (pin.id)}
 				<li
-					style="width:{b.w}px;height:{b.h}px;transform:translate({b.x}px,{b.y}px)"
+					style="width:{b.w}px;height:{b.h}px;transform:translate({left(b)}px,{b.y}px)"
 					aria-posinset={i + 1}
 					aria-setsize={list.phase === 'end' ? items.length : -1}
 				>
@@ -280,8 +283,8 @@
 						<PinTile {pin} width={b.w} onopen={open} onmenu={menu} selected={selected && selected.has(pin.id)} {onselect} />
 					{:else}
 						<div class="hidden type-small" data-pin={pin.id}>
-							<span>Hidden.</span>
-							<Button kind="quiet" onclick={() => undoHide(pin)}>Undo</Button>
+							<span>{t('pin.hiddenHere')}</span>
+							<Button kind="quiet" onclick={() => undoHide(pin)}>{t('all.undo')}</Button>
 						</div>
 					{/if}
 				</li>
@@ -302,7 +305,7 @@
 	{:else if list.refreshing && nothingShown}
 		<State loading oncancel={list.cancel} />
 	{:else if list.stalled}
-		<State empty={nothingShown ?? { text: 'Nothing found so far.' }} onmore={() => void list.retry()} />
+		<State empty={nothingShown ?? { text: t('all.nothingSoFar') }} onmore={() => void list.retry()} />
 	{:else if list.phase === 'end'}
 		<State empty={nothingShown ?? empty} />
 	{/if}
@@ -313,7 +316,7 @@
 		{:else if list.moreError}
 			<State error={list.moreError} compact onretry={() => list.retry()} />
 		{:else if list.stalled}
-			<Button kind="plain" wide onclick={() => list.retry()}>Look for more</Button>
+			<Button kind="plain" wide onclick={() => list.retry()}>{t('all.lookForMore')}</Button>
 		{/if}
 	</div>
 {/if}

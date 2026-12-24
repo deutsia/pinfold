@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import font from '../../../../../static/fonts/LICENSE.txt?raw';
 	import gpl from '../../../../../LICENSE?raw';
 	import { Header, Row } from '$lib/ui/index.ts';
@@ -47,15 +48,15 @@
 			.filter(Boolean);
 </script>
 
-<svelte:head><title>Licenses</title></svelte:head>
+<svelte:head><title>{t('place.licenses')}</title></svelte:head>
 
-<Header title="Licenses" back sticky />
+<Header title={t('place.licenses')} back sticky />
 <main data-screen="settings-licenses" class="set">
-	<p class="lead">Pinfold is built from these. Tap one to read its license.</p>
+	<p class="lead">{t('about.licensesText')}</p>
 	{#each PARTS as p (p.key)}
 		<Row title={p.name} sub={p.license} checked={open === p.key} onclick={() => (open = open === p.key ? null : p.key)} />
 		{#if open === p.key}
-			<section aria-label="{p.license}, full text" lang="en">
+			<section aria-label={t('about.fullText', { license: p.license })} lang="en" dir="ltr">
 				{#each p.holders as h (h)}<p class="holder">{h}</p>{/each}
 				{#each paragraphs(p.text) as text, i (i)}<p>{text}</p>{/each}
 			</section>

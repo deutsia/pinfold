@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import { Field, IconButton } from '../ui/index.ts';
 
 	interface Props {
@@ -12,12 +13,12 @@
 </script>
 
 <div class={['top', { back: onback }]} role="search">
-	{#if onback}<IconButton name="back" label="Go back" onclick={onback} />{/if}
+	{#if onback}<IconButton name="back" label={t('all.goBack')} onclick={onback} />{/if}
 	<div class="field">
 		<Field
 			type="search"
-			label="Search pictures or paste a link"
-			placeholder="Search"
+			label={t('search.label')}
+			placeholder={t('search.placeholder')}
 			bind:value={text}
 			bind:input
 			{oninput}
@@ -38,7 +39,7 @@
 		padding: calc(8px + var(--safe-top)) calc(16px + var(--safe-right)) 0 calc(16px + var(--safe-left));
 	}
 	.back {
-		padding-inline-start: calc(4px + var(--safe-left));
+		padding-inline-start: calc(4px + var(--safe-start));
 	}
 	.field {
 		flex: 1;

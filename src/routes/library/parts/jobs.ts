@@ -1,17 +1,17 @@
 // What can be done to several pins at once. Each one says truthfully how far it got.
+import { sentences, t } from '$lib/i18n/index.svelte.ts';
 import type { Pin, PinId } from '$lib/api/types.ts';
-import { BackupError, exportCollection, FILE_MIME, fileName } from '$lib/data/backup.ts';
+import { BackupError, exportCollection, FILE_MIME, fileName, LIMITS } from '$lib/data/backup.ts';
 import { library } from '$lib/data/library.svelte.ts';
 import type { Collection, SaveResult } from '$lib/data/model.ts';
 import { codeOf, Device, Router, type NativeCode } from '$lib/native/index.ts';
-import { nativeText, notSaved, toast, toGallery } from '$lib/ui/index.ts';
-import { number, pinCount } from './local.ts';
+import { nativeReason, nativeText, notSaved, toast, toGallery } from '$lib/ui/index.ts';
 
 type Undo = () => Promise<SaveResult>;
 /** Called before each step. False stops the work there. */
 export type Step = (done: number) => boolean;
 
-const why = (r: SaveResult) => (!r.ok && r.reason === 'full' ? "The phone's storage is full." : 'Try again.');
+const why = (r: SaveResult) => t(!r.ok && r.reason === 'full' ? 'job.storageFull' : 'job.retry');
 
 /** Takes back removals, the last one first. What could not be put back can be tried again. */
 async function putBack(undos: Undo[], done: string): Promise<void> {
@@ -23,21 +23,21 @@ async function putBack(undos: Undo[], done: string): Promise<void> {
 		problem = r;
 		left.unshift(undo);
 	}
-	if (problem) toast(`Not put back. ${why(problem)}`, { label: 'Try again', run: () => putBack(left, done) });
+	if (problem) toast(sentences(t('job.notPutBack'), why(problem)), { label: t('all.tryAgain'), run: () => putBack(left, done) });
 	else toast(done);
 }
 
-function offerUndo(text: string, undos: Undo[], done = 'Put back') {
-	toast(text, undos.length > 0 ? { label: 'Undo', run: () => putBack(undos, done) } : undefined);
+function offerUndo(text: string, undos: Undo[], done = t('job.putBack')) {
+	toast(text, undos.length > 0 ? { label: t('all.undo'), run: () => putBack(undos, done) } : undefined);
 }
 
 export async function removeFromCollection(c: Collection, ids: PinId[]): Promise<boolean> {
 	const { result, undo } = await library.removeFromCollection(c.id, ids);
 	if (!result.ok) {
-		toast(`Not removed. ${why(result)}`);
+		toast(sentences(t('job.notRemoved'), why(result)));
 		return false;
 	}
-	offerUndo(ids.length === 1 ? `Removed from ${c.name}. Still in All saved.` : `Removed ${pinCount(ids.length)} from ${c.name}. Still in All saved.`, [undo]);
+	offerUndo(t('job.removedFrom', { count: ids.length, name: c.name }), [undo]);
 	return true;
 }
 
@@ -55,26 +55,31 @@ export async function removeFromLibrary(ids: PinId[], step: Step = () => true): 
 		undos.push(undo);
 	}
 	const n = undos.length;
-	if (n === ids.length) offerUndo(`Removed ${pinCount(n)} from Library`, undos);
-	else if (n > 0) offerUndo(`Removed ${number(n)} of ${number(ids.length)} from Library.${problem ? ` ${why(problem)}` : ''}`, undos);
-	else toast(problem ? `Not removed. ${why(problem)}` : 'Stopped. Nothing was removed.');
+	if (n === ids.length) offerUndo(t('job.removedAll', { count: n }), undos);
+	else if (n > 0) offerUndo(sentences(t('job.removedSome', { done: n, total: ids.length }), problem ? why(problem) : ''), undos);
+	else toast(problem ? sentences(t('job.notRemoved'), why(problem)) : t('job.nothingRemoved'));
 	return n;
 }
 
 export async function deleteCollection(c: Collection): Promise<boolean> {
 	const { result, undo } = await library.deleteCollection(c.id);
 	if (!result.ok) {
-		toast(`Not deleted. ${why(result)}`);
+		toast(sentences(t('job.notDeleted'), why(result)));
 		return false;
 	}
-	offerUndo(`${c.name} is deleted.${c.pinIds.length > 0 ? ' Its pins are still in All saved.' : ''}`, [undo], `${c.name} is back`);
+	const { name } = c;
+	offerUndo(
+		sentences(t('job.deleted', { name }), c.pinIds.length > 0 ? t('job.pinsStay') : ''),
+		[undo],
+		t('job.collectionBack', { name })
+	);
 	return true;
 }
 
 export async function addToCollection(c: Collection, pins: Pin[], step: Step = () => true): Promise<boolean> {
 	const missing = pins.filter((p) => !c.pinIds.includes(p.id));
 	if (missing.length === 0) {
-		toast(pins.length === 1 ? `Already in ${c.name}` : `All of them are already in ${c.name}`);
+		toast(t('job.alreadyIn', { count: pins.length, name: c.name }));
 		return true;
 	}
 	let done = 0;
@@ -89,9 +94,9 @@ export async function addToCollection(c: Collection, pins: Pin[], step: Step = (
 		}
 		done++;
 	}
-	if (done === missing.length) toast(`Added ${pinCount(done)} to ${c.name}`);
-	else if (done > 0) toast(`Added ${number(done)} of ${number(missing.length)} to ${c.name}.${problem ? ` ${why(problem)}` : ''}`);
-	else toast(problem ? notSaved(problem) : 'Stopped. Nothing was added.');
+	if (done === missing.length) toast(t('job.added', { count: done, name: c.name }));
+	else if (done > 0) toast(sentences(t('job.addedSome', { done, total: missing.length, name: c.name }), problem ? why(problem) : ''));
+	else toast(problem ? notSaved(problem) : t('job.nothingAdded'));
 	return done === missing.length;
 }
 
@@ -121,15 +126,15 @@ export async function downloadAll(pins: Pin[], step: Step = () => true): Promise
 	}
 	const saved = pins.length - left.length;
 	const parts: string[] = [];
-	if (left.length === 0) parts.push(`Saved ${pins.length === 1 ? 'it' : `all ${number(saved)}`} to the gallery, in Pinfold.`);
-	else parts.push(saved > 0 ? `Saved ${number(saved)} of ${number(pins.length)}.` : 'Nothing was saved.');
-	if (stills > 0) parts.push(`${stills === 1 ? 'One video was' : `${number(stills)} videos were`} saved as a picture.`);
-	if (stopped) parts.push('Stopped.');
+	if (left.length === 0) parts.push(t('job.savedAll', { count: saved }));
+	else parts.push(saved > 0 ? t('job.savedSome', { done: saved, total: pins.length }) : t('job.savedNone'));
+	if (stills > 0) parts.push(t('job.stills', { count: stills }));
+	if (stopped) parts.push(t('job.stopped'));
 	else if (HOPELESS.has(codeOf(reason) ?? 'IO')) {
 		const state = codeOf(reason) === 'ROUTE_DOWN' ? await Router.getRoute().catch(() => null) : null;
-		parts.push(nativeText(reason, state?.config).replace(/^Not saved\. /, ''));
-	} else if (left.length > 0) parts.push("The others didn't load. They are still selected.");
-	toast(parts.join(' '));
+		parts.push(nativeReason(reason, state?.config));
+	} else if (left.length > 0) parts.push(t('job.othersFailed'));
+	toast(sentences(...parts));
 	return left;
 }
 
@@ -137,11 +142,11 @@ function fileProblem(e: unknown, c: Collection): string {
 	if (!(e instanceof BackupError)) return nativeText(e);
 	switch (e.problem) {
 		case 'too-many':
-			return `A file can hold 500 pins. This collection has ${number(c.pinIds.length)}.`;
+			return t('job.tooMany', { limit: LIMITS.collection.pins, count: c.pinIds.length });
 		case 'too-large':
-			return 'This collection is too large for one file.';
+			return t('job.tooLarge');
 		default:
-			return "The collection couldn't be read. Try again.";
+			return t('job.unreadable');
 	}
 }
 
@@ -156,7 +161,7 @@ export async function shareAsFile(c: Collection): Promise<void> {
 export async function saveAsFile(c: Collection): Promise<void> {
 	try {
 		const { saved } = await Device.exportFile({ name: fileName(c.name), mime: FILE_MIME, text: exportCollection(c.id) });
-		if (saved) toast('File saved');
+		if (saved) toast(t('job.fileSaved'));
 	} catch (e) {
 		if (codeOf(e) !== 'CANCELLED') toast(fileProblem(e, c));
 	}

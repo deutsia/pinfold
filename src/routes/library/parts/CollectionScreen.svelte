@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import { onDestroy } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
 	import type { Pin, PinId } from '$lib/api/types.ts';
@@ -14,14 +15,14 @@
 		Button, Confirm, Header, IconButton, notSaved, overlay, PinActions, PinGrid, Row, Sheet, State, toast
 	} from '$lib/ui/index.ts';
 	import { addToCollection, deleteCollection, downloadAll, removeFromCollection, removeFromLibrary, saveAsFile, shareAsFile, type Step } from './jobs.ts';
-	import { number, pinCount, pinsOf, savedList } from './local.ts';
+	import { pinCount, pinsOf, savedList } from './local.ts';
 	import NameSheet from './NameSheet.svelte';
 	import SelectBar, { type Job } from './SelectBar.svelte';
 
 	let { id, all }: { id: string; all: boolean } = $props();
 
 	const collection = $derived(all ? null : (library.collections.find((c) => c.id === id) ?? null));
-	const name = $derived(all ? 'All saved' : (collection?.name ?? 'Collection'));
+	const name = $derived(all ? t('library.allSaved') : (collection?.name ?? t('place.collection')));
 
 	// svelte-ignore state_referenced_locally
 	const sortKey = all ? '' : id;
@@ -72,7 +73,7 @@
 	}
 
 	/** Runs work on the chosen pins, with its progress in the bar. */
-	async function work<T>(text: string, total: number, run: (step: Step) => Promise<T>): Promise<T> {
+	async function work<T>(text: Job['text'], total: number, run: (step: Step) => Promise<T>): Promise<T> {
 		stopped = false;
 		job = { text, done: 0, total };
 		try {
@@ -87,7 +88,7 @@
 	}
 
 	async function download() {
-		const left = await work('Downloading', chosen.length, (step) => downloadAll(chosen, step));
+		const left = await work('job.downloading', chosen.length, (step) => downloadAll(chosen, step));
 		if (selected) selected = left.length > 0 ? new Set(left.map((p) => p.id)) : null;
 	}
 
@@ -102,7 +103,7 @@
 		const ids = chosen.map((p) => p.id);
 		confirming = false;
 		frozen = pins;
-		await work('Removing', ids.length, (step) => removeFromLibrary(ids, step));
+		await work('job.removing', ids.length, (step) => removeFromLibrary(ids, step));
 		frozen = null;
 		if (selected && chosen.length === 0) selected = null;
 	}
@@ -110,12 +111,12 @@
 	async function addTo(c: Collection) {
 		const wanted = chosen;
 		adding = false;
-		if (await work('Adding', wanted.length, (step) => addToCollection(c, wanted, step))) selected = null;
+		if (await work('job.adding', wanted.length, (step) => addToCollection(c, wanted, step))) selected = null;
 	}
 	async function addToNew(wanted: string) {
 		const { result } = await library.createCollection(wanted, chosen);
 		if (result.ok) {
-			toast(`Added ${pinCount(chosen.length)} to ${wanted}`);
+			toast(t('job.added', { count: chosen.length, name: wanted }));
 			selected = null;
 		} else toast(notSaved(result));
 		return result.ok;
@@ -158,31 +159,31 @@
 <svelte:head><title>{name}</title></svelte:head>
 
 {#if selected}
-	<Header title={chosen.length === 0 ? 'Select pins' : `${number(chosen.length)} selected`} back={endSelection} sticky />
+	<Header title={chosen.length === 0 ? t('select.none') : t('select.count', { count: chosen.length })} back={endSelection} sticky />
 {:else}
 	<Header title={name} back sticky>
 		{#snippet actions()}
-			{#if collection && !leaving}<IconButton name="more" label="More for this collection" aria-haspopup="dialog" onclick={() => (more = true)} />{/if}
+			{#if collection && !leaving}<IconButton name="more" label={t('library.menu')} aria-haspopup="dialog" onclick={() => (more = true)} />{/if}
 		{/snippet}
 	</Header>
 {/if}
 <main data-screen="collection">
 	{#if !all && !collection}
 		{#if !leaving}
-			<State empty={{ text: 'This collection is no longer here.', action: 'Go to Library', href: '/library' }} />
+			<State empty={{ text: t('library.gone'), action: t('library.goTo'), href: '/library' }} />
 		{/if}
 	{:else}
 		{#if pins.length > 0}
 			<div class="tools">
-				<p class="type-small">{selected ? `${number(chosen.length)} of ${number(pins.length)}` : total}</p>
+				<p class="type-small">{selected ? t('select.of', { number: chosen.length, total: pins.length }) : total}</p>
 				<div>
 					{#if selected}
 						<Button kind="quiet" disabled={job !== null} onclick={() => (selected = new Set(every ? [] : pins.map((p) => p.id)))}>
-							{every ? 'Select none' : 'Select all'}
+							{t(every ? 'select.clear' : 'select.all')}
 						</Button>
 					{:else}
-						{#if pins.length > 1}<Button kind="quiet" aria-label="Sort: {oldest ? 'oldest' : 'newest'} first" onclick={sort}>{oldest ? 'Oldest first' : 'Newest first'}</Button>{/if}
-						<Button kind="quiet" onclick={() => (selected = new Set())}>Select</Button>
+						{#if pins.length > 1}<Button kind="quiet" aria-label={t(oldest ? 'library.sortOldest' : 'library.sortNewest')} onclick={sort}>{t(oldest ? 'library.oldest' : 'library.newest')}</Button>{/if}
+						<Button kind="quiet" onclick={() => (selected = new Set())}>{t('select.start')}</Button>
 					{/if}
 				</div>
 			</div>
@@ -196,8 +197,8 @@
 			onselect={choose}
 			onmenu={(pin) => (menuPin = pin)}
 			empty={all
-				? { text: 'Pictures you save appear here.', action: 'Find something', href: '/search' }
-				: { text: 'This collection is empty.', action: 'Add from All saved', href: '/library/all' }}
+				? { text: t('library.empty'), action: t('library.find'), href: '/search' }
+				: { text: t('library.collectionEmpty'), action: t('library.addFromAll'), href: '/library/all' }}
 		/>
 	{/if}
 </main>
@@ -209,29 +210,29 @@
 <PinActions pin={menuPin} onclose={() => (menuPin = null)} canHide={false}>
 	{#snippet extra(pin)}
 		{#if collection}
-			<Row title="Remove from {collection.name}" icon="close" onclick={() => fromMenu(() => collection && removeHere(collection, [pin.id]))} />
+			<Row title={t('library.removeFrom', { name: collection.name })} icon="close" onclick={() => fromMenu(() => collection && removeHere(collection, [pin.id]))} />
 		{/if}
-		<Row title="Select" icon="check" onclick={() => fromMenu(() => (selected = new Set([pin.id])))} />
+		<Row title={t('select.start')} icon="check" onclick={() => fromMenu(() => (selected = new Set([pin.id])))} />
 	{/snippet}
 </PinActions>
 
 <Sheet open={more} title={name} onclose={() => (more = false)}>
-	<Row title="Rename" icon="edit" onclick={then(() => (renaming = true))} />
+	<Row title={t('library.rename')} icon="edit" onclick={then(() => (renaming = true))} />
 	{#if pins.length > 0}
-		<Row title="Share as a file" sub="Others can open it with Pinfold" icon="share" onclick={then(shareAsFile)} />
-		<Row title="Save as a file" icon="download" onclick={then(saveAsFile)} />
+		<Row title={t('library.shareFile')} sub={t('library.shareFileText')} icon="share" onclick={then(shareAsFile)} />
+		<Row title={t('library.saveFile')} icon="download" onclick={then(saveAsFile)} />
 	{/if}
-	<Row title="Delete collection" sub={pins.length > 0 ? 'Its pins stay in All saved' : null} icon="delete" danger onclick={destroy} />
+	<Row title={t('library.delete')} sub={pins.length > 0 ? t('library.deleteText') : null} icon="delete" danger onclick={destroy} />
 </Sheet>
 
-<NameSheet open={renaming} title="Rename" action="Save name" {name} own={id} onsave={rename} onclose={() => (renaming = false)} />
+<NameSheet open={renaming} title={t('library.rename')} action={t('library.saveName')} {name} own={id} onsave={rename} onclose={() => (renaming = false)} />
 
-<Sheet open={adding} title="Add {pinCount(chosen.length)} to" onclose={() => (adding = false)}>
+<Sheet open={adding} title={t('select.addTitle', { count: chosen.length })} onclose={() => (adding = false)}>
 	{#each library.collections.filter((c) => c.id !== collection?.id) as c (c.id)}
 		<Row title={c.name} sub={pinCount(c.pinIds.length)} onclick={() => addTo(c)} />
 	{/each}
 	<Row
-		title="New collection"
+		title={t('library.new')}
 		icon="plus"
 		onclick={() => {
 			adding = false;
@@ -239,13 +240,13 @@
 		}}
 	/>
 </Sheet>
-<NameSheet open={creating} title="New collection" action="Create and add" onsave={addToNew} onclose={() => (creating = false)} />
+<NameSheet open={creating} title={t('library.new')} action={t('library.createAdd')} onsave={addToNew} onclose={() => (creating = false)} />
 
 <Confirm
 	open={confirming}
-	title="Remove {pinCount(chosen.length)}?"
-	text="They leave All saved and every collection. You can undo this for 10 seconds."
-	action="Remove {pinCount(chosen.length)}"
+	title={t('select.removeTitle', { count: chosen.length })}
+	text={t('select.removeText')}
+	action={t('select.removeAction', { count: chosen.length })}
 	danger
 	onconfirm={() => void removeEverywhere()}
 	onclose={() => (confirming = false)}

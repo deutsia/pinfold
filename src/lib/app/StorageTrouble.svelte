@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import { eraseOldCopies } from '../data/migrate.ts';
 	import { Device } from '../native/index.ts';
 	import { Button, Confirm, toast } from '../ui/index.ts';
@@ -16,27 +17,27 @@
 			eraseOldCopies();
 			await boot();
 		} catch {
-			toast('Not erased. You can clear the data of Pinfold in the settings of the phone.');
+			toast(t('trouble.eraseFailed'));
 		}
 	}
 </script>
 
 <Trouble
-	title="Pinfold can't open your library"
-	text="Nothing was deleted. Try again, and if that doesn't help, restart your phone."
+	title={t('trouble.storage')}
+	text={t('trouble.storageText')}
 >
-	<Button kind="main" onclick={() => boot()}>Try again</Button>
-	<Button onclick={() => copyDetails("storage can't be read")}>Copy details</Button>
-	<Button kind="danger" onclick={() => (erasing = true)}>Erase everything</Button>
+	<Button kind="main" onclick={() => boot()}>{t('all.tryAgain')}</Button>
+	<Button onclick={() => copyDetails("storage can't be read")}>{t('all.copyDetails')}</Button>
+	<Button kind="danger" onclick={() => (erasing = true)}>{t('erase.everything')}</Button>
 	{#snippet more()}
-		<OldLibrary title="An older copy" text="From before the last big update. You can look at it and download pictures." />
+		<OldLibrary title={t('trouble.olderCopy')} text={t('trouble.olderCopyText')} />
 	{/snippet}
 </Trouble>
 <Confirm
 	open={erasing}
-	title="Erase everything?"
-	text="This deletes your library, history and settings in Pinfold for good. Pictures you downloaded to the gallery stay."
-	action="Erase everything"
+	title={t('trouble.eraseTitle')}
+	text={t('trouble.eraseText')}
+	action={t('erase.everything')}
 	danger
 	onconfirm={erase}
 	onclose={() => (erasing = false)}

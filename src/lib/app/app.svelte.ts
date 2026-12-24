@@ -4,6 +4,7 @@ import { settings } from '../data/settings.svelte.ts';
 import type { SaveResult } from '../data/model.ts';
 import { clearScreens } from '../list/index.ts';
 import { codeOf, Router, Store, type RouteState } from '../native/index.ts';
+import { followLanguage } from './language.ts';
 import { showAppearance } from './appearance.ts';
 
 export type Phase =
@@ -58,6 +59,8 @@ async function readRoute() {
 export async function boot({ skipMove = false } = {}): Promise<void> {
 	phase = 'starting';
 	try {
+		// Before the move, which gives names to old lists.
+		await followLanguage();
 		if (!skipMove) {
 			report = await migrate();
 			if (report.status === 'failed') {

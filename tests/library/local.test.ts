@@ -56,7 +56,7 @@ test('history is split into days, then months, and keeps every entry in order', 
 	const entries = times.map((t, i) => ({ at: t, pin: samplePin(i) }));
 	const days = groupByDay(entries, now);
 	expect(days.map((d) => [d.name, d.entries.length])).toEqual([
-		['Today', 2], ['Yesterday', 1], ['Sunday 20 December', 1], ['Tuesday 24 November', 1],
+		['Today', 2], ['Yesterday', 1], ['Sunday, December 20', 1], ['Tuesday, November 24', 1],
 		['Earlier in November 2026', 2], ['October 2026', 1], ['October 2025', 1]
 	]);
 	expect(days.flatMap((d) => d.entries)).toEqual(entries);

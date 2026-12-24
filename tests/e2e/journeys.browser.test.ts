@@ -36,7 +36,7 @@ async function kept(page: Page, route: FakeSeed['route'] = { config: { mode: 'di
 
 test('from the first start to a collection, and all of it is there the next time', async () => {
 	const { page, problems, close } = await app.open('/', { seed: { route: { config: null, blocked: 'unset' } } });
-	await page.getByRole('heading', { name: 'Find pictures you love.' }).waitFor();
+	await page.getByRole('heading', { name: 'Pinterest without the ads' }).waitFor();
 	await page.waitForTimeout(300);
 	expect(await requests(page)).toEqual([]);
 	await button(page, 'Get started').click();

@@ -28,8 +28,8 @@
 {#snippet inside()}
 	{#if lead}{@render lead()}{:else if icon}<span class="icon"><Icon name={icon} size={22} /></span>{/if}
 	<span class="text">
-		<span class="title type-body">{#if words}{@render words()}{:else}{title}{/if}</span>
-		{#if sub}<span class="sub type-small">{sub}</span>{/if}
+		<span class="title type-body">{#if words}{@render words()}{:else}<bdi>{title}</bdi>{/if}</span>
+		{#if sub}<span class="sub type-small"><bdi>{sub}</bdi></span>{/if}
 	</span>
 	{#if checked}<span class="tick"><Icon name="check" /></span>{/if}
 	{#if arrow}<span class="icon"><Icon name="next" size={20} /></span>{/if}

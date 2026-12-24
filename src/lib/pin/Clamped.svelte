@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import type { Snippet } from 'svelte';
 
 	/** Text cut after some lines, with "More" only when there is more. */
@@ -21,7 +22,7 @@
 
 <div class={['text', { open }]} style:--lines={lines} bind:this={box}>{@render children()}</div>
 {#if cut || open}
-	<button type="button" class="type-label" aria-expanded={open} onclick={() => (open = !open)}>{open ? 'Less' : 'More'}</button>
+	<button type="button" class="type-label" aria-expanded={open} onclick={() => (open = !open)}>{t(open ? 'all.less' : 'all.more')}</button>
 {/if}
 
 <style>

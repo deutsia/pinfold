@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import { Button } from '$lib/ui/index.ts';
 
 	/** Two lines, and "More" when there is more. */
@@ -22,7 +23,7 @@
 <div class={{ long }}>
 	<p bind:this={node} class={{ open }} dir="auto">{text}</p>
 	{#if long}
-		<Button kind="quiet" aria-expanded={open} onclick={() => (open = !open)}>{open ? 'Less' : 'More'}</Button>
+		<Button kind="quiet" aria-expanded={open} onclick={() => (open = !open)}>{t(open ? 'all.less' : 'all.more')}</Button>
 	{/if}
 </div>
 

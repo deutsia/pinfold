@@ -52,6 +52,10 @@ final class LockCover {
         activity.getOnBackPressedDispatcher().addCallback(back);
     }
 
+    Activity activity() {
+        return activity;
+    }
+
     boolean isOn(Activity other) {
         return activity == other;
     }
@@ -69,10 +73,11 @@ final class LockCover {
         column.setGravity(Gravity.CENTER);
         column.setPadding(space, space, space, space);
 
-        TextView title = text(context, R.string.lock_title, 22);
+        String name = context.getString(R.string.lock_title, context.getString(R.string.app_name));
+        TextView title = text(context, name, 22);
         ViewCompat.setAccessibilityHeading(title, true);
         column.addView(title);
-        TextView reason = text(context, R.string.lock_reason, 16);
+        TextView reason = text(context, context.getString(R.string.lock_reason), 16);
         reason.setPadding(0, space / 3, 0, space);
         column.addView(reason);
 
@@ -89,14 +94,14 @@ final class LockCover {
         scroll.setClickable(true);
         scroll.setFitsSystemWindows(true);
         scroll.setBackgroundColor(ContextCompat.getColor(context, R.color.ground));
-        ViewCompat.setAccessibilityPaneTitle(scroll, context.getString(R.string.lock_title));
+        ViewCompat.setAccessibilityPaneTitle(scroll, name);
         scroll.addView(column);
         return scroll;
     }
 
-    private static TextView text(Context context, int id, int sp) {
+    private static TextView text(Context context, String words, int sp) {
         TextView t = new TextView(context);
-        t.setText(id);
+        t.setText(words);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setGravity(Gravity.CENTER);
         TypedValue color = new TypedValue();

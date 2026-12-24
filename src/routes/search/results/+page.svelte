@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { followTopic, follows, topicKey } from '$lib/data/follows.svelte.ts';
+	import { topicFrom } from '$lib/data/topics.ts';
 	import { screenKey } from '$lib/app/index.ts';
-	import { SEARCH_TYPES } from '$lib/feed/links.ts';
+	import { searchTypes } from '$lib/feed/links.ts';
 	import Results from '$lib/feed/Results.svelte';
 	import { startSearch } from '$lib/feed/search.ts';
 	import SearchPanel from '$lib/feed/SearchPanel.svelte';
@@ -15,14 +17,14 @@
 	const q = $derived((page.url.searchParams.get('q') ?? '').trim());
 	const type = $derived.by<SearchType>(() => {
 		const asked = page.url.searchParams.get('type');
-		return SEARCH_TYPES.find((t) => t.key === asked)?.key ?? 'pins';
+		return searchTypes().find((t) => t.key === asked)?.key ?? 'pins';
 	});
 	// Another search or another kind of results replaces the list without making this screen anew.
 	const key = $derived.by(() => {
 		const { search } = page.url;
 		return `${untrack(screenKey)} ${search}`;
 	});
-	const followed = $derived(follows.isFollowed(topicKey(q)));
+	const followed = $derived(follows.isFollowed(topicKey(topicFrom(q).name)));
 
 	let text = $state('');
 	let editing = $state(false);
@@ -50,30 +52,30 @@
 
 	async function follow() {
 		const was = followed;
-		const r = await follows.toggle(followTopic({ id: null, name: q.slice(0, 100) }));
+		const r = await follows.toggle(followTopic(topicFrom(q.slice(0, 100))));
 		if (!r.ok) return toast(notSaved(r));
-		toast(was ? `No longer following ${q}` : `Following ${q}. Its pictures are on Home.`);
+		toast(t(was ? 'follow.stopped' : 'follow.startedSearch', { name: q }));
 	}
 </script>
 
-<svelte:head><title>{q || 'Search'}</title></svelte:head>
+<svelte:head><title>{q || t('place.search')}</title></svelte:head>
 
 <main data-screen="results">
 	<SearchTop bind:text onsubmit={search} oninput={() => (editing = true)} onback={() => (editing ? overlay.pop() : history.back())} />
 	{#if q === ''}
-		<h1 class="only-spoken">Search</h1>
-		<State empty={{ text: 'There is nothing to search for.', action: 'Go to Search', href: '/search' }} />
+		<h1 class="only-spoken">{t('place.search')}</h1>
+		<State empty={{ text: t('search.nothingAsked'), action: t('search.goTo'), href: '/search' }} />
 	{:else if editing}
-		<h1 class="only-spoken">Search</h1>
+		<h1 class="only-spoken">{t('place.search')}</h1>
 		<div class="panel"><SearchPanel {text} onsearch={search} /></div>
 	{:else}
 		<div class="tabs">
-			<TabRow label="Kind of results" tabs={[...SEARCH_TYPES]} active={type} onselect={select} />
+			<TabRow label={t('search.kinds')} tabs={searchTypes()} active={type} onselect={select} />
 		</div>
 		<div class="name">
-			<h1 class="type-section">{q}</h1>
+			<h1 class="type-section"><bdi>{q}</bdi></h1>
 			{#if type === 'pins' || type === 'videos'}
-				<Button kind="quiet" icon={followed ? 'check' : 'plus'} onclick={follow}>{followed ? 'Following' : 'Follow'}</Button>
+				<Button kind="quiet" icon={followed ? 'check' : 'plus'} onclick={follow}>{t(followed ? 'board.following' : 'board.follow')}</Button>
 			{/if}
 		</div>
 		{#key key}<Results {q} {type} screenKey={key} onsearch={(w) => void startSearch(w, type)} />{/key}
@@ -89,7 +91,7 @@
 		align-items: center;
 		gap: 8px;
 		min-height: 56px;
-		padding-inline: calc(16px + var(--safe-left)) calc(8px + var(--safe-right));
+		padding-inline: calc(16px + var(--safe-start)) calc(8px + var(--safe-end));
 	}
 	h1 {
 		flex: 1;

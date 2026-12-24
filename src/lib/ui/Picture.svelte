@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import { untrack } from 'svelte';
 	import type { ImageSet } from '../api/types.ts';
 	import { mediaUrl, originalGuess, pickImage, type ImageUse } from '../api/urls.ts';
@@ -133,7 +134,7 @@
 		<span class="only-spoken" role="img" aria-label={alt}></span>
 	{/if}
 	{#if !quiet && !possible}
-		<span class="missing type-tiny">Picture missing</span>
+		<span class="missing type-tiny">{t('pin.missing')}</span>
 	{:else if !quiet && failed}
 		<Retry onclick={retry} />
 	{/if}

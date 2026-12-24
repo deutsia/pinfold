@@ -28,7 +28,7 @@
 			</span>
 		{/each}
 	</span>
-	<span class="type-label name">{name}</span>
+	<span class="type-label name"><bdi>{name}</bdi></span>
 	{#if sub}<span class="type-small sub">{sub}</span>{/if}
 </a>
 

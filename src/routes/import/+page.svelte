@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import { page } from '$app/state';
 	import ImportScreen from './parts/ImportScreen.svelte';
 
@@ -9,7 +10,7 @@
 	const incoming = $derived([...page.url.searchParams.values()][0] ?? '');
 </script>
 
-<svelte:head><title>Import</title></svelte:head>
+<svelte:head><title>{t('place.import')}</title></svelte:head>
 
 {#key incoming}
 	<ImportScreen {incoming} />

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import IconButton from './IconButton.svelte';
 
@@ -15,9 +16,9 @@
 
 <header class={{ sub: back, sticky }}>
 	{#if back}
-		<IconButton name="back" label="Go back" onclick={() => (typeof back === 'function' ? back() : window.history.back())} />
+		<IconButton name="back" label={t('all.goBack')} onclick={() => (typeof back === 'function' ? back() : window.history.back())} />
 	{/if}
-	<h1 class={back ? 'type-heading' : 'type-title'}>{title}</h1>
+	<h1 class={back ? 'type-heading' : 'type-title'}><bdi>{title}</bdi></h1>
 	{@render actions?.()}
 </header>
 
@@ -26,12 +27,13 @@
 		display: flex;
 		align-items: center;
 		min-height: calc(64px + var(--safe-top));
-		padding: var(--safe-top) calc(4px + var(--safe-right)) 0 calc(16px + var(--safe-left));
+		padding-block: var(--safe-top) 0;
+		padding-inline: calc(16px + var(--safe-start)) calc(4px + var(--safe-end));
 		background: var(--ground);
 		color: var(--ink);
 	}
 	.sub {
-		padding-inline-start: calc(4px + var(--safe-left));
+		padding-inline-start: calc(4px + var(--safe-start));
 	}
 	.sticky {
 		position: sticky;

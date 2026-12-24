@@ -1,5 +1,6 @@
 // Codes and links that older versions shared, and what other apps send to this one.
 // Reading them never makes a request. The caller asks first, naming the service.
+import { t } from '../i18n/index.svelte.ts';
 import type { PinId } from '../api/types.ts';
 import { parsePinterestLink, type PinterestTarget } from '../api/urls.ts';
 import { isObject, nameOf } from './validate.ts';
@@ -24,7 +25,7 @@ export function readLegacyShare(text: string): LegacyShare | null {
 		if (!isObject(share) || typeof share.n !== 'string' || !Array.isArray(share.p)) return null;
 		const all = new Set(share.p.map(String));
 		const ids = [...all].filter((id) => /^\d{1,25}$/.test(id)).slice(0, MAX_PINS);
-		return { name: nameOf(share.n) || 'Shared collection', ids, skipped: all.size - ids.length };
+		return { name: nameOf(share.n) || t('library.shared'), ids, skipped: all.size - ids.length };
 	} catch {
 		return null;
 	}

@@ -1,4 +1,4 @@
-Find pictures you love, and keep them. Pinfold lets you browse Pinterest without an account.
+Pinterest, ad free. Find pictures you love, and keep them. You don't need an account, and what you save stays on your phone.
 
 <b>Look</b>
 • Pick topics you like, and Home fills up with pictures.
@@ -13,7 +13,7 @@ Find pictures you love, and keep them. Pinfold lets you browse Pinterest without
 <b>Make it yours</b>
 • Light, dark and black themes, and six colors.
 • Hide what you don't want to see. Pictures that Pinterest labels as AI are left out unless you turn them on.
-• What you save stays on your phone. Add an app lock if you like.
+• Add an app lock if you like.
 
 <b>Good to know</b>
 Pinfold has no ads of its own, no cookies and no tracking. Pictures come from Pinterest, which can see your internet address and what you search for, like any website. If you prefer, search through a Binternet instance instead, also on I2P or Tor with an app for it. Boards, people and videos don't work with an instance.

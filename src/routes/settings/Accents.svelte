@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import type { Settings } from '$lib/data/model.ts';
 	import { ACCENTS, Icon } from '$lib/ui/index.ts';
 	import { radioKeys } from './radio.ts';
@@ -8,7 +9,7 @@
 </script>
 
 <div class="accents">
-	<span class="type-body" id={uid}>Color</span>
+	<span class="type-body" id={uid}>{t('settings.color')}</span>
 	<div class="swatches" role="radiogroup" tabindex="-1" aria-labelledby={uid} onkeydown={radioKeys}>
 		{#each ACCENTS as a (a.key)}
 			<button
@@ -22,7 +23,7 @@
 			>
 				<!-- The chosen one is folded, like a saved picture. -->
 				<span class="swatch">{#if a.key === value}<Icon name="check" size={20} />{/if}</span>
-				<span class="type-small name">{a.name}</span>
+				<span class="type-small name">{t(`color.${a.key}`)}</span>
 			</button>
 		{/each}
 	</div>
@@ -43,6 +44,7 @@
 	button {
 		--colour: var(--light);
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		justify-items: center;
 		gap: 4px;
 		min-width: 48px;
@@ -70,6 +72,11 @@
 		background: var(--colour);
 		color: var(--on-accent);
 	}
+	.name {
+		max-width: 100%;
+		text-align: center;
+		overflow-wrap: anywhere;
+	}
 	[aria-checked='true'] {
 		color: var(--ink);
 	}
@@ -85,7 +92,7 @@
 		inset: 0 0 auto auto;
 		width: 14px;
 		height: 14px;
-		border-end-start-radius: 4px;
+		border-bottom-left-radius: 4px;
 		background: color-mix(in srgb, var(--colour) 45%, var(--ground));
 	}
 </style>

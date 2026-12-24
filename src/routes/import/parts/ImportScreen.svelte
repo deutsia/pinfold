@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { number, pieces, t } from '$lib/i18n/index.svelte.ts';
 	import { onDestroy, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { ApiError } from '$lib/api/types.ts';
@@ -8,7 +9,7 @@
 	import { settings } from '$lib/data/settings.svelte.ts';
 	import { Router } from '$lib/native/index.ts';
 	import { Button, Field, Header, notSaved, overlay, State, Switch, toast } from '$lib/ui/index.ts';
-	import { collectionHref, freeName, nameProblem, number, pinCount } from '../../library/parts/local.ts';
+	import { collectionHref, freeName, nameProblem } from '../../library/parts/local.ts';
 	import { PinFetch } from './pin-fetch.svelte.ts';
 	import { getOldShare, ImportProblem, pickFile, type Found } from './read.ts';
 	import Swatches from './Swatches.svelte';
@@ -80,12 +81,7 @@
 		else if (known?.kind === 'legacy-share') void askFirst({ at: 'share', share: known.share });
 		else {
 			field = text.slice(0, 2000);
-			fieldError =
-				known?.kind === 'pinterest'
-					? 'This link leads to Pinterest, not to a collection. Paste it in Search to open it.'
-					: text.trim() === ''
-						? 'Paste a link or a code first.'
-						: "Pinfold doesn't recognize this link or code.";
+			fieldError = t(known?.kind === 'pinterest' ? 'import.isPinterest' : text.trim() === '' ? 'import.nothing' : 'import.unknown');
 		}
 	}
 
@@ -103,7 +99,7 @@
 			const found = await pickFile();
 			if (found) open(found);
 		} catch (e) {
-			fileError = e instanceof ImportProblem ? e.message : "The file couldn't be opened. Try again.";
+			fileError = e instanceof ImportProblem ? e.message : t('import.fileFailed');
 		}
 		busy = false;
 	}
@@ -121,7 +117,7 @@
 			if (mine.signal.aborted) return;
 			busy = false;
 			if (e instanceof ApiError) failure = e;
-			else problem = e instanceof ImportProblem ? e.message : "That didn't work. Try again.";
+			else problem = e instanceof ImportProblem ? e.message : t('fail.other');
 		}
 	}
 
@@ -143,7 +139,7 @@
 		const { result, id } = await library.createCollection(name.trim(), fetch.found);
 		busy = false;
 		if (!result.ok) return toast(notSaved(result));
-		toast(`${name.trim()} is in your library, with ${pinCount(fetch.found.length)}`);
+		toast(t('import.savedPins', { name: name.trim(), count: fetch.found.length }));
 		await leave(collectionHref(id));
 	}
 
@@ -164,96 +160,94 @@
 		});
 		busy = false;
 		if (!result.ok) return toast(notSaved(result));
-		toast(one ? `${name.trim()} is in your library` : 'The file is imported');
+		toast(one ? t('import.saved', { name: name.trim() }) : t('import.done'));
 		await leave(one ? collectionHref(data.collections[0].id) : '/library');
 	}
 
-	const many = (n: number, one: string, more: string) => `${number(n)} ${n === 1 ? one : more}`;
-	const leftOut = (n: number) => `${many(n, 'entry', 'entries')} couldn't be read and will be left out.`;
-
 	function contents({ counts }: BackupPreview): { label: string; value: string }[] {
+		const { pins, newPins } = counts;
 		const rows: [string, number, string?][] = [
-			['Pins', counts.pins, counts.newPins === counts.pins ? undefined : `${number(counts.newPins)} new`],
-			['Collections', counts.collections],
-			['Followed', counts.follows],
-			['Hidden pins', counts.hiddenPins],
-			['Hidden people', counts.hiddenPeople]
+			[t('import.rowPins'), pins, newPins === pins ? undefined : t('import.rowPinsNew', { total: pins, count: newPins })],
+			[t('import.rowCollections'), counts.collections],
+			[t('import.rowFollows'), counts.follows],
+			[t('import.rowHiddenPins'), counts.hiddenPins],
+			[t('import.rowHiddenPeople'), counts.hiddenPeople]
 		];
-		return rows.filter(([, n]) => n > 0).map(([label, n, extra]) => ({ label, value: number(n) + (extra ? `, ${extra}` : '') }));
+		return rows.filter(([, n]) => n > 0).map(([label, n, value = number(n)]) => ({ label, value }));
 	}
 	function pinsNote({ pins, newPins }: BackupPreview['counts']) {
-		if (pins === 0) return 'No pins in it.';
-		if (newPins === pins) return `${pinCount(pins)}, ${pins === 1 ? 'not in your library yet' : 'none of them in your library yet'}.`;
-		if (newPins === 0) return `${pinCount(pins)}, ${pins === 1 ? 'already in your library' : 'all already in your library'}.`;
-		return `${pinCount(pins)}, ${number(newPins)} of them new to your library.`;
+		if (pins === 0) return t('import.noPins');
+		if (newPins === pins) return t('import.allNew', { count: pins });
+		if (newPins === 0) return t('import.noneNew', { count: pins });
+		return t('import.someNew', { count: pins, new: newPins });
 	}
 	const isEmpty = (p: BackupPreview) => contents(p).length === 0 && (p.kind === 'collection' || Object.keys(p.data.settings).length === 0);
 </script>
 
 {#snippet codeStep({ code, url }: At<'code'>)}
 	<section>
-		<h2 class="type-heading">Get this collection?</h2>
-		<p>The code <b class="code">{code}</b> leads to a collection on paste.rs, a public website. Pinfold gets the list there, then the pins from Pinterest.</p>
+		<h2 class="type-heading">{t('import.codeTitle')}</h2>
+		<p>{#each pieces('import.codeText') as piece, i (i)}{#if piece.place}<b class="code" dir="ltr">{code}</b>{:else}{piece.text}{/if}{/each}</p>
 		{#if canFetch}
-			<p class="note">Like any website, both can see your internet address and what you load.</p>
+			<p class="note">{t('import.codeNote')}</p>
 		{/if}
 		{#if problem}<p class="error" role="alert">{problem}</p>{/if}
 	</section>
 	{#if failure}
 		<State error={failure} onretry={() => getCode(url)} />
 	{:else}
-		<div class="buttons"><Button kind="main" wide {busy} onclick={() => getCode(url)}>{problem ? 'Try again' : 'Get the collection'}</Button></div>
+		<div class="buttons"><Button kind="main" wide {busy} onclick={() => getCode(url)}>{t(problem ? 'all.tryAgain' : 'import.codeGet')}</Button></div>
 	{/if}
-	<div class="buttons"><Button wide onclick={reset}>Cancel</Button></div>
+	<div class="buttons"><Button wide onclick={reset}>{t('all.cancel')}</Button></div>
 {/snippet}
 
 {#snippet shareStep({ share }: At<'share'>)}
 	<section>
-		<h2 class="type-heading">{share.name}</h2>
+		<h2 class="type-heading"><bdi>{share.name}</bdi></h2>
 		{#if share.ids.length === 0}
-			<p>None of the pins in this collection can be loaded from Pinterest.</p>
+			<p>{t('import.noneLoadable')}</p>
 		{:else}
-			<p>{pinCount(share.ids.length)}. Pinfold gets them from Pinterest, one by one.</p>
-			{#if share.skipped > 0}<p>{leftOut(share.skipped)}</p>{/if}
+			<p>{t('import.shareText', { count: share.ids.length })}</p>
+			{#if share.skipped > 0}<p>{t('import.leftOut', { count: share.skipped })}</p>{/if}
 		{/if}
 	</section>
 	{#if share.ids.length > 0}
 		{#if failure}
 			<State error={failure} />
 		{:else}
-			<div class="buttons"><Button kind="main" wide onclick={() => getPins(share)}>Get {pinCount(share.ids.length)}</Button></div>
+			<div class="buttons"><Button kind="main" wide onclick={() => getPins(share)}>{t('import.get', { count: share.ids.length })}</Button></div>
 		{/if}
 	{/if}
-	<div class="buttons"><Button wide onclick={reset}>Cancel</Button></div>
+	<div class="buttons"><Button wide onclick={reset}>{t('all.cancel')}</Button></div>
 {/snippet}
 
 {#snippet pinsStep({ share, fetch }: At<'pins'>)}
 	<section>
 		{#if fetch.found.length > 0}<Swatches pins={fetch.found} />{/if}
 		{#if !fetch.finished}
-			<h2 class="type-heading">{share.name}</h2>
+			<h2 class="type-heading"><bdi>{share.name}</bdi></h2>
 			<div>
-				<p class="count" role="status">{number(fetch.done)} of {pinCount(fetch.total)}</p>
+				<p class="count" role="status">{t('import.progress', { done: fetch.done, count: fetch.total })}</p>
 				<div class="track"><span style:transform="scaleX({fetch.done / fetch.total})"></span></div>
 			</div>
 			{#if fetch.running}
-				<p>This can take a moment. You can save them when they're all here.</p>
-				<Button wide onclick={() => fetch.stop()}>Stop</Button>
+				<p>{t('import.wait')}</p>
+				<Button wide onclick={() => fetch.stop()}>{t('all.stop')}</Button>
 			{:else if !fetch.error}
-				<p>Stopped. You can go on, or save what is here.</p>
-				<Button wide onclick={() => fetch.start()}>Go on</Button>
+				<p>{t('import.stopped')}</p>
+				<Button wide onclick={() => fetch.start()}>{t('import.goOn')}</Button>
 			{/if}
 		{:else if fetch.found.length > 0}
-			<Field label="Name of the collection" bind:value={name} error={nameError} maxlength={100} oninput={() => (nameError = null)} />
+			<Field label={t('library.name')} bind:value={name} error={nameError} maxlength={100} oninput={() => (nameError = null)} />
 		{:else}
-			<h2 class="type-heading">{share.name}</h2>
+			<h2 class="type-heading"><bdi>{share.name}</bdi></h2>
 		{/if}
 		{#if fetch.finished || !fetch.running}
 			<div class="facts">
-				{#if fetch.finished}<p>{fetch.found.length === 0 ? 'None of the pins could be found.' : `Found ${number(fetch.found.length)} of ${pinCount(fetch.total + share.skipped)}.`}</p>{/if}
-				{#if fetch.gone > 0}<p>{many(fetch.gone, 'pin is', 'pins are')} no longer on Pinterest.</p>{/if}
-				{#if fetch.unreadable > 0}<p>{many(fetch.unreadable, 'pin', 'pins')} couldn't be read.</p>{/if}
-				{#if share.skipped > 0}<p>{leftOut(share.skipped)}</p>{/if}
+				{#if fetch.finished}<p>{fetch.found.length === 0 ? t('import.foundNone') : t('import.found', { done: fetch.found.length, count: fetch.total + share.skipped })}</p>{/if}
+				{#if fetch.gone > 0}<p>{t('import.gone', { count: fetch.gone })}</p>{/if}
+				{#if fetch.unreadable > 0}<p>{t('import.unreadable', { count: fetch.unreadable })}</p>{/if}
+				{#if share.skipped > 0}<p>{t('import.leftOut', { count: share.skipped })}</p>{/if}
 			</div>
 		{/if}
 	</section>
@@ -261,10 +255,10 @@
 	<div class="buttons">
 		{#if fetch.found.length > 0 && !fetch.running}
 			<Button kind={fetch.finished ? 'main' : 'plain'} wide {busy} onclick={() => savePins(fetch)}>
-				Save {pinCount(fetch.found.length)}{fetch.finished ? '' : ' and leave out the rest'}
+				{t(fetch.finished ? 'import.save' : 'import.savePart', { count: fetch.found.length })}
 			</Button>
 		{/if}
-		<Button wide onclick={reset}>Cancel</Button>
+		<Button wide onclick={reset}>{t('all.cancel')}</Button>
 	</div>
 {/snippet}
 
@@ -272,51 +266,51 @@
 	<section>
 		{#if preview.data.pins.length > 0}<Swatches pins={preview.data.pins.map((s) => s.pin)} />{/if}
 		{#if isEmpty(preview)}
-			<h2 class="type-heading">There is nothing in this file.</h2>
+			<h2 class="type-heading">{t('import.empty')}</h2>
 		{:else if preview.kind === 'collection'}
-			<Field label="Name of the collection" bind:value={name} error={nameError} maxlength={100} oninput={() => (nameError = null)} />
+			<Field label={t('library.name')} bind:value={name} error={nameError} maxlength={100} oninput={() => (nameError = null)} />
 			<p>{pinsNote(preview.counts)}</p>
 		{:else}
-			<h2 class="type-heading">{preview.kind === 'backup' ? 'A Pinfold backup' : 'Who and what you followed'}</h2>
+			<h2 class="type-heading">{t(preview.kind === 'backup' ? 'import.backup' : 'import.follows')}</h2>
 			<dl>
 				{#each contents(preview) as row (row.label)}
 					<div><dt>{row.label}</dt><dd>{row.value}</dd></div>
 				{/each}
 			</dl>
 			{#if Object.keys(preview.data.settings).length > 0}
-				<Switch label="Use its look and filters" sub="Theme, picture size and filters replace yours" checked={useLook} onchange={(v) => (useLook = v)} />
+				<Switch label={t('import.useLook')} sub={t('import.useLookText')} checked={useLook} onchange={(v) => (useLook = v)} />
 			{/if}
-			<p>This adds to what you have. Nothing is removed.</p>
+			<p>{t('import.adds')}</p>
 		{/if}
-		{#if preview.rejected > 0}<p>{leftOut(preview.rejected)}</p>{/if}
+		{#if preview.rejected > 0}<p>{t('import.leftOut', { count: preview.rejected })}</p>{/if}
 		{#if preview.data.pins.length > 0}
-			<p class="note">These are just the colors. The pictures load when you open your library.</p>
+			<p class="note">{t('import.colors')}</p>
 		{/if}
 	</section>
 	<div class="buttons">
 		{#if !isEmpty(preview)}
 			<Button kind="main" wide {busy} onclick={() => saveFile(preview)}>
-				{preview.kind === 'collection' ? 'Save the collection' : 'Import all of it'}
+				{t(preview.kind === 'collection' ? 'import.saveCollection' : 'import.all')}
 			</Button>
 		{/if}
-		<Button wide onclick={reset}>Cancel</Button>
+		<Button wide onclick={reset}>{t('all.cancel')}</Button>
 	</div>
 {/snippet}
 
-<Header title="Import" back={deeper ? reset : true} />
+<Header title={t('place.import')} back={deeper ? reset : true} />
 <main data-screen="import">
 	{#if step.at === 'start'}
 		<section>
-			<h2 class="type-section">From a file</h2>
-			<p>A collection somebody shared with you, or your own backup. You can look at it before you save it.</p>
-			<Button kind="main" wide {busy} onclick={choose}>Choose a file</Button>
+			<h2 class="type-section">{t('import.file')}</h2>
+			<p>{t('import.fileText')}</p>
+			<Button kind="main" wide {busy} onclick={choose}>{t('import.choose')}</Button>
 			{#if fileError}<p class="error type-small" role="alert">{fileError}</p>{/if}
 		</section>
 		<section>
-			<h2 class="type-section">From an older Pinfold</h2>
-			<p>Older versions shared collections as a link or a code.</p>
-			<Field label="Link or code" bind:value={field} error={fieldError} oninput={() => (fieldError = null)} onsubmit={read} />
-			<Button wide onclick={() => read(field)}>Continue</Button>
+			<h2 class="type-section">{t('import.old')}</h2>
+			<p>{t('import.oldText')}</p>
+			<Field label={t('import.field')} bind:value={field} error={fieldError} oninput={() => (fieldError = null)} onsubmit={read} />
+			<Button wide onclick={() => read(field)}>{t('import.continue')}</Button>
 		</section>
 	{:else if step.at === 'code'}
 		{@render codeStep(step)}

@@ -1,10 +1,10 @@
 <script lang="ts" module>
-	export interface Job { text: string; done: number; total: number }
+	export interface Job { text: 'job.downloading' | 'job.removing' | 'job.adding'; done: number; total: number }
 </script>
 
 <script lang="ts">
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import { Button, Icon, type IconName } from '$lib/ui/index.ts';
-	import { number } from './local.ts';
 
 	interface Props {
 		count: number;
@@ -17,11 +17,11 @@
 	}
 	let { count, job, onadd, ondownload, onremove, onstop }: Props = $props();
 
-	const actions: { icon: IconName; word: string; name: string; run: () => void }[] = [
-		{ icon: 'plus', word: 'Add to', name: 'Add to a collection', run: () => onadd() },
-		{ icon: 'download', word: 'Download', name: 'Download selected pins', run: () => ondownload() },
-		{ icon: 'delete', word: 'Remove', name: 'Remove selected pins', run: () => onremove() }
-	];
+	const actions: { icon: IconName; word: string; name: string; run: () => void }[] = $derived([
+		{ icon: 'plus', word: t('select.add'), name: t('select.addLabel'), run: () => onadd() },
+		{ icon: 'download', word: t('select.download'), name: t('select.downloadLabel'), run: () => ondownload() },
+		{ icon: 'delete', word: t('select.remove'), name: t('select.removeLabel'), run: () => onremove() }
+	]);
 	let height = $state(0);
 
 	// Messages have to sit above this bar, which lies over the main one.
@@ -32,11 +32,11 @@
 </script>
 
 <div class="space" style:height="{height}px"></div>
-<div class="bar" role="toolbar" aria-label="Selected pins" bind:offsetHeight={height}>
+<div class="bar" role="toolbar" aria-label={t('select.bar')} bind:offsetHeight={height}>
 	{#if job}
 		<div class="job">
-			<p role="status">{job.text} {number(Math.min(job.done + 1, job.total))} of {number(job.total)}</p>
-			<Button kind="quiet" onclick={onstop}>Stop</Button>
+			<p role="status">{t(job.text, { number: Math.min(job.done + 1, job.total), total: job.total })}</p>
+			<Button kind="quiet" onclick={onstop}>{t('all.stop')}</Button>
 			<span class="line" style:transform="scaleX({job.done / job.total})"></span>
 		</div>
 	{:else}

@@ -1,17 +1,18 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import { followName, followTopic, follows, topicKey } from '../data/follows.svelte.ts';
 	import type { Follow } from '../data/model.ts';
-	import { topicTitle, TOPICS } from '../data/topics.ts';
+	import { topicFrom, topicTitle, TOPICS } from '../data/topics.ts';
 	import { Button, Field, Icon, IconButton, notSaved, Row, Sheet, toast } from '../ui/index.ts';
 
 	let { open, onclose }: { open: boolean; onclose: () => void } = $props();
 
 	const LONGEST = 100;
 	let text = $state('');
-	const ideas = $derived(TOPICS.filter((t) => !follows.isFollowed(topicKey(t.name))));
+	const ideas = $derived(TOPICS.filter(({ name }) => !follows.isFollowed(topicKey(name))));
 
 	const kindOf = (f: Follow) =>
-		f.kind === 'topic' ? null : f.kind === 'board' ? `Board by @${f.board.username}` : `Person, @${f.person.username}`;
+		f.kind === 'topic' ? null : f.kind === 'board' ? t('home.boardBy', { name: `@${f.board.username}` }) : t('home.person', { name: `@${f.person.username}` });
 
 	async function add(topic: { id: string | null; name: string }): Promise<boolean> {
 		if (follows.isFollowed(topicKey(topic.name))) return true;
@@ -23,16 +24,15 @@
 	async function addTyped() {
 		const name = text.trim().replace(/\s+/g, ' ').slice(0, LONGEST);
 		if (name === '') return;
-		const known = TOPICS.find((t) => topicKey(t.name) === topicKey(name));
-		if (await add(known ?? { id: null, name })) text = '';
+		if (await add(topicFrom(name))) text = '';
 	}
 
 	async function remove(f: Follow) {
 		const before = follows.list;
 		const r = await follows.toggle(f);
-		if (!r.ok) return toast('Not removed. Try again.');
-		toast(`${followName(f)} removed`, {
-			label: 'Undo',
+		if (!r.ok) return toast(t('fail.notRemoved'));
+		toast(t('home.removed', { name: followName(f) }), {
+			label: t('all.undo'),
 			run: async () => {
 				// Back to its old place, without undoing what was added since.
 				const now = follows.list.filter((x) => x.key !== f.key);
@@ -45,32 +45,32 @@
 	}
 </script>
 
-<Sheet {open} title="Edit Home" {onclose}>
+<Sheet {open} title={t('home.editTitle')} {onclose}>
 	<div class="add">
-		<Field label="Add a topic" bind:value={text} onsubmit={addTyped} maxlength={LONGEST} />
-		{#if text.trim() !== ''}<Button kind="main" onclick={addTyped}>Add</Button>{/if}
+		<Field label={t('home.addTopic')} bind:value={text} onsubmit={addTyped} maxlength={LONGEST} />
+		{#if text.trim() !== ''}<Button kind="main" onclick={addTyped}>{t('home.add')}</Button>{/if}
 	</div>
 	{#if follows.list.length > 0}
-		<h3 class="type-label">You follow</h3>
+		<h3 class="type-label">{t('home.youFollow')}</h3>
 		{#each follows.list as f (f.key)}
 			<Row title={followName(f)} sub={kindOf(f)}>
-				{#snippet end()}<span class="end"><IconButton name="close" size={18} label="Remove {followName(f)}" onclick={() => remove(f)} /></span>{/snippet}
+				{#snippet end()}<span class="end"><IconButton name="close" size={18} label={t('home.remove', { name: followName(f) })} onclick={() => remove(f)} /></span>{/snippet}
 			</Row>
 		{/each}
 	{/if}
 	{#if ideas.length > 0}
-		<h3 class="type-label">Topics to choose from</h3>
+		<h3 class="type-label">{t('home.ideas')}</h3>
 		<ul>
-			{#each ideas as t (t.name)}
+			{#each ideas as topic (topic.name)}
 				<li>
-					<button type="button" class="type-body" aria-label="Add {topicTitle(t.name)}" onclick={() => add(t)}>
-						<span class="name">{topicTitle(t.name)}</span><Icon name="plus" size={18} />
+					<button type="button" class="type-body" aria-label={t('home.addNamed', { topic: topicTitle(topic.name) })} onclick={() => add(topic)}>
+						<span class="name">{topicTitle(topic.name)}</span><Icon name="plus" size={18} />
 					</button>
 				</li>
 			{/each}
 		</ul>
 	{/if}
-	<p class="type-small">This list stays on your phone. People aren't notified when you follow them.</p>
+	<p class="type-small">{t('home.note')}</p>
 </Sheet>
 
 <style>

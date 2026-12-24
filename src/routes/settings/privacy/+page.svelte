@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { sentences, t } from '$lib/i18n/index.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { clearsOnStart } from '$lib/app/native-settings.ts';
 	import { follows } from '$lib/data/follows.svelte.ts';
@@ -9,7 +10,7 @@
 	import { HISTORY_LIMIT } from '$lib/data/tables.svelte.ts';
 	import { Device } from '$lib/native/index.ts';
 	import { Button, Confirm, Header, Sheet, Switch, toast } from '$lib/ui/index.ts';
-	import { change, changeAppLock, changeCache, changeWindow, count, KEEP, keepOf, keepPatch, type Keep } from '../change.ts';
+	import { change, changeAppLock, changeCache, changeWindow, keepOf, keepOptions, keepPatch, type Keep } from '../change.ts';
 	import Choice from '../Choice.svelte';
 	import { questions } from '../question.svelte.ts';
 	import { watchRoute } from '../route.svelte.ts';
@@ -28,12 +29,11 @@
 
 	const question = questions();
 
-	const KEPT: Record<Keep, string> = {
-		session: 'Forgotten when Pinfold closes',
-		'7': `For 7 days, up to ${HISTORY_LIMIT.toLocaleString('en')} pictures, on this phone`,
-		'30': `For 30 days, up to ${HISTORY_LIMIT.toLocaleString('en')} pictures, on this phone`,
-		'0': `The last ${HISTORY_LIMIT.toLocaleString('en')} pictures, on this phone`
-	};
+	function kept(keep: Keep): string {
+		if (keep === 'session') return t('privacy.historySession');
+		if (keep === '0') return t('privacy.historyLimit', { count: HISTORY_LIMIT });
+		return t('privacy.historyDays', { count: Number(keep), limit: HISTORY_LIMIT });
+	}
 
 	function keepHistory(on: boolean) {
 		if (on) return void changeCache(keepPatch(s.historyDays === 0 ? '0' : (String(s.historyDays) as Keep)));
@@ -41,9 +41,9 @@
 		const n = history.entries.length;
 		if (n === 0) return void off();
 		question.ask({
-			title: 'Stop keeping history?',
-			text: `The ${count(n, 'picture')} in Recently viewed ${n === 1 ? 'is' : 'are'} taken off the list. What you saved stays.`,
-			action: 'Stop and delete history',
+			title: t('privacy.stopHistory'),
+			text: t('privacy.stopHistoryText', { count: n }),
+			action: t('privacy.stopHistoryAction'),
 			run: off
 		});
 	}
@@ -53,9 +53,9 @@
 		const old = keep === 'session' || days === 0 ? 0 : history.entries.filter((e) => e.at < Date.now() - days * 86_400_000).length;
 		if (old === 0) return void run();
 		question.ask({
-			title: `Keep only ${keep} days?`,
-			text: `${count(old, 'older picture')} in Recently viewed ${old === 1 ? 'is' : 'are'} taken off the list.`,
-			action: 'Delete older history',
+			title: t('privacy.keepDays', { count: days }),
+			text: t('privacy.keepDaysText', { count: old }),
+			action: t('privacy.keepDaysAction'),
 			run
 		});
 	}
@@ -63,9 +63,9 @@
 		const n = searches.list.length;
 		if (on || n === 0) return void change({ recentSearches: on });
 		question.ask({
-			title: 'Stop keeping searches?',
-			text: `The ${count(n, 'recent search', 'recent searches')} on this phone ${n === 1 ? 'is' : 'are'} deleted.`,
-			action: 'Stop and delete searches',
+			title: t('privacy.stopSearches'),
+			text: t('privacy.stopSearchesText', { count: n }),
+			action: t('privacy.stopSearchesAction'),
 			run: () => change({ recentSearches: false })
 		});
 	}
@@ -80,20 +80,11 @@
 	}
 	const setWindow = (patch: Partial<Pick<Settings, 'hideInRecents' | 'blockScreenshots'>>) => changeWindow(patch);
 
-	const KNOW = [
-		'Pinfold has no accounts, no cookies and no tracking. If you often load the same things, Pinterest may still guess that it is you.',
-		"Your library stays on this phone and isn't part of Android's own backup. To keep a copy, save a backup in Settings.",
-		"The app lock keeps others out of Pinfold. It doesn't encrypt your library, and backup files aren't encrypted either."
-	];
+	const KNOW = ['privacy.knowTracking', 'privacy.knowBackup', 'privacy.knowLock'] as const;
 
 	let erase = $state(false);
 	let erasing = $state(false);
-	const GOES = [
-		'Everything in your library and all collections',
-		'Follows, and what you have hidden',
-		'History, searches and loaded pictures',
-		'All settings, including the instance'
-	];
+	const GOES = ['erase.library', 'erase.follows', 'erase.history', 'erase.settings'] as const;
 	async function eraseAll() {
 		erasing = true;
 		try {
@@ -103,100 +94,100 @@
 			await goto('/', { replaceState: true });
 			location.reload();
 		} catch {
-			toast("That didn't work. You can also do it in Android's settings: Apps, Pinfold, Storage.");
+			toast(t('erase.failed'));
 		}
 		erasing = false;
 	}
 </script>
 
-<svelte:head><title>Privacy</title></svelte:head>
+<svelte:head><title>{t('place.privacy')}</title></svelte:head>
 
-<Header title="Privacy" back sticky />
+<Header title={t('place.privacy')} back sticky />
 <main data-screen="settings-privacy" class="set">
 	<div class="note" aria-live="polite">
-		<b>Where pictures come from</b>
+		<b>{t('privacy.source')}</b>
 		{#if route.failed}
-			<p>This couldn't be read just now.</p>
+			<p>{t('privacy.sourceFailed')}</p>
 		{:else}
-			<p>{note.join(' ')}</p>
+			<p>{sentences(...note)}</p>
 		{/if}
 	</div>
 
 	{#if route.state?.caps.browse}
-		<h2>While searching</h2>
+		<h2>{t('privacy.searching')}</h2>
 		<Switch
-			label="Suggestions while typing"
-			sub="They come from Pinterest, which gets the words while you type them"
+			label={t('privacy.suggestions')}
+			sub={t('privacy.suggestionsText')}
 			checked={s.onlineSuggestions}
 			onchange={(onlineSuggestions) => change({ onlineSuggestions })}
 		/>
 	{/if}
 
-	<h2>On this phone</h2>
+	<h2>{t('privacy.onPhone')}</h2>
 	<Switch
-		label="Keep viewing history"
-		sub={s.history === 'off' ? 'Find pictures you opened again' : KEPT[keepOf(s)]}
+		label={t('privacy.history')}
+		sub={s.history === 'off' ? t('privacy.historyOff') : kept(keepOf(s))}
 		checked={s.history !== 'off'}
 		onchange={keepHistory}
 	/>
 	{#if s.history !== 'off'}
-		<Choice label="How long to keep history" quietLabel options={KEEP} value={keepOf(s)} onchange={keepFor} />
+		<Choice label={t('privacy.howLong')} quietLabel options={keepOptions()} value={keepOf(s)} onchange={keepFor} />
 	{/if}
 	<Switch
-		label="Keep recent searches"
-		sub={s.recentSearches ? `The last ${SEARCH_LIMIT}, on this phone` : 'Handy for searching again'}
+		label={t('privacy.searches')}
+		sub={s.recentSearches ? t('privacy.searchesOn', { count: SEARCH_LIMIT }) : t('privacy.searchesOff')}
 		checked={s.recentSearches}
 		onchange={keepSearches}
 	/>
 	{#if s.cacheMb > 0}
 		<Switch
-			label="Delete loaded pictures"
-			sub={clearsOnStart(s) ? 'Each time Pinfold starts' : 'They stay, so lists open faster'}
+			label={t('privacy.deleteLoaded')}
+			sub={t(clearsOnStart(s) ? 'privacy.deleteLoadedOn' : 'privacy.deleteLoadedOff')}
 			checked={clearsOnStart(s)}
 			onchange={(clearCacheOnStart) => changeCache({ clearCacheOnStart })}
 		/>
 	{/if}
 	<Switch
-		label="App lock"
-		sub="Open Pinfold with your screen lock"
+		label={t('privacy.lock')}
+		sub={t('privacy.lockText')}
 		checked={s.appLock}
 		onchange={lock}
 	/>
 	{#if oneFlag}
 		<Switch
-			label="Hide in recent apps"
-			sub="Also blocks screenshots"
+			label={t('privacy.recents')}
+			sub={t('privacy.recentsBlocks')}
 			checked={s.hideInRecents || s.blockScreenshots}
 			onchange={(on) => setWindow({ hideInRecents: on, blockScreenshots: false })}
 		/>
 	{:else}
 		<Switch
-			label="Hide in recent apps"
-			sub={s.appLock ? 'Always, while app lock is on' : s.blockScreenshots ? 'Always, while screenshots are blocked' : 'Shows no preview there'}
+			label={t('privacy.recents')}
+			sub={t(s.appLock ? 'privacy.recentsLocked' : s.blockScreenshots ? 'privacy.recentsBlocked' : 'privacy.recentsText')}
 			checked={s.hideInRecents || s.appLock || s.blockScreenshots}
 			disabled={s.appLock || s.blockScreenshots}
 			onchange={(hideInRecents) => setWindow({ hideInRecents })}
 		/>
 		<Switch
-			label="Block screenshots"
-			sub="Also screen recordings"
+			label={t('privacy.screenshots')}
+			sub={t('privacy.screenshotsText')}
 			checked={s.blockScreenshots}
 			onchange={(blockScreenshots) => setWindow({ blockScreenshots })}
 		/>
 	{/if}
 
-	<h2>Links</h2>
+	<h2>{t('privacy.links')}</h2>
 	<Switch
-		label="Ask before opening a website"
-		sub="Websites open in your browser"
+		label={t('privacy.askWebsite')}
+		sub={t('privacy.askWebsiteText')}
 		checked={s.askBeforeOpening}
 		onchange={(askBeforeOpening) => change({ askBeforeOpening })}
 	/>
 
-	<h2>Good to know</h2>
-	{#each KNOW as line (line)}<p class="know">{line}</p>{/each}
+	<h2>{t('privacy.know')}</h2>
+	{#each KNOW as line (line)}<p class="know">{t(line)}</p>{/each}
 
-	<div class="after"><Button wide onclick={() => (erase = true)}>Erase everything</Button></div>
+	<div class="after"><Button wide onclick={() => (erase = true)}>{t('erase.everything')}</Button></div>
 </main>
 
 <Confirm
@@ -209,17 +200,17 @@
 	onclose={question.close}
 />
 
-<Sheet open={erase} title="Erase all?" role="alertdialog" describedby="erase-text" onclose={() => (erase = false)}>
+<Sheet open={erase} title={t('erase.title')} role="alertdialog" describedby="erase-text" onclose={() => (erase = false)}>
 	<div id="erase-text">
-		<p class="quiet">This deletes the following for good:</p>
+		<p class="quiet">{t('erase.text')}</p>
 		<ul>
-			{#each GOES as line (line)}<li>{line}</li>{/each}
+			{#each GOES as line (line)}<li>{t(line)}</li>{/each}
 		</ul>
-		<p class="quiet">Pictures in your gallery and files you saved stay. Pinfold then closes and starts fresh next time.</p>
+		<p class="quiet">{t('erase.stays')}</p>
 	</div>
 	<div class="buttons">
-		<Button kind="danger" icon="delete" wide busy={erasing} onclick={eraseAll}>Erase everything</Button>
-		<Button wide onclick={() => (erase = false)}>Cancel</Button>
+		<Button kind="danger" icon="delete" wide busy={erasing} onclick={eraseAll}>{t('erase.everything')}</Button>
+		<Button wide onclick={() => (erase = false)}>{t('all.cancel')}</Button>
 	</div>
 </Sheet>
 

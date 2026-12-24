@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import { IconButton } from '$lib/ui/index.ts';
 
@@ -23,8 +24,8 @@
 </script>
 
 <header bind:this={bar}>
-	<IconButton name="back" label="Go back" onclick={() => window.history.back()} />
-	<span class={['name type-section', { passed }]} aria-hidden="true">{name}</span>
+	<IconButton name="back" label={t('all.goBack')} onclick={() => window.history.back()} />
+	<span class={['name type-section', { passed }]} aria-hidden="true"><bdi>{name}</bdi></span>
 	{@render actions?.()}
 </header>
 

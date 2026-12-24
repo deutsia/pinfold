@@ -1,4 +1,5 @@
 // Every sentence here describes what android/.../net/ does. tests/settings/explain.test.ts compares both.
+import { t } from '$lib/i18n/index.svelte.ts';
 import { hostOf, netOf, type InstanceNet } from '$lib/instance.ts';
 import type { ImageForm, RouterCode } from '$lib/native/index.ts';
 
@@ -9,52 +10,46 @@ export const KNOWN_INSTANCES: { base: string; images: ImageForm }[] = [
 	{ base: 'https://binternet.ducks.party', images: 'query' }
 ];
 
-export const NEEDS: Record<InstanceNet, string | null> = {
-	web: null,
-	onion: 'Needs a Tor app running on this phone, such as Orbot.',
-	i2p: 'Needs an I2P app running on this phone.'
-};
+export const needs = (net: InstanceNet): string | null =>
+	net === 'web' ? null : t(net === 'onion' ? 'instance.needsTor' : 'instance.needsI2p');
 
 export const operatorSees = (base: string) =>
-	netOf(base) === 'web'
-		? 'Whoever runs the instance can see your searches and your internet address.'
-		: 'Whoever runs the instance can see your searches, but not your internet address.';
+	t(netOf(base) === 'web' ? 'instance.sees' : 'instance.seesLess');
 
 export function testText(base: string, code: RouterCode | null, ms: number): string {
 	const net = netOf(base);
 	switch (code) {
 		case null:
-			return `It works. It answered in ${Math.max(0.1, ms / 1000).toFixed(1)} seconds.`;
+			return t('instance.works', {
+				count: { value: Math.max(0.1, ms / 1000), as: { minimumFractionDigits: 1, maximumFractionDigits: 1 } }
+			});
 		case 'ROUTE_DOWN':
-			if (net === 'web') return 'No answer. The instance may be down.';
-			return `No answer. Is your ${net === 'i2p' ? 'I2P' : 'Tor'} app running? If it is, the instance may be down.`;
+			return t(net === 'web' ? 'instance.noAnswer' : net === 'i2p' ? 'instance.noAnswerI2p' : 'instance.noAnswerTor');
 		case 'OFFLINE':
-			return 'This phone is offline.';
+			return t('instance.offline');
 		case 'TIMEOUT':
-			return 'It took too long to answer. Try again in a moment.';
+			return t('instance.slow');
 		case 'BAD_CONTENT':
-			return net === 'web'
-				? 'It answered, but not with search results. It may not be a Binternet instance, or it only lets browsers in.'
-				: 'It answered, but not with search results. The instance may be down, or not be a Binternet instance.';
+			return t(net === 'web' ? 'instance.notResults' : 'instance.notResultsHidden');
 		case 'TLS':
-			return 'No secure connection was possible. Its certificate may have expired.';
+			return t('instance.certificate');
 		case 'NOT_ALLOWED':
-			return "It led to an address that Pinfold doesn't open. Some VPN apps cause this.";
+			return t('instance.notAllowed');
 		case 'CANCELLED':
-			return 'The test was stopped.';
+			return t('instance.stopped');
 		default:
-			return "The test didn't finish. Try again in a moment.";
+			return t('instance.notFinished');
 	}
 }
 
 /** Why the router does not accept this address, as far as it can be told. The router has the last word. */
 export function addressProblem(base: string): string {
 	const text = base.trim();
-	if (text === '') return 'Type an address, or pick one above.';
-	if (!/^https?:\/\//i.test(text)) return 'Start with https://, or with http:// for .i2p and .onion.';
+	if (text === '') return t('instance.typeAddress');
+	if (!/^https?:\/\//i.test(text)) return t('instance.startWith');
 	const host = hostOf(text);
-	if (host.endsWith('.onion')) return "This .onion address isn't complete. The name has 56 letters and digits.";
-	if (host.endsWith('.i2p')) return 'An .i2p address starts with http:// and has nothing after the name.';
-	if (/^http:/i.test(text)) return 'This address must start with https://. Only .i2p and .onion work with http://.';
-	return "This address can't be used. It must be a public name, such as https://example.org.";
+	if (host.endsWith('.onion')) return t('instance.badOnion');
+	if (host.endsWith('.i2p')) return t('instance.badI2p');
+	if (/^http:/i.test(text)) return t('instance.needsHttps');
+	return t('instance.badAddress');
 }

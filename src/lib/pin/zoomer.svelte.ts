@@ -16,6 +16,8 @@ export interface ZoomerOptions {
 	/** Size of a picture at zoom 1. */
 	fit: (index: number) => Size;
 	area: () => Size;
+	/** The next picture is on the left. */
+	rtl?: () => boolean;
 	onclose: () => void;
 	/** One tap, once it is clear that no second one follows. */
 	ontap: () => void;
@@ -43,6 +45,7 @@ export function zoomer(o: ZoomerOptions) {
 	let frame = 0;
 	let finish: (() => void) | null = null;
 
+	const way = () => (o.rtl?.() ? -1 : 1);
 	const held = (v: View) => limit(v, o.fit(at), o.area());
 
 	/** Runs to the end at once when a finger comes down or movement is unwanted. */
@@ -80,7 +83,7 @@ export function zoomer(o: ZoomerOptions) {
 		const next = at + step;
 		const from = shift;
 		if (next < 0 || next >= o.count()) return animate(200, (t) => (shift = from * (1 - t)));
-		const to = -step * (o.area().w + GAP);
+		const to = -step * way() * (o.area().w + GAP);
 		animate(260, (t) => (shift = from + (to - from) * t), () => {
 			at = next;
 			shift = 0;
@@ -140,7 +143,7 @@ export function zoomer(o: ZoomerOptions) {
 			moveTo(held({ s: view.s, x: view.x + v.x * 140, y: view.y + v.y * 140 }), 320);
 		} else if (was === 'page') {
 			const far = Math.abs(shift) > o.area().w * 0.25 || Math.abs(v.x) > 0.4;
-			go(!cancelled && far && v.x * shift >= 0 ? -Math.sign(shift) : 0);
+			go(!cancelled && far && v.x * shift >= 0 ? -Math.sign(shift) * way() : 0);
 		} else if (was === 'close') {
 			if (!cancelled && drop > 0 && (drop > o.area().h * 0.15 || v.y > 0.6)) return o.onclose();
 			const from = drop;
@@ -188,7 +191,8 @@ export function zoomer(o: ZoomerOptions) {
 			}
 			if (mode === 'pan') view = held({ s: base.s, x: base.x + dx, y: base.y + dy });
 			else if (mode === 'page') {
-				const nothing = (dx > 0 && at === 0) || (dx < 0 && at === o.count() - 1);
+				const back = dx * way() > 0;
+				const nothing = back ? at === 0 : at === o.count() - 1;
 				shift = nothing ? dx / 3 : dx;
 			} else if (mode === 'close') drop = Math.max(0, dy);
 		},

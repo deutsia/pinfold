@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import Icon from './Icon.svelte';
 	import IconButton from './IconButton.svelte';
@@ -50,6 +51,7 @@
 			type="text"
 			role={type === 'search' ? (rest.role ?? 'searchbox') : rest.role}
 			class="type-body"
+			dir={rest.dir ?? (value === '' ? undefined : 'auto')}
 			bind:this={input}
 			bind:value
 			aria-invalid={error ? 'true' : undefined}
@@ -68,7 +70,7 @@
 			<IconButton
 				name="close"
 				size={20}
-				label="Clear the field"
+				label={t('search.clearField')}
 				onclick={() => {
 					value = '';
 					input?.focus();

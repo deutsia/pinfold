@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { list, sentences, t } from '../i18n/index.svelte.ts';
 	import { page } from '$app/state';
 	import { forgetDamaged, readDamaged } from '../data/migrate.ts';
-	import { WHY_ASK } from '../instance.ts';
-	import { Device, Router } from '../native/index.ts';
+	import { whyAsk } from '../instance.ts';
+	import { Device, Router, type BlockReason } from '../native/index.ts';
 	import { Button, Confirm, nativeText, Sheet, toast } from '../ui/index.ts';
 	import { app } from './app.svelte.ts';
 	import { openScreen } from './moves.svelte.ts';
@@ -21,32 +22,33 @@
 	/** The screen this leads to says the same itself. */
 	const askInstance = $derived(blocked !== null && !instanceSeen && page.url.pathname !== '/settings/instance');
 	const askDamaged = $derived(!askInstance && names.length > 0 && !damagedSeen);
-	let why = $state('');
+	let reason = $state<BlockReason | null>(null);
 	$effect(() => {
-		if (blocked) why = WHY_ASK[blocked];
+		if (blocked) reason = blocked;
 	});
 	$effect(() => onidle(!askInstance && !askDamaged && !discarding));
 
 	$effect(() => {
 		const { status, counts } = app.report ?? {};
 		if (status !== 'done' || !counts) return;
-		const moved = counts.favorites + counts.collections > 0;
-		const kept = counts.history > 0 ? ' Your viewing history stays on. You can turn it off under Privacy.' : '';
-		if (moved || kept) toast(`${moved ? 'Favorites and collages are now together in Library.' : ''}${kept}`.trim());
+		const said = [];
+		if (counts.favorites + counts.collections > 0) said.push(t('update.moved'));
+		if (counts.history > 0) said.push(t('update.history'));
+		if (said.length > 0) toast(sentences(...said));
 	});
 
 	function plainName(key: string): string {
 		const names: Record<string, string> = {
-			'pinfold-favorites': 'favorites',
-			'pinfold-collages': 'collages',
-			'pinfold-follows': 'followed topics and people',
-			'pinfold-settings': 'settings',
-			'pinfold-search-history': 'recent searches',
-			'pinfold-history': 'viewing history'
+			'pinfold-favorites': t('old.favorites'),
+			'pinfold-collages': t('old.collages'),
+			'pinfold-follows': t('old.follows'),
+			'pinfold-settings': t('old.settings'),
+			'pinfold-search-history': t('old.searches'),
+			'pinfold-history': t('old.history')
 		};
-		return names[key] ?? 'other data';
+		return names[key] ?? t('old.other');
 	}
-	const joined = $derived(new Intl.ListFormat('en', { type: 'conjunction' }).format([...new Set(names)]));
+	const joined = $derived(list([...new Set(names)]));
 
 	async function goWithout() {
 		busy = true;
@@ -55,7 +57,7 @@
 			await Router.setRoute({ config: { mode: 'direct' }, confirmed: true });
 			onchosen();
 		} catch {
-			toast('Not changed. Try again.');
+			toast(t('fail.notChanged'));
 		} finally {
 			busy = false;
 		}
@@ -69,7 +71,7 @@
 			if (saved) {
 				damagedSeen = true;
 				await forgetDamaged();
-				toast('Saved as a file. The copy inside Pinfold is deleted.');
+				toast(t('update.savedFile'));
 			}
 		} catch (e) {
 			toast(nativeText(e));
@@ -82,41 +84,38 @@
 			await forgetDamaged();
 			damagedSeen = true;
 		} catch {
-			toast('Not deleted. Try again.');
+			toast(t('fail.notDeleted'));
 		}
 	}
 </script>
 
-<Sheet open={askInstance} title="Pinterest or an instance?" onclose={() => (instanceSeen = true)}>
-	<p>{why} Pick an instance, or load pictures from Pinterest itself, which then sees your internet address.</p>
+<Sheet open={askInstance} title={t('update.askTitle')} onclose={() => (instanceSeen = true)}>
+	<p>{sentences(reason ? whyAsk(reason) : '', t('update.askText'))}</p>
 	<div class="buttons">
-		<Button kind="main" wide {busy} onclick={goWithout}>Use Pinterest</Button>
+		<Button kind="main" wide {busy} onclick={goWithout}>{t('update.usePinterest')}</Button>
 		<Button
 			wide
 			onclick={() => {
 				instanceSeen = true;
 				void openScreen('/settings/instance');
-			}}>Pick an instance</Button
+			}}>{t('update.pickInstance')}</Button
 		>
 	</div>
 </Sheet>
 
-<Sheet open={askDamaged && !discarding} title="Some old data couldn't be read" onclose={() => (damagedSeen = true)}>
-	<p>
-		This didn't come along from the older version: {joined}. Everything else is here. You can save the old text as a file,
-		in case it's useful later.
-	</p>
+<Sheet open={askDamaged && !discarding} title={t('update.damagedTitle')} onclose={() => (damagedSeen = true)}>
+	<p>{t('update.damagedText', { list: joined })}</p>
 	<div class="buttons">
-		<Button kind="main" wide {busy} onclick={exportText}>Save as a file</Button>
-		<Button kind="danger" wide onclick={() => (discarding = true)}>Delete the old text</Button>
-		<Button kind="quiet" wide onclick={() => (damagedSeen = true)}>Ask me next time</Button>
+		<Button kind="main" wide {busy} onclick={exportText}>{t('library.saveFile')}</Button>
+		<Button kind="danger" wide onclick={() => (discarding = true)}>{t('update.deleteOld')}</Button>
+		<Button kind="quiet" wide onclick={() => (damagedSeen = true)}>{t('update.later')}</Button>
 	</div>
 </Sheet>
 <Confirm
 	open={discarding}
-	title="Delete the old text?"
-	text="This can't be undone. The rest of your library stays."
-	action="Delete the old text"
+	title={t('update.deleteTitle')}
+	text={t('update.deleteText')}
+	action={t('update.deleteOld')}
 	danger
 	onconfirm={discard}
 	onclose={() => (discarding = false)}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { language, t } from '../i18n/index.svelte.ts';
 	import { onMount, tick, untrack } from 'svelte';
 	import { Capacitor, SystemBars } from '@capacitor/core';
 	import type { ImageRef, ImageSet, Pin } from '../api/types.ts';
@@ -65,6 +66,7 @@
 		start: untrack(() => start),
 		fit,
 		area: () => area,
+		rtl: () => language.rtl,
 		onclose: () => onclose(zoom.at),
 		ontap() {
 			clearTimeout(hideTimer);
@@ -74,14 +76,14 @@
 
 	const boxes = $derived(sets.map((_, i) => fit(i)));
 	function placed(i: number): string {
-		const x = (i - zoom.at) * (area.w + GAP) + zoom.shift;
+		const x = (i - zoom.at) * (area.w + GAP) * (language.rtl ? -1 : 1) + zoom.shift;
 		return i === zoom.at ? `translate(${x}px, ${zoom.drop}px) scale(${1 - pulled * 0.25})` : `translate(${x}px, 0)`;
 	}
 	const current = $derived(onlyPicture(pin, zoom.at));
 	const saved = $derived(library.isSaved(pin.id));
 	const note = $derived.by(() => {
-		if (tooLarge(sets[zoom.at])) return 'The original is too large to show here. This is a smaller copy.';
-		return states[zoom.at] === 'failed' ? "The original didn't load. This is a smaller copy." : '';
+		if (tooLarge(sets[zoom.at])) return t('pin.tooLarge');
+		return states[zoom.at] === 'failed' ? t('pin.noOriginal') : '';
 	});
 	const waiting = $derived(states[zoom.at] === 'loading');
 	const pulled = $derived(Math.min(1, zoom.drop / (area.h * 0.6)));
@@ -137,8 +139,8 @@
 	function onkeydown(e: KeyboardEvent) {
 		const zoomed = zoom.view.s > 1.01;
 		const run = {
-			ArrowLeft: () => (zoomed ? zoom.nudge(80, 0) : zoom.go(-1)),
-			ArrowRight: () => (zoomed ? zoom.nudge(-80, 0) : zoom.go(1)),
+			ArrowLeft: () => (zoomed ? zoom.nudge(80, 0) : zoom.go(language.rtl ? 1 : -1)),
+			ArrowRight: () => (zoomed ? zoom.nudge(-80, 0) : zoom.go(language.rtl ? -1 : 1)),
 			ArrowUp: () => zoom.nudge(0, 80),
 			ArrowDown: () => zoom.nudge(0, -80),
 			'+': () => zoom.zoomBy(1.6),
@@ -165,7 +167,7 @@
 	bind:this={layer}
 	role="dialog"
 	aria-modal="true"
-	aria-label="Picture, full screen"
+	aria-label={t('pin.fullScreenLabel')}
 	tabindex="-1"
 	{onkeydown}
 	{onfocusin}
@@ -203,7 +205,7 @@
 							<Layers
 								{set}
 								width={boxes[i].w}
-								alt={sets.length > 1 ? `${pinName(pin)}, picture ${i + 1} of ${sets.length}` : pinName(pin)}
+								alt={sets.length > 1 ? t('pin.pictureOf', { name: pinName(pin), number: i + 1, total: sets.length }) : pinName(pin)}
 								color={pin.color}
 								better={best(i)}
 								onsize={(w, h) => {
@@ -212,7 +214,7 @@
 								onbetter={(state) => (states = { ...states, [i]: state })}
 							/>
 						{:else}
-							<p class="gone">Picture missing</p>
+							<p class="gone">{t('pin.missing')}</p>
 						{/if}
 					</div>
 				</div>
@@ -224,28 +226,28 @@
 
 	<div class={['controls', { off: !controls || pulled > 0 }]} onpointerdowncapture={keep}>
 		<div class="top">
-			<IconButton name="close" label="Close" over onclick={() => onclose(zoom.at)} />
-			{#if sets.length > 1}<p class="count type-tiny" role="status">{zoom.at + 1} of {sets.length}</p>{/if}
+			<IconButton name="close" label={t('all.close')} over onclick={() => onclose(zoom.at)} />
+			{#if sets.length > 1}<p class="count type-tiny" role="status">{t('pin.position', { number: zoom.at + 1, total: sets.length })}</p>{/if}
 			<div class="spoken">
-				<button type="button" class="type-label" onclick={() => zoom.zoomBy(1.6)}>Zoom in</button>
-				<button type="button" class="type-label" onclick={() => zoom.zoomBy(1 / 1.6)}>Zoom out</button>
+				<button type="button" class="type-label" onclick={() => zoom.zoomBy(1.6)}>{t('pin.zoomIn')}</button>
+				<button type="button" class="type-label" onclick={() => zoom.zoomBy(1 / 1.6)}>{t('pin.zoomOut')}</button>
 			</div>
 		</div>
 		{#if note}<p class="note type-small" role="status">{note}</p>{/if}
 		<div class="bottom">
 			{#if sets.length > 1}
-				<span class="turn"><IconButton name="next" label="Previous picture" over disabled={zoom.at === 0} onclick={() => zoom.go(-1)} /></span>
-				<IconButton name="next" label="Next picture" over disabled={zoom.at === sets.length - 1} onclick={() => zoom.go(1)} />
+				<span class="turn"><IconButton name="next" label={t('pin.previous')} over disabled={zoom.at === 0} onclick={() => zoom.go(-1)} /></span>
+				<IconButton name="next" label={t('pin.next')} over disabled={zoom.at === sets.length - 1} onclick={() => zoom.go(1)} />
 				<span class="push"></span>
 			{/if}
 			<IconButton
 				name={saved ? 'saved' : 'save'}
-				label={saved ? 'Saved. Choose collection' : 'Save'}
+				label={t(saved ? 'pin.savedChoose' : 'pin.save')}
 				over
 				onclick={() => (saved ? chooseCollection(pin) : void savePin(pin))}
 			/>
 			<IconButton name="download" label={downloadLabel(current)} over onclick={() => void downloadPin(current)} />
-			<IconButton name="share" label="Share" over onclick={() => void (sets.length > 1 ? sharePicture(current) : sharePin(pin))} />
+			<IconButton name="share" label={t('pin.share')} over onclick={() => void (sets.length > 1 ? sharePicture(current) : sharePin(pin))} />
 		</div>
 	</div>
 </div>
@@ -350,7 +352,7 @@
 	}
 	.spoken {
 		position: absolute;
-		inset-inline-end: calc(8px + var(--safe-right));
+		inset-inline-end: calc(8px + var(--safe-end));
 		top: calc(8px + var(--safe-top));
 		display: grid;
 		gap: 8px;

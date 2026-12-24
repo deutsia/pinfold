@@ -1,4 +1,5 @@
 // The .pinfold.json files: a full backup, or one collection to pass on.
+import { t } from '../i18n/index.svelte.ts';
 import type { PersonRef, Pin, PinId } from '../api/types.ts';
 import { convertFollows } from './convert-old.ts';
 import { save, type Change } from './db.ts';
@@ -141,7 +142,7 @@ export function readBackup(text: string): BackupPreview {
 	if (kind === 'collection') {
 		const pins = uniqueBy(valid(file.pins, LIMITS.collection.pins, pinOf), (p) => p.id);
 		const now = Date.now();
-		const name = nameOf(file.name) || 'Shared collection';
+		const name = nameOf(file.name) || t('library.shared');
 		// The id is made here, so applying the same preview twice still gives one collection.
 		const collection = { id: crypto.randomUUID(), name, pinIds: pins.map((p) => p.id), createdAt: now, updatedAt: now };
 		return preview('collection', name, rejected, {
@@ -165,7 +166,7 @@ export function readBackup(text: string): BackupPreview {
 			const pinIds = listOf(raw.pinIds).map(pinIdOf).filter((id) => id !== null && inFile.has(id)) as PinId[];
 			return {
 				id: typeof raw.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(raw.id) ? raw.id : crypto.randomUUID(),
-				name: nameOf(raw.name) || 'Untitled',
+				name: nameOf(raw.name) || t('library.untitled'),
 				pinIds: [...new Set(pinIds)],
 				createdAt: time(raw.createdAt),
 				updatedAt: time(raw.updatedAt)

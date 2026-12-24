@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import { follows } from '$lib/data/follows.svelte.ts';
 	import type { Follow } from '$lib/data/model.ts';
 	import { Button } from '$lib/ui/index.ts';
@@ -17,5 +18,5 @@
 </script>
 
 <Button kind={on ? 'plain' : 'main'} icon={on ? 'check' : undefined} disabled={!follow} {busy} onclick={toggle}>
-	{on ? 'Following' : 'Follow'}
+	{t(on ? 'board.following' : 'board.follow')}
 </Button>

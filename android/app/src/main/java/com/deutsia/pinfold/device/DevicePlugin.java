@@ -15,6 +15,7 @@ import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.LocaleList;
 import android.webkit.WebView;
 
 import androidx.activity.result.ActivityResult;
@@ -64,6 +65,8 @@ public class DevicePlugin extends Plugin {
     private boolean pickerOpen;
     private boolean skipFirstIntent;
     private Ground ground;
+    /** Main thread only. What the page knows about the language. */
+    private String told;
 
     @Override
     public void load() {
@@ -85,6 +88,28 @@ public class DevicePlugin extends Plugin {
     @Override
     protected void handleOnConfigurationChanged(Configuration config) {
         ground.paintLater();
+        JSObject now = language(getActivity());
+        if (now.toString().equals(told)) return;
+        told = now.toString();
+        notifyListeners("language", now);
+        AppLock.get(getActivity()).onLanguageChanged();
+    }
+
+    /** The language of strings.xml that Android picked, and the languages set for the app or the phone. */
+    static JSObject language(Context context) {
+        LocaleList list = context.getResources().getConfiguration().getLocales();
+        JSONArray locales = new JSONArray();
+        for (int i = 0; i < list.size(); i++) locales.put(list.get(i).toLanguageTag());
+        return new JSObject().put("language", context.getString(R.string.language)).put("locales", locales);
+    }
+
+    @PluginMethod
+    public void language(PluginCall call) {
+        onMain(call, () -> {
+            JSObject now = language(getActivity());
+            told = now.toString();
+            call.resolve(now);
+        });
     }
 
     @Override

@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.svelte.ts';
 import type { Pin } from '../api/types.ts';
 import { settings } from '../data/settings.svelte.ts';
 import { codeOf, Player, Router } from '../native/index.ts';
@@ -16,10 +17,10 @@ export async function playVideo(pin: Pin): Promise<PlayProblem | null> {
 		});
 		return null;
 	} catch (e) {
-		if (codeOf(e) !== 'NOT_ON_ROUTE') return { text: "This video didn't load.", retry: true, instance: false };
+		if (codeOf(e) !== 'NOT_ON_ROUTE') return { text: t('pin.videoFailed'), retry: true, instance: false };
 		// The player refuses in the same way when the instance setting is damaged.
 		const route = await Router.getRoute().catch(() => null);
-		const text = route && !route.config ? describe('route-blocked').title : "Videos don't work with an instance.";
+		const text = route && !route.config ? describe('route-blocked').title : t('pin.videoInstance');
 		return { text, retry: false, instance: true };
 	}
 }

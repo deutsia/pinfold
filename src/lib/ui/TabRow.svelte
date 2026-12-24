@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { language } from '../i18n/index.svelte.ts';
 	import { tick, type Snippet } from 'svelte';
 	import { reducedMotion } from './theme.ts';
 
@@ -23,7 +24,7 @@
 	});
 
 	async function onkeydown(e: KeyboardEvent) {
-		const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+		const step = { ArrowRight: language.rtl ? -1 : 1, ArrowLeft: language.rtl ? 1 : -1 }[e.key];
 		if (!step || tabs.length === 0) return;
 		e.preventDefault();
 		const at = tabs.findIndex((t) => t.key === active);
@@ -45,7 +46,7 @@
 				onclick={() => onselect(tab.key)}
 				{onkeydown}
 			>
-				<span>{tab.label}</span>
+				<span><bdi>{tab.label}</bdi></span>
 			</button>
 		{/each}
 	</div>
@@ -60,7 +61,7 @@
 		overflow-x: auto;
 		overflow-y: hidden;
 		scrollbar-width: none;
-		padding-inline: calc(4px + var(--safe-left)) calc(4px + var(--safe-right));
+		padding-inline: calc(4px + var(--safe-start)) calc(4px + var(--safe-end));
 	}
 	.row::-webkit-scrollbar {
 		display: none;

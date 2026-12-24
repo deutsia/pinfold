@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import type { Pin } from '../api/types.ts';
 	import { library } from '../data/library.svelte.ts';
@@ -37,20 +38,20 @@
 <Sheet open={pin !== null} title={shown ? shown.title.trim() || pinName(shown) : ''} {onclose}>
 	{#if shown}
 		{#if saved}
-			<Row title="Choose collection" icon="library" onclick={then(chooseCollection)} />
-			<Row title="Remove from Library" icon="saved" onclick={then(removePin)} />
+			<Row title={t('pin.chooseCollection')} icon="library" onclick={then(chooseCollection)} />
+			<Row title={t('pin.remove')} icon="saved" onclick={then(removePin)} />
 		{:else}
-			<Row title="Save" icon="save" onclick={then(savePin)} />
-			<Row title="Save to a collection" icon="library" onclick={then(chooseCollection)} />
+			<Row title={t('pin.save')} icon="save" onclick={then(savePin)} />
+			<Row title={t('pin.saveTo')} icon="library" onclick={then(chooseCollection)} />
 		{/if}
 		<Row title={downloadLabel(shown)} icon="download" onclick={then(downloadPin)} />
-		<Row title="Share" icon="share" onclick={then(sharePin)} />
+		<Row title={t('pin.share')} icon="share" onclick={then(sharePin)} />
 		{@render extra?.(shown)}
 		{#if canHide}
-			<Row title="Hide this picture" icon="hide" onclick={then((p) => hidePin(p, inGrid))} />
+			<Row title={t('pin.hide')} icon="hide" onclick={then((p) => hidePin(p, inGrid))} />
 			{#if shown.author}
 				<Row
-					title="Hide everything from {shown.author.name || shown.author.username}"
+					title={t('pin.hidePerson', { name: shown.author.name || shown.author.username })}
 					icon="block"
 					onclick={then((p) => hidePerson(p, inGrid))}
 				/>

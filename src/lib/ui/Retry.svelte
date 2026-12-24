@@ -1,8 +1,10 @@
 <script lang="ts">
-	let { onclick, label = 'Tap to retry' }: { onclick: () => void; label?: string } = $props();
+	import { t } from '../i18n/index.svelte.ts';
+
+	let { onclick }: { onclick: () => void } = $props();
 </script>
 
-<button type="button" {onclick} aria-label="{label}: picture didn't load"><span class="type-tiny">{label}</span></button>
+<button type="button" {onclick} aria-label={t('pin.retryLabel')}><span class="type-tiny">{t('pin.retry')}</span></button>
 
 <style>
 	button {

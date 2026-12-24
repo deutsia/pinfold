@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { list as inOne, t } from '$lib/i18n/index.svelte.ts';
 	import { screenKey } from '$lib/app/index.ts';
 	import { onMount } from 'svelte';
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { BoardTile, Field, Header, PinGrid, State } from '$lib/ui/index.ts';
-	import { collectionHref, covers, number, pinCount, pinsOf, savedList, searchLibrary } from '../parts/local.ts';
+	import { collectionHref, covers, pinCount, pinsOf, savedList, searchLibrary } from '../parts/local.ts';
 
 	// The words stay with this entry of the history, so that going back shows the same results.
 	// page.url does not know them: replaceState changes only the real address.
@@ -17,7 +18,15 @@
 	const nothing = $derived(asked && found.pins.length + found.collections.length === 0);
 
 	const news = $derived(
-		!asked || nothing ? '' : [found.collections.length && `${number(found.collections.length)} collections`, pinCount(found.pins.length)].filter(Boolean).join(', ')
+		!asked || nothing
+			? ''
+			: inOne(
+					[
+						...(found.collections.length > 0 ? [t('count.collections', { count: found.collections.length })] : []),
+						pinCount(found.pins.length)
+					],
+					{ type: 'unit' }
+				)
 	);
 
 	onMount(() => {
@@ -29,19 +38,19 @@
 	}
 </script>
 
-<svelte:head><title>Search the library</title></svelte:head>
+<svelte:head><title>{t('place.searchLibrary')}</title></svelte:head>
 
-<Header title="Search the library" back />
+<Header title={t('place.searchLibrary')} back />
 <main data-screen="library-search">
 	<div class="field">
-		<Field label="Search the library" type="search" placeholder="Titles, people, collections" bind:value={query} bind:input oninput={keep} onclear={keep} onsubmit={() => input?.blur()} />
+		<Field label={t('place.searchLibrary')} type="search" placeholder={t('library.searchPlaceholder')} bind:value={query} bind:input oninput={keep} onclear={keep} onsubmit={() => input?.blur()} />
 	</div>
 	<p class="only-spoken" role="status">{news}</p>
 	{#if nothing}
-		<State empty={{ text: `Nothing saved for “${query.trim()}”.` }} />
+		<State empty={{ text: t('library.nothingFor', { words: query.trim() }) }} />
 	{:else if asked}
 		{#if found.collections.length > 0}
-			<h2 class="type-section">Collections</h2>
+			<h2 class="type-section">{t('library.collections')}</h2>
 			<ul class="tiles">
 				{#each found.collections as c (c.id)}
 					<li><BoardTile name={c.name} sub={pinCount(c.pinIds.length)} covers={covers(pinsOf(c))} href={collectionHref(c.id)} /></li>
@@ -50,10 +59,10 @@
 		{/if}
 		{#if found.pins.length > 0}
 			<h2 class="type-section">{pinCount(found.pins.length)}</h2>
-			<PinGrid {list} filtered={false} screenKey={key} label="Found pins" />
+			<PinGrid {list} filtered={false} screenKey={key} label={t('library.found')} />
 		{/if}
 	{:else}
-		<p class="hint">Look through everything you saved.</p>
+		<p class="hint">{t('library.searchHint')}</p>
 	{/if}
 </main>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import type { ApiError } from '../api/types.ts';
 	import { Device, Router, type RouteConfig } from '../native/index.ts';
 	import Button from './Button.svelte';
@@ -61,9 +62,9 @@
 		].join('\n');
 		try {
 			await Device.copyText({ text: details });
-			toast('Details copied. Your searches are not in them.');
+			toast(t('trouble.detailsCopied'));
 		} catch {
-			toast("Couldn't copy the details.");
+			toast(t('trouble.detailsFailed'));
 		}
 	}
 </script>
@@ -76,14 +77,14 @@
 
 {#if loading}
 	<div class="loading">
-		<p class="only-spoken" role="status">Loading</p>
+		<p class="only-spoken" role="status">{t('all.loading')}</p>
 		{#if loading === 'line'}
 			<span class="pf-wait"></span>
 		{/if}
 		{#if slow}
 			<div class="slow">
-				<p>Still loading</p>
-				{#if oncancel}<Button kind="quiet" onclick={oncancel}>Cancel</Button>{/if}
+				<p>{t('all.stillLoading')}</p>
+				{#if oncancel}<Button kind="quiet" onclick={oncancel}>{t('all.cancel')}</Button>{/if}
 			</div>
 		{/if}
 		{#if loading === true}
@@ -100,9 +101,9 @@
 	<div class="compact" role="status">
 		<p class="type-small">{text.short}</p>
 		{#if onretry && text.remedies.includes('retry')}
-			<Button kind="quiet" disabled={locked > 0} onclick={onretry}>Try again</Button>
+			<Button kind="quiet" disabled={locked > 0} onclick={onretry}>{t('all.tryAgain')}</Button>
 		{:else if text.remedies.includes('instance')}
-			<Button kind="quiet" href="/settings/instance">Instance settings</Button>
+			<Button kind="quiet" href="/settings/instance">{t('fail.instanceSettings')}</Button>
 		{/if}
 	</div>
 {:else if text}
@@ -113,13 +114,13 @@
 			<div class="actions">
 				{#if onretry && text.remedies.includes('retry')}
 					<Button kind="main" disabled={locked > 0} onclick={onretry}>
-						{locked > 0 ? `Try again in ${locked} s` : 'Try again'}
+						{locked > 0 ? t('fail.retryIn', { seconds: locked }) : t('all.tryAgain')}
 					</Button>
 				{/if}
 				{#if text.remedies.includes('instance')}
-					<Button kind={text.remedies.includes('retry') ? 'plain' : 'main'} href="/settings/instance">Instance settings</Button>
+					<Button kind={text.remedies.includes('retry') ? 'plain' : 'main'} href="/settings/instance">{t('fail.instanceSettings')}</Button>
 				{/if}
-				{#if text.remedies.includes('details')}<Button onclick={copyDetails}>Copy details</Button>{/if}
+				{#if text.remedies.includes('details')}<Button onclick={copyDetails}>{t('all.copyDetails')}</Button>{/if}
 			</div>
 		{/if}
 	</div>
@@ -129,7 +130,7 @@
 		{#if empty.action || onmore}
 			<div class="actions">
 				{#if empty.action}<Button kind="main" href={empty.href} onclick={empty.onaction}>{empty.action}</Button>{/if}
-				{#if onmore}<Button onclick={onmore}>Keep looking</Button>{/if}
+				{#if onmore}<Button onclick={onmore}>{t('all.keepLooking')}</Button>{/if}
 			</div>
 		{/if}
 	</div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import { overlay } from './overlay.svelte.ts';
 
@@ -60,7 +61,7 @@
 	{#if pull > 0}
 		<div class="pull" aria-hidden="true">
 			<span style:transform="scaleX({pull})"></span>
-			{#if pull === 1}<p class="type-tiny">Let go to refresh</p>{/if}
+			{#if pull === 1}<p class="type-tiny">{t('home.letGo')}</p>{/if}
 		</div>
 	{/if}
 	{@render children()}

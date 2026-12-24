@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import { onMount, untrack } from 'svelte';
 	import type { ImageSet, Pin } from '../api/types.ts';
 	import { pickImage } from '../api/urls.ts';
@@ -106,7 +107,7 @@
 
 <div bind:this={stage} class={['stage', { missing }]} style:height="{height}px" style:background-color={missing ? undefined : pin.color}>
 	{#if missing}
-		<p class="type-small">Picture missing</p>
+		<p class="type-small">{t('pin.missing')}</p>
 	{:else}
 		<div class="row" bind:this={row} {onscroll}>
 			{#each sets as set, i (i)}
@@ -115,16 +116,16 @@
 						<Layers
 							{set}
 							width={boxes[i].w}
-							alt={sets.length > 1 ? `${alt}, picture ${i + 1} of ${sets.length}` : alt}
+							alt={sets.length > 1 ? t('pin.pictureOf', { name: alt, number: i + 1, total: sets.length }) : alt}
 							color={pin.color}
 							better={i === 0 && pin.gif && moving ? pin.gif : undefined}
 							onsize={(w, h) => learn(i, w, h)}
 						/>
 					</div>
 					{#if pin.video}
-						<button type="button" class="open" aria-label="Play video" tabindex="-1" aria-hidden="true" onclick={play}></button>
+						<button type="button" class="open" aria-label={t('pin.playVideo')} tabindex="-1" aria-hidden="true" onclick={play}></button>
 					{:else}
-						<button type="button" class="open" aria-label="Open picture full screen" onclick={onopen}></button>
+						<button type="button" class="open" aria-label={t('pin.fullScreen')} onclick={onopen}></button>
 					{/if}
 				</div>
 			{/each}
@@ -135,28 +136,28 @@
 				<div class="problem" role="alert">
 					<p>{problem.text}</p>
 					<div>
-						{#if problem.retry}<Button kind="main" onclick={play}>Try again</Button>{/if}
-						{#if problem.instance}<Button href="/settings/instance">Instance settings</Button>{/if}
+						{#if problem.retry}<Button kind="main" onclick={play}>{t('all.tryAgain')}</Button>{/if}
+						{#if problem.instance}<Button href="/settings/instance">{t('fail.instanceSettings')}</Button>{/if}
 					</div>
 				</div>
 			{:else}
-				<button type="button" class={['play', { opening }]} aria-label="Play video" aria-busy={opening || undefined} onclick={play}>
+				<button type="button" class={['play', { opening }]} aria-label={t('pin.playVideo')} aria-busy={opening || undefined} onclick={play}>
 					<span><Icon name="play" size={30} /></span>
 				</button>
-				<span class="mark type-tiny">{pin.video.durationMs > 0 ? clock(pin.video.durationMs) : 'Video'}</span>
+				<span class="mark type-tiny">{pin.video.durationMs > 0 ? clock(pin.video.durationMs) : t('pin.video')}</span>
 			{/if}
 		{:else if sets.length > 1}
-			<p class="mark type-tiny" role="status">{index + 1} of {sets.length}</p>
+			<p class="mark type-tiny" role="status">{t('pin.position', { number: index + 1, total: sets.length })}</p>
 			<div class="steps">
-				<span class="turn"><IconButton name="next" label="Previous picture" over disabled={index === 0} onclick={() => show(index - 1, true)} /></span>
-				<IconButton name="next" label="Next picture" over disabled={index === sets.length - 1} onclick={() => show(index + 1, true)} />
+				<span class="turn"><IconButton name="next" label={t('pin.previous')} over disabled={index === 0} onclick={() => show(index - 1, true)} /></span>
+				<IconButton name="next" label={t('pin.next')} over disabled={index === sets.length - 1} onclick={() => show(index + 1, true)} />
 			</div>
 		{:else if pin.gif}
-			<span class="mark type-tiny">GIF</span>
+			<span class="mark type-tiny">{t('pin.gif')}</span>
 			<div class="steps">
 				<IconButton
 					name={moving ? 'pause' : 'play'}
-					label={moving ? 'Stop the movement' : 'Play the moving picture'}
+					label={t(moving ? 'pin.stopMoving' : 'pin.startMoving')}
 					over
 					onclick={() => (moving = !moving)}
 				/>

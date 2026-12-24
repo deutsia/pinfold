@@ -15,7 +15,7 @@
 
 <div class="swatches" bind:clientWidth={width} style:height="{Math.min(HEIGHT, placed.height)}px" aria-hidden="true">
 	{#each placed.boxes as b, i (i)}
-		<span style="left:{b.x}px;top:{b.y}px;width:{b.w}px;height:{b.h}px;background-color:{pins[i].color}"></span>
+		<span style="inset-inline-start:{b.x}px;top:{b.y}px;width:{b.w}px;height:{b.h}px;background-color:{pins[i].color}"></span>
 	{/each}
 </div>
 

@@ -1,3 +1,4 @@
+import { t, type Formatted } from '$lib/i18n/index.svelte.ts';
 import { toast, nativeText, notSaved } from '$lib/ui/index.ts';
 import type { ApiError, PersonRef } from '$lib/api/types.ts';
 import { follows } from '$lib/data/follows.svelte.ts';
@@ -6,11 +7,9 @@ import type { Follow } from '$lib/data/model.ts';
 import type { FullPagedList, Snapshot } from '$lib/list/index.ts';
 import { codeOf, Device, Router } from '$lib/native/index.ts';
 
-const plain = new Intl.NumberFormat('en');
-const short = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
-
-/** "1 pin", "588 pins", "774.8K pins" */
-export const amount = (n: number, one: string) => `${(n < 10_000 ? plain : short).format(n)} ${one}${n === 1 ? '' : 's'}`;
+/** The count for a text: 588, or 774.8K */
+export const amount = (n: number): number | Formatted =>
+	n < 10_000 ? n : { value: n, as: { notation: 'compact', maximumFractionDigits: 1 } };
 
 /** Pinterest answers 401 or 412 for what it shows only to people with an account. */
 export const needsAccount = (e: ApiError | null) => e?.kind === 'refused' && (e.status === 401 || e.status === 412);
@@ -31,13 +30,13 @@ export async function toggleFollow(follow: Follow): Promise<void> {
 	const first = !follows.list.some((f) => f.kind !== 'topic');
 	const adding = !follows.isFollowed(follow.key);
 	const r = await follows.toggle(follow);
-	if (!r.ok) toast(adding ? notSaved(r) : 'Not changed. Try again.');
-	else if (adding && first) toast("New pictures show up on Home. They aren't notified.");
+	if (!r.ok) toast(adding ? notSaved(r) : t('fail.notChanged'));
+	else if (adding && first) toast(t('board.firstFollow'));
 }
 
 export async function hideEverything(person: PersonRef): Promise<void> {
 	const r = await hidden.hidePerson(person);
-	if (!r.ok) toast('Not hidden. Try again.');
+	if (!r.ok) toast(t('fail.notHidden'));
 }
 
 export async function shareAddress(...parts: string[]): Promise<void> {

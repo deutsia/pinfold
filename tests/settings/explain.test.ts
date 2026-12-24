@@ -5,7 +5,7 @@ import { beforeEach, expect, test } from 'vitest';
 import { fakes } from '../../src/lib/native/fake/index.ts';
 import { Router, type BlockReason, type RouteConfig, type RouterCode } from '../../src/lib/native/index.ts';
 import { hostOf, instanceState, netOf, shortHost } from '../../src/lib/instance.ts';
-import { addressProblem, KNOWN_INSTANCES, NEEDS, operatorSees, testText } from '../../src/routes/settings/instance/explain.ts';
+import { addressProblem, KNOWN_INSTANCES, needs, operatorSees, testText } from '../../src/routes/settings/instance/explain.ts';
 import { howItWorks } from '../../src/routes/settings/privacy/explain.ts';
 import { clearsOnStart } from '../../src/lib/app/native-settings.ts';
 import { keepOf, keepPatch } from '../../src/routes/settings/change.ts';
@@ -73,7 +73,7 @@ test('only I2P and Tor are said to hide the address from the operator', () => {
 	for (const [base, net] of cases) {
 		expect(netOf(base), base).toBe(net);
 		expect(/not your internet address/.test(operatorSees(base)), base).toBe(net !== 'web');
-		expect(NEEDS[net] === null, base).toBe(net === 'web');
+		expect(needs(net) === null, base).toBe(net === 'web');
 	}
 });
 

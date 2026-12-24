@@ -138,6 +138,15 @@ final class AppLock implements Application.ActivityLifecycleCallbacks {
         cover = new LockCover((AppCompatActivity) activity, () -> ask((AppCompatActivity) activity, ok -> {}));
     }
 
+    /** The cover keeps the words it was made with. */
+    void onLanguageChanged() {
+        if (cover == null) return;
+        Activity activity = cover.activity();
+        cover.remove();
+        cover = null;
+        cover(activity);
+    }
+
     @Override
     public void onActivityCreated(Activity activity, Bundle state) {
         adopt(activity);

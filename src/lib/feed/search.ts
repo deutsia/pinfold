@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.svelte.ts';
 import { goto } from '$app/navigation';
 import { searches } from '../data/searches.svelte.ts';
 import { describe, toast } from '../ui/index.ts';
@@ -8,11 +9,11 @@ import { lookUpShortLink, pastedLink, type PastedLink } from './links.ts';
 
 export async function openLink(link: PastedLink): Promise<void> {
 	if (link.kind === 'open') return goto(link.href);
-	toast('Looking up the link');
+	toast(t('link.lookingUp'));
 	try {
 		const href = await lookUpShortLink(link.url);
 		if (href) await goto(href);
-		else toast("Pinfold can't open where this link leads.");
+		else toast(t('link.leadsNowhere'));
 	} catch (e) {
 		const { config } = await Router.getRoute().catch(() => ({ config: null }));
 		toast(describe(toApiError(e).kind, config).title);

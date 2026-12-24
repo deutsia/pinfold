@@ -178,6 +178,8 @@ public class AppLockTest {
         main.pause().resume();
         assertTrue(covered());
         assertEquals("cancelling does not start an endless loop", 1, prompts);
+        lock.onLanguageChanged();
+        assertTrue("still covered after a change of language", covered());
         find(content()).performClick();
         assertEquals(2, prompts);
         prompt.accept(true);

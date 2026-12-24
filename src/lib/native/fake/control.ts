@@ -48,6 +48,8 @@ export interface FakeControl {
 		noVideoFile: boolean;
 		readonly calls: { method: string; args: unknown }[];
 		emitIncoming(i: Incoming): void;
+		/** The user picks another language for the app. 'en-XA' and 'ar-XB' are the test languages. */
+		setLanguage(tag: string): void;
 	};
 	player: { failWith: PlayerCode | null; readonly played: string[] };
 	/** Back to a fresh, seeded state. */

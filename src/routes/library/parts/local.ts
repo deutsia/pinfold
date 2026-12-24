@@ -1,3 +1,4 @@
+import { plain as forStorage, t } from '$lib/i18n/index.svelte.ts';
 import type { Pin } from '$lib/api/types.ts';
 import { library } from '$lib/data/library.svelte.ts';
 import type { Collection } from '$lib/data/model.ts';
@@ -11,8 +12,7 @@ const TAKEN = new Set([ALL, 'recent', 'search']);
 export const collectionHref = (id: string) => `/library/${TAKEN.has(id) ? `~${id}` : id}`;
 export const collectionId = (param: string) => param.replace(/^~/, '');
 
-export const number = (n: number) => n.toLocaleString('en');
-export const pinCount = (n: number) => (n === 0 ? 'No pins' : n === 1 ? '1 pin' : `${number(n)} pins`);
+export const pinCount = (n: number) => (n === 0 ? t('count.noPins') : t('count.pins', { count: n }));
 
 export const pinsOf = (c: Collection): Pin[] => c.pinIds.map((id) => library.get(id)).filter((p) => p !== null);
 export const covers = (pins: Pin[]) => pins.slice(0, 3).map((p) => ({ image: p.image, color: p.color }));
@@ -21,17 +21,17 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 
 /** What is wrong with a name for a collection, or null. */
 export function nameProblem(name: string, own?: string): string | null {
-	if (name.trim() === '') return 'Give the collection a name.';
+	if (name.trim() === '') return t('library.nameMissing');
 	return library.collections.some((c) => c.id !== own && same(c.name, name))
-		? 'There is already a collection with this name.'
+		? t('library.nameTaken')
 		: null;
 }
 
 /** "Kitchen", or "Kitchen 2" when there is a Kitchen already. */
 export function freeName(name: string): string {
+	const numbered = (name: string, number: number) => (number === 1 ? name : forStorage(t('library.nameNumbered', { name, number })));
 	for (let n = 1; ; n++) {
-		const tail = n === 1 ? '' : ` ${n}`;
-		const wanted = name.slice(0, 100 - tail.length).toWellFormed() + tail;
+		const wanted = numbered(name.slice(0, 100 - numbered('', n).length).toWellFormed(), n);
 		if (!library.collections.some((c) => same(c.name, wanted))) return wanted;
 	}
 }

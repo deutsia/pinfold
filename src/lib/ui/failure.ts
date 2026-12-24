@@ -1,3 +1,4 @@
+import { t, type Key, type Places } from '../i18n/index.svelte.ts';
 import type { ApiError, FailureKind } from '../api/types.ts';
 import { instanceOf, netOf } from '../instance.ts';
 import type { RouteConfig } from '../native/index.ts';
@@ -11,71 +12,44 @@ export interface FailureText {
 	remedies: Remedy[];
 }
 
-const CHECK = {
-	web: 'It may be down. Try again, or pick another one.',
-	i2p: 'Check that your I2P app is running, then try again.',
-	onion: 'Check that your Tor app is running, then try again.'
-};
+/** A text without places for values. */
+type Plain = { [K in Key]: [Places[K]] extends [never] ? K : never }[Key];
+
+const CHECK = { web: 'fail.checkWeb', i2p: 'fail.checkI2p', onion: 'fail.checkTor' } as const;
 
 /** `config` tells who was asked: Pinterest, or the instance that is on. */
 export function describe(kind: FailureKind, config: RouteConfig | null = null): FailureText {
 	const base = instanceOf(config);
-	const said = (title: string, text: string, ...remedies: Remedy[]): FailureText => ({
-		title, short: title, text, remedies: base && remedies.includes('retry') ? [...remedies, 'instance'] : remedies
+	const words = (title: Plain, text: Plain, remedies: Remedy[], short = title): FailureText => ({
+		title: t(title), short: t(short), text: t(text), remedies
 	});
+	const said = (title: Plain, text: Plain, ...remedies: Remedy[]) =>
+		words(title, text, base && remedies.includes('retry') ? [...remedies, 'instance'] : remedies);
 	switch (kind) {
 		case 'offline':
-			return {
-				title: 'No connection.',
-				short: 'No connection. Showing what is on this phone.',
-				text: "This page loads by itself once you're back online.",
-				remedies: ['retry']
-			};
+			return words('fail.offline', 'fail.offlineText', ['retry'], 'fail.offlineShort');
 		case 'route-down':
 			return base
-				? said("The instance isn't answering.", CHECK[netOf(base)], 'retry')
-				: said("Pinterest can't be reached right now.", 'Wait a little, then try again.', 'retry');
+				? said('fail.instanceDown', CHECK[netOf(base)], 'retry')
+				: said('fail.pinterestDown', 'fail.wait', 'retry');
 		case 'route-blocked':
-			return {
-				title: 'Your instance setting needs a look.',
-				short: 'Your instance setting needs a look.',
-				text: 'Pick an instance, or go on without one, and pictures load again.',
-				remedies: ['instance']
-			};
+			return words('fail.blocked', 'fail.blockedText', ['instance']);
 		case 'not-on-route':
-			return said(
-				"This doesn't work with an instance.",
-				'An instance can search and show pictures. Turn it off to see boards, people and videos.',
-				'instance'
-			);
+			return said('fail.notWithInstance', 'fail.notWithInstanceText', 'instance');
 		case 'refused':
 			return base
-				? said("The instance isn't answering right now.", CHECK[netOf(base)], 'retry')
-				: {
-						title: "Pinterest isn't answering right now.",
-						short: "Pinterest isn't answering right now.",
-						text: 'Wait a little, then try again.',
-						remedies: ['retry']
-					};
+				? said('fail.instanceRefuses', CHECK[netOf(base)], 'retry')
+				: words('fail.pinterestRefuses', 'fail.wait', ['retry']);
 		case 'not-found':
-			return said('This is no longer on Pinterest.', "It was removed, or it isn't public.");
+			return said('fail.gone', 'fail.goneText');
 		case 'unreadable':
 			return base
-				? said("Pinfold can't read what the instance sent.", 'It may not be a Binternet instance, or it only works in a browser.', 'retry')
-				: {
-						title: "Pinfold couldn't read what Pinterest sent.",
-						short: "Pinfold couldn't read what Pinterest sent.",
-						text: 'Try again. If it keeps happening, Pinfold may need an update.',
-						remedies: ['retry', 'details']
-					};
+				? said('fail.instanceUnreadable', 'fail.instanceUnreadableText', 'retry')
+				: words('fail.unreadable', 'fail.unreadableText', ['retry', 'details']);
 		case 'timeout':
-			return said(
-				'This is taking too long.',
-				base && netOf(base) !== 'web' ? CHECK[netOf(base)] : 'The connection may be slow right now.',
-				'retry'
-			);
+			return said('fail.slow', base && netOf(base) !== 'web' ? CHECK[netOf(base)] : 'fail.slowText', 'retry');
 		case 'cancelled':
-			return { title: 'Stopped.', short: 'Stopped.', text: 'You can load it again at any time.', remedies: ['retry'] };
+			return words('fail.stopped', 'fail.stoppedText', ['retry']);
 	}
 }
 

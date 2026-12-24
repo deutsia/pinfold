@@ -1,4 +1,5 @@
 // Three settings are carried out by native code, which keeps its own copy for the time before the page runs.
+import { t } from '../i18n/index.svelte.ts';
 import type { Settings } from '../data/model.ts';
 import { settings, settingsTable } from '../data/settings.svelte.ts';
 import { codeOf, Device, Router } from '../native/index.ts';
@@ -51,9 +52,7 @@ async function passLock({ appLock }: Settings) {
 			is = (await Device.setAppLock({ enabled: appLock })).enabled;
 		} catch (e) {
 			toast(
-				codeOf(e) === 'NOT_SUPPORTED' && appLock
-					? 'App lock needs a screen lock. Set one in the settings of the phone.'
-					: "App lock couldn't be changed."
+				t(codeOf(e) === 'NOT_SUPPORTED' && appLock ? 'privacy.lockNeedsScreenStart' : 'privacy.lockFailed')
 			);
 		}
 		if (is !== appLock) await settings.set({ appLock: is });
@@ -67,8 +66,8 @@ export function passSettings(): Promise<void> {
 	const run = queue.then(async () => {
 		// The newest ones, which may have changed while waiting.
 		const s = settings.current;
-		await passCache(s).catch(() => toast("The setting for loaded pictures couldn't be applied."));
-		await passWindow(s).catch(() => toast("Hiding the app in recent apps couldn't be applied."));
+		await passCache(s).catch(() => toast(t('privacy.loadedFailed')));
+		await passWindow(s).catch(() => toast(t('privacy.recentsFailed')));
 		await passLock(s);
 	});
 	queue = run.catch(() => {});

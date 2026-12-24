@@ -56,6 +56,10 @@ android {
         }
     }
     buildTypes {
+        // Android's own test languages, for the native screens. Never in a build that ships.
+        debug {
+            pseudoLocalesEnabled = true
+        }
         release {
             minifyEnabled = true
             shrinkResources = true

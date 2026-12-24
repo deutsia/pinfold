@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { list, t } from '$lib/i18n/index.svelte.ts';
 	import { onMount } from 'svelte';
 	import EditSources from '$lib/feed/EditSources.svelte';
 	import { ALL, feed } from '$lib/feed/feed.svelte.ts';
@@ -15,8 +16,8 @@
 		const error = feed.failures.get(s.key);
 		return error ? [{ ...s, error }] : [];
 	}));
-	const tabs = $derived([{ key: ALL, label: 'All' }, ...sources.map((s) => ({ key: s.key, label: short(s.name) }))]);
-	const today = $derived(new Intl.ListFormat('en-GB').format(sources.map((s) => s.name)));
+	const tabs = $derived([{ key: ALL, label: t('all.everything') }, ...sources.map((s) => ({ key: s.key, label: short(s.name) }))]);
+	const today = $derived(list(sources.map((s) => s.name)));
 
 	const short = (name: string) => (name.length > 26 ? `${name.slice(0, 24).trimEnd()}…` : name);
 
@@ -37,37 +38,37 @@
 	}
 </script>
 
-<svelte:head><title>{exploring ? 'Explore' : 'Home'}</title></svelte:head>
+<svelte:head><title>{t(exploring ? 'place.explore' : 'place.home')}</title></svelte:head>
 
 <PullRefresh onrefresh={() => feed.refresh()}>
-	<Header title={exploring ? 'Explore' : 'Home'}>
+	<Header title={t(exploring ? 'place.explore' : 'place.home')}>
 		{#snippet actions()}
 			{#if feed.newCount > 0 && active === ALL}
-				<Button kind="quiet" onclick={showNew}><span class="count">{feed.newCount} new</span></Button>
+				<Button kind="quiet" onclick={showNew}><span class="count">{t('home.new', { count: feed.newCount })}</span></Button>
 			{:else}
-				<IconButton name="refresh" label="Refresh pictures" onclick={() => feed.refresh()} />
+				<IconButton name="refresh" label={t('home.refresh')} onclick={() => feed.refresh()} />
 			{/if}
-			<IconButton name="settings" label="Open settings" href="/settings" />
+			<IconButton name="settings" label={t('all.openSettings')} href="/settings" />
 		{/snippet}
 	</Header>
 	<main data-screen="home">
 		{#if view}
 			{#if exploring}
 				<div class="intro">
-					<p class="type-small">Today: {today}</p>
-					<Button kind="quiet" onclick={() => (editing = true)}>Choose topics</Button>
+					<p class="type-small">{t('home.today', { topics: today })}</p>
+					<Button kind="quiet" onclick={() => (editing = true)}>{t('home.chooseTopics')}</Button>
 				</div>
 			{:else}
-				<TabRow label="What to show" {tabs} {active} onselect={select}>
-					{#snippet end()}<span class="edit"><Button kind="quiet" onclick={() => (editing = true)}>Edit</Button></span>{/snippet}
+				<TabRow label={t('home.whatToShow')} {tabs} {active} onselect={select}>
+					{#snippet end()}<span class="edit"><Button kind="quiet" onclick={() => (editing = true)}>{t('home.edit')}</Button></span>{/snippet}
 				</TabRow>
 			{/if}
 			{#if active === ALL}
 				{#if feed.quietError}<State error={feed.quietError} compact onretry={feed.retryQuietly} />{/if}
 				{#if failed.length > 0 && view.list.items.length > 0 && !view.list.error}
 					<div class="failed" role="status">
-						<p class="type-small">{failed.length} of {sources.length} sources didn't load</p>
-						<Button kind="quiet" onclick={() => (showingFailures = true)}>Show</Button>
+						<p class="type-small">{t('home.failed', { count: failed.length, total: sources.length })}</p>
+						<Button kind="quiet" onclick={() => (showingFailures = true)}>{t('home.showFailed')}</Button>
 					</div>
 				{/if}
 			{/if}
@@ -76,7 +77,7 @@
 					<PinGrid
 						list={view.list}
 						screenKey={view.screen}
-						empty={{ text: 'No pictures here right now.', action: 'Search', href: '/search' }}
+						empty={{ text: t('home.empty'), action: t('search.action'), href: '/search' }}
 					/>
 				{/key}
 			</div>
@@ -86,7 +87,7 @@
 
 <EditSources open={editing} onclose={doneEditing} />
 
-<Sheet open={showingFailures} title="Didn't load" onclose={() => (showingFailures = false)}>
+<Sheet open={showingFailures} title={t('home.failedTitle')} onclose={() => (showingFailures = false)}>
 	{#each failed as f (f.key)}
 		<Row title={f.name} sub={describe(f.error.kind).short} />
 	{/each}
@@ -99,7 +100,7 @@
 				void feed.refresh();
 			}}
 		>
-			Try again
+			{t('all.tryAgain')}
 		</Button>
 	{/snippet}
 </Sheet>
@@ -113,7 +114,7 @@
 		flex-wrap: wrap;
 		column-gap: 8px;
 		min-height: 48px;
-		padding-inline: calc(8px + var(--safe-left)) calc(8px + var(--safe-right));
+		padding-inline: calc(8px + var(--safe-start)) calc(8px + var(--safe-end));
 		color: var(--ink-2);
 	}
 	.intro p,

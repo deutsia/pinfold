@@ -1,11 +1,12 @@
 <script lang="ts">
 		import { ApiError } from '../api/types.ts';
+	import { t, type Key } from '../i18n/index.svelte.ts';
 	import { Button, describe, Sheet } from '../ui/index.ts';
 	import { app } from './app.svelte.ts';
 	import { incoming, lookUp, type Preview } from './incoming.svelte.ts';
 	import { openScreen } from './moves.svelte.ts';
 
-	const TITLES = { pin: 'Open this pin?', board: 'Open this board?', profile: 'Open this profile?', search: 'Search for this?' };
+	const TITLES = { pin: 'link.askPin', board: 'link.askBoard', profile: 'link.askProfile', search: 'link.askSearch' } as const satisfies Record<string, Key>;
 
 	let running = $state.raw<AbortController | null>(null);
 	let problem = $state<string | null>(null);
@@ -14,7 +15,7 @@
 	let last: Preview | null = null;
 	const shown = $derived(incoming.preview ? (last = incoming.preview) : last);
 	const title = $derived(
-		shown?.kind === 'target' ? TITLES[shown.target.kind] : shown?.kind === 'short' ? 'Look up this link?' : 'Search for this?'
+		t(shown?.kind === 'target' ? TITLES[shown.target.kind] : shown?.kind === 'short' ? 'link.askShort' : 'link.askSearch')
 	);
 	const what = $derived.by(() => {
 		if (!shown) return '';
@@ -23,9 +24,9 @@
 		const { target } = shown;
 		switch (target.kind) {
 			case 'pin':
-				return `Pin ${target.id}`;
+				return t('link.pinNumber', { number: target.id });
 			case 'board':
-				return `${target.slug.replaceAll('-', ' ')}, by ${target.username}`;
+				return t('link.boardBy', { board: target.slug.replaceAll('-', ' '), name: target.username });
 			case 'profile':
 				return target.username;
 			case 'search':
@@ -60,11 +61,11 @@
 			const found = await lookUp(p.url, job.signal);
 			if (job.signal.aborted) return;
 			if (found) incoming.show(found);
-			else problem = "This link doesn't lead to a pin, board or profile that Pinfold can open.";
+			else problem = t('link.noTarget');
 		} catch (e) {
 			if (job.signal.aborted) return;
 			const kind = e instanceof ApiError ? e.kind : 'unreadable';
-			problem = kind === 'not-on-route' ? "Short links don't work with an instance." : describe(kind, app.route?.config).title;
+			problem = kind === 'not-on-route' ? t('link.notWithInstance') : describe(kind, app.route?.config).title;
 		} finally {
 			if (running === job) running = null;
 		}
@@ -73,24 +74,24 @@
 
 <Sheet open={incoming.preview !== null} {title} onclose={close}>
 	{#if shown}
-		<p class="what">{what}</p>
+		<p class="what" dir="auto">{what}</p>
 		<p class="type-small note">
 			{#if shown.kind === 'short'}
-				This is a short link. Pinfold asks Pinterest where it leads.
+				{t('link.shortNote')}
 			{:else}
-				Shared from another app.
+				{t('link.fromApp')}
 			{/if}
 		</p>
 		{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 		<div class="buttons">
 			{#if shown.kind === 'short'}
-				<Button kind="main" wide busy={running !== null} onclick={find}>{problem ? 'Try again' : 'Look up'}</Button>
+				<Button kind="main" wide busy={running !== null} onclick={find}>{t(problem ? 'all.tryAgain' : 'link.lookUp')}</Button>
 			{:else}
 				<Button kind="main" wide onclick={open}>
-					{shown.kind === 'words' || shown.target.kind === 'search' ? 'Search' : 'Open'}
+					{t(shown.kind === 'words' || shown.target.kind === 'search' ? 'search.action' : 'all.open')}
 				</Button>
 			{/if}
-			<Button wide onclick={close}>Not now</Button>
+			<Button wide onclick={close}>{t('all.notNow')}</Button>
 		</div>
 	{/if}
 </Sheet>

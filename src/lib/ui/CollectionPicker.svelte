@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import type { Pin } from '../api/types.ts';
 	import { library } from '../data/library.svelte.ts';
 	import type { Collection, SaveResult } from '../data/model.ts';
@@ -21,7 +22,6 @@
 	let last: Pin | null = null;
 	const shown = $derived(pin ? (last = pin) : last);
 	const inside = $derived(new Set(shown ? library.inCollections(shown.id).map((c) => c.id) : []));
-	const count = (n: number) => `${n} ${n === 1 ? 'pin' : 'pins'}`;
 
 	$effect(() => {
 		if (pin) return;
@@ -47,42 +47,42 @@
 		if (!shown || busy) return;
 		const wanted = name.trim();
 		if (!wanted) {
-			error = 'Give the collection a name.';
+			error = t('library.nameMissing');
 			return;
 		}
 		if (library.collections.some((c) => c.name.toLowerCase() === wanted.toLowerCase())) {
-			error = 'There is already a collection with this name.';
+			error = t('library.nameTaken');
 			return;
 		}
 		busy = true;
 		const { result } = await library.createCollection(wanted.slice(0, 100), [shown]);
 		busy = false;
 		if (!report(result)) return;
-		toast(`Saved in ${wanted}`);
+		toast(t('library.savedIn', { name: wanted }));
 		onclose();
 	}
 </script>
 
-<Sheet open={pin !== null} title="Choose collection" {onclose}>
+<Sheet open={pin !== null} title={t('pin.chooseCollection')} {onclose}>
 	{#if shown}
 		<div class="list">
 			{#each library.collections as c (c.id)}
-				<Row title={c.name} sub={count(c.pinIds.length)} checked={inside.has(c.id)} onclick={() => toggle(c)} />
+				<Row title={c.name} sub={t('count.pins', { count: c.pinIds.length })} checked={inside.has(c.id)} onclick={() => toggle(c)} />
 			{/each}
 		</div>
 		{#if naming}
 			<div class="new">
 				<!-- svelte-ignore a11y_autofocus -->
-				<Field label="Name of the collection" bind:value={name} {error} maxlength={100} autofocus onsubmit={create} />
-				<Button kind="main" wide {busy} onclick={create}>Create and save</Button>
+				<Field label={t('library.name')} bind:value={name} {error} maxlength={100} autofocus onsubmit={create} />
+				<Button kind="main" wide {busy} onclick={create}>{t('library.createSave')}</Button>
 			</div>
 		{:else}
-			<Row title="New collection" icon="plus" onclick={() => (naming = true)} />
+			<Row title={t('library.new')} icon="plus" onclick={() => (naming = true)} />
 		{/if}
 		{#if library.isSaved(shown.id)}
 			<Row
-				title="Remove from Library"
-				sub={inside.size > 0 ? 'Also from its collections' : null}
+				title={t('pin.remove')}
+				sub={inside.size > 0 ? t('pin.removeAlso') : null}
 				icon="delete"
 				danger
 				onclick={async () => {

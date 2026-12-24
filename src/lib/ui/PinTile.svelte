@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import type { Pin } from '../api/types.ts';
 	import { library } from '../data/library.svelte.ts';
 	import Icon from './Icon.svelte';
@@ -58,7 +59,7 @@
 				onopen(pin);
 			}}
 		></a>
-		<button type="button" class="actions" aria-label="Actions for {pinName(pin)}" aria-haspopup="dialog" onclick={() => onmenu(pin)}>
+		<button type="button" class="actions" aria-label={t('pin.actionsFor', { name: pinName(pin) })} aria-haspopup="dialog" onclick={() => onmenu(pin)}>
 			<Icon name="more" />
 		</button>
 		{#if failed}<div class="retry"><Retry onclick={() => picture.retry()} /></div>{/if}
@@ -73,7 +74,8 @@
 		border-radius: 6px;
 		--fold: 26px;
 	}
-	/* The corner is cut from the picture and the flap lies where it was folded to. */
+	/* The corner is cut from the picture and the flap lies where it was folded to. It is the app's sign, so it is the same
+	   corner in every language, as in the icons. */
 	.face {
 		position: absolute;
 		inset: 0;
@@ -163,7 +165,8 @@
 	}
 	.choice {
 		position: absolute;
-		inset-inline-start: 8px;
+		/* Never on the folded corner. */
+		left: 8px;
 		top: 8px;
 		display: grid;
 		place-items: center;

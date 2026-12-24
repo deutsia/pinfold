@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import { page } from '$app/state';
 	import { goBack, goToPlace, place } from '$lib/app/index.ts';
 	import { copyDetails } from '$lib/app/details.ts';
@@ -9,10 +10,10 @@
 </script>
 
 <Trouble
-	title={missing ? 'There is nothing here' : "This screen couldn't open"}
-	text={missing ? 'Pinfold has no screen for this address.' : "Something in Pinfold went wrong. What you saved isn't affected."}
+	title={t(missing ? 'trouble.missing' : 'trouble.noOpen')}
+	text={t(missing ? 'trouble.missingText' : 'trouble.noOpenText')}
 >
-	{#if place.canGoBack}<Button kind="main" onclick={goBack}>Go back</Button>{/if}
-	<Button kind={place.canGoBack ? 'plain' : 'main'} onclick={() => goToPlace('home')}>Go to Home</Button>
-	{#if !missing}<Button onclick={() => copyDetails(`screen status ${page.status}`)}>Copy details</Button>{/if}
+	{#if place.canGoBack}<Button kind="main" onclick={goBack}>{t('all.goBack')}</Button>{/if}
+	<Button kind={place.canGoBack ? 'plain' : 'main'} onclick={() => goToPlace('home')}>{t('trouble.goHome')}</Button>
+	{#if !missing}<Button onclick={() => copyDetails(`screen status ${page.status}`)}>{t('all.copyDetails')}</Button>{/if}
 </Trouble>

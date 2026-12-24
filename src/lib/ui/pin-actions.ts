@@ -1,3 +1,4 @@
+import { sentences, t } from '../i18n/index.svelte.ts';
 import type { Pin } from '../api/types.ts';
 import { cleanLink, originalGuess, videoFiles } from '../api/urls.ts';
 import { hidden } from '../data/hidden.svelte.ts';
@@ -11,34 +12,40 @@ import { toast } from './toast.svelte.ts';
 
 /** One sentence for a failed save, for toast(). */
 export function notSaved(r: SaveResult): string {
-	return !r.ok && r.reason === 'full' ? "Not saved. The phone's storage is full." : 'Not saved. Try again.';
+	return !r.ok && r.reason === 'full' ? sentences(t('fail.notSaved'), t('fail.storageFull')) : t('fail.notSavedRetry');
 }
 
-/** One sentence for an error from a native plugin. With `config` it can name what does not answer. */
+/** For an error from a native plugin. With `config` it can name what does not answer. */
 export function nativeText(e: unknown, config: RouteConfig | null = null): string {
+	const reason = nativeReason(e, config);
+	return ['STORAGE_FULL', 'PERMISSION_DENIED'].includes(codeOf(e) ?? '') ? sentences(t('fail.notSaved'), reason) : reason;
+}
+
+/** Only why it failed, for where the rest was said already. */
+export function nativeReason(e: unknown, config: RouteConfig | null = null): string {
 	switch (codeOf(e)) {
 		case 'BLOCKED':
 			return describe('route-blocked').title;
 		case 'ROUTE_DOWN':
 			return describe('route-down', config).title;
 		case 'OFFLINE':
-			return 'No connection.';
+			return t('fail.offline');
 		case 'NOT_ON_ROUTE':
 			return describe('not-on-route').title;
 		case 'TIMEOUT':
-			return 'That took too long. Try again.';
+			return t('fail.tookLong');
 		case 'TOO_LARGE':
-			return 'The file is too large.';
+			return t('fail.fileTooLarge');
 		case 'STORAGE_FULL':
-			return "Not saved. The phone's storage is full.";
+			return t('fail.storageFull');
 		case 'PERMISSION_DENIED':
-			return "Not saved. Pinfold isn't allowed to write to the gallery.";
+			return t('fail.notAllowed');
 		case 'NO_APP':
-			return 'No app on this phone can do that.';
+			return t('fail.noApp');
 		case 'NOT_SUPPORTED':
-			return "This phone can't do that.";
+			return t('fail.phoneCannot');
 		default:
-			return "That didn't work. Try again.";
+			return t('fail.other');
 	}
 }
 
@@ -61,18 +68,18 @@ export async function savePin(pin: Pin): Promise<boolean> {
 		return false;
 	}
 	haptic();
-	toast('Saved', { label: 'Choose collection', run: () => chooseCollection(pin) });
+	toast(t('pin.saved'), { label: t('pin.chooseCollection'), run: () => chooseCollection(pin) });
 	return true;
 }
 
 export async function removePin(pin: Pin): Promise<boolean> {
 	const { result, undo } = await library.remove(pin.id);
 	if (!result.ok) {
-		toast('Not removed. Try again.');
+		toast(t('fail.notRemoved'));
 		return false;
 	}
-	toast('Removed from Library', {
-		label: 'Undo',
+	toast(t('pin.removed'), {
+		label: t('all.undo'),
 		run: async () => {
 			const back = await undo();
 			if (!back.ok) toast(notSaved(back));
@@ -97,19 +104,15 @@ export async function toGallery(pin: Pin): Promise<'picture' | 'video' | 'still'
 	return pin.video ? 'still' : 'picture';
 }
 
-const SAVED_AS = {
-	picture: 'Saved to Pictures, in Pinfold',
-	video: 'Video saved to Movies, in Pinfold',
-	still: "Saved the picture. This video can't be downloaded."
-};
+const SAVED_AS = { picture: 'pin.downloaded', video: 'pin.downloadedVideo', still: 'pin.downloadedStill' } as const;
 
 /** What the download button gets. */
-export const downloadLabel = (pin: Pin) => (videoFiles(pin.video).length > 0 ? 'Download video' : 'Download picture');
+export const downloadLabel = (pin: Pin) => t(videoFiles(pin.video).length > 0 ? 'pin.downloadVideo' : 'pin.downloadPicture');
 
 export async function downloadPin(pin: Pin): Promise<boolean> {
-	toast('Downloading');
+	toast(t('pin.downloading'));
 	try {
-		toast(SAVED_AS[await toGallery(pin)]);
+		toast(t(SAVED_AS[await toGallery(pin)]));
 		return true;
 	} catch (e) {
 		await tell(e);
@@ -140,12 +143,12 @@ export function sharePin(pin: Pin): Promise<boolean> {
 }
 
 export const sharePicture = (pin: Pin) => attempt(() => Device.shareImage({ urls: pictureUrls(pin) }));
-export const copyPicture = (pin: Pin) => attempt(() => Device.copyImage({ urls: pictureUrls(pin) }), 'Picture copied');
+export const copyPicture = (pin: Pin) => attempt(() => Device.copyImage({ urls: pictureUrls(pin) }), t('pin.copied'));
 
 export async function hidePin(pin: Pin, quiet = false): Promise<boolean> {
 	const r = await hidden.hidePin(pin);
-	if (!r.ok) toast('Not hidden. Try again.');
-	else if (!quiet) toast('Picture hidden', { label: 'Undo', run: () => hidden.unhide('pin', pin.id) });
+	if (!r.ok) toast(t('fail.notHidden'));
+	else if (!quiet) toast(t('pin.hidden'), { label: t('all.undo'), run: () => hidden.unhide('pin', pin.id) });
 	return r.ok;
 }
 
@@ -153,10 +156,10 @@ export async function hidePerson(pin: Pin, quiet = false): Promise<boolean> {
 	const person = pin.author;
 	if (!person) return false;
 	const r = await hidden.hidePerson(person);
-	if (!r.ok) toast('Not hidden. Try again.');
+	if (!r.ok) toast(t('fail.notHidden'));
 	else if (!quiet) {
-		toast(`${person.name || person.username} is hidden`, {
-			label: 'Undo',
+		toast(t('pin.personHidden', { name: person.name || person.username }), {
+			label: t('all.undo'),
 			run: () => hidden.unhide('person', person.username)
 		});
 	}
@@ -167,5 +170,5 @@ export async function hidePerson(pin: Pin, quiet = false): Promise<boolean> {
 export const openAddress = (url: string) =>
 	attempt(async () => {
 		const { opened } = await Device.openExternal({ url });
-		if (!opened) toast('No app on this phone can open it.');
+		if (!opened) toast(t('link.noApp'));
 	});

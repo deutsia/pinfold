@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import { onMount } from 'svelte';
 	import type { Board } from '$lib/api/types.ts';
 	import type { FullPagedList } from '$lib/list/index.ts';
@@ -36,7 +37,7 @@
 	let counted = 0;
 	$effect(() => {
 		const n = list.items.length;
-		if (counted > 0 && n > counted) news = `${n - counted} more boards loaded`;
+		if (counted > 0 && n > counted) news = t('list.moreBoards', { count: n - counted });
 		counted = n;
 	});
 </script>
@@ -44,12 +45,12 @@
 {#if list.items.length > 0}
 	{#if list.error}<State error={list.error} compact onretry={() => list.retry()} />{/if}
 	{#if list.refreshing}<span class="pf-wait refreshing"></span>{/if}
-	<ul bind:this={grid} aria-label="Boards">
+	<ul bind:this={grid} aria-label={t('person.boards')}>
 		{#each list.items as board (board.id)}
 			<li data-board={board.id}>
 				<BoardTile
 					name={board.name}
-					sub={amount(board.pinCount, 'pin')}
+					sub={t('count.pins', { count: amount(board.pinCount) })}
 					covers={board.covers.map((image) => ({ image }))}
 					href={boardPath(board)}
 					onclick={() => {
@@ -66,17 +67,17 @@
 		{:else if list.moreError}
 			<State error={list.moreError} compact onretry={() => list.retry()} />
 		{:else if list.stalled}
-			<Button wide onclick={() => list.retry()}>Look for more</Button>
+			<Button wide onclick={() => list.retry()}>{t('all.lookForMore')}</Button>
 		{/if}
 	</div>
 {:else if needsAccount(list.error)}
-	<State empty={{ text: 'Pinterest shows these boards only to people with an account.', action: 'See pins', onaction: onpins }} />
+	<State empty={{ text: t('person.boardsNeedAccount'), action: t('person.seePins'), onaction: onpins }} />
 {:else if list.error ?? list.moreError}
 	<State error={list.error ?? list.moreError} onretry={() => list.retry()} />
 {:else if list.stalled}
-	<State empty={{ text: 'No boards found so far.' }} onmore={() => void list.retry()} />
+	<State empty={{ text: t('person.noBoardsYet') }} onmore={() => void list.retry()} />
 {:else if list.phase === 'end'}
-	<State empty={{ text: 'There are no public boards here.', action: 'See pins', onaction: onpins }} />
+	<State empty={{ text: t('person.noBoards'), action: t('person.seePins'), onaction: onpins }} />
 {:else}
 	<State loading oncancel={() => list.cancel()} />
 {/if}

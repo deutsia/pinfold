@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import type { PersonRef } from '$lib/api/types.ts';
 	import { hidden } from '$lib/data/hidden.svelte.ts';
 	import { Button, toast } from '$lib/ui/index.ts';
@@ -7,14 +8,14 @@
 
 	async function show() {
 		const r = await hidden.unhide('person', person.username);
-		if (!r.ok) toast('Not changed. Try again.');
+		if (!r.ok) toast(t('fail.notChanged'));
 	}
 </script>
 
 <div role="status">
-	<p class="type-section">You have hidden {person.name || person.username}.</p>
-	<p class="more">Their pictures don't show up. What you saved is still in your library.</p>
-	<Button onclick={show}>Show again</Button>
+	<p class="type-section">{t('person.youHid', { name: person.name || person.username })}</p>
+	<p class="more">{t('person.youHidText')}</p>
+	<Button onclick={show}>{t('all.showAgain')}</Button>
 </div>
 
 <style>

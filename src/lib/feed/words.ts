@@ -1,4 +1,4 @@
-import { LOOK_AROUND, TOPICS } from '../data/topics.ts';
+import { LOOK_AROUND, TOPICS, topicWords } from '../data/topics.ts';
 
 export { LOOK_AROUND };
 export const MAX_SUGGESTIONS = 8;
@@ -19,7 +19,7 @@ export function suggestions(typed: string, recent: readonly string[], online: re
 	const term = fold(typed);
 	if (term === '') return [];
 	const seen = new Set([term]);
-	const local = [...recent, ...TOPICS.map((t) => t.name)].filter((w) => matchAt(w, term) >= 0);
+	const local = [...recent, ...TOPICS.map((t) => topicWords(t.name))].filter((w) => matchAt(w, term) >= 0);
 	return [...local, ...online].filter((w) => !seen.has(fold(w)) && seen.add(fold(w))).slice(0, MAX_SUGGESTIONS);
 }
 

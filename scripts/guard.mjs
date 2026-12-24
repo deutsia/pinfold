@@ -1,7 +1,9 @@
-// Fails when code opens a network path or storage outside the places the plan allows. Run by `npm test`.
+// Fails when code opens a network path or storage outside the places the plan allows, or has texts that cannot be
+// translated. Run by `npm test`.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkTexts } from './texts.mjs';
 
 const NATIVE_NET = 'android/app/src/main/java/com/deutsia/pinfold/net/';
 
@@ -76,7 +78,8 @@ export function checkTree(root) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-	const found = checkTree(join(import.meta.dirname, '..'));
+	const root = join(import.meta.dirname, '..');
+	const found = [...checkTree(root), ...checkTexts(root)];
 	if (found.length > 0) {
 		console.error(found.join('\n'));
 		process.exit(1);

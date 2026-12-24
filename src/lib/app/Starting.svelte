@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import { onMount } from 'svelte';
 
 	/** Opening takes a moment only when a large library is read or moved. Until then there is just the ground colour. */
@@ -13,7 +14,7 @@
 
 {#if slow}
 	<main>
-		<p class="type-small" role="status">Opening your library</p>
+		<p class="type-small" role="status">{t('trouble.opening')}</p>
 		<span class="pf-wait"></span>
 	</main>
 {/if}

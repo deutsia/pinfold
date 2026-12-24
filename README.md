@@ -1,6 +1,6 @@
 # Pinfold
 
-Pinfold is an Android app for browsing Pinterest without an account. Follow topics you like, save pictures into collections, and keep all of it on your phone. It has no ads of its own and no trackers.
+Pinfold is an Android app for browsing Pinterest ad free. You don't need an account: follow topics you like, save pictures into collections, and keep all of it on your phone. It has no ads of its own and no trackers.
 
 It is an independent project, not affiliated with Pinterest.
 
@@ -29,6 +29,10 @@ If you prefer, turn on a [Binternet](https://github.com/AhwxOrg/Binternet) insta
 Pinfold sends no cookies, but the same follows or a rare search can still show that it is you again. Websites open in your browser, outside Pinfold.
 
 What you save is kept on the phone and is not encrypted by Pinfold. The app lock covers the screen; it does not protect the data from somebody who can read the storage of the phone.
+
+## Translate it
+
+Pinfold is in English for now. [TRANSLATING.md](TRANSLATING.md) says how to add a language.
 
 ## Build it
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import { cleanLink, safeLink } from '../api/urls.ts';
 	import { Device } from '../native/index.ts';
 	import Button from './Button.svelte';
@@ -26,29 +27,25 @@
 		onclose();
 		try {
 			await Device.copyText({ text: address });
-			toast('Link copied');
+			toast(t('link.copied'));
 		} catch {
-			toast("Couldn't copy the link.");
+			toast(t('link.copyFailed'));
 		}
 	}
 </script>
 
-<Sheet open={url !== null} title="Open this website?" {onclose}>
+<Sheet open={url !== null} title={t('link.website')} {onclose}>
 	{#if address}
 		<p class="address" dir="ltr"><span>{address.slice(0, address.indexOf(host))}</span><b>{host}</b><span>{rest}</span></p>
 		<p class="type-small note">
-			{#if address.startsWith('http:')}
-				This website has no secure connection. It opens in your browser.
-			{:else}
-				It opens in your browser.
-			{/if}
+			{t(address.startsWith('http:') ? 'link.insecure' : 'link.browser')}
 		</p>
 		<div class="buttons">
-			<Button kind="main" wide icon="open-out" onclick={open}>Open in browser</Button>
-			<Button wide icon="copy" onclick={copy}>Copy link</Button>
+			<Button kind="main" wide icon="open-out" onclick={open}>{t('link.openBrowser')}</Button>
+			<Button wide icon="copy" onclick={copy}>{t('link.copy')}</Button>
 		</div>
 	{:else}
-		<p>This address can't be opened safely.</p>
+		<p>{t('link.unsafe')}</p>
 	{/if}
 </Sheet>
 

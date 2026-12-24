@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import { dim } from './motion.ts';
 	import { messages } from './toast.svelte.ts';
 
@@ -7,7 +8,8 @@
 
 	// A live region only speaks what changes after it is in the page.
 	$effect(() => {
-		const text = message ? `${message.text}${message.action ? `. ${message.action.label} is available.` : ''}` : '';
+		const action = message?.action?.label;
+		const text = action ? t('all.withAction', { message: message.text, action }) : (message?.text ?? '');
 		const wait = setTimeout(() => (spoken = text), 60);
 		return () => clearTimeout(wait);
 	});
@@ -17,7 +19,7 @@
 {#if message}
 	{#key message.id}
 		<div class="toast" in:dim={{ duration: 140 }}>
-			<p>{message.text}</p>
+			<p><bdi>{message.text}</bdi></p>
 			{#if message.action}
 				<button
 					type="button"

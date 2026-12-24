@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n/index.svelte.ts';
 	import { startAtHome } from '$lib/app/moves.svelte.ts';
 	import { followTopic, follows } from '$lib/data/follows.svelte.ts';
 	import { topicTitle, TOPICS } from '$lib/data/topics.ts';
@@ -18,7 +19,7 @@
 	async function go() {
 		busy = true;
 		if (chosen.size > 0) {
-			const picked = TOPICS.filter((t) => chosen.has(t.name)).map((t) => followTopic(t));
+			const picked = TOPICS.filter(({ name }) => chosen.has(name)).map((topic) => followTopic(topic));
 			const r = await follows.replaceAll([...follows.list, ...picked]);
 			if (!r.ok) {
 				busy = false;
@@ -31,8 +32,8 @@
 </script>
 
 <main data-screen="welcome-topics">
-	<h1 class="type-title">What do you like?</h1>
-	<p>Pick a few, and Home fills up with them. You can always change them later.</p>
+	<h1 class="type-title">{t('welcome.topics')}</h1>
+	<p>{t('welcome.topicsText')}</p>
 	<ul>
 		{#each TOPICS as { name } (name)}
 			<li>
@@ -45,7 +46,7 @@
 	</ul>
 	<div class="bar">
 		<Button kind={chosen.size > 0 ? 'main' : 'plain'} wide {busy} onclick={go}>
-			{chosen.size > 0 ? `Continue with ${chosen.size}` : 'Skip for now'}
+			{chosen.size > 0 ? t('welcome.go', { count: chosen.size }) : t('welcome.skip')}
 		</Button>
 	</div>
 </main>

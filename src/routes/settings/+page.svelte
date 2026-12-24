@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { list, number, sentences, t } from '$lib/i18n/index.svelte.ts';
 	import { clearsOnStart, MB } from '$lib/app/native-settings.ts';
 	import { follows } from '$lib/data/follows.svelte.ts';
 	import { hidden } from '$lib/data/hidden.svelte.ts';
@@ -10,7 +11,7 @@
 	import { Router } from '$lib/native/index.ts';
 	import { Button, Confirm, Header, Row, Sheet, Switch, toast } from '$lib/ui/index.ts';
 	import Accents from './Accents.svelte';
-	import { change, changeCache, count } from './change.ts';
+	import { change, changeCache } from './change.ts';
 	import Choice from './Choice.svelte';
 	import { saveBackup, saveDamaged } from './files.ts';
 	import { watchRoute } from './route.svelte.ts';
@@ -23,17 +24,17 @@
 		if (await change(patch)) clearScreens();
 	}
 
-	const THEMES = [
-		{ value: 'system', label: 'System' },
-		{ value: 'light', label: 'Light' },
-		{ value: 'dark', label: 'Dark' },
-		{ value: 'black', label: 'Black' }
-	] as const;
-	const SIZES = [
-		{ value: 'small', label: 'Small' },
-		{ value: 'normal', label: 'Normal' },
-		{ value: 'large', label: 'Large' }
-	] as const;
+	const themes = $derived([
+		{ value: 'system', label: t('settings.themeSystem') },
+		{ value: 'light', label: t('settings.themeLight') },
+		{ value: 'dark', label: t('settings.themeDark') },
+		{ value: 'black', label: t('settings.themeBlack') }
+	] as const);
+	const sizes = $derived([
+		{ value: 'small', label: t('settings.sizeSmall') },
+		{ value: 'normal', label: t('settings.sizeNormal') },
+		{ value: 'large', label: t('settings.sizeLarge') }
+	] as const);
 	const LIMITS_MB = [100, 250, 500, 1000, 0];
 
 	let open = $state<'reset' | 'storage' | null>(null);
@@ -44,12 +45,20 @@
 	let emptying = $state(false);
 	const measure = () => Router.cacheInfo().then((i) => (bytes = i.bytes), () => (bytes = null));
 	$effect(() => void measure());
-	const used = $derived(bytes === null ? null : bytes === 0 ? 'None yet' : bytes < MB ? 'Less than 1 MB' : `${Math.round(bytes / MB)} MB`);
+	const size = (mb: number) =>
+		mb >= 1000 && mb % 1000 === 0
+			? number(mb / 1000, { style: 'unit', unit: 'gigabyte' })
+			: number(mb, { style: 'unit', unit: 'megabyte' });
+	const used = $derived(
+		bytes === null ? null : bytes === 0 ? t('settings.usedNone') : bytes < MB ? t('settings.usedLittle') : size(Math.round(bytes / MB))
+	);
 	const limits = $derived(
 		[...new Set([...LIMITS_MB, s.cacheMb])]
 			.sort((a, b) => (a || Infinity) - (b || Infinity))
-			.map((mb) => ({ value: String(mb), label: mb === 0 ? 'Keep none' : mb >= 1000 && mb % 1000 === 0 ? `${mb / 1000} GB` : `${mb} MB` }))
+			.map((mb) => ({ value: String(mb), label: mb === 0 ? t('settings.keepNone') : size(mb) }))
 	);
+
+	const limit = $derived(limits.find((l) => l.value === String(s.cacheMb))?.label ?? '');
 
 	async function setLimit(value: string) {
 		if (await changeCache({ cacheMb: Number(value) })) await measure();
@@ -58,9 +67,9 @@
 		emptying = true;
 		try {
 			await Router.clearCache();
-			toast('Loaded pictures deleted');
+			toast(t('settings.loadedDeleted'));
 		} catch {
-			toast('Not deleted. Try again.');
+			toast(t('fail.notDeleted'));
 		}
 		await measure();
 		emptying = false;
@@ -83,95 +92,91 @@
 	});
 </script>
 
-<svelte:head><title>Settings</title></svelte:head>
+<svelte:head><title>{t('place.settings')}</title></svelte:head>
 
-<Header title="Settings" back sticky />
+<Header title={t('place.settings')} back sticky />
 <main data-screen="settings" class="set">
-	<h2>Appearance</h2>
-	<Choice label="Theme" options={THEMES} value={s.theme} onchange={(theme) => change({ theme })} />
+	<h2>{t('settings.appearance')}</h2>
+	<Choice label={t('settings.theme')} options={themes} value={s.theme} onchange={(theme) => change({ theme })} />
 	<Accents value={s.accent} onchange={(accent) => change({ accent })} />
-	<Choice label="Pictures in lists" options={SIZES} value={s.tileSize} onchange={(tileSize) => change({ tileSize })} />
-	<Switch label="Less motion" sub="Fewer animations" checked={s.reduceMotion} onchange={(reduceMotion) => change({ reduceMotion })} />
-	<div class="quiet"><Button kind="quiet" onclick={() => (open = 'reset')}>Reset appearance</Button></div>
+	<Choice label={t('settings.size')} options={sizes} value={s.tileSize} onchange={(tileSize) => change({ tileSize })} />
+	<Switch label={t('settings.lessMotion')} sub={t('settings.lessMotionText')} checked={s.reduceMotion} onchange={(reduceMotion) => change({ reduceMotion })} />
+	<div class="quiet"><Button kind="quiet" onclick={() => (open = 'reset')}>{t('settings.reset')}</Button></div>
 
-	<h2>What you see</h2>
-	<Row title="Following" sub={follows.list.length > 0 ? count(follows.list.length, 'topic, board or person', 'topics, boards and people') : 'Nothing yet'} href="/settings/following" />
+	<h2>{t('settings.see')}</h2>
+	<Row title={t('place.following')} sub={follows.list.length > 0 ? t('count.follows', { count: follows.list.length }) : t('settings.nothingYet')} href="/settings/following" />
 	<Row
-		title="Hidden"
+		title={t('place.hidden')}
 		sub={hidden.people.length + hidden.pins.length > 0
-			? `${count(hidden.people.length, 'person', 'people')}, ${count(hidden.pins.length, 'pin')}`
-			: 'Nothing yet'}
+			? list([t('count.people', { count: hidden.people.length }), t('count.pins', { count: hidden.pins.length })], { type: 'unit' })
+			: t('settings.nothingYet')}
 		href="/settings/hidden"
 	/>
 	<Switch
-		label="Show AI pictures"
-		sub="Pinterest labels only some of them, so a few can show up even when this is off"
+		label={t('settings.showAi')}
+		sub={t('settings.showAiText')}
 		checked={!s.hideAi}
 		onchange={(on) => show({ hideAi: !on })}
 	/>
 	<Switch
-		label="Show products"
-		sub="Pictures of things for sale, as labeled by Pinterest"
+		label={t('settings.showProducts')}
+		sub={t('settings.showProductsText')}
 		checked={!s.hideShopping}
 		onchange={(on) => show({ hideShopping: !on })}
 	/>
 	{#if route.state?.config?.mode === 'instance'}
-		<p class="aside type-small">Your instance doesn't pass on these labels, so AI pictures and products always show while it's on.</p>
+		<p class="aside type-small">{t('settings.instanceLabels')}</p>
 	{/if}
 
-	<h2>Videos and data</h2>
-	<Switch label="Repeat short videos" sub="Videos under 30 seconds play again and again" checked={s.loopShort} onchange={(loopShort) => change({ loopShort })} />
-	<Switch label="Use less data" sub="Loads smaller pictures" checked={s.lessData} onchange={(lessData) => change({ lessData })} />
+	<h2>{t('settings.data')}</h2>
+	<Switch label={t('settings.repeat')} sub={t('settings.repeatText')} checked={s.loopShort} onchange={(loopShort) => change({ loopShort })} />
+	<Switch label={t('settings.lessData')} sub={t('settings.lessDataText')} checked={s.lessData} onchange={(lessData) => change({ lessData })} />
 	<Row
-		title="Loaded pictures"
-		sub={s.cacheMb === 0 ? 'None are kept' : [used, `limit ${limits.find((l) => l.value === String(s.cacheMb))?.label}`].filter(Boolean).join(', ')}
+		title={t('settings.loaded')}
+		sub={s.cacheMb === 0 ? t('settings.loadedNone') : used ? t('settings.loadedLimit', { used, limit }) : t('settings.loadedLimitOnly', { limit })}
 		arrow
 		onclick={() => (open = 'storage')}
 	/>
 
-	<h2>Privacy and backup</h2>
-	<Row title="Privacy" sub="History, app lock and more" href="/settings/privacy" />
-	<Row title="Save a backup" sub="Your library, follows and look in one file" onclick={() => pick(saveBackup)} />
-	<Row title="Open a backup" sub="Bring back what you saved" href="/import" />
+	<h2>{t('settings.privacyBackup')}</h2>
+	<Row title={t('place.privacy')} sub={t('settings.privacyText')} href="/settings/privacy" />
+	<Row title={t('settings.saveBackup')} sub={t('settings.saveBackupText')} onclick={() => pick(saveBackup)} />
+	<Row title={t('settings.openBackup')} sub={t('settings.openBackupText')} href="/import" />
 	{#if damaged.length > 0}
 		<Row
-			title="Old data that couldn't be read"
-			sub="From an earlier version. Save it as a text file"
+			title={t('settings.oldData')}
+			sub={t('settings.oldDataText')}
 			onclick={() => pick(() => saveDamaged(damaged))}
 		/>
 	{/if}
 
-	<h2>More</h2>
-	<Row title="Binternet instance" sub={route.state && instanceState(route.state)} href="/settings/instance" />
-	<Row title="About" sub="Version, source and licenses" href="/settings/about" />
-	<Row title="Donate" href="/settings/donate" />
+	<h2>{t('settings.more')}</h2>
+	<Row title={t('place.instance')} sub={route.state && instanceState(route.state)} href="/settings/instance" />
+	<Row title={t('place.about')} sub={t('settings.aboutText')} href="/settings/about" />
+	<Row title={t('place.donate')} href="/settings/donate" />
 </main>
 
 <Confirm
 	open={open === 'reset'}
-	title="Reset appearance?"
-	text="Theme, color, picture size and motion go back to how they were at first. Nothing else changes."
-	action="Reset appearance"
+	title={t('settings.resetTitle')}
+	text={t('settings.resetText')}
+	action={t('settings.reset')}
 	onconfirm={async () => {
 		const r = await settings.resetAppearance();
-		toast(r.ok ? 'Appearance reset' : 'Not changed. Try again.');
+		toast(t(r.ok ? 'settings.resetDone' : 'fail.notChanged'));
 	}}
 	onclose={close}
 />
 
-<Sheet open={open === 'storage'} title="Loaded pictures" onclose={close}>
+<Sheet open={open === 'storage'} title={t('settings.loaded')} onclose={close}>
 	<p class="explain">
-		Pictures you have seen are kept on this phone, so lists open faster and use less data.
-		{#if s.cacheMb === 0}
-			Right now none are kept.
-		{:else if clearsOnStart(s)}
-			They are deleted each time Pinfold starts.
-		{:else}
-			They stay when Pinfold is closed. The oldest go first when the limit is reached.
-		{/if}
+		{sentences(
+			t('settings.loadedText'),
+			t(s.cacheMb === 0 ? 'settings.loadedTextNone' : clearsOnStart(s) ? 'settings.loadedTextStart' : 'settings.loadedTextStay')
+		)}
 	</p>
-	<Choice label="Limit" options={limits} value={String(s.cacheMb)} onchange={setLimit} />
-	<div class="buttons"><Button wide busy={emptying} disabled={bytes === 0} onclick={empty}>{used && bytes !== 0 ? `Delete ${used === 'Less than 1 MB' ? 'them' : used} now` : 'Nothing to delete'}</Button></div>
+	<Choice label={t('settings.limit')} options={limits} value={String(s.cacheMb)} onchange={setLimit} />
+	<div class="buttons"><Button wide busy={emptying} disabled={bytes === 0} onclick={empty}>{!used || bytes === 0 ? t('settings.deleteNothing') : (bytes ?? 0) < MB ? t('settings.deleteLoadedThem') : t('settings.deleteLoaded', { size: used })}</Button></div>
 </Sheet>
 
 <style>

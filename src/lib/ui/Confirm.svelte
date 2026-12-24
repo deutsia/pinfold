@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import Button from './Button.svelte';
 	import Sheet from './Sheet.svelte';
 
@@ -13,7 +14,7 @@
 		onconfirm: () => unknown;
 		onclose: () => void;
 	}
-	let { open, title, text, action, danger = false, cancel = 'Cancel', onconfirm, onclose }: Props = $props();
+	let { open, title, text, action, danger = false, cancel = t('all.cancel'), onconfirm, onclose }: Props = $props();
 
 	const uid = $props.id();
 	let busy = $state(false);

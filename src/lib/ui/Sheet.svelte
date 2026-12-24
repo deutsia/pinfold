@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import IconButton from './IconButton.svelte';
 	import { openLayer } from './layer.ts';
@@ -36,8 +37,8 @@
 		<div class="veil" onclick={onclose} in:dim|global={{ duration: 240 }} out:dim|global={{ duration: 180 }}></div>
 		<div class="sheet" in:rise|global={{ duration: 240 }} out:rise|global={{ duration: 180, leaving: true }}>
 			<div class="top">
-				<h2 class="type-section" id="{uid}-title">{title}</h2>
-				<IconButton name="close" label="Close" onclick={onclose} />
+				<h2 class="type-section" id="{uid}-title"><bdi>{title}</bdi></h2>
+				<IconButton name="close" label={t('all.close')} onclick={onclose} />
 			</div>
 			<div class="content">{@render children()}</div>
 			{#if footer}<div class="footer">{@render footer()}</div>{/if}

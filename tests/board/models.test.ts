@@ -2,6 +2,7 @@
 import { beforeEach, expect, test } from 'vitest';
 import type { Board } from '../../src/lib/api/types.ts';
 import { followBoard, follows } from '../../src/lib/data/follows.svelte.ts';
+import { t } from '../../src/lib/i18n/index.svelte.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
 import { BoardModel } from '../../src/routes/board/[username]/[slug]/board.svelte.ts';
 import { clearScreens } from '../../src/lib/list/index.ts';
@@ -20,9 +21,8 @@ beforeEach(async () => {
 });
 
 test('amounts are short and names in addresses are escaped', () => {
-	expect([amount(1, 'pin'), amount(0, 'pin'), amount(4820, 'pin'), amount(774_820, 'pin'), amount(1_034_271, 'follower')]).toEqual([
-		'1 pin', '0 pins', '4,820 pins', '774.8K pins', '1M followers'
-	]);
+	expect([1, 0, 4820, 774_820].map((n) => t('count.pins', { count: amount(n) }))).toEqual(['1 pin', '0 pins', '4,820 pins', '774.8K pins']);
+	expect(t('count.followers', { count: amount(1_034_271) })).toBe('1M followers');
 	expect(boardPath({ username: 'a/b', slug: 'küche?' })).toBe('/board/a%2Fb/k%C3%BCche%3F');
 });
 
