@@ -55,6 +55,8 @@ export interface Places {
 	'place.about': never;
 	'place.aboutApp': never;
 	'place.licenses': never;
+	'settings.openLinks': never;
+	'settings.openLinksText': never;
 	'place.donate': never;
 	'place.welcome': never;
 	'welcome.title': never;
@@ -291,6 +293,8 @@ export interface Places {
 	'library.sortOldest': never;
 	'library.rename': never;
 	'library.saveName': never;
+	'library.shareLink': never;
+	'library.shareLinkText': never;
 	'library.shareFile': never;
 	'library.shareFileText': never;
 	'library.saveFile': never;
@@ -318,6 +322,8 @@ export interface Places {
 	'select.removeTitle': 'count';
 	'select.removeText': never;
 	'select.removeAction': 'count';
+	'job.linkTooLong': never;
+	'job.linkLeft': 'count';
 	'job.downloading': 'number' | 'total';
 	'job.removing': 'number' | 'total';
 	'job.adding': 'number' | 'total';

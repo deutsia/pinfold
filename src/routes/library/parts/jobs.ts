@@ -3,8 +3,10 @@ import { sentences, t } from '$lib/i18n/index.svelte.ts';
 import type { Pin, PinId } from '$lib/api/types.ts';
 import { BackupError, exportCollection, FILE_MIME, fileName, LIMITS } from '$lib/data/backup.ts';
 import { library } from '$lib/data/library.svelte.ts';
+import { shareLink } from '$lib/data/share-link.ts';
 import type { Collection, SaveResult } from '$lib/data/model.ts';
 import { codeOf, Device, Router, type NativeCode } from '$lib/native/index.ts';
+import { pinsOf } from './local.ts';
 import { nativeReason, nativeText, notSaved, toast, toGallery } from '$lib/ui/index.ts';
 
 type Undo = () => Promise<SaveResult>;
@@ -147,6 +149,17 @@ function fileProblem(e: unknown, c: Collection): string {
 			return t('job.tooLarge');
 		default:
 			return t('job.unreadable');
+	}
+}
+
+export async function shareAsLink(c: Collection): Promise<void> {
+	const link = shareLink(c.name, pinsOf(c));
+	if (!link) return toast(t('job.linkTooLong'), { label: t('library.shareFile'), run: () => shareAsFile(c) });
+	try {
+		await Device.shareText({ text: link.url });
+		if (link.left > 0) toast(t('job.linkLeft', { count: link.left }));
+	} catch (e) {
+		if (codeOf(e) !== 'CANCELLED') toast(nativeText(e));
 	}
 }
 

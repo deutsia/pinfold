@@ -2,14 +2,25 @@
 	import { t } from '$lib/i18n/index.svelte.ts';
 	import { history } from '$lib/data/history.svelte.ts';
 	import { library } from '$lib/data/library.svelte.ts';
+	import type { Collection } from '$lib/data/model.ts';
 	import { BoardTile, Header, Icon, IconButton, notSaved, Row, State, toast } from '$lib/ui/index.ts';
 	import { ALL, collectionHref, covers, pinCount, pinsOf } from './parts/local.ts';
+	import CollectionMenu from './parts/CollectionMenu.svelte';
+	import { deleteCollection } from './parts/jobs.ts';
 	import NameSheet from './parts/NameSheet.svelte';
 
 	let naming = $state(false);
+	let menu = $state.raw<Collection | null>(null);
+	let renaming = $state.raw<Collection | null>(null);
 	const collections = $derived(library.collections.toSorted((a, b) => b.updatedAt - a.updatedAt));
 	const empty = $derived(library.pins.length === 0 && collections.length === 0);
 
+	async function rename(name: string) {
+		if (!renaming) return true;
+		const r = await library.renameCollection(renaming.id, name);
+		if (!r.ok) toast(notSaved(r));
+		return r.ok;
+	}
 	async function create(name: string) {
 		const { result } = await library.createCollection(name);
 		toast(result.ok ? t('library.ready', { name }) : notSaved(result));
@@ -45,7 +56,7 @@
 				</button>
 			</li>
 			{#each collections as c (c.id)}
-				<li><BoardTile name={c.name} sub={pinCount(c.pinIds.length)} covers={covers(pinsOf(c))} href={collectionHref(c.id)} /></li>
+				<li><BoardTile name={c.name} sub={pinCount(c.pinIds.length)} covers={covers(pinsOf(c))} href={collectionHref(c.id)} onmenu={() => (menu = c)} /></li>
 			{/each}
 		</ul>
 	{/if}
@@ -57,6 +68,8 @@
 </main>
 
 <NameSheet open={naming} title={t('library.new')} action={t('library.create')} onsave={create} onclose={() => (naming = false)} />
+<CollectionMenu collection={menu} onclose={() => (menu = null)} onrename={(c) => (renaming = c)} ondelete={deleteCollection} />
+<NameSheet open={renaming !== null} title={t('library.rename')} action={t('library.saveName')} name={renaming?.name} own={renaming?.id} onsave={rename} onclose={() => (renaming = null)} />
 
 <style>
 	.tiles {

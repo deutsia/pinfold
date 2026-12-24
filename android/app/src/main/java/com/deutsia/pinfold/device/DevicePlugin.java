@@ -16,6 +16,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.LocaleList;
+import android.provider.Settings;
 import android.webkit.WebView;
 
 import androidx.activity.result.ActivityResult;
@@ -347,6 +348,17 @@ public class DevicePlugin extends Plugin {
                 opened = false;
             }
             call.resolve(new JSObject().put("opened", opened));
+        });
+    }
+
+    /** The page of Android's settings where the user picks which links open here. */
+    @PluginMethod
+    public void openLinkSettings(PluginCall call) {
+        onMain(call, () -> {
+            String page = Build.VERSION.SDK_INT >= 31
+                ? Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS : Settings.ACTION_APPLICATION_DETAILS_SETTINGS;
+            getActivity().startActivity(new Intent(page, Uri.fromParts("package", getContext().getPackageName(), null)));
+            call.resolve();
         });
     }
 

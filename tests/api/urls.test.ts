@@ -138,6 +138,7 @@ test('bundled topics', () => {
 	for (const t of TOPICS) if (t.id !== null) expect(t.id).toMatch(/^\d+$/);
 	const day = (d: number) => topicsOfDay(new Date(2026, 11, d));
 	expect(topicsOfDay(new Date(2026, 11, 23, 23, 59))).toEqual(day(23));
-	const week = Array.from({ length: 8 }, (_, i) => day(i + 1)).flat();
-	expect(new Set(week).size).toBe(24);
+	const week = Array.from({ length: 7 }, (_, i) => day(i + 1));
+	expect(week.every((topics) => topics.length === 3 && topics.every(Boolean))).toBe(true);
+	expect(new Set(week.map((topics) => topics.map((t) => t.name).join())).size).toBe(7);
 });

@@ -63,6 +63,7 @@ function createFakeDevice() {
 			if (!/^https?:\/\//i.test(o.url)) throw nativeError('NOT_ALLOWED');
 			return { opened: true };
 		},
+		openLinkSettings: async () => called('openLinkSettings'),
 		setGround: async (o) => called('setGround', o),
 		async setWindowPrivacy(o) {
 			called('setWindowPrivacy', o);

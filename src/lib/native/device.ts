@@ -19,6 +19,8 @@ export interface DevicePlugin {
 	exportFile(o: { name: string; mime: string; text: string }): Promise<{ saved: boolean }>;   // system file picker
 	importFile(o: { maxBytes: number }): Promise<{ text: string } | { text: null }>;            // null = user cancelled
 	openExternal(o: { url: string }): Promise<{ opened: boolean }>;                             // http/https only
+	/** Android's page for the links that open in the app. */
+	openLinkSettings(): Promise<void>;
 	/** Behind the bars and before the page has drawn. A color is kept, null follows the phone. Black is for the viewer, until false. */
 	setGround(o: { color: string | null } | { black: boolean }): Promise<void>;
 	setWindowPrivacy(o: { hideInRecents: boolean; blockScreenshots: boolean }): Promise<{ hideNeedsScreenshotBlock: boolean }>;

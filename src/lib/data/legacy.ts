@@ -1,8 +1,9 @@
 // Codes and links that older versions shared, and what other apps send to this one.
 // Reading them never makes a request. The caller asks first, naming the service.
 import { t } from '../i18n/index.svelte.ts';
-import type { PinId } from '../api/types.ts';
+import type { Pin, PinId } from '../api/types.ts';
 import { parsePinterestLink, type PinterestTarget } from '../api/urls.ts';
+import { readShareLink } from './share-link.ts';
 import { isObject, nameOf } from './validate.ts';
 
 const MAX_PINS = 500;
@@ -13,6 +14,8 @@ export interface LegacyShare {
 	ids: PinId[];
 	/** Entries that cannot be loaded: not a Pinterest number, or beyond the 500th. */
 	skipped: number;
+	/** Those of the ids that came with their picture, so Pinterest is not asked for them. */
+	pictures?: Pin[];
 }
 
 /** Reads the JSON behind a paste.rs code, or the same JSON packed as base64url. */
@@ -47,6 +50,8 @@ const codeTarget = (found: string): IncomingTarget => {
 
 /** For links opened from outside and text shared to the app. Null = nothing known in it; treat it as words. */
 export function parseIncoming(value: string): IncomingTarget | null {
+	const shared = value.length <= MAX_TEXT ? readShareLink(value.slice(0, 50_000)) : null;
+	if (shared) return { kind: 'legacy-share', share: { ...shared, name: nameOf(shared.name) || t('library.shared'), skipped: 0 } };
 	const link = value.length <= MAX_TEXT ? LINK.exec(value.slice(0, 20_000)) : null;
 	if (link) return codeTarget(link[1]);
 	const target = parsePinterestLink(value.slice(0, 20_000));

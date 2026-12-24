@@ -40,9 +40,19 @@ export function topicFrom(typed: string): Topic {
 
 export const LOOK_AROUND: readonly Topic[] = TOPICS.slice(0, 12);
 
-/** What Explore shows on a given day: the same all day, all subjects in turn. No request is involved. */
-export function topicsOfDay(day: Date = new Date(), count = 3): Topic[] {
+/** For people who follow nothing: a place, something for the home or the hands, something to wear or look at. */
+const DAYS: readonly (readonly string[])[] = [
+	['travel', 'interior design', 'outfits'],
+	['nature', 'recipes', 'illustration'],
+	['architecture', 'crafts', 'photography'],
+	['gardening', 'small kitchens', 'watercolor'],
+	['travel', 'ceramics', 'outfits'],
+	['nature', 'interior design', 'drawing'],
+	['hiking', 'baking', 'photography']
+];
+
+/** What Explore shows on a given day: the same all day, all groups in turn. No request is involved. */
+export function topicsOfDay(day: Date = new Date()): Topic[] {
 	const n = Math.floor(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) / 86_400_000);
-	const wanted = Math.min(count, TOPICS.length);
-	return Array.from({ length: wanted }, (_, i) => TOPICS[(n * wanted + i) % TOPICS.length]);
+	return DAYS[n % DAYS.length].map((name) => TOPICS.find((topic) => topic.name === name)!);
 }

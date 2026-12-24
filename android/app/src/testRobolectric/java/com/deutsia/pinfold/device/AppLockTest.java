@@ -187,6 +187,21 @@ public class AppLockTest {
     }
 
     @Test
+    public void theLockCanBeReadInTheThemeOfTheApp() {
+        prefs("appLock", true);
+        for (String ground : new String[] {"#000000", "#ffffff"}) {
+            newProcess();
+            RuntimeEnvironment.getApplication().getSharedPreferences("device", Context.MODE_PRIVATE).edit().putString("ground", ground).commit();
+            start(null);
+            Button button = find(content());
+            android.widget.TextView title = (android.widget.TextView) ((ViewGroup) button.getParent()).getChildAt(1);
+            double light = androidx.core.graphics.ColorUtils.calculateLuminance(title.getCurrentTextColor() | 0xFF000000);
+            assertEquals(ground, ground.equals("#000000"), light > 0.5);
+            RuntimeEnvironment.getApplication().unregisterActivityLifecycleCallbacks(lock);
+        }
+    }
+
+    @Test
     public void leavingLocksAgain() {
         prefs("appLock", true);
         start(null);
@@ -269,6 +284,9 @@ public class AppLockTest {
         Uri link = Uri.parse("pinfold://import/abc?x=1");
         assertEquals("pinfold://import/abc?x=1", IncomingLinks.read(new Intent(Intent.ACTION_VIEW, link)).value());
         assertNull(IncomingLinks.read(new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org"))));
+        assertNull(IncomingLinks.read(new Intent(Intent.ACTION_VIEW, Uri.parse("https://notpinterest.com/pin/1/"))));
+        for (String web : new String[] {"https://deutsia.com/pinfold/#AQ_-", "https://pin.it/x", "https://de.pinterest.com/pin/1/"})
+            assertEquals(web, IncomingLinks.read(new Intent(Intent.ACTION_VIEW, Uri.parse(web))).value());
         assertNull(IncomingLinks.read(new Intent(Intent.ACTION_MAIN)));
         assertNull(IncomingLinks.read(
             new Intent(Intent.ACTION_VIEW, link).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)));

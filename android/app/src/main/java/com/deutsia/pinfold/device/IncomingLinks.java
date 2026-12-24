@@ -1,9 +1,10 @@
 package com.deutsia.pinfold.device;
 
 import android.content.Intent;
+import android.net.Uri;
 import com.deutsia.pinfold.BuildConfig;
 
-/** What another app handed over, limited to the two forms the manifest announces. */
+/** What another app handed over, limited to the forms the manifest announces. */
 final class IncomingLinks {
     static final int MAX_LENGTH = 100_000;
 
@@ -19,6 +20,7 @@ final class IncomingLinks {
             if (Intent.ACTION_VIEW.equals(intent.getAction())) {
                 boolean ours = BuildConfig.LINK_SCHEME.equalsIgnoreCase(intent.getScheme());
                 // The page knows one form, also in the preview app.
+                if (!ours && isWeb(intent.getData())) return checked("link", intent.getDataString());
                 return ours ? checked("link", "pinfold:" + intent.getData().getEncodedSchemeSpecificPart()) : null;
             }
             if (Intent.ACTION_SEND.equals(intent.getAction())) {
@@ -29,6 +31,15 @@ final class IncomingLinks {
             // Extras made by another app may not be readable at all.
         }
         return null;
+    }
+
+    /** The addresses in the manifest. Another app can send any other one straight to the activity. */
+    private static boolean isWeb(Uri uri) {
+        String scheme = uri == null ? null : uri.getScheme();
+        String host = uri == null ? null : uri.getHost();
+        if (host == null || !("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))) return false;
+        String name = host.toLowerCase(java.util.Locale.ROOT);
+        return name.equals("deutsia.com") || name.equals("pin.it") || name.equals("pinterest.com") || name.endsWith(".pinterest.com");
     }
 
     private static Incoming checked(String kind, String value) {

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { ImageSet } from '../api/types.ts';
+	import { longPress } from './long-press.ts';
 	import Picture from './Picture.svelte';
 
 	interface Cover { image: ImageSet | string; color?: string }
@@ -11,8 +12,10 @@
 		covers: (Cover | null)[];
 		href: string;
 		onclick?: (e: MouseEvent) => void;
+		/** For a long press. */
+		onmenu?: () => void;
 	}
-	let { name, sub, covers, href, onclick }: Props = $props();
+	let { name, sub, covers, href, onclick, onmenu }: Props = $props();
 
 	const shown = $derived(covers.filter((c): c is Cover => c !== null).slice(0, 3));
 	const slots = $derived(shown.length === 1 ? shown : [0, 1, 2].map((i) => shown[i] ?? null));
@@ -20,7 +23,7 @@
 		typeof image === 'string' ? { sizes: [{ url: image, w: 0, h: 0 }], original: null } : image;
 </script>
 
-<a {href} {onclick} draggable="false">
+<a {href} {onclick} draggable="false" {@attach onmenu && longPress(onmenu)}>
 	<span class={['covers', { one: shown.length === 1 }]}>
 		{#each slots as c, i (i)}
 			<span>

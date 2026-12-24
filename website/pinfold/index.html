@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>A Pinfold collection</title>
+<style>
+	:root { color-scheme: light dark; --ground: #f4f6f3; --ink: #1d211d; --soft: #5b625b; --red: #b5322a; --on: #fff }
+	@media (prefers-color-scheme: dark) { :root { --ground: #171211; --ink: #f3ecea; --soft: #b3a7a4; --red: #f2705f; --on: #171211 } }
+	body { margin: 0; min-height: 100dvh; display: grid; place-content: center; padding: 24px; box-sizing: border-box; background: var(--ground); color: var(--ink); font: 17px/1.5 system-ui, sans-serif }
+	main { max-width: 24rem }
+	h1 { margin: 0 0 8px; font-size: 30px; line-height: 1.15; overflow-wrap: anywhere }
+	p { margin: 0 0 24px; color: var(--soft) }
+	a.open { display: block; padding: 14px 24px; border-radius: 10px; background: var(--red); color: var(--on); font-weight: 600; text-align: center; text-decoration: none }
+	p.get { margin: 24px 0 0 } p.get a { color: inherit }
+	[hidden] { display: none !important }
+</style>
+<main>
+	<h1 id="name">A Pinfold collection</h1>
+	<p id="text">Somebody shared this collection with you. Open it in Pinfold to see the pictures.</p>
+	<a class="open" id="open" hidden>Open in Pinfold</a>
+	<p class="get">Don't have the app? <a href="https://github.com/deutsia/pinfold/releases" rel="noreferrer">Get Pinfold for Android</a></p>
+</main>
+<script>
+	// The collection is in the part after #. Browsers don't send that part, so this website never sees it.
+	const packed = location.hash.slice(1);
+	try {
+		if (!/^[A-Za-z0-9_-]{4,40000}$/.test(packed)) throw 0;
+		const bytes = Uint8Array.from(atob(packed.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+		if (bytes[0] !== 1) throw 0;
+		const name = new TextDecoder().decode(bytes.subarray(2, 2 + bytes[1])).trim();
+		if (name) document.getElementById('name').textContent = document.title = name;
+		const open = document.getElementById('open');
+		open.href = 'pinfold://c/' + packed;
+		open.hidden = false;
+	} catch {
+		document.getElementById('text').textContent = 'This link is incomplete. Ask for it again.';
+	}
+</script>
+</html>

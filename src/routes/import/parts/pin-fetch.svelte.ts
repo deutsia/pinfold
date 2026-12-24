@@ -19,11 +19,13 @@ export class PinFetch {
 
 	readonly #ids: PinId[];
 	readonly #gap: number;
+	readonly #given: ReadonlyMap<PinId, Pin>;
 	#at = $state(0);
 	#row = 0;
 	#abort: AbortController | null = null;
 
-	constructor(ids: PinId[], gap = GAP_MS) {
+	constructor(ids: PinId[], gap = GAP_MS, given: Pin[] = []) {
+		this.#given = new Map(given.map((p) => [p.id, p]));
 		this.#ids = ids;
 		this.#gap = gap;
 	}
@@ -41,7 +43,7 @@ export class PinFetch {
 		let asked = false;
 		while (!this.finished && !mine.signal.aborted) {
 			const id = this.#ids[this.#at];
-			const own = library.get(id);
+			const own = library.get(id) ?? this.#given.get(id);
 			if (own && hasPicture(own)) this.found = [...this.found, own];
 			else {
 				if (asked) await pause(this.#gap);

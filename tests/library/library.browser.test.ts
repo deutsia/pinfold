@@ -172,6 +172,13 @@ test('rename, share, and delete with undo', async () => {
 	await closed(page);
 
 	await button(page, 'More for this collection').click();
+	await button(page, /^Share link/).click();
+	const shared = () => page.evaluate(() => window.__pinfold.device.calls.filter((c) => c.method === 'shareText').map((c) => (c.args as { text: string }).text));
+	await expect.poll(async () => (await shared()).length).toBe(1);
+	expect((await shared())[0]).toMatch(/^https:\/\/deutsia\.com\/pinfold\/#[\w-]+$/);
+	await closed(page);
+
+	await button(page, 'More for this collection').click();
 	await button(page, /^Share as a file/).click();
 	await expect.poll(() => page.evaluate(() => window.__pinfold.device.calls.filter((c) => c.method === 'shareFile').length)).toBe(1);
 	await closed(page);

@@ -126,7 +126,7 @@
 	}
 
 	function getPins(share: LegacyShare) {
-		const fetch = new PinFetch(share.ids);
+		const fetch = new PinFetch(share.ids, undefined, share.pictures);
 		name = freeName(share.name);
 		show({ at: 'pins', share, fetch });
 		void fetch.start();

@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { list, t } from '$lib/i18n/index.svelte.ts';
 	import { follows } from '$lib/data/follows.svelte.ts';
+	import { Device } from '$lib/native/index.ts';
 	import { hidden } from '$lib/data/hidden.svelte.ts';
 	import { readDamaged } from '$lib/data/migrate.ts';
 	import type { Settings } from '$lib/data/model.ts';
 	import { settings } from '$lib/data/settings.svelte.ts';
 	import { instanceState } from '$lib/instance.ts';
 	import { clearScreens } from '$lib/list/index.ts';
-	import { Header, Row, Switch } from '$lib/ui/index.ts';
+	import { Header, nativeText, Row, Switch, toast } from '$lib/ui/index.ts';
 	import Accents from './Accents.svelte';
 	import { change } from './change.ts';
 	import Choice from './Choice.svelte';
@@ -88,6 +89,7 @@
 	<div class="group">
 		<Row title={t('place.privacy')} sub={t('settings.privacyText')} href="/settings/privacy" />
 		<Row title={t('place.instance')} sub={route.state && instanceState(route.state)} href="/settings/instance" />
+		<Row title={t('settings.openLinks')} sub={t('settings.openLinksText')} onclick={() => Device.openLinkSettings().catch((e) => toast(nativeText(e)))} />
 	</div>
 	<div class="group">
 		<Row title={t('settings.saveBackup')} sub={t('settings.saveBackupText')} onclick={() => pick(saveBackup)} />

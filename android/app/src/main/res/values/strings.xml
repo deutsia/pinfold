@@ -25,8 +25,6 @@
 
     <!-- App lock. %1$s is the name of the app, "Pinfold". -->
     <string name="lock_title">%1$s is locked</string>
-    <!-- "It" is the app. The screen lock is the PIN, pattern, password or fingerprint of the phone. -->
-    <string name="lock_reason">Unlock it with your screen lock.</string>
     <string name="lock_unlock">Unlock</string>
 
     <!-- Title above Android's list of apps to share something with. -->

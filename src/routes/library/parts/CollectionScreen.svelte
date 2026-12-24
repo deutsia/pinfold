@@ -14,8 +14,9 @@
 	import {
 		Button, Confirm, Header, IconButton, notSaved, overlay, PinActions, PinGrid, Row, Sheet, State, toast
 	} from '$lib/ui/index.ts';
-	import { addToCollection, deleteCollection, downloadAll, removeFromCollection, removeFromLibrary, saveAsFile, shareAsFile, type Step } from './jobs.ts';
+	import { addToCollection, deleteCollection, downloadAll, removeFromCollection, removeFromLibrary, type Step } from './jobs.ts';
 	import { pinCount, pinsOf, savedList } from './local.ts';
+	import CollectionMenu from './CollectionMenu.svelte';
 	import NameSheet from './NameSheet.svelte';
 	import SelectBar, { type Job } from './SelectBar.svelte';
 
@@ -141,12 +142,6 @@
 		else await goto('/library', { replaceState: true });
 	}
 
-	function then(run: (c: Collection) => unknown) {
-		return () => {
-			more = false;
-			if (collection) void run(collection);
-		};
-	}
 	function fromMenu(run: (pin: Pin) => unknown) {
 		const pin = menuPin;
 		menuPin = null;
@@ -217,14 +212,7 @@
 	{/snippet}
 </PinActions>
 
-<Sheet open={more} title={name} onclose={() => (more = false)}>
-	<Row title={t('library.rename')} icon="edit" onclick={then(() => (renaming = true))} />
-	{#if pins.length > 0}
-		<Row title={t('library.shareFile')} sub={t('library.shareFileText')} icon="share" onclick={then(shareAsFile)} />
-		<Row title={t('library.saveFile')} icon="download" onclick={then(saveAsFile)} />
-	{/if}
-	<Row title={t('library.delete')} sub={pins.length > 0 ? t('library.deleteText') : null} icon="delete" danger onclick={destroy} />
-</Sheet>
+<CollectionMenu collection={more ? collection : null} onclose={() => (more = false)} onrename={() => (renaming = true)} ondelete={destroy} />
 
 <NameSheet open={renaming} title={t('library.rename')} action={t('library.saveName')} {name} own={id} onsave={rename} onclose={() => (renaming = false)} />
 
