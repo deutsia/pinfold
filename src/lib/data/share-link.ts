@@ -2,7 +2,8 @@
 import type { Pin, PinId } from '../api/types.ts';
 import { pinOf } from './validate.ts';
 
-export const SHARE_PAGE = 'https://deutsia.com/pinfold/';
+/** With www: the website redirects there, and Android does not follow that when it checks who may open a link. */
+export const SHARE_PAGE = 'https://www.deutsia.com/pinfold/';
 /** Longer links are cut off by some messengers. */
 export const MAX_LINK = 4000;
 const MAX_ITEMS = 500;
@@ -42,7 +43,7 @@ export function shareLink(name: string, pins: Pin[]): { url: string; left: numbe
 	return url.length > MAX_LINK ? null : { url, left: pins.length - items.length };
 }
 
-const LINK = /(?:https:\/\/deutsia\.com\/pinfold\/?#|pinfold:\/\/c\/)([A-Za-z0-9_-]{4,40000})(?![A-Za-z0-9_-])/i;
+const LINK = /(?:https:\/\/(?:www\.)?deutsia\.com\/pinfold\/?#|pinfold:\/\/c\/)([A-Za-z0-9_-]{4,40000})(?![A-Za-z0-9_-])/i;
 
 /** Finds such a link in a text. Null when there is none, or when it is damaged. */
 export function readShareLink(text: string): LinkShare | null {

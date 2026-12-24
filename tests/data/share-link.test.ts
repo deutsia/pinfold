@@ -17,7 +17,8 @@ test('a link gives back name, order, ids, and the pictures Pinterest cannot be a
 	expect(share.name).toBe('Küche 🌿');
 	expect(share.ids).toEqual(['925056443165123456', `img_${HASH}`, '7']);
 	expect(share.pictures[0].image.sizes[0]).toEqual({ url: `https://i.pinimg.com/236x/aa/bb/cc/${HASH}.jpg`, w: 236, h: 354 });
-	expect(readShareLink(link.url.replace('https://deutsia.com/pinfold/#', 'pinfold://c/'))).toEqual(share);
+	expect(readShareLink(link.url.replace('https://www.deutsia.com/pinfold/#', 'pinfold://c/'))).toEqual(share);
+	expect(readShareLink(link.url.replace('www.', ''))).toEqual(share);
 	expect(parseIncoming(link.url)).toMatchObject({ kind: 'legacy-share', share: { name: 'Küche 🌿', skipped: 0 } });
 	expect(parseImportField(link.url)?.kind).toBe('legacy-share');
 });
@@ -31,6 +32,6 @@ test('what no link can carry is counted, and a collection that is too big gets n
 
 test('damaged links and other addresses are nothing', () => {
 	const { url } = shareLink('Kitchen', [pin('925056443165123456')])!;
-	for (const bad of [url.slice(0, -4), url.replace('deutsia.com', 'example.com'), 'https://deutsia.com/pinfold/#AAAA', 'https://deutsia.com/pinfold/'])
+	for (const bad of [url.slice(0, -4), url.replace('www.deutsia.com', 'example.com'), 'https://deutsia.com/pinfold/#AAAA', 'https://deutsia.com/pinfold/'])
 		expect(readShareLink(bad)).toBeNull();
 });

@@ -41,7 +41,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
-                <data android:host="deutsia.com" />
+                <data android:host="www.deutsia.com" />
                 <data android:pathPrefix="/pinfold" />
             </intent-filter>
 
