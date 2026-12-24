@@ -37,6 +37,7 @@
 	</div>
 	<div class="words">
 		<h1>{t('welcome.title')}</h1>
+		<p class="type-small unofficial">{t('welcome.unofficial')}</p>
 		<p>{t('welcome.text')}</p>
 		{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 		<Button kind="main" wide {busy} onclick={start}>{t('welcome.start')}</Button>
@@ -102,6 +103,9 @@
 	p {
 		margin-block: 12px 24px;
 		color: var(--ink-2);
+	}
+	.unofficial {
+		margin-block: 8px 0;
 	}
 	.problem {
 		margin-top: -8px;

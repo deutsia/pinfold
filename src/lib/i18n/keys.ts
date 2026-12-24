@@ -60,6 +60,7 @@ export interface Places {
 	'place.donate': never;
 	'place.welcome': never;
 	'welcome.title': never;
+	'welcome.unofficial': never;
 	'welcome.text': never;
 	'welcome.start': never;
 	'welcome.full': never;
