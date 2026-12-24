@@ -103,6 +103,8 @@ test('search, a board, its owner: follow and hide, and take both back in the set
 	await place(page, 'Library');
 	await arrive(page, '/library');
 	await link(page, 'Open settings').click();
+	// Library has a link of the same name.
+	await arrive(page, '/settings');
 	await link(page, /^Following/).click();
 	await button(page, /^Stop following/).click();
 	await expect.poll(async () => (await rows(page, 'follow')).length).toBe(0);

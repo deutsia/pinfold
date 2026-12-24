@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="language" translatable="false" tools:ignore="Untranslatable">ko</string>
+
+    <string name="player_play">재생</string>
+    <string name="player_pause">일시중지</string>
+    <string name="player_back_10">10초 뒤로</string>
+    <string name="player_forward_10">10초 앞으로</string>
+    <string name="player_position">재생 위치</string>
+    <string name="player_sound_on">소리 켜기</string>
+    <string name="player_sound_off">소리 끄기</string>
+    <string name="player_close">닫기</string>
+    <string name="player_retry">다시 시도</string>
+    <string name="player_loading">불러오는 중</string>
+    <string name="player_failed">동영상을 불러오지 못했어요.</string>
+    <string name="player_offline">인터넷에 연결되어 있지 않아요.</string>
+    <string name="player_timeout">시간이 너무 오래 걸려요.</string>
+
+    <string name="lock_title">%1$s 잠김</string>
+    <string name="lock_unlock">잠금 해제</string>
+
+    <string name="share_with">공유 대상</string>
+</resources>

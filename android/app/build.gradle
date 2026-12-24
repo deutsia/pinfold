@@ -37,6 +37,9 @@ android {
         linkScheme(it, 'pinfold')
     }
     androidResources {
+        // Only our languages. Those of the libraries would make Android stop at one that Pinfold does not speak.
+        localeFilters += file('../../src/languages').list().collect { it.replace('.json', '') }
+                .collect { it == 'id' ? 'in' : it.contains('-') ? 'b+' + it.replace('-', '+') : it } + ['en-rXA', 'ar-rXB']
         ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
     }
     buildFeatures {

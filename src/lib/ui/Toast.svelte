@@ -12,7 +12,7 @@
 	// A live region only speaks what changes after it is in the page.
 	$effect(() => {
 		const action = message?.action?.label;
-		const text = action ? t('all.withAction', { message: message.text.replace(/[.。]$/, ''), action }) : (message?.text ?? '');
+		const text = action ? t('all.withAction', { message: message.text.replace(/[.。।။]$/, ''), action }) : (message?.text ?? '');
 		const wait = setTimeout(() => (spoken = text), 60);
 		return () => clearTimeout(wait);
 	});

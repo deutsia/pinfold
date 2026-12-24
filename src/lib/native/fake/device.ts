@@ -2,12 +2,14 @@ import type { DevicePlugin, Incoming, PhoneLanguage } from '../device.ts';
 import { nativeError, type FakeControl } from './control.ts';
 import { storeControl, fakeStore } from './store.ts';
 
+const LANGUAGES = ['en-XA', 'ar-XB', ...Object.keys(import.meta.glob('../../../languages/*.json')).map((f) => f.replace(/^.*\/|\.json$/g, ''))];
+
 function createFakeDevice() {
 	const listeners = new Set<(i: Incoming) => void>();
 	const waiting: Incoming[] = [];
 	const languageListeners = new Set<(l: PhoneLanguage) => void>();
 	// Android picks the one the app has. Here the test languages count as well.
-	const phone = (tag: string): PhoneLanguage => ({ language: ['en-XA', 'ar-XB'].includes(tag) ? tag : 'en', locales: [tag] });
+	const phone = (tag: string): PhoneLanguage => ({ language: LANGUAGES.find((l) => l === tag) ?? LANGUAGES.find((l) => l === tag.split('-')[0]) ?? 'en', locales: [tag] });
 	let spoken = phone(globalThis.navigator?.language ?? 'en');
 
 	const control: FakeControl['device'] & { reset(): void } = {

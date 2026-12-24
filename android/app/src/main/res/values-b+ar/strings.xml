@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="language" translatable="false" tools:ignore="Untranslatable">ar</string>
+
+    <string name="player_play">تشغيل</string>
+    <string name="player_pause">إيقاف مؤقت</string>
+    <string name="player_back_10">الرجوع 10 ثوانٍ</string>
+    <string name="player_forward_10">التقديم 10 ثوانٍ</string>
+    <string name="player_position">موضع التشغيل</string>
+    <string name="player_sound_on">تشغيل الصوت</string>
+    <string name="player_sound_off">كتم الصوت</string>
+    <string name="player_close">إغلاق</string>
+    <string name="player_retry">إعادة المحاولة</string>
+    <string name="player_loading">جارٍ التحميل</string>
+    <string name="player_failed">تعذّر تحميل هذا الفيديو.</string>
+    <string name="player_offline">لا يوجد اتصال.</string>
+    <string name="player_timeout">يستغرق هذا وقتًا طويلًا.</string>
+
+    <string name="lock_title">تم قفل %1$s</string>
+    <string name="lock_unlock">فتح القفل</string>
+
+    <string name="share_with">مشاركة عبر</string>
+</resources>

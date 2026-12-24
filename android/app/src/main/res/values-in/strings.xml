@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="language" translatable="false" tools:ignore="Untranslatable">id</string>
+
+    <string name="player_play">Putar</string>
+    <string name="player_pause">Jeda</string>
+    <string name="player_back_10">Mundur 10 detik</string>
+    <string name="player_forward_10">Maju 10 detik</string>
+    <string name="player_position">Posisi</string>
+    <string name="player_sound_on">Nyalakan suara</string>
+    <string name="player_sound_off">Matikan suara</string>
+    <string name="player_close">Tutup</string>
+    <string name="player_retry">Coba lagi</string>
+    <string name="player_loading">Memuat</string>
+    <string name="player_failed">Video ini gagal dimuat.</string>
+    <string name="player_offline">Tidak ada koneksi.</string>
+    <string name="player_timeout">Pemuatan terlalu lama.</string>
+
+    <string name="lock_title">%1$s terkunci</string>
+    <string name="lock_unlock">Buka kunci</string>
+
+    <string name="share_with">Bagikan ke</string>
+</resources>

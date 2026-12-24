@@ -1,6 +1,7 @@
 import { beforeAll, expect, test } from 'vitest';
 import { library } from '../../src/lib/data/library.svelte.ts';
 import { loadData } from '../../src/lib/data/load.ts';
+import { loadLanguage, useLanguage } from '../../src/lib/i18n/index.svelte.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
 import { groupByDay } from '../../src/routes/library/parts/days.ts';
 import { collectionHref, collectionId, freeName, nameProblem, pinCount, searchLibrary } from '../../src/routes/library/parts/local.ts';
@@ -61,4 +62,14 @@ test('history is split into days, then months, and keeps every entry in order', 
 	]);
 	expect(days.flatMap((d) => d.entries)).toEqual(entries);
 	expect(new Set(days.map((d) => d.key)).size).toBe(days.length);
+});
+
+test('recently viewed: months follow the calendar of the language', async () => {
+	const pin = samplePin(1);
+	const at = (month: number, day: number) => ({ at: new Date(2026, month, day, 12).getTime(), pin });
+	useLanguage(await loadLanguage('fa', ['fa-IR']));
+	// Mehr 1405 runs from September 23 to October 22.
+	const days = groupByDay([at(9, 20), at(8, 25), at(8, 20)], new Date(2026, 11, 24, 12));
+	useLanguage(await loadLanguage('en', ['en-US']));
+	expect(days.map((d) => d.entries.length)).toEqual([2, 1]);
 });

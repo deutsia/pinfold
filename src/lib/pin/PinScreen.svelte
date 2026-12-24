@@ -261,9 +261,12 @@
 	.by {
 		display: flex;
 		flex-wrap: wrap;
-		column-gap: 6px;
 		align-items: center;
 		color: var(--ink-2);
+	}
+	/* The spaces come from the text: some languages put a comma or a quotation mark right next to a name. */
+	.by span {
+		white-space: pre;
 	}
 	.first {
 		margin-top: 4px;

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="language" translatable="false" tools:ignore="Untranslatable">uk</string>
+
+    <string name="player_play">Відтворити</string>
+    <string name="player_pause">Призупинити</string>
+    <string name="player_back_10">Назад на 10 секунд</string>
+    <string name="player_forward_10">Вперед на 10 секунд</string>
+    <string name="player_position">Позиція</string>
+    <string name="player_sound_on">Увімкнути звук</string>
+    <string name="player_sound_off">Вимкнути звук</string>
+    <string name="player_close">Закрити</string>
+    <string name="player_retry">Повторити</string>
+    <string name="player_loading">Завантаження</string>
+    <string name="player_failed">Відео не завантажилося.</string>
+    <string name="player_offline">Немає з’єднання.</string>
+    <string name="player_timeout">Це триває надто довго.</string>
+
+    <string name="lock_title">%1$s заблоковано</string>
+    <string name="lock_unlock">Розблокувати</string>
+
+    <string name="share_with">Поділитися через</string>
+</resources>

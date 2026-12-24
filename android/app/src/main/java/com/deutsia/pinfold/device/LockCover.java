@@ -91,7 +91,8 @@ final class LockCover {
         column.setGravity(Gravity.CENTER);
         column.setPadding(space, space, space, space);
 
-        String name = context.getString(R.string.lock_title, context.getString(R.string.app_name));
+        Context speaking = Speech.of(context);
+        String name = speaking.getString(R.string.lock_title, context.getString(R.string.app_name));
         ImageView rose = new ImageView(context);
         rose.setImageResource(R.drawable.splash_icon);
         rose.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -102,7 +103,7 @@ final class LockCover {
         ViewCompat.setAccessibilityHeading(title, true);
         column.addView(title);
         Button button = new Button(context);
-        button.setText(R.string.lock_unlock);
+        button.setText(speaking.getString(R.string.lock_unlock));
         button.setAllCaps(false);
         button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         button.setMinHeight(dp(context, 52));

@@ -17,11 +17,10 @@ export function groupByDay(entries: HistoryEntry[], now = new Date()): Day[] {
 		if (e.at >= today) [key, name] = ['today', t('recent.today')];
 		else if (e.at >= yesterday) name = t('recent.yesterday');
 		else if (e.at < oldest) {
-			key = `${at.getFullYear()}-${at.getMonth()}`;
-			const edge = new Date(oldest);
-			const split = at.getMonth() === edge.getMonth() && at.getFullYear() === edge.getFullYear();
+			// By the name, not by getMonth(): the months of a Persian calendar start on other days.
 			const month = date(at, { month: 'long', year: 'numeric' });
-			name = split ? t('recent.earlier', { month }) : month;
+			key = month;
+			name = month === date(oldest, { month: 'long', year: 'numeric' }) ? t('recent.earlier', { month }) : month;
 		}
 		const last = groups.at(-1);
 		if (last?.key === key) last.entries.push(e);

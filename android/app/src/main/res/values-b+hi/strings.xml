@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="language" translatable="false" tools:ignore="Untranslatable">hi</string>
+
+    <string name="player_play">चलाएं</string>
+    <string name="player_pause">रोकें</string>
+    <string name="player_back_10">10 सेकंड पीछे जाएं</string>
+    <string name="player_forward_10">10 सेकंड आगे जाएं</string>
+    <string name="player_position">वीडियो की पोज़िशन</string>
+    <string name="player_sound_on">आवाज़ चालू करें</string>
+    <string name="player_sound_off">आवाज़ बंद करें</string>
+    <string name="player_close">बंद करें</string>
+    <string name="player_retry">फिर से कोशिश करें</string>
+    <string name="player_loading">लोड हो रहा है</string>
+    <string name="player_failed">यह वीडियो लोड नहीं हुआ।</string>
+    <string name="player_offline">इंटरनेट कनेक्शन नहीं है।</string>
+    <string name="player_timeout">इसमें बहुत समय लग रहा है।</string>
+
+    <string name="lock_title">%1$s लॉक है</string>
+    <string name="lock_unlock">अनलॉक करें</string>
+
+    <string name="share_with">इसके साथ शेयर करें</string>
+</resources>

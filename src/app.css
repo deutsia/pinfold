@@ -57,6 +57,7 @@
 	--safe-right: var(--edge-right);
 	/* 0 for scripts whose letters join or are not drawn for it. */
 	--tight: 1;
+	--tall: 1;
 	--safe-start: var(--safe-left);
 	--safe-end: var(--safe-right);
 	/* Set by BottomBar while it is on the screen, so that messages sit above it. */
@@ -71,8 +72,22 @@
 	--layer-message: 40;
 }
 
-:root:is([dir='rtl'], :lang(hi), :lang(mr), :lang(bn), :lang(ta), :lang(te), :lang(th), :lang(ja), :lang(ko), :lang(zh)) {
+:root:is([dir='rtl'], :lang(hi), :lang(mr), :lang(bn), :lang(ta), :lang(te), :lang(th), :lang(ja), :lang(ko), :lang(zh), :lang(my)) {
 	--tight: 0;
+}
+/* Scripts with marks above and below the letters. */
+:root:is(:lang(hi), :lang(fa), :lang(ar)) {
+	--tall: 1.1;
+}
+:root:lang(my) {
+	--tall: 1.3;
+}
+/* Korean breaks between words, not inside them. */
+:root:lang(ko) {
+	word-break: keep-all;
+}
+:root:lang(ja) {
+	word-break: auto-phrase;
 }
 :root[dir='rtl'] {
 	--safe-start: var(--safe-right);
@@ -196,7 +211,7 @@ body:has([data-screen='pin'][data-past])::before {
 		min-height: 100dvh;
 		background: var(--ground);
 		color: var(--ink);
-		font: 450 1rem / 1.5rem var(--font-sans, 'Bricolage Grotesque', system-ui, sans-serif);
+		font: 450 1rem / calc(1.5rem * var(--tall)) var(--font-sans, 'Bricolage Grotesque', system-ui, sans-serif);
 		font-optical-sizing: auto;
 		-webkit-tap-highlight-color: transparent;
 		overflow-wrap: break-word;
@@ -216,39 +231,39 @@ body:has([data-screen='pin'][data-past])::before {
 
 @utility type-title {
 	font-size: 1.75rem;
-	line-height: 2rem;
+	line-height: calc(2rem * var(--tall));
 	font-weight: 650;
 	letter-spacing: calc(-0.02em * var(--tight));
 }
 @utility type-heading {
 	font-size: 1.375rem;
-	line-height: 1.75rem;
+	line-height: calc(1.75rem * var(--tall));
 	font-weight: 650;
 	letter-spacing: calc(-0.01em * var(--tight));
 }
 @utility type-section {
 	font-size: 1.125rem;
-	line-height: 1.5rem;
+	line-height: calc(1.5rem * var(--tall));
 	font-weight: 650;
 }
 @utility type-body {
 	font-size: 1rem;
-	line-height: 1.5rem;
+	line-height: calc(1.5rem * var(--tall));
 	font-weight: 450;
 }
 @utility type-label {
 	font-size: 1rem;
-	line-height: 1.25rem;
+	line-height: calc(1.25rem * var(--tall));
 	font-weight: 600;
 }
 @utility type-small {
 	font-size: 0.875rem;
-	line-height: 1.25rem;
+	line-height: calc(1.25rem * var(--tall));
 	font-weight: 450;
 }
 @utility type-tiny {
 	font-size: 0.8125rem;
-	line-height: 1rem;
+	line-height: calc(1rem * var(--tall));
 	font-weight: 600;
 }
 /* Pictures and controls that only a screen reader or a keyboard needs to find. */

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="language" translatable="false" tools:ignore="Untranslatable">ru</string>
+
+    <string name="player_play">Воспроизвести</string>
+    <string name="player_pause">Пауза</string>
+    <string name="player_back_10">Назад на 10 секунд</string>
+    <string name="player_forward_10">Вперёд на 10 секунд</string>
+    <string name="player_position">Позиция</string>
+    <string name="player_sound_on">Включить звук</string>
+    <string name="player_sound_off">Выключить звук</string>
+    <string name="player_close">Закрыть</string>
+    <string name="player_retry">Повторить</string>
+    <string name="player_loading">Загрузка</string>
+    <string name="player_failed">Видео не загрузилось.</string>
+    <string name="player_offline">Нет соединения.</string>
+    <string name="player_timeout">Что-то слишком долго.</string>
+
+    <string name="lock_title">Приложение %1$s заблокировано</string>
+    <string name="lock_unlock">Разблокировать</string>
+
+    <string name="share_with">Поделиться</string>
+</resources>

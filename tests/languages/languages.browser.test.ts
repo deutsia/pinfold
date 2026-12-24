@@ -1,6 +1,7 @@
 // Every screen in the two test languages: words that are not in the catalog, and layouts that break.
 // PINFOLD_SHOTS=folder keeps the screenshots.
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import type { Pin } from '../../src/lib/api/types.ts';
@@ -163,8 +164,36 @@ test.each(LANGUAGES)('%s: the library and import', async (language) => {
 	expect(found).toEqual([]);
 }, 240_000);
 
+/** The languages that need the most room. PINFOLD_LANGUAGES=all or a list looks at others too. */
+const chosen = process.env.PINFOLD_LANGUAGES ?? 'de fa my ru';
+const REAL = chosen === 'all'
+	? readdirSync(join(import.meta.dirname, '../../src/languages')).map((f) => f.replace('.json', '')).filter((l) => l !== 'en')
+	: chosen.split(' ');
+
+test('the translations fit on every screen', async () => {
+	const found: string[] = [];
+	for (const [name, path, then, start = full] of PLACES) {
+		const { page, problems, close } = await app.open(path, { seed: start });
+		await page.locator('h1').first().waitFor();
+		await page.waitForTimeout(300);
+		await then?.(page);
+		await page.waitForTimeout(300);
+		for (const language of REAL) {
+			await page.evaluate((l) => window.__pinfold.device.setLanguage(l), language);
+			await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe(language);
+			await page.waitForTimeout(250);
+			if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-${language}.png` });
+			const wrong = (await page.evaluate(look)).filter((p) => /^(?:outside the screen|too wide|the page)/.test(p));
+			found.push(...wrong.map((p) => `${language}: ${name}: ${p}`));
+		}
+		found.push(...problems.filter((p) => !p.includes('Not found: /no/such')).map((p) => `${name}: ${p}`));
+		await close();
+	}
+	expect(found).toEqual([]);
+}, 900_000);
+
 test('starts in the language of the phone, and in English when there is no other', async () => {
-	for (const [locale, lang, dir] of [['ar-XB', 'ar-XB', 'rtl'], ['de-DE', 'en', 'ltr']]) {
+	for (const [locale, lang, dir] of [['ar-XB', 'ar-XB', 'rtl'], ['de-DE', 'de', 'ltr'], ['fa-IR', 'fa', 'rtl'], ['nl-NL', 'en', 'ltr']]) {
 		const { page, problems, close } = await app.open('/settings', { locale });
 		await page.locator('h1').first().waitFor();
 		await expect.poll(() => page.evaluate(() => [document.documentElement.lang, document.documentElement.dir])).toEqual([lang, dir]);

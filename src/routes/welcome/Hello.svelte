@@ -95,10 +95,14 @@
 	h1 {
 		/* So that the button stays in view at 200% text. */
 		font-size: min(2.25rem, 54px);
-		line-height: 1.12;
+		line-height: calc(1.12 * var(--tall));
 		font-weight: 650;
 		letter-spacing: calc(-0.025em * var(--tight));
 		text-wrap: balance;
+	}
+	/* These have no spaces, and balancing would break inside a word. */
+	:global(:root:is(:lang(zh), :lang(my))) h1 {
+		text-wrap: wrap;
 	}
 	p {
 		margin-block: 12px 24px;

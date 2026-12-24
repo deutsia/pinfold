@@ -96,12 +96,12 @@ public class DevicePlugin extends Plugin {
         AppLock.get(getActivity()).onLanguageChanged();
     }
 
-    /** The language of strings.xml that Android picked, and the languages set for the app or the phone. */
+    /** The language Pinfold speaks, and the languages set for the app or the phone. */
     static JSObject language(Context context) {
         LocaleList list = context.getResources().getConfiguration().getLocales();
         JSONArray locales = new JSONArray();
         for (int i = 0; i < list.size(); i++) locales.put(list.get(i).toLanguageTag());
-        return new JSObject().put("language", context.getString(R.string.language)).put("locales", locales);
+        return new JSObject().put("language", Speech.of(context).getString(R.string.language)).put("locales", locales);
     }
 
     @PluginMethod
@@ -243,7 +243,7 @@ public class DevicePlugin extends Plugin {
 
     private void share(PluginCall call, Intent send) {
         onMain(call, () -> {
-            Intent chooser = Intent.createChooser(send, getContext().getString(R.string.share_with));
+            Intent chooser = Intent.createChooser(send, Speech.of(getActivity()).getString(R.string.share_with));
             chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new ComponentName[] {getActivity().getComponentName()});
             getActivity().startActivity(chooser);
             call.resolve();

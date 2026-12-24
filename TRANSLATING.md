@@ -1,6 +1,6 @@
 # Translating Pinfold
 
-English is the source, and the only language for now. A language needs two files of texts, and no code.
+English is the source. Pinfold also speaks Arabic, Burmese, Chinese (simplified), French, German, Hindi, Indonesian, Italian, Japanese, Korean, Persian, Portuguese (Brazil), Russian, Spanish, Turkish, Ukrainian and Vietnamese. These were translated by an AI, so corrections from native speakers are very welcome: change the two files of the language and nothing else. A new language needs the same two files, and no code.
 
 | File | What is in it |
 | --- | --- |
@@ -32,7 +32,7 @@ English is the source, and the only language for now. A language needs two files
 With `xx` for its code, such as `de` or `pt-BR`:
 
 1. Copy `src/languages/en.json` to `src/languages/xx.json` and translate it.
-2. Copy `strings.xml` to `android/app/src/main/res/values-b+xx/strings.xml` (`values-b+pt+BR` for `pt-BR`). Translate it, leave out what is marked `translatable="false"`, but keep `language` and set it to `xx`. It tells the page which file belongs to this one.
+2. Copy `strings.xml` to `android/app/src/main/res/values-b+xx/strings.xml` (`values-b+pt+BR` for `pt-BR`, `values-in` for `id`). Translate it, leave out what is marked `translatable="false"`, but keep `language` and set it to `xx`. It tells the page which file belongs to this one.
 3. Add `<locale android:name="xx" />` to `android/app/src/main/res/xml/locales_config.xml`. Android then offers the language in the settings of the app.
 4. Run `npm test`. It says what does not fit together.
 

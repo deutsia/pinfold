@@ -34,7 +34,7 @@ What you save is kept on the phone, together with a copy of each saved picture, 
 
 ## Translate it
 
-Pinfold is in English for now. [TRANSLATING.md](TRANSLATING.md) says how to add a language.
+Pinfold speaks 18 languages and follows the one your phone is set to. [TRANSLATING.md](TRANSLATING.md) says how to correct a translation or add a language.
 
 ## Build it
 

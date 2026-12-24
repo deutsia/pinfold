@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="language" translatable="false" tools:ignore="Untranslatable">zh</string>
+
+    <string name="player_play">播放</string>
+    <string name="player_pause">暂停</string>
+    <string name="player_back_10">快退 10 秒</string>
+    <string name="player_forward_10">快进 10 秒</string>
+    <string name="player_position">播放进度</string>
+    <string name="player_sound_on">打开声音</string>
+    <string name="player_sound_off">关闭声音</string>
+    <string name="player_close">关闭</string>
+    <string name="player_retry">重试</string>
+    <string name="player_loading">正在加载</string>
+    <string name="player_failed">视频加载失败。</string>
+    <string name="player_offline">没有网络连接。</string>
+    <string name="player_timeout">加载时间过长。</string>
+
+    <string name="lock_title">%1$s 已锁定</string>
+    <string name="lock_unlock">解锁</string>
+
+    <string name="share_with">分享到</string>
+</resources>

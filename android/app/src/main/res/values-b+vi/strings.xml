@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="language" translatable="false" tools:ignore="Untranslatable">vi</string>
+
+    <string name="player_play">Phát</string>
+    <string name="player_pause">Tạm dừng</string>
+    <string name="player_back_10">Tua lại 10 giây</string>
+    <string name="player_forward_10">Tua tới 10 giây</string>
+    <string name="player_position">Vị trí phát</string>
+    <string name="player_sound_on">Bật tiếng</string>
+    <string name="player_sound_off">Tắt tiếng</string>
+    <string name="player_close">Đóng</string>
+    <string name="player_retry">Thử lại</string>
+    <string name="player_loading">Đang tải</string>
+    <string name="player_failed">Không tải được video này.</string>
+    <string name="player_offline">Không có kết nối.</string>
+    <string name="player_timeout">Tải lâu quá.</string>
+
+    <string name="lock_title">%1$s đang bị khóa</string>
+    <string name="lock_unlock">Mở khóa</string>
+
+    <string name="share_with">Chia sẻ với</string>
+</resources>

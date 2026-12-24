@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="language" translatable="false" tools:ignore="Untranslatable">my</string>
+
+    <string name="player_play">ဖွင့်ရန်</string>
+    <string name="player_pause">ခဏရပ်ရန်</string>
+    <string name="player_back_10">၁၀ စက္ကန့် နောက်ရစ်ရန်</string>
+    <string name="player_forward_10">၁၀ စက္ကန့် ရှေ့ကျော်ရန်</string>
+    <string name="player_position">ဗီဒီယို နေရာ</string>
+    <string name="player_sound_on">အသံ ဖွင့်ရန်</string>
+    <string name="player_sound_off">အသံ ပိတ်ရန်</string>
+    <string name="player_close">ပိတ်ရန်</string>
+    <string name="player_retry">ထပ်စမ်းရန်</string>
+    <string name="player_loading">ဖွင့်နေသည်</string>
+    <string name="player_failed">ဒီဗီဒီယို ဖွင့်မရပါ။</string>
+    <string name="player_offline">အင်တာနက် မရှိပါ။</string>
+    <string name="player_timeout">ကြာလွန်းနေပါတယ်။</string>
+
+    <string name="lock_title">%1$s ကို လော့ခ်ချထားပါတယ်</string>
+    <string name="lock_unlock">လော့ခ်ဖွင့်ရန်</string>
+
+    <string name="share_with">မျှဝေရန်</string>
+</resources>

@@ -60,7 +60,7 @@
 	"place.welcome": "Welcome",
 
 	"welcome.title": "Pinterest without the ads",
-	"welcome.unofficial": "Unofficial app. Not affiliated with Pinterest.",
+	"welcome.unofficial": { "description": "Not affiliated: the app does not belong to Pinterest and is not made with it. Not about an internet connection.", "other": "Unofficial app. Not affiliated with Pinterest." },
 	"welcome.text": "You don't need an account. What you save stays on your phone.",
 	"welcome.start": "Get started",
 	"welcome.full": "Your phone's storage is full. Free up some space, then try again.",
@@ -583,7 +583,7 @@
 	"privacy.noSwitch": "If it doesn't answer, Pinfold won't switch to Pinterest by itself.",
 	"privacy.direct": "Pictures come straight from Pinterest. Like any website, it can see your internet address and what you search for.",
 	"privacy.directFollows": "Home gets new pictures of what you follow from there, too.",
-	"privacy.directTyping": "With suggestions on, it also gets the words you are typing.",
+	"privacy.directTyping": "With suggestions on, Pinterest also gets the words you are typing.",
 	"privacy.searching": "While searching",
 	"privacy.suggestions": "Suggestions while typing",
 	"privacy.suggestionsText": "They come from Pinterest, which sees the words as you type them",

@@ -88,7 +88,7 @@
 	}
 	.act span {
 		font-size: min(0.8125rem, 22px);
-		line-height: 1.25;
+		line-height: calc(1.25 * var(--tall));
 		font-weight: 600;
 	}
 	.job {

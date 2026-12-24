@@ -112,7 +112,8 @@ export function checkLanguages(root) {
 	for (const code of codes) {
 		found.push(...checkCatalog(code, read(join(root, LANGUAGES, `${code}.json`)), english));
 		if (!listed.includes(code)) found.push(`locales_config.xml: ${code} is missing`);
-		const folder = code === 'en' ? 'values' : `values-b+${code.replaceAll('-', '+')}`;
+		// Android knows Indonesian by its old code.
+		const folder = code === 'en' ? 'values' : code === 'id' ? 'values-in' : `values-b+${code.replaceAll('-', '+')}`;
 		const strings = join(res, folder, 'strings.xml');
 		const name = existsSync(strings) ? readFileSync(strings, 'utf8').match(/<string name="language"[^>]*>([^<]*)</)?.[1] : null;
 		if (name !== code) found.push(`res/${folder}/strings.xml: the text named language must be ${code}`);

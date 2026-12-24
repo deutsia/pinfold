@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="language" translatable="false" tools:ignore="Untranslatable">tr</string>
+
+    <string name="player_play">Oynat</string>
+    <string name="player_pause">Duraklat</string>
+    <string name="player_back_10">10 saniye geri</string>
+    <string name="player_forward_10">10 saniye ileri</string>
+    <string name="player_position">Oynatma konumu</string>
+    <string name="player_sound_on">Sesi aç</string>
+    <string name="player_sound_off">Sesi kapat</string>
+    <string name="player_close">Kapat</string>
+    <string name="player_retry">Tekrar dene</string>
+    <string name="player_loading">Yükleniyor</string>
+    <string name="player_failed">Bu video yüklenemedi.</string>
+    <string name="player_offline">Bağlantı yok.</string>
+    <string name="player_timeout">Bu çok uzun sürüyor.</string>
+
+    <string name="lock_title">%1$s kilitli</string>
+    <string name="lock_unlock">Kilidi aç</string>
+
+    <string name="share_with">Şununla paylaş</string>
+</resources>

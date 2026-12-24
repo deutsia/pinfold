@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="language" translatable="false" tools:ignore="Untranslatable">fa</string>
+
+    <string name="player_play">پخش</string>
+    <string name="player_pause">مکث</string>
+    <string name="player_back_10">۱۰ ثانیه عقب</string>
+    <string name="player_forward_10">۱۰ ثانیه جلو</string>
+    <string name="player_position">موقعیت پخش</string>
+    <string name="player_sound_on">روشن کردن صدا</string>
+    <string name="player_sound_off">قطع صدا</string>
+    <string name="player_close">بستن</string>
+    <string name="player_retry">تلاش دوباره</string>
+    <string name="player_loading">در حال بارگذاری</string>
+    <string name="player_failed">این ویدیو بار نشد.</string>
+    <string name="player_offline">اینترنت وصل نیست.</string>
+    <string name="player_timeout">خیلی طول کشید.</string>
+
+    <string name="lock_title">%1$s قفل است</string>
+    <string name="lock_unlock">باز کردن قفل</string>
+
+    <string name="share_with">هم‌رسانی با</string>
+</resources>

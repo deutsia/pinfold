@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="language" translatable="false" tools:ignore="Untranslatable">fr</string>
+
+    <string name="player_play">Lire</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_back_10">Reculer de 10 secondes</string>
+    <string name="player_forward_10">Avancer de 10 secondes</string>
+    <string name="player_position">Position</string>
+    <string name="player_sound_on">Activer le son</string>
+    <string name="player_sound_off">Couper le son</string>
+    <string name="player_close">Fermer</string>
+    <string name="player_retry">Réessayer</string>
+    <string name="player_loading">Chargement</string>
+    <string name="player_failed">Cette vidéo ne s’est pas chargée.</string>
+    <string name="player_offline">Pas de connexion.</string>
+    <string name="player_timeout">Le chargement prend trop de temps.</string>
+
+    <string name="lock_title">%1$s est verrouillé</string>
+    <string name="lock_unlock">Déverrouiller</string>
+
+    <string name="share_with">Partager avec</string>
+</resources>
