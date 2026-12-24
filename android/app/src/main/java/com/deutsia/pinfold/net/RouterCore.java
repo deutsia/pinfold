@@ -70,8 +70,8 @@ final class RouterCore {
     static final long MAX_VIDEO = 300L << 20;
     static final long DEFAULT_CACHE = 250L << 20;
     private static final int PREFETCH_MAX = 60;
-    /** So many copies of saved pictures at a time while the connection costs money. */
-    static final int KEEP_METERED = 30;
+    /** So many copies of saved pictures at a time while the connection costs money: about 15 MB. */
+    static final int KEEP_METERED = 150;
     private static final int KEEP_TRIES = 5;
     private static final Set<String> NO_WAY_OUT = Set.of("BLOCKED", "OFFLINE", "ROUTE_DOWN");
     /** RouteConfig.privacy() of a setting that can no longer be read. */

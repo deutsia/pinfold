@@ -1,5 +1,6 @@
 package com.deutsia.pinfold;
 
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.webkit.CookieManager;
 import android.webkit.WebSettings;
@@ -44,6 +45,19 @@ public class MainActivity extends BridgeActivity {
         settings.setAllowContentAccess(false);
         // The phone's text size becomes the page's rem, so that columns and spaces grow along. Text zoom enlarges letters only.
         settings.setTextZoom(100);
-        settings.setDefaultFontSize(Math.round(16 * getResources().getConfiguration().fontScale));
+        textSize(getResources().getConfiguration());
+    }
+
+    /** The screen stays as it is when the phone's text size changes. Only the letters grow. */
+    @Override
+    public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        if (bridge != null) textSize(config);
+    }
+
+    private void textSize(Configuration config) {
+        int size = Math.round(16 * config.fontScale);
+        WebSettings settings = bridge.getWebView().getSettings();
+        if (settings.getDefaultFontSize() != size) settings.setDefaultFontSize(size);
     }
 }

@@ -256,6 +256,7 @@
 	"board.saveAll": "Save as a collection",
 	"board.getting": { "description": "While all pictures of a board are being read.", "one": "{done} of {count} picture so far", "other": "{done} of {count} pictures so far" },
 	"board.got": { "one": "{count} picture found.", "other": "{count} pictures found." },
+	"board.leftOut": { "one": "{count} picture is left out, because of your settings or because you hid it.", "other": "{count} pictures are left out, because of your settings or because you hid them." },
 	"board.gone": "This board was removed, or it isn't public.",
 	"board.needsAccount": "Pinterest shows this board only to people with an account.",
 	"board.sections": "Sections",

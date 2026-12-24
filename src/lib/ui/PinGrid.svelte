@@ -22,7 +22,7 @@
 	import { notSaved } from './pin-actions.ts';
 	import { pinSize } from './pin-info.ts';
 	import State from './State.svelte';
-	import { fontScale } from './theme.ts';
+	import { fontScale, onFontScale } from './theme.ts';
 	import { toast } from './toast.svelte.ts';
 
 	interface Props {
@@ -149,9 +149,9 @@
 		settleTimer = setTimeout(plan, 120);
 	}
 
-	/** Lays out for a new width and keeps the first visible picture where it was. */
+	/** Lays out for a new width or text size and keeps the first visible picture where it was. */
 	async function resize(next: number) {
-		if (next === width) return;
+		if (next === width && fontScale() === scale) return;
 		const at = top > 0 ? placed.boxes.findIndex((b) => b.y + b.h > top) : -1;
 		const offset = at >= 0 ? placed.boxes[at].y - top : 0;
 		scale = fontScale();
@@ -174,6 +174,7 @@
 		window.addEventListener('resize', plan);
 		const sizes = new ResizeObserver(() => void resize(box.clientWidth));
 		sizes.observe(box);
+		const stopText = onFontScale(() => void resize(box.clientWidth));
 
 		void tick().then(() => {
 			if (!box) return;
@@ -200,6 +201,7 @@
 			target.removeEventListener('scroll', onscroll);
 			window.removeEventListener('resize', plan);
 			sizes.disconnect();
+			stopText();
 			if (!key || !list.snapshot) return;
 			const first = placed.boxes.findIndex((b) => b.y + b.h > top);
 			const s = list.snapshot(lastScroll, items[first]?.id ?? null);

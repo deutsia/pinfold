@@ -250,6 +250,32 @@ test('a whole board becomes a collection', async () => {
 	await close();
 });
 
+test('AI pictures of a board are not saved while they are turned off, and that is said', async () => {
+	const { page, close } = await begin();
+	await page.evaluate(() => {
+		const fake = window.__pinfold.router;
+		const before = fake.handler!;
+		fake.handler = (q) => {
+			const r = before(q);
+			if (!r || typeof r === 'string' || !q.url.pathname.includes('/BoardFeedResource/')) return r;
+			const body = JSON.parse(r.body!);
+			body.resource_response.data[0].digital_media_source_type = 16;
+			return { ...r, body: JSON.stringify(body) };
+		};
+	});
+	await enter(page, BOARD);
+	await page.locator('li').first().waitFor();
+	await page.getByRole('button', { name: 'More actions' }).click();
+	await page.getByRole('button', { name: 'Save as a collection' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Save as a collection' });
+	const save = sheet.getByRole('button', { name: `Save ${24 * BOARD_PAGES} pictures` });
+	await save.waitFor({ timeout: 20_000 });
+	expect(await sheet.innerText()).toMatch(/left out/);
+	await save.click();
+	await expect.poll(() => page.evaluate(() => Object.keys(window.__pinfold.store.dump().pin ?? {}).length)).toBe(24 * BOARD_PAGES);
+	await close();
+});
+
 test('refresh and share are in the menu, and the link has nothing extra', async () => {
 	const { page, close } = await begin();
 	await enter(page, BOARD);

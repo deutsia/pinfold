@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { library } from '$lib/data/library.svelte.ts';
+	import { allowPin } from '$lib/list/index.ts';
 	import { Button, notSaved, Sheet, State, toast } from '$lib/ui/index.ts';
 	import { collectionHref, freeName } from '../library/parts/local.ts';
 	import { BoardFetch } from './board-fetch.svelte.ts';
@@ -14,7 +15,10 @@
 	let busy = $state(false);
 	// svelte-ignore state_referenced_locally
 	const fetch = new BoardFetch(id);
-	const got = $derived(fetch.found.length);
+	/** Only what the board shows here as well: no AI pictures while those are turned off, and nothing hidden. */
+	const wanted = $derived(fetch.found.filter(allowPin));
+	const got = $derived(wanted.length);
+	const out = $derived(fetch.found.length - got);
 
 	onMount(() => {
 		void fetch.start();
@@ -28,19 +32,20 @@
 	async function save() {
 		if (busy) return;
 		busy = true;
-		const wanted = freeName(name);
-		const { result, id } = await library.createCollection(wanted, fetch.found);
+		const free = freeName(name);
+		const { result, id } = await library.createCollection(free, wanted);
 		busy = false;
 		if (!result.ok) return toast(notSaved(result));
 		close();
-		toast(t('import.savedPins', { name: wanted, count: got }), { label: t('all.open'), run: () => goto(collectionHref(id)), offer: true });
+		toast(t('import.savedPins', { name: free, count: got }), { label: t('all.open'), run: () => goto(collectionHref(id)), offer: true });
 	}
 </script>
 
 <Sheet {open} title={t('board.saveAll')} onclose={close}>
 	<p role="status">
-		{fetch.running ? t('board.getting', { done: number(got), count: Math.max(total, got) }) : t('board.got', { count: got })}
+		{fetch.running ? t('board.getting', { done: number(fetch.found.length), count: Math.max(total, fetch.found.length) }) : t('board.got', { count: got })}
 	</p>
+	{#if out > 0 && !fetch.running}<p>{t('board.leftOut', { count: out })}</p>{/if}
 	{#if fetch.error}<State error={fetch.error} compact onretry={() => fetch.start()} />{/if}
 	<div class="buttons">
 		{#if fetch.running}

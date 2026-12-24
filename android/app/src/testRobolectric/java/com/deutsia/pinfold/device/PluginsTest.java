@@ -298,4 +298,14 @@ public class PluginsTest {
         assertEquals(32, web.getDefaultFontSize());
         assertEquals(100, web.getTextZoom());
     }
+
+    @Test
+    public void aNewTextSizeKeepsTheScreen() throws Exception {
+        android.content.res.Configuration larger = new android.content.res.Configuration(activity.getResources().getConfiguration());
+        larger.fontScale = 1.5f;
+        activity.onConfigurationChanged(larger);
+        assertEquals(24, activity.getBridge().getWebView().getSettings().getDefaultFontSize());
+        int handled = activity.getPackageManager().getActivityInfo(activity.getComponentName(), 0).configChanges;
+        assertTrue((handled & android.content.pm.ActivityInfo.CONFIG_FONT_SCALE) != 0);
+    }
 }

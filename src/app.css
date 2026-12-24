@@ -157,6 +157,11 @@ body:has([data-screen='pin'])::before {
 	pointer-events: none;
 }
 
+body:has([data-screen='pin'][data-past])::before {
+	height: var(--safe-top);
+	background: var(--ground);
+}
+
 /* The same tokens as utilities: bg-ground, text-ink-2, border-line, rounded-control and so on. */
 @theme inline {
 	--color-*: initial;

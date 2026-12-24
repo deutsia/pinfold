@@ -249,6 +249,7 @@ export interface Places {
 	'board.saveAll': never;
 	'board.getting': 'count' | 'done';
 	'board.got': 'count';
+	'board.leftOut': 'count';
 	'board.gone': never;
 	'board.needsAccount': never;
 	'board.sections': never;

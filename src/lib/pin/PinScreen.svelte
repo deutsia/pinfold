@@ -55,6 +55,9 @@
 	let menu = $state(false);
 	let viewing = $state(false);
 	let website = $state<string | null>(null);
+	/** The big picture is scrolled away, so the clock stands over words and small pictures. */
+	let past = $state(false);
+	let hero = $state<HTMLElement>();
 	let stage = $state<ReturnType<typeof Stage>>();
 
 	const title = $derived(pin?.title.trim() ?? '');
@@ -79,6 +82,13 @@
 			details.dispose();
 			list.dispose();
 		};
+	});
+
+	$effect(() => {
+		if (!hero || typeof IntersectionObserver === 'undefined') return;
+		const seen = new IntersectionObserver(([e]) => (past = !e.isIntersecting && e.boundingClientRect.top < 0));
+		seen.observe(hero);
+		return () => seen.disconnect();
 	});
 
 	let noted = returned !== null;
@@ -106,8 +116,8 @@
 <svelte:head><title>{title || t('pin.picture')}</title></svelte:head>
 
 {#if pin}
-	<main data-screen="pin">
-		<div class="hero">
+	<main data-screen="pin" data-past={past || undefined}>
+		<div class="hero" bind:this={hero}>
 			<div class="float back"><IconButton name="back" label={t('all.goBack')} over onclick={() => window.history.back()} /></div>
 			<Stage bind:this={stage} {pin} bind:index bind:moving onopen={() => morph(() => (viewing = true))} held={!viewing} />
 			<div class="float more"><IconButton name="more" label={t('all.moreActions')} over aria-haspopup="dialog" onclick={() => (menu = true)} /></div>

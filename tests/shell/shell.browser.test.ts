@@ -234,6 +234,29 @@ test('scrolled content does not run under the clock, and the picture page still 
 	// Only a veil, so that the clock can be read on a dark photo and over text.
 	await expect.poll(strip).toEqual(['37.5px', 'fixed', true]);
 	expect(await page.locator('.hero').evaluate((e) => e.getBoundingClientRect().top)).toBe(0);
+	await page.locator('main li').first().waitFor();
+	await page.evaluate(() => scrollTo(0, document.querySelector('.hero')!.getBoundingClientRect().bottom + 40));
+	await expect.poll(strip).toEqual(['30px', 'fixed', false]);
+	await page.evaluate(() => scrollTo(0, 0));
+	await expect.poll(strip).toEqual(['37.5px', 'fixed', true]);
+	await close();
+});
+
+test('a new text size in the phone settings keeps the screen and the place', async () => {
+	const { page, close } = await open('/', USED);
+	await page.locator('main li').first().waitFor();
+	await page.evaluate(() => scrollTo(0, 700));
+	await page.waitForTimeout(300);
+	const seen = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('main [data-pin]')]
+		.filter((e) => e.getBoundingClientRect().bottom > 80 && e.getBoundingClientRect().top < innerHeight).map((e) => e.dataset.pin));
+	const before = await seen();
+	const columns = () => page.evaluate(() => new Set([...document.querySelectorAll('main [data-pin]')].map((e) => Math.round(e.getBoundingClientRect().left))).size);
+	const wide = await columns();
+	await page.evaluate(() => void (document.documentElement.style.fontSize = '32px'));
+	await page.waitForTimeout(500);
+	expect((await seen()).some((id) => before.includes(id))).toBe(true);
+	expect(await columns()).toBeLessThanOrEqual(wide);
+	expect(await page.evaluate(() => scrollY)).toBeGreaterThan(100);
 	await close();
 });
 

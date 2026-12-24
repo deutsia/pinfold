@@ -29,3 +29,22 @@ export function reducedMotion(): boolean {
 export function fontScale(): number {
 	return parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
 }
+
+/** Calls when the phone's text size changes while the app is open. Returns how to stop. */
+export function onFontScale(changed: () => void): () => void {
+	const probe = document.createElement('div');
+	Object.assign(probe.style, { position: 'absolute', width: '1rem', height: '0', visibility: 'hidden' });
+	probe.setAttribute('aria-hidden', 'true');
+	document.body.append(probe);
+	let last = fontScale();
+	const sizes = new ResizeObserver(() => {
+		if (fontScale() === last) return;
+		last = fontScale();
+		changed();
+	});
+	sizes.observe(probe);
+	return () => {
+		sizes.disconnect();
+		probe.remove();
+	};
+}
