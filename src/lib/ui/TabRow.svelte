@@ -10,7 +10,7 @@
 		onselect: (key: string) => void;
 		/** Name of the row for screen readers. */
 		label: string;
-		/** After the last word, such as an "Edit" button. */
+		/** Stays at the end of the row while the words scroll. */
 		end?: Snippet;
 	}
 	let { tabs, active, onselect, label, end }: Props = $props();
@@ -34,6 +34,7 @@
 	}
 </script>
 
+<div class={['all', { end }]}>
 <div class="row" bind:this={row}>
 	<div class="tabs" role="tablist" aria-label={label}>
 		{#each tabs as tab (tab.key)}
@@ -50,12 +51,22 @@
 			</button>
 		{/each}
 	</div>
-	{#if end}<div class="end">{@render end()}</div>{/if}
+</div>
+{@render end?.()}
 </div>
 
 <style>
+	.all {
+		display: flex;
+		align-items: center;
+	}
+	.end {
+		padding-inline-end: calc(4px + var(--safe-end));
+	}
 	.row {
 		position: relative;
+		flex: 1;
+		min-width: 0;
 		display: flex;
 		align-items: center;
 		overflow-x: auto;
@@ -68,9 +79,6 @@
 	}
 	.tabs {
 		display: flex;
-		flex: none;
-	}
-	.end {
 		flex: none;
 	}
 	button {

@@ -16,7 +16,7 @@ export interface Settings {
 	history: HistoryMode; historyDays: 7 | 30 | 0; recentSearches: boolean;
 	onlineSuggestions: boolean; suggestionsDeclined: boolean; hideAi: boolean; hideShopping: boolean;
 	hideInRecents: boolean; blockScreenshots: boolean; appLock: boolean;
-	askBeforeOpening: boolean; clearCacheOnStart: boolean; cacheMb: number;
+	askBeforeOpening: boolean; clearCacheOnStart: boolean;
 	/** The instance that was used last, for turning it on again. The router alone knows whether one is on. */
 	instance: string;
 	onboarded: boolean;

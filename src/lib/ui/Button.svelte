@@ -84,7 +84,6 @@
 		color: var(--danger);
 	}
 	.quiet {
-		color: var(--accent);
 		padding-inline: 8px;
 	}
 	.plain:active,

@@ -30,7 +30,7 @@ test('shorter searches', () => {
 });
 
 test.each([
-	['https://www.pinterest.com/pin/123/', 'Open this pin', '/pin/123'],
+	['https://www.pinterest.com/pin/123/', 'Open this picture', '/pin/123'],
 	['Look: https://pinterest.de/ann/nice-things/', 'Open this board', '/board/ann/nice-things'],
 	['pinterest.com/ann', 'Open this profile', '/person/ann'],
 	['https://www.pinterest.com/search/pins/?q=red%20vase', 'Search for “red vase”', '/search/results?q=red%20vase&type=pins'],

@@ -61,14 +61,17 @@ export function pictureUrls(pin: Pin): string[] {
 	return [...new Set(all.filter((u): u is string => !!u))];
 }
 
-export async function savePin(pin: Pin): Promise<boolean> {
+/** `quiet` where a button next to it shows that the picture is saved. */
+export async function savePin(pin: Pin, quiet = false): Promise<boolean> {
 	const r = await library.save(pin);
 	if (!r.ok) {
 		toast(notSaved(r));
 		return false;
 	}
 	haptic();
-	toast(t('pin.saved'), { label: t('pin.chooseCollection'), run: () => chooseCollection(pin) });
+	if (!quiet) toast(t('pin.saved'), { label: t('pin.addTo'), run: () => chooseCollection(pin), offer: true });
+	// Nothing on the screen shows this, so it is said once, when it is of use for the first time.
+	else if (library.pins.length === 1) toast(t('pin.holdTip'));
 	return true;
 }
 
@@ -131,18 +134,25 @@ async function attempt(run: () => Promise<unknown>, done?: string): Promise<bool
 	}
 }
 
-/** The address to hand on: only numeric pins can be opened by others. Null means: share the picture. */
+/** The address to hand on: only numeric pins can be opened by others. */
 export function shareLink(pin: Pin): string | null {
 	if (/^\d{1,25}$/.test(pin.id)) return `https://www.pinterest.com/pin/${pin.id}/`;
 	return pin.link ? cleanLink(pin.link) : null;
 }
 
+/** The picture, with its title and the link for apps that take text along. */
 export function sharePin(pin: Pin): Promise<boolean> {
-	const text = shareLink(pin);
-	return text ? attempt(() => Device.shareText({ text })) : sharePicture(pin);
+	const link = shareLink(pin);
+	const text = link ? [pin.title.trim(), link].filter(Boolean).join('\n') : undefined;
+	return attempt(async () => {
+		try {
+			await Device.shareImage({ urls: pictureUrls(pin), text });
+		} catch (e) {
+			if (!link || ['CANCELLED', 'NO_APP'].includes(codeOf(e) ?? '')) throw e;
+			await Device.shareText({ text: link });
+		}
+	});
 }
-
-export const sharePicture = (pin: Pin) => attempt(() => Device.shareImage({ urls: pictureUrls(pin) }));
 export const copyPicture = (pin: Pin) => attempt(() => Device.copyImage({ urls: pictureUrls(pin) }), t('pin.copied'));
 
 export async function hidePin(pin: Pin, quiet = false): Promise<boolean> {

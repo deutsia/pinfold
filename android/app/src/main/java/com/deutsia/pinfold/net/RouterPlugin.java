@@ -32,6 +32,8 @@ public class RouterPlugin extends Plugin {
     /** When too much is waiting, the oldest is dropped: it has scrolled away. */
     private final ExecutorService prefetches =
         new ThreadPoolExecutor(2, 2, 0, TimeUnit.SECONDS, new LinkedBlockingQueue<>(8), new ThreadPoolExecutor.DiscardOldestPolicy());
+    /** One for the whole library, the other for what is saved meanwhile. */
+    private final ExecutorService keeping = Executors.newFixedThreadPool(2);
     private final Consumer<String> tellPage = this::tellPage;
     private RouterCore core;
 
@@ -50,6 +52,7 @@ public class RouterPlugin extends Plugin {
         requests.shutdown();
         changes.shutdown();
         prefetches.shutdownNow();
+        keeping.shutdownNow();
     }
 
     private void tellPage(String state) {
@@ -129,10 +132,23 @@ public class RouterPlugin extends Plugin {
 
     @PluginMethod
     public void prefetch(PluginCall call) {
+        List<String> urls = urls(call);
+        prefetches.execute(() -> core.prefetch(urls));
+        call.resolve();
+    }
+
+    private static List<String> urls(PluginCall call) {
         JSArray given = call.getArray("urls", new JSArray());
         List<String> urls = new ArrayList<>();
         for (int i = 0; i < given.length(); i++) urls.add(given.optString(i));
-        prefetches.execute(() -> core.prefetch(urls));
+        return urls;
+    }
+
+    @PluginMethod
+    public void keep(PluginCall call) {
+        List<String> urls = urls(call);
+        boolean all = Boolean.TRUE.equals(call.getBoolean("all", false));
+        keeping.execute(() -> core.keep(urls, all));
         call.resolve();
     }
 

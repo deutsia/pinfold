@@ -50,6 +50,5 @@ export interface Searches {
 export interface SettingsStore {
 	readonly current: Settings;
 	set(patch: Partial<Settings>): Promise<SaveResult>;
-	resetAppearance(): Promise<SaveResult>;
 }
 export interface FeedSnapshot { pins: Pin[]; sourceKeys: string[]; at: number }

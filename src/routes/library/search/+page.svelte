@@ -59,7 +59,7 @@
 		{/if}
 		{#if found.pins.length > 0}
 			<h2 class="type-section">{pinCount(found.pins.length)}</h2>
-			<PinGrid {list} filtered={false} screenKey={key} label={t('library.found')} />
+			<PinGrid {list} filtered={false} folds={false} screenKey={key} label={t('library.found')} />
 		{/if}
 	{:else}
 		<p class="hint">{t('library.searchHint')}</p>

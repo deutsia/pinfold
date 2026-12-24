@@ -47,7 +47,7 @@
 
 <Sheet {open} title={t('home.editTitle')} {onclose}>
 	<div class="add">
-		<Field label={t('home.addTopic')} bind:value={text} onsubmit={addTyped} maxlength={LONGEST} />
+		<Field label={t('home.addTopic')} bind:value={text} onsubmit={addTyped} maxlength={LONGEST} autocapitalize="sentences" />
 		{#if text.trim() !== ''}<Button kind="main" onclick={addTyped}>{t('home.add')}</Button>{/if}
 	</div>
 	{#if follows.list.length > 0}
@@ -70,7 +70,6 @@
 			{/each}
 		</ul>
 	{/if}
-	<p class="type-small">{t('home.note')}</p>
 </Sheet>
 
 <style>
@@ -108,7 +107,6 @@
 		min-height: 52px;
 		padding-block: 8px;
 		text-align: start;
-		border-bottom: 1px solid var(--line);
 		cursor: pointer;
 		transition: background-color 80ms linear;
 	}
@@ -124,10 +122,6 @@
 	li button:focus-visible {
 		outline-offset: -4px;
 		border-radius: 10px;
-	}
-	p {
-		margin-top: 20px;
-		color: var(--ink-2);
 	}
 	/* As on the welcome screen. */
 	.name {

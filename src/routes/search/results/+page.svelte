@@ -8,11 +8,12 @@
 	import { screenKey } from '$lib/app/index.ts';
 	import { searchTypes } from '$lib/feed/links.ts';
 	import Results from '$lib/feed/Results.svelte';
+	import { comesBack } from '$lib/feed/comes-back.ts';
 	import { startSearch } from '$lib/feed/search.ts';
 	import SearchPanel from '$lib/feed/SearchPanel.svelte';
 	import SearchTop from '$lib/feed/SearchTop.svelte';
 	import { resultsPath, type SearchType } from '$lib/paths.ts';
-	import { Button, notSaved, overlay, State, TabRow, toast } from '$lib/ui/index.ts';
+	import { IconButton, notSaved, overlay, State, TabRow, toast } from '$lib/ui/index.ts';
 
 	const q = $derived((page.url.searchParams.get('q') ?? '').trim());
 	const type = $derived.by<SearchType>(() => {
@@ -61,7 +62,20 @@
 <svelte:head><title>{q || t('place.search')}</title></svelte:head>
 
 <main data-screen="results">
-	<SearchTop bind:text onsubmit={search} oninput={() => (editing = true)} onback={() => (editing ? overlay.pop() : history.back())} />
+	<div class="top" {@attach comesBack}>
+		<SearchTop bind:text onsubmit={search} oninput={() => (editing = true)} onback={() => (editing ? overlay.pop() : history.back())} />
+		{#if q !== '' && !editing}
+			<div class="tabs">
+				<TabRow label={t('search.kinds')} tabs={searchTypes()} active={type} onselect={select}>
+					{#snippet end()}
+						{#if type === 'pins' || type === 'videos'}
+							<IconButton name={followed ? 'check' : 'plus'} label={t(followed ? 'follow.stop' : 'follow.start', { name: q })} onclick={follow} />
+						{/if}
+					{/snippet}
+				</TabRow>
+			</div>
+		{/if}
+	</div>
 	{#if q === ''}
 		<h1 class="only-spoken">{t('place.search')}</h1>
 		<State empty={{ text: t('search.nothingAsked'), action: t('search.goTo'), href: '/search' }} />
@@ -69,39 +83,33 @@
 		<h1 class="only-spoken">{t('place.search')}</h1>
 		<div class="panel"><SearchPanel {text} onsearch={search} /></div>
 	{:else}
-		<div class="tabs">
-			<TabRow label={t('search.kinds')} tabs={searchTypes()} active={type} onselect={select} />
-		</div>
-		<div class="name">
-			<h1 class="type-section"><bdi>{q}</bdi></h1>
-			{#if type === 'pins' || type === 'videos'}
-				<Button kind="quiet" icon={followed ? 'check' : 'plus'} onclick={follow}>{t(followed ? 'board.following' : 'board.follow')}</Button>
-			{/if}
-		</div>
+		<h1 class="only-spoken"><bdi>{q}</bdi></h1>
 		{#key key}<Results {q} {type} screenKey={key} onsearch={(w) => void startSearch(w, type)} />{/key}
 	{/if}
 </main>
 
 <style>
+	/* Leaves with the first pictures and comes back on the way up. */
+	.top {
+		position: sticky;
+		top: 0;
+		z-index: var(--layer-bar);
+		background: var(--ground);
+		transition: translate 200ms var(--ease-out);
+	}
+	.top:global([data-away]) {
+		translate: 0 -100%;
+	}
+	:global([data-motion='reduced']) .top {
+		transition: none;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.top {
+			transition: none;
+		}
+	}
 	.tabs {
-		padding-top: 8px;
-	}
-	.name {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		min-height: 56px;
-		padding-inline: calc(16px + var(--safe-start)) calc(8px + var(--safe-end));
-	}
-	h1 {
-		flex: 1;
-		min-width: 0;
 		padding-block: 8px;
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		overflow: hidden;
 	}
 	.panel {
 		padding: 0 calc(16px + var(--safe-right)) 24px calc(16px + var(--safe-left));

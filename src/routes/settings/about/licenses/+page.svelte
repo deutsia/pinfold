@@ -67,7 +67,6 @@
 <style>
 	section {
 		padding-block: 12px;
-		border-bottom: 1px solid var(--line);
 		font-size: 0.875rem;
 		line-height: 1.25rem;
 		color: var(--ink-2);

@@ -63,7 +63,7 @@
 	}
 </script>
 
-<Sheet open={pin !== null} title={t('pin.chooseCollection')} {onclose}>
+<Sheet open={pin !== null} title={t('pin.addTo')} {onclose}>
 	{#if shown}
 		<div class="list">
 			{#each library.collections as c (c.id)}
@@ -73,13 +73,13 @@
 		{#if naming}
 			<div class="new">
 				<!-- svelte-ignore a11y_autofocus -->
-				<Field label={t('library.name')} bind:value={name} {error} maxlength={100} autofocus onsubmit={create} />
+				<Field label={t('library.name')} bind:value={name} {error} maxlength={100} autocapitalize="sentences" autofocus onsubmit={create} />
 				<Button kind="main" wide {busy} onclick={create}>{t('library.createSave')}</Button>
 			</div>
 		{:else}
 			<Row title={t('library.new')} icon="plus" onclick={() => (naming = true)} />
 		{/if}
-		{#if library.isSaved(shown.id)}
+		{#if !naming && library.isSaved(shown.id)}
 			<Row
 				title={t('pin.remove')}
 				sub={inside.size > 0 ? t('pin.removeAlso') : null}

@@ -21,7 +21,7 @@ beforeEach(async () => {
 });
 
 test('amounts are short and names in addresses are escaped', () => {
-	expect([1, 0, 4820, 774_820].map((n) => t('count.pins', { count: amount(n) }))).toEqual(['1 pin', '0 pins', '4,820 pins', '774.8K pins']);
+	expect([1, 0, 4820, 774_820].map((n) => t('count.pins', { count: amount(n) }))).toEqual(['1 picture', '0 pictures', '4,820 pictures', '774.8K pictures']);
 	expect(t('count.followers', { count: amount(1_034_271) })).toBe('1M followers');
 	expect(boardPath({ username: 'a/b', slug: 'küche?' })).toBe('/board/a%2Fb/k%C3%BCche%3F');
 });

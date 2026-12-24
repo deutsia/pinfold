@@ -1,8 +1,9 @@
 import { App } from '@capacitor/app';
 import { tick } from 'svelte';
-import { beforeNavigate, goto } from '$app/navigation';
+import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 import { navigating, page } from '$app/state';
-import { overlay, reducedMotion, type Place } from '../ui/index.ts';
+import { changed } from '../ui/hero.svelte.ts';
+import { messages, overlay, reducedMotion, type Place } from '../ui/index.ts';
 import { ROOTS, Trail, type Step } from './trail.svelte.ts';
 
 // The Navigation API is in every WebView the app accepts (111 and later) but not yet in TypeScript's types.
@@ -13,6 +14,7 @@ const slots = () => (window as unknown as { navigation: Slots }).navigation;
 const here = () => location.pathname + location.search;
 
 let trail = $state.raw<Trail | null>(null);
+let switching = false;
 let queue: Promise<unknown> = Promise.resolve();
 
 /**
@@ -28,6 +30,10 @@ export const place = {
 	/** Something is behind this screen: Back does not leave the app. */
 	get canGoBack() {
 		return trail?.canGoBack ?? false;
+	},
+	/** The bar at the bottom is taking the user to another place. */
+	get switching() {
+		return switching;
 	}
 };
 
@@ -84,7 +90,7 @@ async function show(step: Step, replaceState: boolean) {
 
 /** One move after another, so that a fast second tap starts from where the first one ended. */
 function inTurn(job: () => Promise<void>): Promise<void> {
-	const run = queue.then(job);
+	const run = queue.then(changed).then(job);
 	queue = run.catch(() => {});
 	return run;
 }
@@ -113,9 +119,17 @@ export async function goBack(): Promise<void> {
 
 /** A tap in the bar. The active place goes to its first screen, then to the top; Search also takes the cursor. */
 export async function goToPlace(wanted: Place): Promise<void> {
-	if (!trail || trail.active !== wanted) return move((t) => ({ step: t.last(wanted), replace: false }));
+	if (!trail || trail.active !== wanted) {
+		return move((t) => {
+			switching = true;
+			return { step: t.last(wanted), replace: false };
+		}).finally(() => (switching = false));
+	}
+	const toTop = () => scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+	// Far down in results the field is wanted first, not an empty search.
+	if (page.url.pathname === '/search/results' && scrollY > 0) return toTop();
 	if (trail.depth > 1) return move((t) => ({ step: t.at(wanted, 1), replace: true }));
-	scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+	toTop();
 	if (wanted === 'search') document.querySelector<HTMLInputElement>('main input')?.focus({ preventScroll: true });
 }
 
@@ -126,6 +140,7 @@ export const startAtHome = () => goto(ROOTS.home, { replaceState: true });
 export function followMoves(mayGo: (path: string) => boolean): void {
 	const t = (trail = new Trail(here(), slots().currentEntry.key));
 
+	afterNavigate(() => messages.pass());
 	beforeNavigate((nav) => {
 		if (nav.to && !nav.willUnload && !mayGo(nav.to.url.pathname)) return nav.cancel();
 		// When the browser goes back it has moved already; show() has kept what is needed then.

@@ -48,7 +48,6 @@
 <style>
 	.choice {
 		padding-top: 12px;
-		border-bottom: 1px solid var(--line);
 	}
 	.choice:has(> .only-spoken) {
 		padding-top: 0;

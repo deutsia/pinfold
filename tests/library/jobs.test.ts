@@ -38,7 +38,7 @@ test('removing several from everywhere can be undone, with every place as it was
 	const steps: number[] = [];
 	expect(await removeFromLibrary([1, 2, 3].map(idOf), (n) => !!steps.push(n))).toBe(3);
 	expect(steps).toEqual([0, 1, 2]);
-	expect(last().text).toBe('Removed 3 pins from Library');
+	expect(last().text).toBe('Removed 3 pictures from Library');
 	expect(collection(0).pinIds).toEqual([idOf(5)]);
 	await press();
 	expect(state()).toEqual(before);
@@ -83,7 +83,7 @@ test('removal that stops half way tells how far it got and takes back only that'
 test('leaving a collection keeps the pin in the library, and undo restores the order', async () => {
 	const before = state();
 	expect(await removeFromCollection(collection(0), [1, 5].map(idOf))).toBe(true);
-	expect(last().text).toBe('Removed 2 pins from Kitchen. Still in All saved.');
+	expect(last().text).toBe('Removed 2 pictures from Kitchen. Still in All saved.');
 	expect(library.isSaved(idOf(1))).toBe(true);
 	await press();
 	expect(state()).toEqual(before);
@@ -98,7 +98,7 @@ test('a deleted collection comes back whole; a failed deletion deletes nothing',
 	expect(await deleteCollection(collection(0))).toBe(true);
 	expect(library.collections).toHaveLength(1);
 	expect(library.pins).toHaveLength(12);
-	expect(last().text).toBe('Kitchen is deleted. Its pins are still in All saved.');
+	expect(last().text).toBe('Kitchen is deleted. Its pictures are still in All saved.');
 	await press();
 	expect(state()).toEqual(before);
 	fakes.store.failWrites = 'STORAGE_ERROR';
@@ -109,7 +109,7 @@ test('a deleted collection comes back whole; a failed deletion deletes nothing',
 test('adding keeps the order, skips what is there, and is honest about a full phone', async () => {
 	await addToCollection(collection(1), [7, 8, 9].map((n) => samplePin(n)));
 	expect(collection(1).pinIds).toEqual([8, 9, 2, 7].map(idOf));
-	expect(last().text).toBe('Added 2 pins to Balcony');
+	expect(last().text).toBe('Added 2 pictures to Balcony');
 	await addToCollection(collection(1), [samplePin(8)]);
 	expect(last().text).toBe('Already in Balcony');
 	const ok = await addToCollection(collection(1), range(0, 4).map((n) => samplePin(n)), (n) => {
@@ -123,7 +123,7 @@ test('adding keeps the order, skips what is there, and is honest about a full ph
 test('downloads count what was really saved', async () => {
 	const pins = range(0, 4).map((n) => samplePin(n));
 	expect(await downloadAll(pins)).toEqual([]);
-	expect(last().text).toBe('Saved all 4 to the gallery, in Pinfold.');
+	expect(last().text).toBe('Downloaded all 4 to your gallery.');
 
 	const device = fakes.device;
 	const left = await downloadAll(pins, (n) => {
@@ -131,42 +131,42 @@ test('downloads count what was really saved', async () => {
 		return true;
 	});
 	expect(left.map((p) => p.id)).toEqual([1, 2].map(idOf));
-	expect(last().text).toBe("Saved 2 of 4. The others didn't load. They are still selected.");
+	expect(last().text).toBe("Downloaded 2 of 4. The others didn't load. They are still selected.");
 
 	device.failWith = 'BAD_CONTENT';
 	expect(await downloadAll(pins)).toHaveLength(4);
-	expect(last().text).toMatch(/^Nothing was saved\./);
+	expect(last().text).toMatch(/^Nothing was downloaded\./);
 
 	device.calls.length = 0;
 	device.failWith = 'STORAGE_FULL';
 	expect(await downloadAll(pins)).toHaveLength(4);
 	expect(device.calls).toHaveLength(1);
-	expect(last().text).toBe("Nothing was saved. The phone's storage is full.");
+	expect(last().text).toBe("Nothing was downloaded. The phone's storage is full.");
 
 	device.failWith = 'ROUTE_DOWN';
 	await downloadAll(pins);
-	expect(last().text).toBe("Nothing was saved. Pinterest can't be reached right now.");
+	expect(last().text).toBe("Nothing was downloaded. Pinterest can't be reached right now.");
 
 	device.failWith = null;
 	expect(await downloadAll(pins, (n) => n < 3)).toHaveLength(1);
-	expect(last().text).toBe('Saved 3 of 4. Stopped.');
+	expect(last().text).toBe('Downloaded 3 of 4. Stopped.');
 });
 
 test('a video that has no file is saved as a picture, and the message says so', async () => {
 	const video = (type: 'mp4' | 'hls') => ({ url: `https://v1.pinimg.com/a.${type}`, type, durationMs: 1000, w: 1, h: 1 });
 	const stream = { ...video('hls'), url: 'https://v1.pinimg.com/videos/iht/hls/a/b.m3u8' };
 	await downloadAll([samplePin(1, { video: stream })]);
-	expect(last().text).toBe('Saved it to the gallery, in Pinfold.');
+	expect(last().text).toBe('Downloaded to your gallery.');
 	fakes.device.noVideoFile = true;
 	await downloadAll([samplePin(1, { video: stream })]);
 	expect(fakes.device.calls.map((c) => (c.args as { type: string }).type)).toEqual(['video', 'video', 'image']);
-	expect(last().text).toBe('Saved it to the gallery, in Pinfold. One video was saved as a picture.');
+	expect(last().text).toBe('Downloaded to your gallery. One video was downloaded as a picture.');
 
 	fakes.device.noVideoFile = false;
 	fakes.device.calls.length = 0;
 	await downloadAll([samplePin(1, { video: video('mp4') }), samplePin(2, { video: video('hls') })]);
 	expect(fakes.device.calls.map((c) => (c.args as { type: string }).type)).toEqual(['video', 'image']);
-	expect(last().text).toBe('Saved all 2 to the gallery, in Pinfold. One video was saved as a picture.');
+	expect(last().text).toBe('Downloaded all 2 to your gallery. One video was downloaded as a picture.');
 });
 
 test('a shared file can be read back with every pin in order', async () => {
@@ -189,6 +189,6 @@ test('more than 500 pins do not fit in a shared file, and nothing is sent', asyn
 	await library.createCollection('Huge', range(0, 501).map((n) => samplePin(n)));
 	const huge = library.collections.find((c) => c.name === 'Huge')!;
 	await shareAsFile(huge);
-	expect(last().text).toBe('A file can hold 500 pins. This collection has 501.');
+	expect(last().text).toBe('A file can hold 500 pictures. This collection has 501.');
 	expect(fakes.device.calls).toEqual([]);
 });

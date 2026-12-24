@@ -191,14 +191,15 @@
 		<PinGrid
 			{list}
 			filtered={false}
+			folds={false}
 			screenKey={key}
 			label={name}
 			{selected}
 			onselect={choose}
 			onmenu={(pin) => (menuPin = pin)}
 			empty={all
-				? { text: t('library.empty'), action: t('library.find'), href: '/search' }
-				: { text: t('library.collectionEmpty'), action: t('library.addFromAll'), href: '/library/all' }}
+				? { text: t('library.empty'), print: true, action: t('library.find'), href: '/search' }
+				: { text: t('library.collectionEmpty'), print: true, action: t('library.addFromAll'), href: '/library/all' }}
 		/>
 	{/if}
 </main>

@@ -79,12 +79,13 @@ test('first run: every address leads to the welcome screen, no request is made, 
 	await page.getByRole('button', { name: 'tattoos' }).click();
 	expect(await page.getByRole('button', { name: 'recipes' }).getAttribute('aria-pressed')).toBe('true');
 	await page.getByRole('button', { name: 'Continue with 1' }).click();
-	await heading(page, 'Home');
+	// What another app sent meanwhile was kept until now.
+	await arrive(page, '/pin/55');
 	const { setting: kept, follow: followed } = await page.evaluate(() => window.__pinfold.store.dump());
 	expect(kept).toEqual({ onboarded: 'true' });
 	expect(Object.keys(followed)).toEqual(['topic:recipes']);
-	// What another app sent meanwhile was kept until now.
-	await page.getByRole('dialog', { name: 'Open this pin?' }).waitFor();
+	await nativeBack(page);
+	await heading(page, 'Home');
 	expect(problems).toEqual([]);
 	await close();
 });
@@ -214,29 +215,44 @@ test('more screens than the browser keeps', async () => {
 	await close();
 });
 
-test('links from other apps are shown before anything happens; Back closes the preview', async () => {
+test('scrolled content does not run under the clock, and the picture page still starts behind it', async () => {
+	const { page, close } = await open('/', USED);
+	await page.locator('main li').first().waitFor();
+	const strip = () => page.evaluate(() => {
+		document.documentElement.style.setProperty('--safe-area-inset-top', '30px');
+		const { content, height, position } = getComputedStyle(document.body, '::before');
+		return content === 'none' ? null : [height, position];
+	});
+	expect(await strip()).toEqual(['30px', 'fixed']);
+	await page.locator('main li a.cover').first().evaluate((a) => (a as HTMLElement).click());
+	await page.waitForURL('**/pin/**');
+	await expect.poll(strip).toBe(null);
+	await close();
+});
+
+test('links from other apps open, words are asked about first, and Back closes the question', async () => {
 	const { page, problems, close } = await open('/', USED);
 	await heading(page, HOME);
-	await send(page, { kind: 'text', value: 'Look at https://www.pinterest.com/pin/123456/' });
-	const sheet = page.getByRole('dialog');
-	await sheet.getByText('Pin 123456').waitFor();
-	expect([await at(page), await lookups(page)]).toEqual(['/', 0]);
+	await send(page, { kind: 'text', value: 'small garden' });
+	const sheet = page.getByRole('dialog', { name: 'Search for this?' });
+	await sheet.getByText('small garden').waitFor();
+	expect(await at(page)).toBe('/');
 	await nativeBack(page);
 	await sheet.waitFor({ state: 'detached' });
 	expect(await at(page)).toBe('/');
 
-	await send(page, { kind: 'text', value: 'https://pin.it/abc123' });
-	await sheet.getByText('Look up this link?').waitFor();
-	await page.waitForTimeout(100);
-	expect(await lookups(page)).toBe(0);
+	await send(page, { kind: 'text', value: 'Look at https://www.pinterest.com/pin/123456/' });
+	await arrive(page, '/pin/123456');
+	await nativeBack(page);
+	await arrive(page, '/');
+
 	await page.evaluate(() => (window.__pinfold.router.failWith = 'ROUTE_DOWN'));
-	await sheet.getByRole('button', { name: 'Look up' }).click();
-	await sheet.getByRole('alert').waitFor();
+	await send(page, { kind: 'text', value: 'https://pin.it/abc123' });
+	await page.locator('.toast').getByText("Pinterest can't be reached right now.").waitFor();
+	expect(await at(page)).toBe('/');
 	await page.evaluate(() => (window.__pinfold.router.failWith = null));
-	await sheet.getByRole('button', { name: 'Try again' }).click();
-	await sheet.getByRole('button', { name: 'Open' }).click();
+	await send(page, { kind: 'text', value: 'https://pin.it/abc123' });
 	await arrive(page, '/pin/23292123068924021');
-	expect(await page.evaluate(() => window.__pinfold.router.requests.filter((r) => r.kind === 'short-link').length)).toBe(2);
 	await nativeBack(page);
 	await arrive(page, '/');
 
@@ -276,7 +292,7 @@ test('a screen that throws does not stop the others, and can be tried again', as
 
 test('an address the app does not have', async () => {
 	const { page, close } = await open('/nowhere', USED);
-	await heading(page, 'There is nothing here');
+	await heading(page, "This page doesn't exist.");
 	await page.getByRole('button', { name: 'Go to Home' }).click();
 	await arrive(page, '/');
 	await close();
@@ -292,26 +308,25 @@ test('theme and accent follow the settings', async () => {
 
 test('an instance that can no longer be used is asked about, and never replaced', async () => {
 	const { page, close } = await open('/', { ...USED, route: { config: null, blocked: 'retired-instance' } });
-	const sheet = page.getByRole('dialog', { name: 'Pinterest or an instance?' });
+	const sheet = page.getByRole('dialog', { name: 'Where should pictures come from?' });
 	await sheet.getByText('The instance you used no longer works.').waitFor();
 	await send(page, { kind: 'text', value: 'https://www.pinterest.com/pin/1/' });
 	expect(await page.getByRole('dialog').count()).toBe(1);
 	await page.keyboard.press('Escape');
-	await page.getByRole('dialog', { name: 'Open this pin?' }).waitFor();
-	expect(await lookups(page)).toBe(0);
+	await arrive(page, '/pin/1');
 	await close();
 });
 
 test('one tap goes on without an instance, or leads to picking another', async () => {
 	const { page, close } = await open('/', { ...USED, route: { config: null, blocked: 'damaged' } });
-	const sheet = page.getByRole('dialog', { name: 'Pinterest or an instance?' });
-	await sheet.getByText(/Your old setting for loading pictures no longer works\..*Pinterest itself, which then sees your internet address/).waitFor();
-	await sheet.getByRole('button', { name: 'Pick an instance' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Where should pictures come from?' });
+	await sheet.getByText(/The way you used before no longer works\. Pinterest is the simplest, but it sees your internet address/).waitFor();
+	await sheet.getByRole('button', { name: 'A Binternet instance' }).click();
 	await arrive(page, '/settings/instance');
 	await page.reload();
-	await page.getByRole('button', { name: 'Go on without' }).waitFor();
+	await page.getByRole('button', { name: 'Use Pinterest' }).waitFor();
 	await page.goBack();
-	await sheet.getByRole('button', { name: 'Use Pinterest' }).click();
+	await sheet.getByRole('button', { name: 'Pinterest', exact: true }).click();
 	await sheet.waitFor({ state: 'detached' });
 	await page.locator('[data-pin]').first().waitFor();
 	await close();
@@ -402,14 +417,14 @@ test.each(LOOKS)('$theme at $textScale x text: axe, control sizes, nothing wider
 		{ name: 'topics', open: () => open('/welcome?step=topics', { store: look }, { textScale }), ready: 'What do you like?' },
 		{ name: 'incoming', open: () => open('/', { store: look }, { textScale }), ready: HOME },
 		{ name: 'instance', open: () => open('/', { store: [...look, setting('onboarded', true)], route: { config: null, blocked: 'damaged' } }, { textScale }), ready: HOME },
-		{ name: 'missing', open: () => open('/nowhere', { store: look }, { textScale }), ready: 'There is nothing here' },
+		{ name: 'missing', open: () => open('/nowhere', { store: look }, { textScale }), ready: "This page doesn't exist." },
 		{ name: 'storage', open: () => withOld({}, { store: look }, failing('failReads', 'STORAGE_ERROR'), { textScale, colorScheme: theme === 'light' ? 'light' : 'dark' }), ready: "Pinfold can't open your library" },
 		{ name: 'move', open: () => withOld({ 'pinfold-favorites': JSON.stringify(oldPins(8)), 'pinfold-collages': JSON.stringify([{ id: 'a', name: 'Kitchen', pins: oldPins(2) }]) }, FRESH, failing('failWrites', 'STORAGE_FULL'), { textScale, colorScheme: theme === 'light' ? 'light' : 'dark' }), ready: "Your library isn't moved yet" }
 	];
 	for (const { name, open: start, ready } of opened) {
 		const { page, close } = await start();
 		await page.getByText(ready).first().waitFor();
-		if (name === 'incoming') await send(page, { kind: 'text', value: 'https://pin.it/abc123' });
+		if (name === 'incoming') await send(page, { kind: 'text', value: 'small garden paths' });
 		if (name === 'topics') for (const t of ['nature', 'baking']) await page.getByRole('button', { name: t }).click();
 		if (name === 'incoming' || name === 'instance') await page.getByRole('dialog').waitFor();
 		await page.waitForTimeout(name === 'move' ? 1500 : 600);

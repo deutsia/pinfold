@@ -16,6 +16,7 @@ final class Env {
     SSLSocketFactory ssl;
     X509TrustManager trust;
     BooleanSupplier online = () -> true;
+    BooleanSupplier metered = () -> false;
     /** Used by .onion and .i2p instances. */
     int torPort = 9050;
     int i2pPort = 4444;

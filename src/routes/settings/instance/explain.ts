@@ -3,11 +3,11 @@ import { t } from '$lib/i18n/index.svelte.ts';
 import { hostOf, netOf, type InstanceNet } from '$lib/instance.ts';
 import type { ImageForm, RouterCode } from '$lib/native/index.ts';
 
-/** The I2P one could not be tried. The others were found working in December 2026. */
+/** The first two work on every phone, the last one only with an I2P app. It could not be tried; the others were found working in December 2026. */
 export const KNOWN_INSTANCES: { base: string; images: ImageForm }[] = [
-	{ base: 'http://proxyrr4qmb46amdiufytunrs6joupqzedxgakcgddmbwbawjk7a.b32.i2p', images: 'path' },
 	{ base: 'https://bn.opnxng.com', images: 'query' },
-	{ base: 'https://binternet.ducks.party', images: 'query' }
+	{ base: 'https://binternet.ducks.party', images: 'query' },
+	{ base: 'http://proxyrr4qmb46amdiufytunrs6joupqzedxgakcgddmbwbawjk7a.b32.i2p', images: 'path' }
 ];
 
 export const needs = (net: InstanceNet): string | null =>
@@ -16,13 +16,17 @@ export const needs = (net: InstanceNet): string | null =>
 export const operatorSees = (base: string) =>
 	t(netOf(base) === 'web' ? 'instance.sees' : 'instance.seesLess');
 
-export function testText(base: string, code: RouterCode | null, ms: number): string {
+/** What people type: without the start, or with a slash at the end. */
+export function wholeAddress(typed: string): string {
+	const text = typed.trim().replace(/\/+$/, '');
+	if (text === '' || /^[a-z][a-z\d+.-]*:\/\//i.test(text)) return text;
+	return `${/^[^/:]+\.(?:i2p|onion)(?:[:/]|$)/i.test(text) ? 'http' : 'https'}://${text}`;
+}
+
+/** Why an instance was not turned on. */
+export function whyNot(base: string, code: RouterCode | null): string {
 	const net = netOf(base);
 	switch (code) {
-		case null:
-			return t('instance.works', {
-				count: { value: Math.max(0.1, ms / 1000), as: { minimumFractionDigits: 1, maximumFractionDigits: 1 } }
-			});
 		case 'ROUTE_DOWN':
 			return t(net === 'web' ? 'instance.noAnswer' : net === 'i2p' ? 'instance.noAnswerI2p' : 'instance.noAnswerTor');
 		case 'OFFLINE':

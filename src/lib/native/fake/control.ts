@@ -33,6 +33,8 @@ export interface FakeControl {
 		testCode: RouterCode | null;
 		readonly requests: { kind: RequestKind; url: string }[];
 		readonly prefetched: string[];
+		cacheBytes: number;
+		readonly kept: { urls: string[]; all?: boolean }[];
 	};
 	store: {
 		failWrites: StoreCode | null;

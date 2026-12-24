@@ -54,7 +54,7 @@ test('profile to board to its last pin, and back to the same place each time wit
 	await link.click();
 
 	await page.getByRole('heading', { level: 1, name: 'Letters 19' }).waitFor();
-	await page.getByText('704 pins').waitFor();
+	await page.getByText('704 pictures').waitFor();
 	expect(await page.getByRole('heading', { level: 1, name: 'Letters 19' }).count()).toBe(1);
 	expect(await y(page)).toBe(0);
 	const last = 25 * BOARD_PAGES;
@@ -83,7 +83,7 @@ test('profile to board to its last pin, and back to the same place each time wit
 	await page.getByRole('link', { name: /Letters 19/ }).click();
 	await page.waitForURL('**/board-19');
 	await page.locator('li').first().waitFor();
-	expect(await y(page)).toBe(0);
+	await expect.poll(() => y(page)).toBe(0);
 	expect(problems).toEqual([]);
 	await close();
 });
@@ -130,7 +130,7 @@ test('parts fail alone: profile, boards, sections and pins', async () => {
 	await page.getByRole('heading', { name: 'Studio Alder' }).waitFor();
 
 	await fail(page, { BoardResource: 'TIMEOUT', BoardSectionsResource: 'TIMEOUT' });
-	await page.getByRole('link', { name: /Spring table/ }).click();
+	await page.getByRole('link', { name: /^Spring table 1 / }).click();
 	await page.waitForURL(`**${BOARD}`);
 	await page.locator('li').first().waitFor();
 	await page.getByText('This is taking too long.').waitFor();
@@ -158,10 +158,10 @@ test('boards that need an account: the pins open by themselves and the tab says 
 	await fail(page, { BoardsFeedResource: { status: 412, body } });
 	await enter(page, PERSON);
 	await page.locator('[data-pin]').first().waitFor();
-	expect(await page.getByRole('tab', { name: 'Pins' }).getAttribute('aria-selected')).toBe('true');
+	expect(await page.getByRole('tab', { name: 'Pictures' }).getAttribute('aria-selected')).toBe('true');
 	await page.getByRole('tab', { name: 'Boards' }).click();
 	await page.getByText('only to people with an account').waitFor();
-	await page.getByRole('button', { name: 'See pins' }).click();
+	await page.getByRole('button', { name: 'See pictures' }).click();
 	await page.locator('[data-pin]').first().waitFor();
 	await close();
 });
@@ -169,7 +169,7 @@ test('boards that need an account: the pins open by themselves and the tab says 
 const KINDS: [string, unknown, RegExp][] = [
 	['offline', 'OFFLINE', /No connection\./],
 	['route-down', 'ROUTE_DOWN', /Pinterest can't be reached right now\./],
-	['route-blocked', 'BLOCKED', /Your instance setting needs a look\./],
+	['route-blocked', 'BLOCKED', /Pictures are paused\./],
 	['not-on-route', 'NOT_ON_ROUTE', /This doesn't work with an instance\./],
 	['refused', { status: 429, body: '' }, /Pinterest isn't answering right now\./],
 	['unreadable', { status: 200, body: '{}' }, /Pinfold couldn't read what Pinterest sent\./],
@@ -211,7 +211,7 @@ test('a hidden person: nothing is asked, a notice says so, and one tap shows the
 	await close();
 });
 
-test('follow and unfollow, the note about it once, and a failed write is not shown as followed', async () => {
+test('follow and unfollow, a note says what it does, and a failed write is not shown as followed', async () => {
 	const { page, close } = await begin();
 	await enter(page, BOARD);
 	const follow = page.getByRole('button', { name: 'Follow', exact: true });
@@ -223,11 +223,30 @@ test('follow and unfollow, the note about it once, and a failed write is not sho
 	expect(await follow.count()).toBe(1);
 	await page.evaluate(() => void (window.__pinfold.store.failWrites = null));
 	await follow.click();
-	await page.getByText("New pictures show up on Home. They aren't notified.").waitFor();
+	await page.getByText('New pictures from Spring table will show up on Home').waitFor();
 	const saved = await page.evaluate(() => Object.values(window.__pinfold.store.dump().follow).map((v) => JSON.parse(v).value));
 	expect(saved).toMatchObject([{ kind: 'board', board: { id: '500', name: 'Spring table', slug: 'board-0' } }]);
 	await page.getByRole('button', { name: 'Following' }).click();
 	await follow.waitFor();
+	// It would no longer be true.
+	await page.locator('.toast').waitFor({ state: 'detached' });
+	await close();
+});
+
+test('a whole board becomes a collection', async () => {
+	const { page, problems, close } = await begin();
+	await enter(page, BOARD);
+	await page.locator('li').first().waitFor();
+	await page.getByRole('button', { name: 'More actions' }).click();
+	await page.getByRole('button', { name: 'Save as a collection' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Save as a collection' });
+	await sheet.getByRole('button', { name: `Save ${25 * BOARD_PAGES} pictures` }).click({ timeout: 20_000 });
+	await page.locator('.toast').getByRole('button', { name: 'Open' }).click();
+	await page.waitForURL('**/library/*');
+	await page.getByRole('heading', { name: 'Spring table' }).waitFor();
+	const { pin, collection } = await page.evaluate(() => window.__pinfold.store.dump());
+	expect([Object.keys(pin).length, Object.keys(collection).length]).toEqual([25 * BOARD_PAGES, 1]);
+	expect(problems).toEqual([]);
 	await close();
 });
 
@@ -255,7 +274,7 @@ const SCREENS: { name: string; path: string; fails?: Record<string, unknown>; th
 	{ name: 'person', path: PERSON, then: (p) => p.locator('[data-board]').first().waitFor() },
 	{
 		name: 'person-pins', path: PERSON, then: async (p) => {
-			await p.getByRole('tab', { name: 'Pins' }).click();
+			await p.getByRole('tab', { name: 'Pictures' }).click();
 			await p.locator('li').first().waitFor();
 		}
 	},

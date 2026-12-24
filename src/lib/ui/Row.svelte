@@ -51,7 +51,6 @@
 		display: flex;
 		align-items: center;
 		min-height: 56px;
-		border-bottom: 1px solid var(--line);
 	}
 	.two {
 		min-height: 64px;

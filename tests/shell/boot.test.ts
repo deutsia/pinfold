@@ -51,7 +51,7 @@ test('the button stores that it was tapped, and only then lets Pinterest be aske
 	expect(order.slice(0, 2)).toEqual(['write', 'route']);
 	expect(s.app.firstRun).toBe(false);
 	expect(s.app.route?.config).toEqual({ mode: 'direct' });
-	expect(s.settings.current).toMatchObject({ onboarded: true, history: 'off', recentSearches: false, hideAi: true });
+	expect(s.settings.current).toMatchObject({ onboarded: true, history: 'off', recentSearches: true, hideAi: true });
 	// Only what was tapped counts as chosen, so the rest can still be offered in its place.
 	expect(s.fakes.store.dump().setting).toEqual({ onboarded: 'true' });
 });
@@ -120,9 +120,8 @@ const MB = 1024 * 1024;
 
 test.each([
 	['nothing chosen', [], { maxBytes: 250 * MB, clearOnStart: true }],
-	['history kept', [setting('history', 'keep')], { maxBytes: 250 * MB, clearOnStart: false }],
-	['history kept, emptying asked for', [setting('history', 'keep'), setting('clearCacheOnStart', true)], { maxBytes: 250 * MB, clearOnStart: true }],
-	['emptying switched off', [setting('clearCacheOnStart', false), setting('cacheMb', 0)], { maxBytes: 0, clearOnStart: false }]
+	['history kept', [setting('history', 'keep')], { maxBytes: 250 * MB, clearOnStart: true }],
+	['pictures kept, with a limit from before', [setting('clearCacheOnStart', false), setting('cacheMb', 0)], { maxBytes: 250 * MB, clearOnStart: false }]
 ])('stored pictures: %s', async (_name, store, sent) => {
 	const s = await start({ store });
 	await s.boot();

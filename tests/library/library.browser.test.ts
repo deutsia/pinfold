@@ -81,10 +81,10 @@ test('removing from a collection by the menu keeps the pin, and undo puts it bac
 	await actionsOf(page, 1);
 	await button(page, 'Remove from Kitchen').click();
 	await message(page).getByText('Removed from Kitchen. Still in All saved.').waitFor();
-	await page.getByText('30 pins').waitFor();
+	await page.getByText('30 pictures').waitFor();
 	expect(await stored(page, 'pin')).toHaveLength(248);
 	await button(page, 'Undo').click();
-	await page.getByText('31 pins').waitFor();
+	await page.getByText('31 pictures').waitFor();
 	expect(await members(page, collectionKey(0))).toEqual(before);
 	expect(problems).toEqual([]);
 	await close();
@@ -93,8 +93,8 @@ test('removing from a collection by the menu keeps the pin, and undo puts it bac
 test('selecting: back ends it, all can be chosen, removal asks first and can be undone', async () => {
 	const { page, problems, close } = await open('/library/all', { ...mockLibrary, pins: 60, collections: [['Kitchen', range(0, 20)]] });
 	await button(page, 'Select').click();
-	await page.getByRole('heading', { name: 'Select pins' }).waitFor();
-	expect(await button(page, 'Remove selected pins').isDisabled()).toBe(true);
+	await page.getByRole('heading', { name: 'Select pictures' }).waitFor();
+	expect(await button(page, 'Remove selected pictures').isDisabled()).toBe(true);
 	await page.getByRole('checkbox').nth(1).click();
 	await page.getByRole('heading', { name: '1 selected' }).waitFor();
 	await button(page, 'Go back').click();
@@ -105,14 +105,14 @@ test('selecting: back ends it, all can be chosen, removal asks first and can be 
 	await button(page, 'Select all').click();
 	await page.getByRole('heading', { name: '60 selected' }).waitFor();
 	await page.getByRole('checkbox').nth(0).click();
-	await button(page, 'Remove selected pins').click();
+	await button(page, 'Remove selected pictures').click();
 	await button(page, 'Cancel').click();
 	await closed(page);
 	expect(await stored(page, 'pin')).toHaveLength(60);
 	const before = await page.evaluate(() => window.__pinfold.store.dump());
-	await button(page, 'Remove selected pins').click();
-	await button(page, 'Remove 59 pins').click();
-	await message(page).getByText('Removed 59 pins from Library').waitFor();
+	await button(page, 'Remove selected pictures').click();
+	await button(page, 'Remove 59 pictures').click();
+	await message(page).getByText('Removed 59 pictures from Library').waitFor();
 	expect(await stored(page, 'pin')).toEqual([idOf(0)]);
 	expect(await members(page, collectionKey(0))).toEqual([idOf(0)]);
 	await button(page, 'Undo').click();
@@ -129,24 +129,24 @@ test('downloads report failures truthfully and leave the failed pins selected', 
 	await button(page, 'Select').click();
 	for (const n of [0, 1, 2]) await page.getByRole('checkbox').nth(n).click();
 	await page.evaluate(() => (window.__pinfold.device.failWith = 'BAD_CONTENT'));
-	await button(page, 'Download selected pins').click();
-	await message(page).getByText("Nothing was saved. The others didn't load.", { exact: false }).waitFor();
+	await button(page, 'Download selected pictures').click();
+	await message(page).getByText("Nothing was downloaded. The others didn't load.", { exact: false }).waitFor();
 	await page.getByRole('heading', { name: '3 selected' }).waitFor();
 	await page.evaluate(() => (window.__pinfold.device.failWith = null));
-	await button(page, 'Download selected pins').click();
-	await message(page).getByText('Saved all 3 to the gallery, in Pinfold.').waitFor();
+	await button(page, 'Download selected pictures').click();
+	await message(page).getByText('Downloaded all 3 to your gallery.').waitFor();
 	await page.getByRole('heading', { name: 'Kitchen' }).waitFor();
 	await close();
 });
 
-test('selected pins go to another collection or a new one', async () => {
+test('selected pictures go to another collection or a new one', async () => {
 	const { page, close } = await open(KITCHEN);
 	await button(page, 'Select').click();
 	for (const n of [0, 1]) await page.getByRole('checkbox').nth(n).click();
 	await button(page, 'Add to a collection').click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Balcony' }).click();
 	await closed(page);
-	await message(page).getByText('Added 2 pins to Balcony').waitFor();
+	await message(page).getByText('Added 2 pictures to Balcony').waitFor();
 	expect((await members(page, collectionKey(2))).slice(0, 3)).toEqual([1, 2, 4].map(idOf));
 
 	await button(page, 'Select').click();
@@ -155,7 +155,7 @@ test('selected pins go to another collection or a new one', async () => {
 	await page.getByRole('dialog').getByRole('button', { name: 'New collection' }).click();
 	await page.getByLabel('Name of the collection').fill('Garden');
 	await button(page, 'Create and add').click();
-	await message(page).getByText('Added 1 pin to Garden').waitFor();
+	await message(page).getByText('Added 1 picture to Garden').waitFor();
 	await close();
 });
 
@@ -179,7 +179,7 @@ test('rename, share, and delete with undo', async () => {
 	const before = await members(page, collectionKey(0));
 	await button(page, 'More for this collection').click();
 	await button(page, /^Delete collection/).click();
-	await message(page).getByText('Cooking is deleted. Its pins are still in All saved.').waitFor();
+	await message(page).getByText('Cooking is deleted. Its pictures are still in All saved.').waitFor();
 	await expect.poll(() => path(page)).toBe('/library');
 	expect(await page.getByRole('link', { name: 'Cooking' }).count()).toBe(0);
 	await button(page, 'Undo').click();
@@ -234,12 +234,12 @@ test('search looks on the phone only and survives going to a pin and back', asyn
 	await field.fill('kitch');
 	await page.getByRole('link', { name: 'Kitchen' }).waitFor();
 	await field.fill('yellow tulips');
-	await page.getByRole('heading', { name: '31 pins' }).waitFor();
+	await page.getByRole('heading', { name: '31 pictures' }).waitFor();
 	expect(await requests()).toEqual([]);
 	await page.locator('main li a').first().click();
 	await expect.poll(() => path(page)).toMatch(/^\/pin\//);
 	await page.goBack();
-	await page.getByRole('heading', { name: '31 pins' }).waitFor();
+	await page.getByRole('heading', { name: '31 pictures' }).waitFor();
 	expect(await field.inputValue()).toBe('yellow tulips');
 	await field.fill('submarine');
 	await page.getByText('Nothing saved for “submarine”.').waitFor();
@@ -253,7 +253,7 @@ test('recently viewed: off records nothing until it is turned on; clearing asks;
 	const off = await open('/library/recent');
 	await off.page.getByText('Want to find pictures again?').waitFor();
 	await button(off.page, 'Turn on').click();
-	await off.page.getByText('Pins you open appear here.').waitFor();
+	await off.page.getByText('Pictures you open appear here.').waitFor();
 	expect(await off.page.evaluate(() => window.__pinfold.store.dump().setting.history)).toBe('"keep"');
 	await off.close();
 
@@ -286,7 +286,7 @@ test('recently viewed: off records nothing until it is turned on; clearing asks;
 	expect(await stored(page, 'history')).toHaveLength(199);
 	await page.getByRole('button', { name: 'Clear', exact: true }).click();
 	await button(page, 'Clear the list').click();
-	await page.getByText('Pins you open appear here.').waitFor();
+	await page.getByText('Pictures you open appear here.').waitFor();
 	expect(await stored(page, 'history')).toEqual([]);
 	expect(await stored(page, 'pin')).toHaveLength(248);
 	expect(problems).toEqual([]);
@@ -308,7 +308,7 @@ test('a file is shown before anything is saved or sent, and lands in the library
 	await go(page, 'Import');
 	await page.evaluate((t) => (window.__pinfold.device.importText = t), collectionFile(60, 'Kitchen'));
 	await button(page, 'Choose a file').click();
-	await page.getByText('60 pins, 12 of them new to your library.').waitFor();
+	await page.getByText('60 pictures, 12 of them new to your library.').waitFor();
 	expect(await page.getByLabel('Name of the collection').inputValue()).toBe('Kitchen 2');
 	expect(await page.locator('main img').count()).toBe(0);
 	expect(await stored(page, 'collection')).toHaveLength(5);
@@ -333,11 +333,11 @@ test('a backup says what is in it, and its look is only taken when wanted', asyn
 	const { page, close } = await open('/import');
 	await page.evaluate((t) => (window.__pinfold.device.importText = t), backupFile());
 	await button(page, 'Choose a file').click();
-	await page.getByRole('heading', { name: 'A Pinfold backup' }).waitFor();
-	expect((await page.locator('dl').innerText()).replace(/\n+/g, ' ')).toBe('Pins 60, 52 new Collections 1 Followed 1 Hidden people 1');
+	await page.getByRole('heading', { name: 'Your backup' }).waitFor();
+	expect((await page.locator('dl').innerText()).replace(/\n+/g, ' ')).toBe('Pictures 60, 52 new Collections 1 Followed 1 Hidden people 1');
 	await page.getByText("1 entry couldn't be read and will be left out.").waitFor();
 	await page.getByRole('switch').click();
-	await button(page, 'Import all of it').click();
+	await button(page, 'Add to my library').click();
 	await page.getByRole('link', { name: 'Garden' }).waitFor();
 	const dump = await page.evaluate(() => window.__pinfold.store.dump());
 	expect(Object.keys(dump.pin)).toHaveLength(300);
@@ -347,16 +347,16 @@ test('a backup says what is in it, and its look is only taken when wanted', asyn
 
 test('a code from outside asks before each request, and the way back does not import again', async () => {
 	const { page, problems, close } = await open('/import?code=abcde');
-	await page.getByRole('heading', { name: 'Get this collection?' }).waitFor();
+	await page.getByRole('heading', { name: 'Look for this collection?' }).waitFor();
 	await page.getByText('see your internet address', { exact: false }).waitFor();
 	const requests = () => page.evaluate(() => window.__pinfold.router.requests.map((r) => r.kind));
 	await page.waitForTimeout(200);
 	expect(await requests()).toEqual([]);
-	await button(page, 'Get the collection').click();
-	await button(page, 'Save 2 pins').waitFor();
+	await button(page, 'Look for it').click();
+	await button(page, 'Save 2 pictures').waitFor();
 	expect(await requests()).toEqual(['legacy-share', 'api', 'api']);
 	expect(await stored(page, 'collection')).toHaveLength(5);
-	await button(page, 'Save 2 pins').click();
+	await button(page, 'Save 2 pictures').click();
 	await page.getByRole('heading', { name: 'Shared collage' }).waitFor();
 	expect(await stored(page, 'collection')).toHaveLength(6);
 	expect(problems).toEqual([]);
@@ -365,18 +365,18 @@ test('a code from outside asks before each request, and the way back does not im
 
 const KINDS = [
 	['OFFLINE', 'No connection.'], ['ROUTE_DOWN', "paste.rs can't be reached right now."], ['TIMEOUT', 'This is taking too long.'],
-	['BLOCKED', 'Your instance setting needs a look.'], ['NOT_ALLOWED', "paste.rs sent something Pinfold can't use."]
+	['BLOCKED', 'Pictures are paused.'], ['NOT_ALLOWED', "paste.rs sent something Pinfold can't use."]
 ] as const;
 test('every way the code can fail is named', async () => {
 	const { page, close } = await app.open('/import?code=abcde', { seed: seedOf({ pins: 1 }) });
 	await page.getByText('Like any website, both can see your internet address and what you load.').waitFor();
 	for (const [code, text] of KINDS) {
 		await page.evaluate((c) => (window.__pinfold.router.failWith = c), code);
-		await button(page, /^(Get the collection|Try again)$/).click();
+		await button(page, /^(Look for it|Try again)$/).click();
 		await page.getByText(text).first().waitFor();
 		if (code !== 'BLOCKED') continue;
 		await page.reload();
-		await button(page, 'Get the collection').waitFor();
+		await button(page, 'Look for it').waitFor();
 	}
 	await close();
 });
@@ -388,19 +388,19 @@ test('pins of an old code: refused, unreadable and gone pins are told apart, not
 			kind === 'legacy-share' ? { status: 200, body: JSON.stringify({ n: 'Old', p: ['11', '12', '13', 'e1_short'] }) } : status === 0 ? null : { status: status as number, body: body as string };
 	}, [status, body] as const);
 	await answer(403);
-	await button(page, 'Get the collection').click();
+	await button(page, 'Look for it').click();
 	await page.getByText("Pinterest isn't answering right now.").waitFor();
-	await page.getByText('0 of 3 pins').waitFor();
+	await page.getByText('0 of 3 pictures').waitFor();
 	await button(page, "Cancel").click();
 	await page.getByLabel('Link or code').fill('pinfold://import/abcde');
 	await answer(200, '{"x":1}');
 	await button(page, 'Continue').click();
-	await button(page, 'Get the collection').click();
+	await button(page, 'Look for it').click();
 	await page.getByText("Pinfold couldn't read what Pinterest sent.").waitFor();
 	await answer(0);
 	await button(page, 'Try again').click();
-	await button(page, 'Save 3 pins').waitFor();
-	await page.getByText('Found 3 of 4 pins.').waitFor();
+	await button(page, 'Save 3 pictures').waitFor();
+	await page.getByText('Found 3 of 4 pictures.').waitFor();
 	await page.getByText("1 entry couldn't be read and will be left out.").waitFor();
 	await close();
 });
@@ -410,7 +410,7 @@ test('an instance cannot fetch old codes, and that is said before anything is se
 		seed: { ...seedOf({}), route: { config: { mode: 'instance', base: 'https://pins.example.org', images: 'query' } } }
 	});
 	await page.getByText("This doesn't work with an instance.").waitFor();
-	expect(await button(page, 'Get the collection').count()).toBe(0);
+	expect(await button(page, 'Look for it').count()).toBe(0);
 	expect(await page.evaluate(() => window.__pinfold.router.requests)).toEqual([]);
 	await close();
 });

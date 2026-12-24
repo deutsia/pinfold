@@ -147,7 +147,6 @@ export class Feed {
 		if (this.#quiet || this.#waiting || !shown) return;
 		this.#refreshes++;
 		const next = (this.#quiet = this.#makeAll());
-		this.quietError = null;
 		await next.start();
 		// The user was faster.
 		if (this.#quiet !== next) return;
@@ -156,6 +155,7 @@ export class Feed {
 			this.quietError = next.error;
 			return;
 		}
+		this.quietError = null;
 		const have = new Set(shown.list.items.map((p) => p.id));
 		const count = next.items.filter((p) => !have.has(p.id)).length;
 		if (count === 0) return;
@@ -163,6 +163,7 @@ export class Feed {
 		this.newCount = count;
 	}
 
+	/** Loads newer pictures without touching the old ones. Also tells why those of the last time don't load. */
 	retryQuietly = () => this.#refreshQuietly();
 
 	#dropWaiting() {

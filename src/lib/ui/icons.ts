@@ -7,8 +7,9 @@ export const ICONS = {
 	close: { d: 'M6 6l12 12M18 6 6 18' },
 	more: { d: 'M12 5.5v.01M12 12v.01M12 18.5v.01', width: 2.75 },
 	settings: { d: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8v4.4M9 14.8v4.4' },
-	save: { d: 'M5 4h9l5 5v11H5zM14 4v5h5' },
-	saved: { d: 'M5 4h9l5 5v11H5z', fold: 'M14 4v5h5z' },
+	/** A picture, whose corner is folded once it is saved, like the pictures in lists. */
+	save: { d: 'M4 4h16v16H4zM4 16l4.5-4.5 4 4L15 13l5 5' },
+	saved: { d: 'M4 4h10l6 6v10H4zM4 16l4.5-4.5 4 4L15 13l5 5', fold: 'M14 4v6h6z' },
 	download: { d: 'M12 4v11M7 10.5l5 5 5-5M5 20h14' },
 	share: { d: 'M12 15V4M8 8l4-4 4 4M5 13v7h14v-7' },
 	'open-out': { d: 'M14 4h6v6M20 4l-9 9M10 6H5v13h13v-5' },

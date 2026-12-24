@@ -1,0 +1,6 @@
+• Pictures you saved can be seen without a connection
+• Opening a picture and going back is smoother
+• Save a whole board from Pinterest as a collection
+• Links to Pinterest open at once, and Share sends the picture with its link
+• Shorter Settings, clearer words
+• A Binternet instance is checked before it is used

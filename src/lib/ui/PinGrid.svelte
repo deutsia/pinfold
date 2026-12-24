@@ -35,9 +35,11 @@
 		menuExtra?: Snippet<[Pin]>;
 		/** Key of the history entry. Items and position are kept for the way back; pass loadScreen(key) to pagedList. */
 		screenKey?: string;
-		empty?: { text: string; action?: string; onaction?: () => void; href?: string };
+		empty?: { text: string; print?: boolean; action?: string; onaction?: () => void; href?: string };
 		/** False for the library and the history, which are never filtered. */
 		filtered?: boolean;
+		/** False where every picture is saved, so that marking them says nothing. */
+		folds?: boolean;
 		/** Set while choosing several pictures. */
 		selected?: ReadonlySet<PinId> | null;
 		onselect?: (pin: Pin) => void;
@@ -45,7 +47,7 @@
 		label?: string;
 	}
 	let {
-		list, onopen, onmenu, menuExtra, screenKey, empty = { text: t('list.empty') }, filtered = true,
+		list, onopen, onmenu, menuExtra, screenKey, empty = { text: t('list.empty') }, filtered = true, folds = true,
 		selected = null, onselect, label = t('list.pictures')
 	}: Props = $props();
 
@@ -109,7 +111,8 @@
 
 	function look() {
 		planned = 0;
-		if (!box) return;
+		// With another width the pictures are laid out anew first, and that needs the place from before.
+		if (!box || box.clientWidth !== width) return;
 		const now = performance.now();
 		const was = top;
 		top = measure();
@@ -280,7 +283,7 @@
 					aria-setsize={list.phase === 'end' ? items.length : -1}
 				>
 					{#if allowed(pin)}
-						<PinTile {pin} width={b.w} onopen={open} onmenu={menu} selected={selected && selected.has(pin.id)} {onselect} />
+						<PinTile {pin} width={b.w} onopen={open} onmenu={menu} {folds} selected={selected && selected.has(pin.id)} {onselect} />
 					{:else}
 						<div class="hidden type-small" data-pin={pin.id}>
 							<span>{t('pin.hiddenHere')}</span>

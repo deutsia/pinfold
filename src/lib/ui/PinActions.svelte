@@ -37,13 +37,9 @@
 
 <Sheet open={pin !== null} title={shown ? shown.title.trim() || pinName(shown) : ''} {onclose}>
 	{#if shown}
-		{#if saved}
-			<Row title={t('pin.chooseCollection')} icon="library" onclick={then(chooseCollection)} />
-			<Row title={t('pin.remove')} icon="saved" onclick={then(removePin)} />
-		{:else}
-			<Row title={t('pin.save')} icon="save" onclick={then(savePin)} />
-			<Row title={t('pin.saveTo')} icon="library" onclick={then(chooseCollection)} />
-		{/if}
+		<!-- The rows stay where they are, whether the picture is saved or not. -->
+		<Row title={t(saved ? 'pin.saved' : 'pin.save')} icon={saved ? 'saved' : 'save'} onclick={saved ? undefined : then((p) => savePin(p))} />
+		<Row title={t('pin.addTo')} icon="library" onclick={then(chooseCollection)} />
 		<Row title={downloadLabel(shown)} icon="download" onclick={then(downloadPin)} />
 		<Row title={t('pin.share')} icon="share" onclick={then(sharePin)} />
 		{@render extra?.(shown)}
@@ -57,5 +53,6 @@
 				/>
 			{/if}
 		{/if}
+		{#if saved}<Row title={t('pin.remove')} icon="delete" onclick={then(removePin)} />{/if}
 	{/if}
 </Sheet>

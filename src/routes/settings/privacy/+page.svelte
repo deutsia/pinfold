@@ -1,15 +1,14 @@
 <script lang="ts">
-	import { sentences, t } from '$lib/i18n/index.svelte.ts';
+	import { number, sentences, t } from '$lib/i18n/index.svelte.ts';
 	import { goto } from '$app/navigation';
-	import { clearsOnStart } from '$lib/app/native-settings.ts';
 	import { follows } from '$lib/data/follows.svelte.ts';
 	import { history } from '$lib/data/history.svelte.ts';
 	import type { Settings } from '$lib/data/model.ts';
 	import { searches, SEARCH_LIMIT } from '$lib/data/searches.svelte.ts';
 	import { settings } from '$lib/data/settings.svelte.ts';
 	import { HISTORY_LIMIT } from '$lib/data/tables.svelte.ts';
-	import { Device } from '$lib/native/index.ts';
-	import { Button, Confirm, Header, Sheet, Switch, toast } from '$lib/ui/index.ts';
+	import { Device, Router } from '$lib/native/index.ts';
+	import { Button, Confirm, Header, Row, Sheet, Switch, toast } from '$lib/ui/index.ts';
 	import { change, changeAppLock, changeCache, changeWindow, keepOf, keepOptions, keepPatch, type Keep } from '../change.ts';
 	import Choice from '../Choice.svelte';
 	import { questions } from '../question.svelte.ts';
@@ -36,8 +35,8 @@
 	}
 
 	function keepHistory(on: boolean) {
-		if (on) return void changeCache(keepPatch(s.historyDays === 0 ? '0' : (String(s.historyDays) as Keep)));
-		const off = () => changeCache({ history: 'off' });
+		if (on) return void change(keepPatch(s.historyDays === 0 ? '0' : (String(s.historyDays) as Keep)));
+		const off = () => change({ history: 'off' });
 		const n = history.entries.length;
 		if (n === 0) return void off();
 		question.ask({
@@ -48,7 +47,7 @@
 		});
 	}
 	function keepFor(keep: Keep) {
-		const run = () => changeCache(keepPatch(keep));
+		const run = () => change(keepPatch(keep));
 		const days = Number(keep);
 		const old = keep === 'session' || days === 0 ? 0 : history.entries.filter((e) => e.at < Date.now() - days * 86_400_000).length;
 		if (old === 0) return void run();
@@ -80,7 +79,24 @@
 	}
 	const setWindow = (patch: Partial<Pick<Settings, 'hideInRecents' | 'blockScreenshots'>>) => changeWindow(patch);
 
-	const KNOW = ['privacy.knowTracking', 'privacy.knowBackup', 'privacy.knowLock'] as const;
+	const MB = 1024 * 1024;
+	let bytes = $state(0);
+	const measure = () => Router.cacheInfo().then((i) => (bytes = i.bytes), () => (bytes = 0));
+	$effect(() => void measure());
+	const size = $derived(
+		bytes === 0 ? t('privacy.loadedNone')
+		: bytes < MB ? t('privacy.loadedLittle')
+		: number(Math.round(bytes / MB), { style: 'unit', unit: 'megabyte' })
+	);
+	async function clearLoaded() {
+		try {
+			await Router.clearCache();
+			toast(t('privacy.cleared'));
+		} catch {
+			toast(t('fail.notCleared'));
+		}
+		await measure();
+	}
 
 	let erase = $state(false);
 	let erasing = $state(false);
@@ -139,14 +155,13 @@
 		checked={s.recentSearches}
 		onchange={keepSearches}
 	/>
-	{#if s.cacheMb > 0}
-		<Switch
-			label={t('privacy.deleteLoaded')}
-			sub={t(clearsOnStart(s) ? 'privacy.deleteLoadedOn' : 'privacy.deleteLoadedOff')}
-			checked={clearsOnStart(s)}
-			onchange={(clearCacheOnStart) => changeCache({ clearCacheOnStart })}
-		/>
-	{/if}
+	<Switch
+		label={t('privacy.keepLoaded')}
+		sub={t('privacy.keepLoadedText')}
+		checked={!s.clearCacheOnStart}
+		onchange={(on) => changeCache(!on)}
+	/>
+	<Row title={t('privacy.clearLoaded')} sub={size} onclick={bytes > 0 ? clearLoaded : undefined} />
 	<Switch
 		label={t('privacy.lock')}
 		sub={t('privacy.lockText')}
@@ -176,16 +191,13 @@
 		/>
 	{/if}
 
-	<h2>{t('privacy.links')}</h2>
 	<Switch
 		label={t('privacy.askWebsite')}
-		sub={t('privacy.askWebsiteText')}
 		checked={s.askBeforeOpening}
 		onchange={(askBeforeOpening) => change({ askBeforeOpening })}
 	/>
 
-	<h2>{t('privacy.know')}</h2>
-	{#each KNOW as line (line)}<p class="know">{t(line)}</p>{/each}
+	<p class="know">{t('privacy.know')}</p>
 
 	<div class="after"><Button wide onclick={() => (erase = true)}>{t('erase.everything')}</Button></div>
 </main>
@@ -219,15 +231,14 @@
 		color: var(--ink-2);
 	}
 	.know {
-		padding-block: 4px;
+		margin-top: 16px;
 		color: var(--ink-2);
 	}
 	ul {
 		margin-block: 4px 12px;
 	}
 	li {
-		padding-block: 10px;
-		border-bottom: 1px solid var(--line);
+		padding-block: 6px;
 	}
 	.buttons {
 		display: grid;

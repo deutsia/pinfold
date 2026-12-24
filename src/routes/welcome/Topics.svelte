@@ -2,10 +2,8 @@
 	import { t } from '$lib/i18n/index.svelte.ts';
 	import { startAtHome } from '$lib/app/moves.svelte.ts';
 	import { followTopic, follows } from '$lib/data/follows.svelte.ts';
-	import { topicTitle, TOPICS } from '$lib/data/topics.ts';
-	import { Button, notSaved, toast } from '$lib/ui/index.ts';
-	import { ART } from './art.ts';
-	import Print from './Print.svelte';
+	import { TOPICS } from '$lib/data/topics.ts';
+	import { Button, notSaved, toast, TopicTile } from '$lib/ui/index.ts';
 
 	let chosen = $state.raw<ReadonlySet<string>>(new Set());
 	let busy = $state(false);
@@ -36,12 +34,7 @@
 	<p>{t('welcome.topicsText')}</p>
 	<ul>
 		{#each TOPICS as { name } (name)}
-			<li>
-				<button type="button" aria-pressed={chosen.has(name)} onclick={() => toggle(name)}>
-					<span class="art"><Print art={ART[name]} folded={chosen.has(name)} check /></span>
-					<span class="name type-small">{topicTitle(name)}</span>
-				</button>
-			</li>
+			<li><TopicTile {name} chosen={chosen.has(name)} onclick={() => toggle(name)} /></li>
 		{/each}
 	</ul>
 	<div class="bar">
@@ -68,32 +61,6 @@
 		grid-template-columns: repeat(auto-fill, minmax(min(calc(50% - 4px), max(96px, 5.6rem)), 1fr));
 		gap: 12px 8px;
 		margin-block: 20px 24px;
-	}
-	button {
-		width: 100%;
-		height: 100%;
-		display: flex;
-		flex-direction: column;
-		text-align: start;
-		border-radius: 6px;
-		cursor: pointer;
-	}
-	.art {
-		display: grid;
-		aspect-ratio: 1;
-		--fold: 34px;
-	}
-	button:active .art {
-		opacity: 0.85;
-	}
-	.name {
-		display: block;
-		min-width: 0;
-		padding-block: 6px 4px;
-		hyphens: auto;
-	}
-	[aria-pressed='true'] .name {
-		font-weight: 650;
 	}
 	.bar {
 		position: sticky;

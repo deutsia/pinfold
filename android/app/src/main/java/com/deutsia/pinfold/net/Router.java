@@ -17,7 +17,8 @@ public final class Router {
         ConnectivityManager connectivity = app.getSystemService(ConnectivityManager.class);
         Env env = new Env();
         env.online = () -> connectivity == null || connectivity.getActiveNetwork() != null;
-        core = new RouterCore(env, new StoredPrefs(app.getSharedPreferences("pinfold_router", Context.MODE_PRIVATE)), app.getCacheDir());
+        env.metered = () -> connectivity != null && connectivity.isActiveNetworkMetered();
+        core = new RouterCore(env, new StoredPrefs(app.getSharedPreferences("pinfold_router", Context.MODE_PRIVATE)), app.getCacheDir(), app.getFilesDir());
     }
 
     public static Router get(Context c) {

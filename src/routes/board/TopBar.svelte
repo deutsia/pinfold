@@ -53,4 +53,10 @@
 	.passed {
 		opacity: 1;
 	}
+	/* Sideways there is little height. */
+	@media (max-height: 480px) {
+		header {
+			min-height: calc(48px + var(--safe-top));
+		}
+	}
 </style>

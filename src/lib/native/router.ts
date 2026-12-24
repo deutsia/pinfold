@@ -26,6 +26,11 @@ export interface RouterPlugin {
 	cancel(o: { id: string }): Promise<void>;
 	/** Fills the disk cache. Resolves when queued; failures are ignored. */
 	prefetch(o: { urls: string[] }): Promise<void>;
+	/**
+	 * Fetches copies of saved pictures in the background. They are shown whenever one of their sizes is asked for, also
+	 * without a connection. With `all` these are the only ones wanted, so other copies are deleted.
+	 */
+	keep(o: { urls: string[]; all?: boolean }): Promise<void>;
 	cacheInfo(): Promise<{ bytes: number; maxBytes: number }>;
 	setCache(o: { maxBytes?: number; clearOnStart?: boolean }): Promise<void>;
 	clearCache(): Promise<void>;

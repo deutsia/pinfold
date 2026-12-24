@@ -11,9 +11,9 @@
 
 <Trouble
 	title={t(missing ? 'trouble.missing' : 'trouble.noOpen')}
-	text={t(missing ? 'trouble.missingText' : 'trouble.noOpenText')}
+	text={missing ? undefined : t('trouble.noOpenText')}
 >
-	{#if place.canGoBack}<Button kind="main" onclick={goBack}>{t('all.goBack')}</Button>{/if}
-	<Button kind={place.canGoBack ? 'plain' : 'main'} onclick={() => goToPlace('home')}>{t('trouble.goHome')}</Button>
+	{#if !missing && place.canGoBack}<Button kind="main" onclick={goBack}>{t('all.goBack')}</Button>{/if}
+	<Button kind={missing || !place.canGoBack ? 'main' : 'plain'} onclick={() => goToPlace('home')}>{t('trouble.goHome')}</Button>
 	{#if !missing}<Button onclick={() => copyDetails(`screen status ${page.status}`)}>{t('all.copyDetails')}</Button>{/if}
 </Trouble>

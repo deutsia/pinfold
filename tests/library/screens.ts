@@ -73,11 +73,11 @@ export const SCREENS: ScreenShot[] = [
 	}),
 	screen('select-remove', '/library/all', mockLibrary, async (p) => {
 		await select(p);
-		await button(p, 'Remove selected pins').click();
+		await button(p, 'Remove selected pictures').click();
 	}),
 	screen('removed', kitchen, mockLibrary, async (p) => {
 		await select(p);
-		await button(p, 'Remove selected pins').click();
+		await button(p, 'Remove selected pictures').click();
 	}),
 	screen('search', '/library/search?q=tulips', { ...mockLibrary, collections: [['Tulips', [1, 4]], ...mockLibrary.collections!] }),
 	screen('search-start', '/library/search', mockLibrary),
@@ -92,10 +92,10 @@ export const SCREENS: ScreenShot[] = [
 	screen('import-code', '/import?code=abcde', mockLibrary),
 	screen('import-down', '/import?code=abcde', mockLibrary, async (p) => {
 		await p.evaluate(() => (window.__pinfold.router.failWith = 'ROUTE_DOWN'));
-		await button(p, 'Get the collection').click();
+		await button(p, 'Look for it').click();
 	}),
 	screen('import-pins', '/import?code=abcde', mockLibrary, async (p) => {
-		await button(p, 'Get the collection').click();
-		await button(p, /^Save 2 pins/).waitFor();
+		await button(p, 'Look for it').click();
+		await button(p, /^Save 2 pictures/).waitFor();
 	})
 ];

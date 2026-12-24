@@ -5,9 +5,8 @@ import { beforeEach, expect, test } from 'vitest';
 import { fakes } from '../../src/lib/native/fake/index.ts';
 import { Router, type BlockReason, type RouteConfig, type RouterCode } from '../../src/lib/native/index.ts';
 import { hostOf, instanceState, netOf, shortHost } from '../../src/lib/instance.ts';
-import { addressProblem, KNOWN_INSTANCES, needs, operatorSees, testText } from '../../src/routes/settings/instance/explain.ts';
+import { addressProblem, KNOWN_INSTANCES, needs, operatorSees, wholeAddress, whyNot } from '../../src/routes/settings/instance/explain.ts';
 import { howItWorks } from '../../src/routes/settings/privacy/explain.ts';
-import { clearsOnStart } from '../../src/lib/app/native-settings.ts';
 import { keepOf, keepPatch } from '../../src/routes/settings/change.ts';
 import { DEFAULTS } from '../../src/lib/data/settings.svelte.ts';
 
@@ -58,7 +57,7 @@ test('the note says who gets what', () => {
 	expect(note(PINTEREST)).toBe('Pictures come straight from Pinterest. Like any website, it can see your internet address and what you search for.');
 	expect(note(instance(WEB))).toMatch(/through bn\.opnxng\.com\. .* your searches and your internet address/);
 	expect(note(instance(ONION))).toMatch(/through a{10}….*\.onion\. .*not your internet address/);
-	expect(note(null)).toBe('Your old setting for loading pictures no longer works. Pictures load again once you pick an instance, or go on without one.');
+	expect(note(null)).toBe('The way you used before no longer works. Pictures are paused until you choose where they should come from.');
 	const on = { asYouType: true, follows: 3 };
 	expect(note(PINTEREST, on)).toMatch(/what you follow.*words you are typing/);
 	expect(note(instance(WEB), on)).not.toMatch(/follow|typ/);
@@ -77,21 +76,20 @@ test('only I2P and Tor are said to hide the address from the operator', () => {
 	}
 });
 
-test('every result of a test has its own words, and only real successes sound like one', () => {
+test('every reason why an instance was not turned on has its own words', () => {
 	const codes: RouterCode[] = [
 		'BLOCKED', 'NOT_ALLOWED', 'NOT_ON_ROUTE', 'ROUTE_DOWN', 'OFFLINE', 'TIMEOUT', 'CANCELLED', 'TOO_LARGE', 'BAD_CONTENT', 'TLS',
 		'INVALID_ROUTE', 'NEEDS_CONFIRM', 'IO'
 	];
 	for (const base of [WEB, ONION, 'http://a.i2p']) {
-		expect(testText(base, null, 1234)).toBe('It works. It answered in 1.2 seconds.');
-		for (const code of codes) expect(testText(base, code, 10), code).not.toMatch(/It works/);
+		for (const code of codes) expect(whyNot(base, code), code).toMatch(/\.$/);
 	}
-	expect(testText('http://a.i2p', 'ROUTE_DOWN', 0)).toContain('I2P app');
-	expect(testText(ONION, 'ROUTE_DOWN', 0)).toContain('Tor app');
-	expect(testText(WEB, 'ROUTE_DOWN', 0)).not.toMatch(/app/);
+	expect(whyNot('http://a.i2p', 'ROUTE_DOWN')).toContain('I2P app');
+	expect(whyNot(ONION, 'ROUTE_DOWN')).toContain('Tor app');
+	expect(whyNot(WEB, 'ROUTE_DOWN')).not.toMatch(/app/);
 });
 
-test('addresses the router refuses get a reason; the known instances are accepted, the I2P one first', async () => {
+test('addresses the router refuses get a reason; the known instances are accepted, those for every phone first', async () => {
 	const bad: [string, RegExp][] = [
 		['', /Type an address/], ['bn.opnxng.com', /Start with https/], ['http://bn.opnxng.com', /must start with https/],
 		['http://short.onion', /56 letters/], ['https://name.i2p', /starts with http:/], ['https://localhost', /public name/],
@@ -101,7 +99,7 @@ test('addresses the router refuses get a reason; the known instances are accepte
 		await expect(Router.setRoute({ config: instance(base) }), base).rejects.toMatchObject({ code: 'INVALID_ROUTE' });
 		expect(addressProblem(base), base).toMatch(reason);
 	}
-	expect(netOf(KNOWN_INSTANCES[0].base)).toBe('i2p');
+	expect(KNOWN_INSTANCES.map((k) => netOf(k.base))).toEqual(['web', 'web', 'i2p']);
 	for (const { base, images } of KNOWN_INSTANCES) {
 		const s = await Router.setRoute({ config: { mode: 'instance', base, images }, confirmed: true });
 		expect(s.config).toEqual({ mode: 'instance', base, images });
@@ -118,11 +116,15 @@ test('the row in Settings is short', () => {
 	expect(hostOf('nonsense')).toBe('');
 });
 
-test('loaded pictures are cleared at start exactly when no history is kept and the user left that on', () => {
-	expect(clearsOnStart({ history: 'off', clearCacheOnStart: true })).toBe(true);
-	expect(clearsOnStart({ history: 'session', clearCacheOnStart: true })).toBe(true);
-	expect(clearsOnStart({ history: 'keep', clearCacheOnStart: true })).toBe(false);
-	expect(clearsOnStart({ history: 'keep', clearCacheOnStart: true }, true)).toBe(true);
-	expect(clearsOnStart({ history: 'off', clearCacheOnStart: false }, true)).toBe(false);
+test('an address may be typed without its start', () => {
+	expect(wholeAddress(' bn.opnxng.com/ ')).toBe(WEB);
+	expect(wholeAddress('a.i2p')).toBe('http://a.i2p');
+	expect(wholeAddress(ONION.slice(7) + '/')).toBe(ONION);
+	expect(wholeAddress('ftp://a.i2p')).toBe('ftp://a.i2p');
+	expect(wholeAddress('example.org/x.onion')).toBe('https://example.org/x.onion');
+	expect(wholeAddress('')).toBe('');
+});
+
+test('each choice for the history is stored and read back', () => {
 	for (const keep of ['session', '7', '30', '0'] as const) expect(keepOf({ ...DEFAULTS, ...keepPatch(keep) })).toBe(keep);
 });

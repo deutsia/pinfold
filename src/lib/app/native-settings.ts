@@ -5,16 +5,11 @@ import { settings, settingsTable } from '../data/settings.svelte.ts';
 import { codeOf, Device, Router } from '../native/index.ts';
 import { toast } from '../ui/index.ts';
 
-export const MB = 1024 * 1024;
+/** Room for loaded pictures. The oldest go first. */
+const CACHE_BYTES = 250 * 1024 * 1024;
 
-/**
- * Loaded pictures show what was looked at, so they go at each start, unless the user turned that off. Someone who keeps
- * the viewing history has that list anyway: then they stay, unless the user asked for this.
- */
-export const clearsOnStart = (
-	s: Pick<Settings, 'history' | 'clearCacheOnStart'>,
-	asked = settingsTable.isChosen('clearCacheOnStart')
-) => s.clearCacheOnStart && (s.history !== 'keep' || asked);
+/** Loaded pictures show what was looked at, so they go at each start, unless the user keeps them. */
+export const sendCache = (clearOnStart: boolean) => Router.setCache({ maxBytes: CACHE_BYTES, clearOnStart });
 
 const sent: Record<'cache' | 'window' | 'lock', string> = { cache: '', window: '', lock: '' };
 
@@ -26,11 +21,7 @@ async function pass(what: keyof typeof sent, values: unknown[], send: () => Prom
 	sent[what] = now;
 }
 
-async function passCache(s: Settings) {
-	const clearOnStart = clearsOnStart(s);
-	const maxBytes = s.cacheMb * MB;
-	await pass('cache', [maxBytes, clearOnStart], () => Router.setCache({ maxBytes, clearOnStart }));
-}
+const passCache = (s: Settings) => pass('cache', [s.clearCacheOnStart], () => sendCache(s.clearCacheOnStart));
 
 async function passWindow(s: Settings) {
 	const { hideInRecents, blockScreenshots } = s;

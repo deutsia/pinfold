@@ -11,7 +11,7 @@
 
 	async function save() {
 		busy = true;
-		await savePin(pin);
+		await savePin(pin, true);
 		busy = false;
 	}
 </script>
@@ -20,9 +20,8 @@
 	<Button
 		wide
 		kind={saved ? 'plain' : 'main'}
-		icon={saved ? 'saved' : 'save'}
 		busy={busy && !saved}
-		aria-label={saved ? t('pin.savedChoose') : undefined}
+		aria-label={saved ? t('pin.savedAdd') : undefined}
 		onclick={() => (saved ? chooseCollection(pin) : save())}
 	>
 		{t(saved ? 'pin.saved' : 'pin.save')}

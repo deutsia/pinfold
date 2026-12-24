@@ -2,6 +2,7 @@
 	import { t } from '../i18n/index.svelte.ts';
 	import type { Pin } from '../api/types.ts';
 	import { library } from '../data/library.svelte.ts';
+	import { hero } from './hero.svelte.ts';
 	import Icon from './Icon.svelte';
 	import { longPress } from './long-press.ts';
 	import Picture from './Picture.svelte';
@@ -17,9 +18,11 @@
 		href?: string;
 		/** Set while choosing several pictures; a tap then changes the choice. */
 		selected?: boolean | null;
+		/** The folded corner of a saved picture. False where every picture is saved. */
+		folds?: boolean;
 		onselect?: (pin: Pin) => void;
 	}
-	let { pin, onopen, onmenu, width, href = `/pin/${encodeURIComponent(pin.id)}`, selected = null, onselect }: Props = $props();
+	let { pin, onopen, onmenu, width, href = `/pin/${encodeURIComponent(pin.id)}`, selected = null, folds = true, onselect }: Props = $props();
 
 	const saved = $derived(library.isSaved(pin.id));
 	const label = $derived(pinLabel(pin, saved));
@@ -28,8 +31,8 @@
 	let picture: ReturnType<typeof Picture>;
 </script>
 
-<div class={['tile', { saved, selected }]} data-pin={pin.id}>
-	<div class="face">
+<div class={['tile', { saved: folds && saved, selected }]} data-pin={pin.id}>
+	<div class="face" style:view-transition-name={hero.name(pin.id)}>
 		<Picture
 			bind:this={picture}
 			bind:failed

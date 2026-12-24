@@ -13,7 +13,7 @@ export const DEFAULTS: Settings = {
 	loopShort: true,
 	history: 'off',
 	historyDays: 30,
-	recentSearches: false,
+	recentSearches: true,
 	onlineSuggestions: false,
 	suggestionsDeclined: false,
 	hideAi: true,
@@ -23,7 +23,6 @@ export const DEFAULTS: Settings = {
 	appLock: false,
 	askBeforeOpening: true,
 	clearCacheOnStart: true,
-	cacheMb: 250,
 	instance: '',
 	onboarded: false
 };
@@ -42,7 +41,6 @@ export function validSettings(raw: Record<string, unknown>): Partial<Settings> {
 		if (!Object.hasOwn(DEFAULTS, key)) return false;
 		const choices: readonly unknown[] | undefined = CHOICES[key as keyof Settings];
 		if (choices) return choices.includes(value);
-		if (key === 'cacheMb') return Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 10_000;
 		if (key === 'instance') return typeof value === 'string' && value.length <= 400;
 		return typeof value === 'boolean';
 	});
@@ -125,9 +123,5 @@ export const settings: SettingsStore = {
 			if ('history' in good || 'historyDays' in good) changes.push(historyChange(next));
 			if (!next.recentSearches) changes.push(recentTable.change([]));
 			return changes;
-		}),
-	resetAppearance() {
-		const { theme, accent, tileSize, reduceMotion } = DEFAULTS;
-		return settings.set({ theme, accent, tileSize, reduceMotion });
-	}
+		})
 };

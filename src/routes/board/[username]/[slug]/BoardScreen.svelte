@@ -13,6 +13,7 @@
 	import HiddenNotice from '../../HiddenNotice.svelte';
 	import MoreMenu from '../../MoreMenu.svelte';
 	import { amount, needsAccount, shareAddress } from '../../shared.ts';
+	import SaveBoard from '../../SaveBoard.svelte';
 	import TopBar from '../../TopBar.svelte';
 	import { visit } from '../../visit.ts';
 	import { ALL, BoardModel } from './board.svelte.ts';
@@ -22,6 +23,7 @@
 	const { key, model } = visit(`board ${username}/${slug}`, () => new BoardModel(username, slug));
 
 	let heading = $state<HTMLElement>();
+	let saving = $state(false);
 	const board = $derived(model.board);
 	const list = $derived(model.list);
 	const error = $derived(model.details.error);
@@ -50,6 +52,7 @@
 				onshare={() => shareAddress(ref?.username ?? username, ref?.slug ?? slug)}
 				person={hiddenOwner || !board ? null : owner}
 				canRefresh={!hiddenOwner}
+				onsave={model.id === null || model.name === null || hiddenOwner ? undefined : () => (saving = true)}
 			/>
 		{/snippet}
 	</TopBar>
@@ -122,6 +125,10 @@
 		{/if}
 	</main>
 </PullRefresh>
+
+{#if saving && model.id !== null}
+	<SaveBoard id={model.id} name={model.name ?? ''} total={board?.pinCount ?? 0} onclose={() => (saving = false)} />
+{/if}
 
 <style>
 	.head {

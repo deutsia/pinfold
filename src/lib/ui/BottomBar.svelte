@@ -64,7 +64,7 @@
 	}
 	span {
 		/* One line each, also at 200% text. */
-		font-size: min(0.8125rem, 17px);
+		font-size: min(0.8125rem, 22px);
 		line-height: 1.25;
 		font-weight: 550;
 	}
@@ -76,5 +76,13 @@
 	}
 	[aria-current] :global(svg) {
 		color: var(--accent);
+	}
+	/* Sideways there is little height. */
+	@media (max-height: 480px) {
+		button {
+			min-height: 48px;
+			flex-direction: row;
+			gap: 10px;
+		}
 	}
 </style>

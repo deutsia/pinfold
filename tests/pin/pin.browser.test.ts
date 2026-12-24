@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type { CDPSession, Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { startHarness, type Harness } from '../harness/browser.ts';
+import { settled, startHarness, type Harness } from '../harness/browser.ts';
 import { follow, idOf, openFromTile, rawPin, script, slides, START, video } from './raw.ts';
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -43,7 +43,7 @@ test.each(['OFFLINE', 'ROUTE_DOWN', 'TIMEOUT', 'BLOCKED', 'NOT_ON_ROUTE', 404, 4
 	await expect.poll(() => spoken.count()).toBeGreaterThan(0);
 	// The same reason is not told twice.
 	expect(await page.getByRole('button', { name: /Try again/ }).count()).toBeLessThanOrEqual(1);
-	if (failure === 404) expect(await page.getByText('This pin is no longer on Pinterest.').count()).toBe(1);
+	if (failure === 404) expect(await page.getByText('This picture is no longer on Pinterest.').count()).toBe(1);
 	expect(await stageShows(page)).toBe(true);
 	expect(problems).toEqual([]);
 	await close();
@@ -116,6 +116,7 @@ test('from pin to pin and back: the same place in the list, without asking again
 	const id = await tile.evaluate((a) => a.closest<HTMLElement>('[data-pin]')!.dataset.pin!);
 	await tile.evaluate((a) => (a as HTMLElement).click());
 	await page.waitForURL(`**/pin/${id}`);
+	await settled(page);
 	await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
 	await page.locator('li').first().waitFor();
 	const asked = await page.evaluate(() => window.__pinfold.router.requests.length);
@@ -124,6 +125,61 @@ test('from pin to pin and back: the same place in the list, without asking again
 	await expect.poll(() => page.evaluate(() => scrollY)).toBe(before.y);
 	expect(await page.evaluate(() => window.__pinfold.router.requests.length)).toBe(asked);
 	expect(problems).toEqual([]);
+	await close();
+});
+
+test('a picture grows from its tile and goes back to it; a quick Back is not lost; less motion means none', async () => {
+	const { page, problems, close } = await openFromTile(app, rawPin(1));
+	const moves = () => page.evaluate(() => (window as unknown as { moves: number[] }).moves.splice(0));
+	await page.evaluate(() => {
+		const all: number[] = ((window as unknown as { moves: number[] }).moves = []);
+		const start = document.startViewTransition.bind(document);
+		document.startViewTransition = ((change: () => Promise<void>) => {
+			const named = () => [...document.querySelectorAll<HTMLElement>('[style*=view-transition-name]')].filter((e) => e.style.viewTransitionName === 'hero').length;
+			all.push(named());
+			return start(async () => {
+				await change();
+				all.push(named());
+			});
+		}) as typeof document.startViewTransition;
+	});
+	const tile = page.locator('li .cover').nth(2);
+	await page.locator('li img.shown').first().waitFor({ state: 'attached' });
+	await tile.evaluate((a) => (a as HTMLElement).click());
+	await settled(page);
+	expect(await moves()).toEqual([1, 1]);
+	expect(await page.locator('[style*=view-transition-name]').count()).toBe(0);
+	await page.getByRole('button', { name: 'Go back' }).click();
+	await page.waitForURL(`**/pin/${idOf(1)}`);
+	await settled(page);
+	expect(await moves()).toEqual([1, 1]);
+
+	// Back in the moment between the new address and the new screen.
+	await tile.evaluate(async (a) => {
+		(a as HTMLElement).click();
+		while (!location.pathname.endsWith((a as HTMLAnchorElement).getAttribute('href')!)) await new Promise((r) => setTimeout(r));
+		history.back();
+	});
+	await page.waitForURL(`**/pin/${idOf(1)}`);
+	await settled(page);
+	await page.getByRole('heading', { level: 1, name: 'Tulips in a stoneware jug' }).waitFor();
+
+	await moves();
+	await page.evaluate(() => (document.documentElement.dataset.motion = 'reduced'));
+	await tile.evaluate((a) => (a as HTMLElement).click());
+	await expect.poll(() => page.url()).not.toContain(idOf(1));
+	expect(await moves()).toEqual([]);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('the way back stays on the screen while the pictures below are looked through', async () => {
+	const { page, close } = await openFromTile(app, rawPin(1));
+	await page.locator('li').first().waitFor();
+	await page.evaluate(() => scrollTo(0, 900));
+	const box = (await page.getByRole('button', { name: 'Go back' }).boundingBox())!;
+	expect(box.y).toBeGreaterThanOrEqual(0);
+	expect(box.y).toBeLessThan(20);
 	await close();
 });
 
@@ -172,6 +228,7 @@ test('several pictures: swipe or buttons, and the viewer goes on at the same one
 	await page.getByRole('button', { name: 'Open picture full screen' }).nth(1).click();
 	const viewer = page.getByRole('dialog', { name: 'Picture, full screen' });
 	await viewer.getByText('2 of 3').waitFor();
+	await settled(page);
 	await touch(cdp, line([300, 400], [40, 405]));
 	await viewer.getByText('3 of 3').waitFor();
 	await viewer.getByRole('button', { name: 'Download picture' }).click();
@@ -192,6 +249,7 @@ test('viewer: pinch, pan, two taps, one tap for the buttons, pulling down closes
 	await open();
 	await viewer.locator('img.shown').first().waitFor({ state: 'attached' });
 	expect(await page.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('dialog');
+	await settled(page);
 	const ground = () => page.evaluate(() => window.__pinfold.device.calls.filter((c) => c.method === 'setGround').at(-1)?.args);
 	expect(await ground()).toEqual({ black: true });
 
@@ -238,8 +296,8 @@ test('viewer: when the original fails the smaller picture stays and a note says 
 	expect(await viewer.locator('img.shown').count()).toBeGreaterThan(0);
 	await viewer.getByRole('button', { name: 'Save', exact: true }).evaluate((b) => (b as HTMLElement).focus());
 	await page.keyboard.press('Enter');
-	await page.getByRole('button', { name: 'Choose collection', exact: true }).click();
-	const sheet = page.getByRole('dialog', { name: 'Choose collection' });
+	await viewer.getByRole('button', { name: 'Saved. Add to collection' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Add to collection' });
 	await sheet.waitFor();
 	await page.waitForTimeout(300);
 	expect(await sheet.evaluate((s) => {
@@ -260,7 +318,7 @@ test('a pin opened by its address: waits, shows, or tells why not', async () => 
 	await page.getByText('Nothing similar found.').waitFor();
 	await script(page, { pin: 404 });
 	await follow(page, '/pin/700000000009');
-	await page.getByText('This pin is no longer on Pinterest.').waitFor();
+	await page.getByText('This picture is no longer on Pinterest.').waitFor();
 	expect(problems).toEqual([]);
 	await close();
 });

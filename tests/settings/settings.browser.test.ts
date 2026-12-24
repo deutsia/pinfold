@@ -93,38 +93,36 @@ test('turning a hidden instance off asks once; Cancel changes nothing; the addre
 
 test('the last instance is offered again on the next visit', async () => {
 	const { page, close } = await open(INSTANCE, {}, [setting('instance', 'https://pics.example.org')]);
-	expect(await page.getByLabel('Address').inputValue()).toBe('https://pics.example.org');
+	expect(await page.getByLabel('Or type another address').inputValue()).toBe('https://pics.example.org');
 	expect(await isOn(page)).toBe('false');
 	await close();
 });
 
-test('from I2P an open instance is neither used nor tested without a question', async () => {
+test('from I2P an open instance is neither asked nor used without one question', async () => {
 	const { page, click, says, close } = await open(INSTANCE, I2P);
 	await click(/bn\.opnxng\.com/);
-	await click('Test');
+	await click('Use this instance');
 	const sheet = page.getByRole('alertdialog');
-	expect(await sheet.innerText()).toMatch(/shows your internet address to whoever runs it/);
+	expect(await sheet.innerText()).toMatch(/Use bn\.opnxng\.com\?[\s\S]*will then see your internet address/);
 	await sheet.getByRole('button', { name: 'Cancel' }).click();
 	await sheet.waitFor({ state: 'detached' });
-	expect(await page.getByText(/It works/).count()).toBe(0);
+	expect(await page.locator('.toast').count()).toBe(0);
 	await click('Use this instance');
-	expect(await sheet.innerText()).toMatch(/Use bn\.opnxng\.com\?[\s\S]*will then see your internet address/);
 	await sheet.getByRole('button', { name: 'Use it' }).click();
 	await says('Now using bn.opnxng.com');
 	expect(await page.getByRole('button', { name: 'Use this instance' }).count()).toBe(0);
-	await click('Test');
-	await page.getByText(/^It works/).waitFor();
 	await close();
 });
 
 test('what an address needs is said only for I2P and Tor', async () => {
 	const { page, close } = await open(INSTANCE);
-	const field = page.getByLabel('Address');
-	expect(await field.inputValue()).toMatch(/\.b32\.i2p$/);
+	const field = page.getByLabel('Or type another address');
+	expect(await field.inputValue()).toBe('https://bn.opnxng.com');
+	await field.fill('name.i2p');
 	await page.getByText('Needs an I2P app running on this phone.').waitFor();
 	await field.fill('https://pics.example.org');
 	await page.getByText('can see your searches and your internet address.').waitFor();
-	expect(await page.getByText(/^Needs/).count()).toBe(0);
+	expect(await page.getByText(/^Needs .* running/).count()).toBe(0);
 	await field.fill(`http://${'a'.repeat(56)}.onion`);
 	await page.getByText(/Needs a Tor app/).waitFor();
 	await close();
@@ -132,7 +130,7 @@ test('what an address needs is said only for I2P and Tor', async () => {
 
 test('a bad address stays in the field with a reason, and nothing changes', async () => {
 	const { page, click, close } = await open(INSTANCE);
-	const field = page.getByLabel('Address');
+	const field = page.getByLabel('Or type another address');
 	await field.fill('http://toolittle.onion');
 	await click('Use an instance', 'switch');
 	await page.getByRole('alert').getByText(/56 letters/).waitFor();
@@ -141,37 +139,45 @@ test('a bad address stays in the field with a reason, and nothing changes', asyn
 	expect(await isOn(page)).toBe('false');
 	await field.fill('pics.example.org');
 	expect(await page.getByRole('alert').count()).toBe(0);
-	await click('Test');
-	await page.getByRole('alert').getByText(/Start with https/).waitFor();
+	await click('Use an instance', 'switch');
+	await expect.poll(() => isOn(page)).toBe('true');
+	expect(await field.inputValue()).toBe('https://pics.example.org');
 	await close();
 });
 
-test('a test names what is wrong, and a late result is not shown for another address', async () => {
-	const { page, click, close } = await open(INSTANCE, I2P);
+test('an instance that does not answer stays off, with the reason; what comes too late changes nothing', async () => {
+	const { page, click, close } = await open(INSTANCE);
 	await page.evaluate(() => (window.__pinfold.router.testCode = 'ROUTE_DOWN'));
-	await click('Test');
-	await page.getByText(/Is your I2P app running/).waitFor();
+	await click('Use an instance', 'switch');
+	await page.getByText('No answer. The instance may be down.').waitFor();
+	expect(await isOn(page)).toBe('false');
 	await page.evaluate(() => Object.assign(window.__pinfold.router, { testCode: null, delayMs: 400 }));
-	await click('Test');
-	await page.getByLabel('Address').fill('http://other.i2p');
+	await click('Use an instance', 'switch');
+	await page.getByText(/^Checking/).waitFor();
+	await page.getByLabel('Or type another address').fill('http://other.i2p');
 	await page.waitForTimeout(600);
-	expect(await page.getByText(/It works/).count()).toBe(0);
+	expect([await isOn(page), await page.locator('.toast').count()]).toEqual(['false', 0]);
+	await click('Use an instance', 'switch');
+	await page.getByRole('button', { name: 'Go back' }).click();
+	await page.waitForTimeout(600);
+	expect(await page.locator('.toast').count()).toBe(0);
 	await close();
 });
 
 test('a setting that no longer works: the screens say so, and either way out is one tap', async () => {
 	const lost = { config: null, blocked: 'damaged' } as const;
 	const { page, close } = await open('/settings/privacy', lost);
-	await expect.poll(() => note(page)).toMatch(/no longer works\. Pictures load again once you pick/);
+	await expect.poll(() => note(page)).toMatch(/no longer works\. Pictures are paused until you choose/);
 	await close();
 	const without = await open(INSTANCE, lost);
 	expect(await without.page.getByRole('switch').count()).toBe(0);
-	await without.click('Go on without');
+	await without.click('Use Pinterest');
 	await without.says('Instance turned off');
 	expect(await isOn(without.page)).toBe('false');
 	await without.close();
 	const other = await open(INSTANCE, lost);
 	await other.click('Use this instance');
+	await other.click('Use it');
 	await other.says(/^Now using/);
 	expect(await isOn(other.page)).toBe('true');
 	await other.close();
@@ -258,8 +264,8 @@ test('erase lists what goes and asks once; a failure is told', async () => {
 	await close();
 });
 
-test('appearance changes at once and Reset touches nothing else', async () => {
-	const { page, click, says, stored, calls, problems, close } = await open('/settings', {}, [setting('hideAi', false)]);
+test('appearance changes at once', async () => {
+	const { page, click, says, stored, calls, problems, close } = await open('/settings', {}, []);
 	const look = () => page.evaluate(() => ({ ...document.documentElement.dataset }) as Record<string, string>);
 	await click('Black', 'radio');
 	await click('Sea', 'radio');
@@ -269,15 +275,10 @@ test('appearance changes at once and Reset touches nothing else', async () => {
 	// The window behind the bars gets the same colour, in the one form the phone reads.
 	await expect.poll(async () => (await calls('setGround')).at(-1)).toEqual({ color: '#000000' });
 	expect(await stored('tileSize')).toBe('large');
-	await click('Reset appearance');
-	await page.getByRole('alertdialog').getByRole('button', { name: 'Reset appearance' }).click();
-	await says('Appearance reset');
-	expect(await look()).toMatchObject({ theme: 'system', accent: 'rose' });
-	expect(await stored('hideAi')).toBe(false);
 	await page.evaluate(() => (window.__pinfold.store.failWrites = 'STORAGE_ERROR'));
 	await click('Dark', 'radio');
 	await says(/Not changed/);
-	expect((await look()).theme).toBe('system');
+	expect((await look()).theme).toBe('black');
 	expect(problems).toEqual([]);
 	await close();
 });
@@ -307,19 +308,23 @@ test('a backup is saved, and opening one leads to the import screen', async () =
 
 	expect(Object.keys(JSON.parse(text))).toContain('pins');
 	// Opening one is the same screen as for shared collections, see tests/library and tests/e2e.
-	await click(/^Open a backup/, 'link');
+	await click(/^Import/, 'link');
 	await page.getByRole('button', { name: 'Choose a file' }).waitFor();
 	await close();
 });
 
-test('storage for pictures: a limit and a way to empty it', async () => {
-	const { page, click, stored, close } = await open('/settings');
-	await click(/^Loaded pictures/);
-	const sheet = page.getByRole('dialog');
-	expect(await sheet.innerText()).toMatch(/deleted each time Pinfold starts/);
-	await click('Keep none', 'radio');
-	await expect.poll(() => stored('cacheMb')).toBe(0);
-	expect(await sheet.innerText()).toMatch(/Right now none are kept/);
+test('loaded pictures: one switch keeps them, one tap clears them', async () => {
+	const { page, click, says, stored, close } = await open('/settings');
+	await page.evaluate(() => (window.__pinfold.router.cacheBytes = 12 * 1024 * 1024));
+	await click(/^Privacy/, 'link');
+	const box = page.getByRole('switch', { name: 'Keep pictures between visits' });
+	expect(await box.getAttribute('aria-checked')).toBe('false');
+	await box.click();
+	await expect.poll(() => stored('clearCacheOnStart')).toBe(false);
+	await page.getByText('12 MB').waitFor();
+	await click(/^Clear them now/);
+	await says('Cleared');
+	await page.getByText('None yet').waitFor();
 	await close();
 });
 
@@ -331,16 +336,16 @@ test('following: topics and links are added, stopped, and Undo puts them back in
 	await expect.poll(names).toEqual(['Film posters', 'Spring table', 'Birch']);
 	await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
 	await expect.poll(names).toEqual(['Ceramics', 'Film posters', 'Spring table', 'Birch']);
-	const field = page.getByLabel(/Topic, or link/);
+	const field = page.getByLabel(/Topic or Pinterest link/);
 	await field.fill('https://www.pinterest.com/willow/small-gardens/');
 	await click('Follow');
-	await says('Following small gardens');
+	await says('New pictures from small gardens will show up on Home');
 	await field.fill('Ceramics ');
 	await click('Follow');
 	await page.getByRole('alert').getByText('You follow this already.').waitFor();
 	await field.fill('https://example.com/');
 	await click('Follow');
-	await page.getByRole('alert').getByText(/Only links of boards/).waitFor();
+	await page.getByRole('alert').getByText(/only works with the Pinterest link/).waitFor();
 	expect(problems).toEqual([]);
 	await close();
 });
@@ -373,15 +378,20 @@ const button = (name: RegExp) => (page: Page) => page.getByRole('button', { name
 const VIEWS: View[] = [
 	{ name: 'settings', path: '/settings', store: FULL },
 	{ name: 'settings-instance', path: '/settings', route: I2P },
-	{ name: 'storage', path: '/settings', act: button(/^Loaded pictures/) },
 	{ name: 'privacy', path: '/settings/privacy' },
 	{ name: 'privacy-instance', path: '/settings/privacy', route: I2P, store: FULL },
 	{ name: 'erase', path: '/settings/privacy', act: button(/^Erase/) },
 	{ name: 'instance-off', path: INSTANCE },
-	{ name: 'instance-on', path: INSTANCE, route: { config: { mode: 'instance', base: 'https://bn.opnxng.com' } }, act: button(/^Test/) },
+	{
+		name: 'instance-down', path: INSTANCE, act: async (p) => {
+			await p.evaluate(() => void (window.__pinfold.router.testCode = 'ROUTE_DOWN'));
+			await p.getByRole('switch').click();
+		}
+	},
+	{ name: 'instance-on', path: INSTANCE, route: { config: { mode: 'instance', base: 'https://bn.opnxng.com' } } },
 	{ name: 'instance-other', path: INSTANCE, route: I2P, act: button(/opnxng/) },
 	{ name: 'instance-question', path: INSTANCE, route: I2P, act: (p) => p.getByRole('switch').click() },
-	{ name: 'instance-bad', path: INSTANCE, act: async (p) => { await p.getByLabel('Address').fill('http://a.onion'); await button(/^Test/)(p); } },
+	{ name: 'instance-bad', path: INSTANCE, act: async (p) => { await p.getByLabel('Or type another address').fill('http://a.onion'); await p.getByRole('switch').click(); } },
 	{ name: 'instance-lost', path: INSTANCE, route: { config: null, blocked: 'retired-instance' } },
 	{ name: 'following', path: '/settings/following', store: FULL },
 	{ name: 'hidden', path: '/settings/hidden', store: FULL },

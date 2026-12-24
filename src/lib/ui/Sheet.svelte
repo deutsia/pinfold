@@ -4,6 +4,7 @@
 	import IconButton from './IconButton.svelte';
 	import { openLayer } from './layer.ts';
 	import { dim, rise } from './motion.ts';
+	import { pullDown } from './pull-down.ts';
 
 	interface Props {
 		open: boolean;
@@ -20,6 +21,7 @@
 
 	const uid = $props.id();
 	let layer = $state<HTMLElement>();
+	let content = $state<HTMLElement>();
 
 	$effect(() => {
 		if (open && layer) return openLayer(layer, () => onclose());
@@ -35,12 +37,12 @@
 	<div class="layer" bind:this={layer} {role} aria-modal="true" aria-labelledby="{uid}-title" aria-describedby={describedby} tabindex="-1">
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<div class="veil" onclick={onclose} in:dim|global={{ duration: 240 }} out:dim|global={{ duration: 180 }}></div>
-		<div class="sheet" in:rise|global={{ duration: 240 }} out:rise|global={{ duration: 180, leaving: true }}>
+		<div class="sheet" {@attach pullDown(() => content, () => onclose())} in:rise|global={{ duration: 240 }} out:rise|global={{ duration: 180, leaving: true }}>
 			<div class="top">
 				<h2 class="type-section" id="{uid}-title"><bdi>{title}</bdi></h2>
 				<IconButton name="close" label={t('all.close')} onclick={onclose} />
 			</div>
-			<div class="content">{@render children()}</div>
+			<div class="content" bind:this={content}>{@render children()}</div>
 			{#if footer}<div class="footer">{@render footer()}</div>{/if}
 		</div>
 	</div>
@@ -68,7 +70,7 @@
 		width: 100%;
 		max-width: 560px;
 		max-height: calc(100% - var(--safe-top) - 32px);
-		padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+		padding: 0 var(--safe-right) max(var(--safe-bottom), var(--message-space, 0px)) var(--safe-left);
 		border-radius: 16px 16px 0 0;
 		border: 1px solid var(--sheet-edge);
 		border-width: 1px 0 0;
@@ -76,11 +78,24 @@
 		color: var(--ink);
 	}
 	.top {
+		position: relative;
 		flex: none;
 		display: flex;
 		align-items: center;
 		min-height: 64px;
+		padding-block: 8px 0;
 		padding-inline: 16px 4px;
+	}
+	/* The sheet can be pulled down. */
+	.top::before {
+		content: '';
+		position: absolute;
+		inset: 8px 0 auto;
+		width: 32px;
+		height: 4px;
+		margin-inline: auto;
+		border-radius: 2px;
+		background: var(--line);
 	}
 	h2 {
 		flex: 1;
@@ -101,6 +116,5 @@
 	.footer {
 		flex: none;
 		padding: 12px 16px;
-		border-top: 1px solid var(--line);
 	}
 </style>

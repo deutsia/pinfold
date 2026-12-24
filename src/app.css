@@ -121,6 +121,16 @@
 	}
 }
 
+/* The clock stays readable when the page scrolls. The picture page begins behind it. */
+body:not(:has([data-screen='pin']))::before {
+	content: '';
+	position: fixed;
+	inset: 0 0 auto;
+	z-index: var(--layer-bar);
+	height: var(--safe-top);
+	background: var(--ground);
+}
+
 /* The same tokens as utilities: bg-ground, text-ink-2, border-line, rounded-control and so on. */
 @theme inline {
 	--color-*: initial;
@@ -257,4 +267,25 @@
 :root[data-motion='reduced'] .pf-wait::after {
 	animation: none;
 	opacity: 0.6;
+}
+
+/* Moves between screens, see lib/ui/hero.svelte.ts. Taps go to the new screen at once. */
+::view-transition {
+	pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 160ms;
+}
+::view-transition-group(hero) {
+	animation-duration: 260ms;
+	animation-timing-function: var(--ease-out);
+}
+/* A tile shows a part of a long picture, its page all of it. */
+::view-transition-old(hero),
+::view-transition-new(hero) {
+	height: 100%;
+	object-fit: cover;
+	object-position: top;
+	overflow: clip;
 }

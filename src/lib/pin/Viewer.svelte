@@ -9,9 +9,9 @@
 	import { Device } from '../native/index.ts';
 	import { DEFAULT_RATIO } from '../list/layout.ts';
 	import {
-		chooseCollection, downloadLabel, downloadPin, IconButton, openLayer, pinName, pinSize, savePin, sharePicture, sharePin
+		chooseCollection, downloadLabel, downloadPin, IconButton, openLayer, pinName, pinSize, savePin, sharePin
 	} from '../ui/index.ts';
-	import { dim } from '../ui/motion.ts';
+	import { hero } from '../ui/hero.svelte.ts';
 	import Layers from './Layers.svelte';
 	import { onlyPicture, picturesOf, stills, usable } from './merge.ts';
 	import { fitInside, type Point } from './zoom.ts';
@@ -171,9 +171,6 @@
 	tabindex="-1"
 	{onkeydown}
 	{onfocusin}
-	in:dim|global={{ duration: 180 }}
-	out:dim|global={{ duration: 160 }}
-	onoutrostart={() => end()}
 >
 	<div class="black" style:opacity={1 - pulled * 0.75}></div>
 
@@ -199,6 +196,7 @@
 						class={['picture', { moving: zoom.moving }]}
 						style:width="{boxes[i].w}px"
 						style:height="{boxes[i].h}px"
+						style:view-transition-name={i === zoom.at ? hero.name(pin.id) : undefined}
 						style:transform={i === zoom.at ? `translate(${zoom.view.x}px, ${zoom.view.y}px) scale(${zoom.view.s})` : undefined}
 					>
 						{#if usable(set) || pin.gif}
@@ -242,12 +240,12 @@
 			{/if}
 			<IconButton
 				name={saved ? 'saved' : 'save'}
-				label={t(saved ? 'pin.savedChoose' : 'pin.save')}
+				label={t(saved ? 'pin.savedAdd' : 'pin.save')}
 				over
 				onclick={() => (saved ? chooseCollection(pin) : void savePin(pin))}
 			/>
 			<IconButton name="download" label={downloadLabel(current)} over onclick={() => void downloadPin(current)} />
-			<IconButton name="share" label={t('pin.share')} over onclick={() => void (sets.length > 1 ? sharePicture(current) : sharePin(pin))} />
+			<IconButton name="share" label={t('pin.share')} over onclick={() => void sharePin(current)} />
 		</div>
 	</div>
 </div>

@@ -9,6 +9,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -69,11 +70,16 @@ final class RouterCore {
     static final long MAX_VIDEO = 300L << 20;
     static final long DEFAULT_CACHE = 250L << 20;
     private static final int PREFETCH_MAX = 60;
+    /** So many copies of saved pictures at a time while the connection costs money. */
+    static final int KEEP_METERED = 30;
+    private static final int KEEP_TRIES = 5;
+    private static final Set<String> NO_WAY_OUT = Set.of("BLOCKED", "OFFLINE", "ROUTE_DOWN");
     /** RouteConfig.privacy() of a setting that can no longer be read. */
     private static final int UNKNOWN = 2;
 
     private final Env env;
     private final Prefs prefs;
+    private final Kept kept;
     private final File imageDir;
     private final File tempDir;
     private final Set<Transport> tests = ConcurrentHashMap.newKeySet();
@@ -87,7 +93,8 @@ final class RouterCore {
     private Cache cache;
     private Consumer<String> listener;
 
-    RouterCore(Env env, Prefs prefs, File cacheDir) {
+    RouterCore(Env env, Prefs prefs, File cacheDir, File filesDir) {
+        this.kept = new Kept(new File(filesDir, "saved"));
         this.env = env;
         this.prefs = prefs;
         this.imageDir = new File(cacheDir, "img");
@@ -348,8 +355,41 @@ final class RouterCore {
     // Pictures and files
 
     ImageReply openImage(String canonicalUrl) throws RouteException {
+        HttpUrl canonical = HostPolicy.image(canonicalUrl);
+        ImageReply own = canonical == null ? null : kept.open(canonical);
+        if (own != null) return own;
         Transport t = route();
         return openImage(t, new Flight(), canonicalUrl);
+    }
+
+    /**
+     * Fetches a copy of each of these pictures that has none, one after another, and gives up when nothing can be
+     * reached. The next call goes on from there. With `all` these are the only ones wanted, so other copies go.
+     */
+    void keep(List<String> urls, boolean all) {
+        List<HttpUrl> wanted = new ArrayList<>();
+        for (String url : urls) {
+            HttpUrl u = HostPolicy.image(url);
+            if (u != null) wanted.add(u);
+        }
+        if (all) kept.deleteOthers(wanted);
+        int left = env.metered.getAsBoolean() ? KEEP_METERED : Integer.MAX_VALUE;
+        int trouble = 0;
+        for (HttpUrl url : wanted) {
+            if (!kept.needs(url)) continue;
+            Transport t = current;
+            if (t == null || left-- == 0) return;
+            try (ImageReply r = openImage(t, new Flight(), url.toString())) {
+                if (r.status == 200) kept.add(url, r);
+                else if (r.status >= 429 && ++trouble == KEEP_TRIES) return;
+            } catch (RouteException e) {
+                // One picture can be missing or broken. Without a way out all of them would fail.
+                if (NO_WAY_OUT.contains(e.code) || ++trouble == KEEP_TRIES) return;
+            } catch (IOException e) {
+                // The phone is full, or the connection broke in the middle.
+                return;
+            }
+        }
     }
 
     private static ImageReply openImage(Transport t, Flight flight, String canonicalUrl) throws RouteException {

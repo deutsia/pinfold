@@ -7,11 +7,12 @@ It is an independent project, not affiliated with Pinterest.
 ## What it does
 
 - Home shows pictures for the topics, boards and people you follow. The list stays on your phone.
-- Search for pins, videos, boards and people, and look through boards and profiles.
-- Save pins, sort them into collections and search what you saved.
+- Search for pictures, videos, boards and people, and look through boards and profiles.
+- Save pictures, sort them into collections and search what you saved. Saved pictures can be seen without a connection.
+- Save a public Pinterest board as a collection.
 - Download pictures and videos to the gallery.
 - Pass a collection on as a file, and keep a backup of everything as a file.
-- Hide single pins or everything from one person. Pictures that Pinterest labels as AI are left out unless you turn them on; it does not label all of them.
+- Hide single pictures or everything from one person. Pictures that Pinterest labels as AI are left out unless you turn them on; it does not label all of them.
 - Light, dark and black themes, and text up to 200 percent.
 
 Share links and codes from older versions still open. Collections are now shared as files, so they no longer pass through a public website.
@@ -23,12 +24,13 @@ Pictures normally come straight from Pinterest. Like any website, it can see you
 If you prefer, turn on a [Binternet](https://github.com/AhwxOrg/Binternet) instance under Settings. It fetches pictures from Pinterest for you. Search works with it; boards, people, videos and the AI labels do not.
 
 - Addresses ending in `.i2p` need an I2P app on the phone with its HTTP proxy at port 4444, addresses ending in `.onion` a Tor app with its SOCKS port at 9050. Pinfold uses them by itself. The operator of such an instance does not see your internet address; the operator of any other instance does. Both see what you search for.
+- An instance is turned on only after it has answered.
 - While an instance is on, nothing goes to Pinterest around it, also when it does not answer.
 - If the I2P or Tor app is not running, another app on the phone could listen at its port and see what is asked for.
 
 Pinfold sends no cookies, but the same follows or a rare search can still show that it is you again. Websites open in your browser, outside Pinfold.
 
-What you save is kept on the phone and is not encrypted by Pinfold. The app lock covers the screen; it does not protect the data from somebody who can read the storage of the phone.
+What you save is kept on the phone, together with a copy of each saved picture, and is not encrypted by Pinfold. The app lock covers the screen; it does not protect the data from somebody who can read the storage of the phone.
 
 ## Translate it
 

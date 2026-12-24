@@ -32,7 +32,6 @@
 <style>
 	.accents {
 		padding-block: 12px;
-		border-bottom: 1px solid var(--line);
 	}
 	.swatches {
 		display: grid;

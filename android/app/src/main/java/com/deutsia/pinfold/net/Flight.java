@@ -56,10 +56,9 @@ final class Flight extends EventListener {
         }
         Call c = call;
         boolean late = e instanceof InterruptedIOException || c != null && c.isCanceled();
-        if (phase == Phase.CONNECTING) {
-            if (!online) return new RouteException("OFFLINE");
-            if (instance) return new RouteException("ROUTE_DOWN");
-        }
+        // Also when an open connection was lost on the way.
+        if (!online) return new RouteException("OFFLINE");
+        if (phase == Phase.CONNECTING && instance) return new RouteException("ROUTE_DOWN");
         if (late) return new RouteException("TIMEOUT");
         if (phase == Phase.SECURING && e instanceof SSLException) return new RouteException("TLS");
         return new RouteException("IO");

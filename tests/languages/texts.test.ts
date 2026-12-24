@@ -13,7 +13,7 @@ afterEach(async () => useLanguage(await loadLanguage('en', ['en-US'])));
 
 describe('texts', () => {
 	test('English counts, writes numbers and joins lists', () => {
-		expect([0, 1, 2, 1234].map((count) => t('count.pins', { count }))).toEqual(['0 pins', '1 pin', '2 pins', '1,234 pins']);
+		expect([0, 1, 2, 1234].map((count) => t('count.pins', { count }))).toEqual(['0 pictures', '1 picture', '2 pictures', '1,234 pictures']);
 		expect(list(['a', 'b', 'c'])).toBe('a, b, and c');
 		expect(sentences('One.', '', 'Two.')).toBe('One. Two.');
 		expect(sentences()).toBe('');
@@ -31,14 +31,14 @@ describe('texts', () => {
 
 	test('what is not translated is English, with English plurals', () => {
 		speak('ja', { 'count.pins': '' });
-		expect([t('count.pins', { count: 1 }), t('all.cancel')]).toEqual(['1 pin', 'Cancel']);
+		expect([t('count.pins', { count: 1 }), t('all.cancel')]).toEqual(['1 picture', 'Cancel']);
 	});
 
 	test('names in the other direction are kept apart, and only then', () => {
-		expect(t('follow.started', { name: 'Birch' })).toBe('Following Birch');
+		expect(t('follow.started', { name: 'Birch' })).toBe('New pictures from Birch will show up on Home');
 		const mixed = t('follow.started', { name: 'مطبخ' });
-		expect(mixed).toBe('Following \u2068مطبخ\u2069');
-		expect(plain(mixed)).toBe('Following مطبخ');
+		expect(mixed).toBe('New pictures from \u2068مطبخ\u2069 will show up on Home');
+		expect(plain(mixed)).toBe('New pictures from مطبخ will show up on Home');
 	});
 
 	test('a place that comes twice or elsewhere in the sentence works', () => {

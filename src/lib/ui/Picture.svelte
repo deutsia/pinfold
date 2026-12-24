@@ -5,6 +5,7 @@
 	import { mediaUrl, originalGuess, pickImage, type ImageUse } from '../api/urls.ts';
 	import { settings } from '../data/settings.svelte.ts';
 	import { markSeen, seenBefore, takeTurn, watchNear } from './image-queue.ts';
+	import { pictureTrouble } from './picture-trouble.svelte.ts';
 	import Retry from './Retry.svelte';
 
 	interface Props {
@@ -83,6 +84,7 @@
 		};
 		settle = (ok) => {
 			release?.();
+			if (ok || attempt === 0) pictureTrouble.report(ok);
 			if (ok) {
 				markSeen(urls[attempt]);
 				shown = true;

@@ -1,6 +1,6 @@
 import type { Page } from 'playwright-core';
 import type { RouterCode } from '../../src/lib/native/router.ts';
-import type { Harness, OpenOptions } from '../harness/browser.ts';
+import { settled, type Harness, type OpenOptions } from '../harness/browser.ts';
 import { drawnPictures } from '../ui/art.ts';
 
 const RATIOS = [1.5, 1.25, 1, 1.78, 1.4, 1.2, 0.75, 1.5, 1.33, 2.6, 1.1, 0.5];
@@ -107,5 +107,6 @@ export async function openFromTile(app: Harness, tile: Record<string, unknown>, 
 	if (then.broken) await page.route(then.broken, (r) => r.fulfill({ status: 404, body: '' }));
 	await first.locator('.cover').evaluate((a) => (a as HTMLElement).click());
 	await page.waitForURL(`**/pin/${tile.id as string}`);
+	await settled(page);
 	return opened;
 }

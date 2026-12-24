@@ -12,8 +12,10 @@
 		person: PersonRef | null;
 		/** Nothing is loaded for a hidden person, so there is nothing to refresh. */
 		canRefresh?: boolean;
+		/** Only for boards: puts all of its pictures in a collection. */
+		onsave?: () => void;
 	}
-	let { title, onrefresh, onshare, person, canRefresh = true }: Props = $props();
+	let { title, onrefresh, onshare, person, canRefresh = true, onsave }: Props = $props();
 	let open = $state(false);
 	const then = (run: () => unknown) => () => {
 		open = false;
@@ -23,6 +25,7 @@
 
 <IconButton name="more" label={t('all.moreActions')} aria-haspopup="dialog" onclick={() => (open = true)} />
 <Sheet {open} {title} onclose={() => (open = false)}>
+	{#if onsave}<Row title={t('board.saveAll')} icon="library" onclick={then(onsave)} />{/if}
 	{#if canRefresh}<Row title={t('board.refresh')} icon="refresh" onclick={then(onrefresh)} />{/if}
 	<Row title={t('board.shareLink')} icon="share" onclick={then(onshare)} />
 	{#if person}

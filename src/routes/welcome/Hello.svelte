@@ -2,9 +2,8 @@
 	import { t } from '$lib/i18n/index.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { begin } from '$lib/app/index.ts';
-	import { Button } from '$lib/ui/index.ts';
-	import { ART, ROSE } from './art.ts';
-	import Print from './Print.svelte';
+	import { ART, ROSE } from '$lib/ui/art.ts';
+	import { Button, Print } from '$lib/ui/index.ts';
 
 	/** Three columns, as on Home. Names of drawings, and how high each one is for its width. */
 	const WALL: [name: string, height: number][][] = [

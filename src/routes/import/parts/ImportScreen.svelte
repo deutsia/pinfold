@@ -7,6 +7,8 @@
 	import { parseImportField, type LegacyShare } from '$lib/data/legacy.ts';
 	import { library } from '$lib/data/library.svelte.ts';
 	import { settings } from '$lib/data/settings.svelte.ts';
+	import { pastedLink } from '$lib/feed/links.ts';
+	import { openLink } from '$lib/feed/search.ts';
 	import { Router } from '$lib/native/index.ts';
 	import { Button, Field, Header, notSaved, overlay, State, Switch, toast } from '$lib/ui/index.ts';
 	import { collectionHref, freeName, nameProblem } from '../../library/parts/local.ts';
@@ -77,11 +79,13 @@
 	function read(text: string) {
 		fieldError = fileError = null;
 		const known = parseImportField(text);
+		const link = known?.kind === 'pinterest' ? pastedLink(text) : null;
 		if (known?.kind === 'legacy-code') void askFirst({ at: 'code', code: known.code, url: known.url });
 		else if (known?.kind === 'legacy-share') void askFirst({ at: 'share', share: known.share });
+		else if (link) void openLink(link);
 		else {
 			field = text.slice(0, 2000);
-			fieldError = t(known?.kind === 'pinterest' ? 'import.isPinterest' : text.trim() === '' ? 'import.nothing' : 'import.unknown');
+			fieldError = t(text.trim() === '' ? 'import.nothing' : 'import.unknown');
 		}
 	}
 
@@ -238,7 +242,7 @@
 				<Button wide onclick={() => fetch.start()}>{t('import.goOn')}</Button>
 			{/if}
 		{:else if fetch.found.length > 0}
-			<Field label={t('library.name')} bind:value={name} error={nameError} maxlength={100} oninput={() => (nameError = null)} />
+			<Field label={t('library.name')} bind:value={name} error={nameError} maxlength={100} autocapitalize="sentences" oninput={() => (nameError = null)} />
 		{:else}
 			<h2 class="type-heading"><bdi>{share.name}</bdi></h2>
 		{/if}
@@ -268,7 +272,7 @@
 		{#if isEmpty(preview)}
 			<h2 class="type-heading">{t('import.empty')}</h2>
 		{:else if preview.kind === 'collection'}
-			<Field label={t('library.name')} bind:value={name} error={nameError} maxlength={100} oninput={() => (nameError = null)} />
+			<Field label={t('library.name')} bind:value={name} error={nameError} maxlength={100} autocapitalize="sentences" oninput={() => (nameError = null)} />
 			<p>{pinsNote(preview.counts)}</p>
 		{:else}
 			<h2 class="type-heading">{t(preview.kind === 'backup' ? 'import.backup' : 'import.follows')}</h2>
@@ -301,16 +305,16 @@
 <main data-screen="import">
 	{#if step.at === 'start'}
 		<section>
-			<h2 class="type-section">{t('import.file')}</h2>
-			<p>{t('import.fileText')}</p>
-			<Button kind="main" wide {busy} onclick={choose}>{t('import.choose')}</Button>
-			{#if fileError}<p class="error type-small" role="alert">{fileError}</p>{/if}
+			<h2 class="type-section">{t('import.link')}</h2>
+			<p>{t('import.linkText')}</p>
+			<Field label={t('import.field')} bind:value={field} error={fieldError} oninput={() => (fieldError = null)} onsubmit={read} />
+			<Button kind="main" wide onclick={() => read(field)}>{t('import.continue')}</Button>
 		</section>
 		<section>
-			<h2 class="type-section">{t('import.old')}</h2>
-			<p>{t('import.oldText')}</p>
-			<Field label={t('import.field')} bind:value={field} error={fieldError} oninput={() => (fieldError = null)} onsubmit={read} />
-			<Button wide onclick={() => read(field)}>{t('import.continue')}</Button>
+			<h2 class="type-section">{t('import.file')}</h2>
+			<p>{t('import.fileText')}</p>
+			<Button wide {busy} onclick={choose}>{t('import.choose')}</Button>
+			{#if fileError}<p class="error type-small" role="alert">{fileError}</p>{/if}
 		</section>
 	{:else if step.at === 'code'}
 		{@render codeStep(step)}
@@ -388,8 +392,7 @@
 		flex-wrap: wrap;
 		justify-content: space-between;
 		gap: 2px 16px;
-		padding-block: 14px;
-		border-bottom: 1px solid var(--line);
+		padding-block: 8px;
 	}
 	dd {
 		font-weight: 600;

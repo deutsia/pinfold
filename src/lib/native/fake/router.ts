@@ -65,10 +65,12 @@ function createFakeRouter() {
 		testCode: null,
 		requests: [],
 		prefetched: [],
+		kept: [],
+		cacheBytes: 0,
 		reset() {
-			control.delayMs = 0;
+			control.delayMs = control.cacheBytes = 0;
 			control.failWith = control.reply = control.handler = control.testCode = null;
-			control.requests.length = control.prefetched.length = 0;
+			control.requests.length = control.prefetched.length = control.kept.length = 0;
 			const route = readSeed().route ?? {};
 			blocked = route.blocked ?? null;
 			config = blocked ? null : (route.config ?? { mode: 'direct' });
@@ -200,11 +202,14 @@ function createFakeRouter() {
 		async prefetch({ urls }) {
 			control.prefetched.push(...urls);
 		},
-		cacheInfo: async () => ({ bytes: 0, maxBytes: cacheMax }),
+		async keep(o) {
+			control.kept.push(structuredClone(o));
+		},
+		cacheInfo: async () => ({ bytes: control.cacheBytes, maxBytes: cacheMax }),
 		async setCache({ maxBytes }) {
 			if (maxBytes !== undefined) cacheMax = maxBytes;
 		},
-		clearCache: async () => {},
+		clearCache: async () => void (control.cacheBytes = 0),
 		async addListener(_event, cb) {
 			listeners.add(cb);
 			return {

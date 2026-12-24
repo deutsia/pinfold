@@ -51,19 +51,26 @@ const PLACES: [name: string, path: string, then?: (p: Page) => Promise<unknown>,
 	['results-people', '/search/results?q=tulips&type=people'],
 	['results-down', '/search/results?q=other', down],
 	['pin', '/pin/23292123068924021'],
+	['pin-menu', '/pin/23292123068924021', (p) => press(p, 'More actions')],
 	['pin-gone', '/pin/404'],
 	['board', '/board/example_user/example-board'],
+	['board-save', '/board/example_user/example-board', async (p) => {
+		await press(p, 'More actions');
+		await press(p, 'Save as a collection');
+	}],
 	['person', '/person/example_user'],
 	['nowhere', '/no/such/place'],
 	['settings', '/settings'],
 	['settings-end', '/settings', (p) => p.evaluate(() => scrollTo(0, 99_999))],
-	['settings-reset', '/settings', (p) => press(p, 'Reset appearance')],
-	['settings-loaded', '/settings', (p) => press(p, /^Loaded pictures/)],
 	['privacy', '/settings/privacy'],
 	['privacy-history', '/settings/privacy', (p) => sw(p, 'Keep viewing history')],
 	['privacy-end', '/settings/privacy', (p) => p.evaluate(() => scrollTo(0, 99_999))],
 	['privacy-erase', '/settings/privacy', (p) => press(p, 'Erase everything')],
 	['instance', '/settings/instance'],
+	['instance-down', '/settings/instance', async (p) => {
+		await p.evaluate(() => void (window.__pinfold.router.testCode = 'ROUTE_DOWN'));
+		await sw(p, 'Use an instance');
+	}],
 	['following', '/settings/following'],
 	['hidden', '/settings/hidden'],
 	['hidden-empty', '/settings/hidden', undefined, seed()],

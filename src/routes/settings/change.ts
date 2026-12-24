@@ -1,9 +1,9 @@
 // Changes that concern the phone as well as the store. The phone comes first: a setting is only shown as on when it is.
 import { t } from '$lib/i18n/index.svelte.ts';
-import { clearsOnStart, MB } from '$lib/app/native-settings.ts';
+import { sendCache } from '$lib/app/native-settings.ts';
 import type { HistoryMode, SaveResult, Settings } from '$lib/data/model.ts';
 import { settings } from '$lib/data/settings.svelte.ts';
-import { codeOf, Device, Router } from '$lib/native/index.ts';
+import { codeOf, Device } from '$lib/native/index.ts';
 import { toast } from '$lib/ui/index.ts';
 
 const notChanged = (full: boolean) => t(full ? 'fail.notChangedFull' : 'fail.notChanged');
@@ -31,8 +31,7 @@ async function changeWithPhone(patch: Partial<Settings>, apply: (s: Settings) =>
 	return false;
 }
 
-export const changeCache = (patch: Partial<Pick<Settings, 'cacheMb' | 'clearCacheOnStart' | 'history' | 'historyDays'>>) =>
-	changeWithPhone(patch, (s) => Router.setCache({ maxBytes: s.cacheMb * MB, clearOnStart: clearsOnStart(s, 'clearCacheOnStart' in patch || undefined) }));
+export const changeCache = (clearCacheOnStart: boolean) => changeWithPhone({ clearCacheOnStart }, () => sendCache(clearCacheOnStart));
 
 export const changeWindow = (patch: Partial<Pick<Settings, 'hideInRecents' | 'blockScreenshots'>>) =>
 	changeWithPhone(patch, ({ hideInRecents, blockScreenshots }) => Device.setWindowPrivacy({ hideInRecents, blockScreenshots }));
@@ -55,7 +54,7 @@ export const keepOptions = (): { value: Keep; label: string }[] => [
 	{ value: 'session', label: t('privacy.untilClosed') },
 	{ value: '7', label: t('privacy.days', { count: 7 }) },
 	{ value: '30', label: t('privacy.days', { count: 30 }) },
-	{ value: '0', label: t('privacy.noLimit') }
+	{ value: '0', label: t('privacy.always') }
 ];
 export const keepOf = (s: Settings): Keep => (s.history === 'session' ? 'session' : (String(s.historyDays) as Keep));
 export function keepPatch(keep: Keep): { history: HistoryMode; historyDays?: 7 | 30 | 0 } {

@@ -4,7 +4,7 @@
 	import { hidden } from '../data/hidden.svelte.ts';
 	import { Device } from '../native/index.ts';
 	import {
-		copyPicture, hidePerson, hidePin, nativeText, pictureUrls, pinName, Row, shareLink, sharePicture, Sheet, toast
+		chooseCollection, copyPicture, hidePerson, hidePin, nativeText, pictureUrls, pinName, Row, shareLink, Sheet, toast
 	} from '../ui/index.ts';
 	import { onlyPicture, picturesOf, usable } from './merge.ts';
 
@@ -58,8 +58,8 @@
 </script>
 
 <Sheet {open} title={pin.title.trim() || pinName(pin)} {onclose}>
+	<Row title={t('pin.addTo')} icon="library" onclick={then(() => chooseCollection(pin))} />
 	{#if has}
-		<Row title={count > 1 ? t('pin.sharePictureNumber', { number: index + 1 }) : t('pin.sharePicture')} icon="share" onclick={then(() => sharePicture(onlyPicture(pin, index)))} />
 		<Row title={count > 1 ? t('pin.copyPictureNumber', { number: index + 1 }) : t('pin.copyPicture')} icon="copy" onclick={then(() => copyPicture(onlyPicture(pin, index)))} />
 	{/if}
 	{#if count > 1}<Row title={t('pin.downloadAll', { count })} icon="download" onclick={then(downloadAll)} />{/if}

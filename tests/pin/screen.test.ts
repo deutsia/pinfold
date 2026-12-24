@@ -52,15 +52,15 @@ test('save, then choose a collection; a failed save says so and is not shown as 
 	fakes.store.failWrites = null;
 	await fireEvent.click(button('Save'));
 	await waitFor(() => expect(library.isSaved(pin.id)).toBe(true));
-	await fireEvent.click(button('Saved. Choose collection'));
-	expect(await screen.findByRole('dialog', { name: 'Choose collection' })).toBeTruthy();
+	await fireEvent.click(button('Saved. Add to collection'));
+	expect(await screen.findByRole('dialog', { name: 'Add to collection' })).toBeTruthy();
 });
 
 test('person, board and website: names lead on, the website asks first and shows no tracking parts', async () => {
 	open();
 	expect(screen.getByRole('link', { name: 'Studio Alder' }).getAttribute('href')).toBe('/person/alder');
 	expect(screen.getByRole('link', { name: 'Spring table' }).getAttribute('href')).toBe('/board/alder/spring-table');
-	await fireEvent.click(button('example.com'));
+	await fireEvent.click(button('Open example.com'));
 	const sheet = screen.getByRole('dialog', { name: 'Open this website?' });
 	expect(sheet.textContent).toContain('https://www.example.com/tulips?id=7');
 	expect(sheet.textContent).not.toContain('utm');
@@ -72,11 +72,11 @@ test('person, board and website: names lead on, the website asks first and shows
 test('without the question a website opens at once', async () => {
 	await settings.set({ askBeforeOpening: false });
 	open();
-	await fireEvent.click(button('example.com'));
+	await fireEvent.click(button('Open example.com'));
 	expect(fakes.device.calls.map((c) => c.method)).toEqual(['openExternal']);
 });
 
-test('share gives a Pinterest link only for a number, else the source, else the picture', async () => {
+test('share gives the picture, with its title and the link of a number, else of the source', async () => {
 	const args = async (change: object) => {
 		fakes.device.calls.length = 0;
 		const view = open(change);
@@ -85,9 +85,9 @@ test('share gives a Pinterest link only for a number, else the source, else the 
 		view.unmount();
 		return fakes.device.calls[0];
 	};
-	expect(await args({ id: NUMBER })).toEqual({ method: 'shareText', args: { text: `https://www.pinterest.com/pin/${NUMBER}/` } });
-	expect(await args({})).toEqual({ method: 'shareText', args: { text: 'https://www.example.com/tulips?id=7' } });
-	expect((await args({ link: null })).method).toBe('shareImage');
+	expect(await args({ id: NUMBER })).toMatchObject({ method: 'shareImage', args: { text: expect.stringMatching(`^[^\n]+\nhttps://www.pinterest.com/pin/${NUMBER}/$`) } });
+	expect(await args({ title: '' })).toMatchObject({ method: 'shareImage', args: { text: 'https://www.example.com/tulips?id=7' } });
+	expect(await args({ link: null })).toMatchObject({ method: 'shareImage', args: { text: undefined } });
 });
 
 test('Copy link goes through the phone, not through the clipboard of the page', async () => {
@@ -130,7 +130,7 @@ test('with a damaged instance setting the video says so', async () => {
 	await Router.block({ reason: 'unset' });
 	open({ video: { url: 'https://v1.pinimg.com/a.m3u8', type: 'hls', durationMs: 0, w: 0, h: 0 } });
 	await fireEvent.click(button('Play video'));
-	expect((await screen.findByRole('alert')).textContent).toContain('Your instance setting needs a look.');
+	expect((await screen.findByRole('alert')).textContent).toContain('Pictures are paused.');
 });
 
 test('a GIF moves by itself, but waits for a tap with reduced motion', async () => {
@@ -160,7 +160,7 @@ test('more actions: copy, hide, and all pictures of a pin with the true number t
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 	await fireEvent.click(button('More actions'));
 	await fireEvent.click(button('Download all 3 pictures'));
-	await waitFor(() => expect(said()).toBe('Saved 3 pictures to Pictures, in Pinfold'));
+	await waitFor(() => expect(said()).toBe('Downloaded 3 pictures to your gallery'));
 	const saved = fakes.device.calls.filter((c) => c.method === 'saveMedia').map((c) => (c.args as { urls: string[] }).urls);
 	expect(saved.map((u) => u.at(-1))).toEqual([cover.sizes[0].url, other(1).sizes[0].url, other(2).sizes[0].url]);
 

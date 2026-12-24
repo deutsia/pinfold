@@ -103,7 +103,7 @@ export function safeLink(raw: unknown): string | null {
 }
 
 const TRACKING =
-	/^(?:utm_.*|fbclid|gclid|gclsrc|gbraid|wbraid|dclid|msclkid|yclid|ttclid|twclid|mc_[ce]id|igshid|igsh|epik|pp|_hsenc|_hsmi|mkt_tok|srsltid)$/i;
+	/^(?:utm_.*|fbclid|gclid|gclsrc|gbraid|wbraid|dclid|msclkid|yclid|ttclid|twclid|mc_[ce]id|igshid|igsh|epik|pp|_hsenc|_hsmi|mkt_tok|srsltid|recip_id|newsletter.*)$/i;
 
 export function cleanLink(url: string): string {
 	const u = parse(url);

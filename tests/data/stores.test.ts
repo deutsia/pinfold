@@ -92,10 +92,7 @@ test('a failed history write or mode change is not shown', async () => {
 	expect(viewed()).toEqual(['1001']);
 });
 
-test('recent searches: only when wanted, newest first, no repeats, at most 20', async () => {
-	await app.searches.add('cats');
-	expect([app.searches.list, disk('recent')]).toEqual([[], []]);
-	await app.settings.set({ recentSearches: true });
+test('recent searches: newest first, no repeats, at most 20, none when turned off', async () => {
 	for (const q of ['cats', ' Dogs ', '  ', 'CATS']) await app.searches.add(q);
 	expect(app.searches.list).toEqual(['CATS', 'Dogs']);
 	for (let i = 0; i < 25; i++) await app.searches.add(`word ${i}`);
@@ -108,20 +105,19 @@ test('recent searches: only when wanted, newest first, no repeats, at most 20', 
 	expect(disk('recent', next)).toEqual([]);
 	await next.searches.add('birds');
 	await next.settings.set({ recentSearches: false });
+	await next.searches.add('cats');
 	expect([next.searches.list, disk('recent', next)]).toEqual([[], []]);
 });
 
-test('settings: saved per key, unknown values refused, appearance reset leaves the rest', async () => {
-	expect(await app.settings.set({ theme: 'black', cacheMb: 100, lessData: true, tileSize: undefined })).toEqual({ ok: true });
-	expect(disk('setting').sort()).toEqual(['cacheMb', 'lessData', 'theme']);
+test('settings: saved per key, unknown values refused', async () => {
+	expect(await app.settings.set({ theme: 'black', accent: 'sea', lessData: true, tileSize: undefined })).toEqual({ ok: true });
+	expect(disk('setting').sort()).toEqual(['accent', 'lessData', 'theme']);
 	expect(await app.settings.set({ theme: 'pink' as never })).toEqual({ ok: false, reason: 'error' });
 	const next = await app.restart();
 	expect(next.settings.current).toEqual(app.settings.current);
-	await next.settings.resetAppearance();
-	expect(next.settings.current).toMatchObject({ theme: 'system', cacheMb: 100, lessData: true });
 	next.fakes.store.failWrites = 'STORAGE_ERROR';
 	expect(await next.settings.set({ theme: 'light' })).toEqual({ ok: false, reason: 'error' });
-	expect(next.settings.current.theme).toBe('system');
+	expect(next.settings.current.theme).toBe('black');
 
 	const odd = await started({
 		store: [

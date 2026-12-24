@@ -1,19 +1,22 @@
 <script lang="ts">
 	import { t, type Key } from '$lib/i18n/index.svelte.ts';
 	import '../app.css';
-	import { onMount, type Snippet } from 'svelte';
+	import { onMount, untrack, type Snippet } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { library } from '$lib/data/library.svelte.ts';
 	import { settings } from '$lib/data/settings.svelte.ts';
 	import { BottomBar } from '$lib/ui/index.ts';
 	import { showAppearance } from '$lib/app/appearance.ts';
 	import Crash from '$lib/app/Crash.svelte';
 	import IncomingSheet from '$lib/app/IncomingSheet.svelte';
 	import { listen } from '$lib/app/incoming.svelte.ts';
+	import { keepAgain, keepPictures } from '$lib/app/kept-pictures.ts';
 	import { app, boot, goToPlace, hasBar, mayShow, place } from '$lib/app/index.ts';
 	import MoveTrouble from '$lib/app/MoveTrouble.svelte';
 	import { followMoves } from '$lib/app/moves.svelte.ts';
 	import { passSettings } from '$lib/app/native-settings.ts';
+	import { followTransitions } from '$lib/app/transitions.ts';
 	import Notices from '$lib/app/Notices.svelte';
 	import Starting from '$lib/app/Starting.svelte';
 	import StorageTrouble from '$lib/app/StorageTrouble.svelte';
@@ -55,6 +58,7 @@
 	let chosen = $state(0);
 
 	followMoves(mayShow);
+	followTransitions();
 	afterNavigate(() => {
 		routerRuns = true;
 	});
@@ -68,12 +72,25 @@
 		showAppearance(settings.current);
 		void passSettings();
 	});
+	$effect(() => {
+		if (!ready) return;
+		void library.pins;
+		untrack(keepPictures);
+	});
+	// `epoch` counts the changes of where pictures come from.
+	let epoch: number | undefined;
+	$effect(() => {
+		const now = app.route?.epoch;
+		if (ready && epoch !== undefined && now !== epoch) untrack(keepAgain);
+		epoch = now;
+	});
 	const listens = $derived(ready && path !== '/welcome' && settled);
 	$effect(() => {
 		if (listens) return listen();
 	});
 </script>
 
+<svelte:window ononline={() => ready && keepAgain()} />
 <svelte:head><title>{name ? t(name) : 'Pinfold'}</title></svelte:head>
 
 {#if app.phase === 'move-failed'}

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { list, t } from '$lib/i18n/index.svelte.ts';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import EditSources from '$lib/feed/EditSources.svelte';
 	import { ALL, feed } from '$lib/feed/feed.svelte.ts';
-	import { Button, describe, Header, IconButton, PinGrid, PullRefresh, Row, Sheet, State, TabRow } from '$lib/ui/index.ts';
+	import { Button, describe, Header, IconButton, PinGrid, PullRefresh, pictureTrouble, Row, Sheet, State, TabRow } from '$lib/ui/index.ts';
 
 	let editing = $state(false);
 	let showingFailures = $state(false);
@@ -22,6 +22,12 @@
 	const short = (name: string) => (name.length > 26 ? `${name.slice(0, 24).trimEnd()}…` : name);
 
 	onMount(() => void feed.open());
+	// Pictures from the last time are shown at once, and nothing else would say why they stay empty.
+	const pale = $derived(pictureTrouble.many);
+	$effect(() => {
+		if (pale) void untrack(feed.retryQuietly);
+	});
+	const nothingToSee = $derived(feed.quietError !== null && pale && pictureTrouble.none);
 
 	function select(key: string) {
 		// The grid of the other source then goes to its own place.
@@ -60,18 +66,21 @@
 				</div>
 			{:else}
 				<TabRow label={t('home.whatToShow')} {tabs} {active} onselect={select}>
-					{#snippet end()}<span class="edit"><Button kind="quiet" onclick={() => (editing = true)}>{t('home.edit')}</Button></span>{/snippet}
+					{#snippet end()}<IconButton name="edit" label={t('home.edit')} onclick={() => (editing = true)} />{/snippet}
 				</TabRow>
 			{/if}
 			{#if active === ALL}
-				{#if feed.quietError}<State error={feed.quietError} compact onretry={feed.retryQuietly} />{/if}
+				{#if feed.quietError && !nothingToSee}<State error={feed.quietError} compact onretry={feed.retryQuietly} />{/if}
 				{#if failed.length > 0 && view.list.items.length > 0 && !view.list.error}
 					<div class="failed" role="status">
-						<p class="type-small">{t('home.failed', { count: failed.length, total: sources.length })}</p>
+						<p class="type-small">{t('home.failed')}</p>
 						<Button kind="quiet" onclick={() => (showingFailures = true)}>{t('home.showFailed')}</Button>
 					</div>
 				{/if}
 			{/if}
+			{#if active === ALL && nothingToSee}
+				<State error={feed.quietError} onretry={feed.retryQuietly} />
+			{:else}
 			<div class="grid">
 				{#key view.screen}
 					<PinGrid
@@ -81,6 +90,7 @@
 					/>
 				{/key}
 			</div>
+			{/if}
 		{/if}
 	</main>
 </PullRefresh>
@@ -127,9 +137,6 @@
 	.count {
 		font-size: min(1rem, 26px);
 		white-space: nowrap;
-	}
-	.edit {
-		flex: none;
 	}
 	.grid {
 		padding-top: 4px;

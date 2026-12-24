@@ -15,8 +15,8 @@ English is the source, and the only language for now. A language needs two files
 "all.cancel": "Cancel",
 "count.pins": {
 	"description": "Under a collection or a board.",
-	"one": "{count} pin",
-	"other": "{count} pins"
+	"one": "{count} picture",
+	"other": "{count} pictures"
 }
 ```
 
@@ -24,7 +24,7 @@ English is the source, and the only language for now. A language needs two files
 - `{name}` stands for something the app puts in. Keep the word in the braces as it is and move it to where your language needs it. Numbers, dates and lists come in the form your language uses.
 - For a text with a count, write every form your language has: `zero`, `one`, `two`, `few`, `many`, `other`. Which ones those are is in the [plural rules of Unicode](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html), and `npm test` names those that are missing.
 - The `topic.*` texts are also what is searched on Pinterest. Pick words that people would type into its search.
-- Pinfold, Pinterest and Binternet are names and stay. The tone is calm and friendly, in short sentences.
+- Pinfold, Pinterest and Binternet are names and stay. The tone is calm and friendly, in short sentences. What Pinterest calls a pin is a picture here.
 - What is not translated yet shows in English.
 
 ## Add a language

@@ -84,7 +84,7 @@ final class TestNet implements Closeable {
     }
 
     RouterCore core() {
-        if (core == null) core = new RouterCore(env, prefs, dir);
+        if (core == null) core = new RouterCore(env, prefs, dir, new File(dir, "files"));
         return core;
     }
 

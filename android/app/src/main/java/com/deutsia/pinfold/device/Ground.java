@@ -11,9 +11,8 @@ import androidx.core.content.ContextCompat;
 import com.deutsia.pinfold.R;
 
 /**
- * The colour of the window behind the page. It shows before the page has drawn, and with a WebView older than 140 also
- * behind both bars and the camera cutout, because the page then does not reach under them. Kept, so that the next
- * start has the right colour at once. Main thread only.
+ * The colour of the window behind the page. It shows before the page has drawn, and beside the keyboard. Kept, so that
+ * the next start has the right colour at once. Main thread only.
  */
 public final class Ground {
     private static final String KEY = "ground";

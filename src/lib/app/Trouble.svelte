@@ -2,13 +2,13 @@
 	import type { Snippet } from 'svelte';
 
 	/** A whole screen for when there is nothing else to show. */
-	let { title, text, children, more }: { title: string; text: string; children: Snippet; more?: Snippet } = $props();
+	let { title, text, children, more }: { title: string; text?: string; children: Snippet; more?: Snippet } = $props();
 </script>
 
 <main>
 	<div class="words">
 		<h1 class="type-title">{title}</h1>
-		<p>{text}</p>
+		{#if text}<p>{text}</p>{/if}
 		<div class="buttons">{@render children()}</div>
 	</div>
 	{@render more?.()}

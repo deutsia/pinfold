@@ -2,10 +2,10 @@
 	import { t } from '../i18n/index.svelte.ts';
 	import { tick } from 'svelte';
 	import { searches } from '../data/searches.svelte.ts';
-	import { settings, settingsTable } from '../data/settings.svelte.ts';
-	import { topicTitle, topicWords } from '../data/topics.ts';
+	import { settings } from '../data/settings.svelte.ts';
+	import { topicWords } from '../data/topics.ts';
 	import { Router } from '../native/index.ts';
-	import { Button, IconButton, notSaved, Row, toast } from '../ui/index.ts';
+	import { Button, IconButton, notSaved, Row, toast, TopicTile } from '../ui/index.ts';
 	import { looksLikeAddress, pastedLink } from './links.ts';
 	import { OnlineSuggestions } from './online.svelte.ts';
 	import { openLink } from './search.ts';
@@ -23,15 +23,6 @@
 
 	let canAsk = $state(false);
 	let recents = $state<HTMLElement>();
-	/** Offered until the user has said yes or no, here or under Privacy. */
-	const offerRecents = $derived(!settings.current.recentSearches && !settingsTable.isChosen('recentSearches'));
-
-	async function keepRecents(recentSearches: boolean) {
-		const r = await settings.set({ recentSearches });
-		if (!r.ok) toast(notSaved(r));
-		else if (recentSearches) toast(t('search.recentOn'));
-	}
-
 	$effect(() => {
 		// An instance has no suggestions, so nothing is offered there.
 		Router.getRoute().then((s) => (canAsk = s.caps.browse), () => {});
@@ -92,20 +83,10 @@
 		<h2 class="type-section">{t('search.lookAround')}</h2>
 		<ul>
 			{#each LOOK_AROUND as { name } (name)}
-				<li><button type="button" class="type-body" onclick={() => onsearch(topicWords(name))}>{topicTitle(name)}</button></li>
+				<li><TopicTile {name} onclick={() => onsearch(topicWords(name))} /></li>
 			{/each}
 		</ul>
 	</section>
-	{#if offerRecents}
-		<div class="offer">
-			<p class="type-label">{t('search.offerRecent')}</p>
-			<p class="type-small">{t('search.offerRecentText')}</p>
-			<div>
-				<Button onclick={() => keepRecents(true)}>{t('all.turnOn')}</Button>
-				<Button kind="quiet" onclick={() => keepRecents(false)}>{t('all.notNow')}</Button>
-			</div>
-		</div>
-	{/if}
 {:else if link}
 	<section>
 		<h2 class="only-spoken">{t('search.link')}</h2>
@@ -113,7 +94,7 @@
 	</section>
 {:else}
 	<section>
-		<h2 class="type-section">{t('search.suggestions')}</h2>
+		<h2 class="only-spoken">{t('search.suggestions')}</h2>
 		{#each words as w (w)}
 			<Row title={w} icon="search" onclick={() => onsearch(w)}>
 				{#snippet words()}<bdi>{#each marked(w, typed) as p, i (i)}{#if p.strong}<b>{p.text}</b>{:else}{p.text}{/if}{/each}</bdi>{/snippet}
@@ -128,7 +109,7 @@
 			<p class="type-small">{t('search.offerOnlineText')}</p>
 			<div>
 				<Button onclick={turnOn}>{t('all.turnOn')}</Button>
-				<Button kind="quiet" onclick={decline}>{t('all.notNow')}</Button>
+				<Button kind="quiet" onclick={decline}>{t('search.noThanks')}</Button>
 			</div>
 		</div>
 	{/if}
@@ -155,26 +136,12 @@
 	b {
 		font-weight: 650;
 	}
+	/* Three side by side, fewer when the words are large. */
 	ul {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
-		column-gap: 24px;
-	}
-	li button {
-		width: 100%;
-		min-height: 56px;
-		padding-block: 8px;
-		text-align: start;
-		border-bottom: 1px solid var(--line);
-		cursor: pointer;
-		transition: background-color 80ms linear;
-	}
-	li button:active {
-		background: var(--sunk);
-	}
-	li button:focus-visible {
-		outline-offset: -4px;
-		border-radius: 10px;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.25rem), 1fr));
+		gap: 12px;
+		padding-top: 4px;
 	}
 	.offer {
 		margin-top: 24px;

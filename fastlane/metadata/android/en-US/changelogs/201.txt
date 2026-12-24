@@ -1,4 +1,3 @@
 • A friendlier start: pick what you like and go
 • AI pictures are off unless you turn them on in Settings
 • Settings are easier to find your way around
-• A Binternet instance is now one simple setting

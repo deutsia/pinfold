@@ -9,7 +9,7 @@ export const searchTypes = (): { key: SearchType; label: string }[] => [
 	{ key: 'boards', label: t('search.boards') }, { key: 'people', label: t('search.people') }
 ];
 
-/** What a pasted link opens. `short` has to be looked up on pin.it first, after the user agreed. */
+/** What a pasted link opens. `short` has to be looked up on pin.it first. */
 export type PastedLink =
 	| { kind: 'open'; title: string; sub?: string; href: string }
 	| { kind: 'short'; title: string; sub: string; url: string };
@@ -40,7 +40,7 @@ export function pastedLink(text: string): PastedLink | null {
 	}
 	const { target } = found;
 	if (target.kind !== 'short') return open(target);
-	return { kind: 'short', title: t('link.askShort'), sub: t('link.shortText'), url: target.url };
+	return { kind: 'short', title: t('link.openShort'), sub: t('link.shortText'), url: target.url };
 }
 
 /** Any other address. It must not be sent anywhere as a search while it is being typed. */

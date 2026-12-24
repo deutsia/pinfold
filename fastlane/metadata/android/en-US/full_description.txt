@@ -1,4 +1,4 @@
-Pinterest, ad free. Find pictures you love, and keep them. You don't need an account, and what you save stays on your phone.
+Pinterest, ad free. Find pictures you love and keep them, without an account. What you save stays on your phone.
 
 <b>Look</b>
 • Pick topics you like, and Home fills up with pictures.
@@ -6,7 +6,8 @@ Pinterest, ad free. Find pictures you love, and keep them. You don't need an acc
 • Zoom in, play videos, and find more like the one you have.
 
 <b>Keep</b>
-• Save pictures and sort them into collections.
+• Save pictures and sort them into collections. You can look at them without a connection.
+• Bring a public Pinterest board along as a collection.
 • Download pictures and videos to your gallery.
 • Share a collection as a file, or back up everything.
 
@@ -16,6 +17,6 @@ Pinterest, ad free. Find pictures you love, and keep them. You don't need an acc
 • Add an app lock if you like.
 
 <b>Good to know</b>
-Pinfold has no ads of its own, no cookies and no tracking. Pictures come from Pinterest, which can see your internet address and what you search for, like any website. If you prefer, search through a Binternet instance instead, also on I2P or Tor with an app for it. Boards, people and videos don't work with an instance.
+Pinfold has no ads of its own, no cookies and no tracking. Pictures come from Pinterest, which can see your internet address and what you search for, like any website. If you prefer, a Binternet instance can get them for you, also on I2P or Tor with an app for it. It only does searches and pictures.
 
 Pinfold is free software and not affiliated with Pinterest.

@@ -17,6 +17,23 @@
 	}
 </script>
 
-<Button kind={on ? 'plain' : 'main'} icon={on ? 'check' : undefined} disabled={!follow} {busy} onclick={toggle}>
-	{t(on ? 'board.following' : 'board.follow')}
+<Button kind={on ? 'plain' : 'main'} disabled={!follow} {busy} onclick={toggle}>
+	<!-- As wide for one word as for the other, so that nothing around it moves. -->
+	<span class="both">
+		<span class={{ off: on }}>{t('board.follow')}</span>
+		<span class={{ off: !on }}>{t('board.following')}</span>
+	</span>
 </Button>
+
+<style>
+	.both {
+		display: grid;
+		white-space: nowrap;
+	}
+	.both > span {
+		grid-area: 1 / 1;
+	}
+	.off {
+		visibility: hidden;
+	}
+</style>

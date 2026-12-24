@@ -2,14 +2,16 @@
 	import { t } from '../i18n/index.svelte.ts';
 	import type { ApiError } from '../api/types.ts';
 	import { Device, Router, type RouteConfig } from '../native/index.ts';
+	import { ART } from './art.ts';
 	import Button from './Button.svelte';
 	import { describe, lockedFor } from './failure.ts';
+	import Print from './Print.svelte';
 	import { toast } from './toast.svelte.ts';
 
 	interface Props {
 		error?: ApiError | null;
-		/** One sentence and at most one action of its own. */
-		empty?: { text: string; action?: string; onaction?: () => void; href?: string } | null;
+		/** One sentence and at most one action of its own. `print` puts a drawing above it, for a place that is still new. */
+		empty?: { text: string; print?: boolean; action?: string; onaction?: () => void; href?: string } | null;
 		/** Offered with `empty` when there may be more to find. */
 		onmore?: () => void;
 		/** True draws the blocks of a picture grid, 'line' only the waiting line. */
@@ -104,6 +106,8 @@
 			<Button kind="quiet" disabled={locked > 0} onclick={onretry}>{t('all.tryAgain')}</Button>
 		{:else if text.remedies.includes('instance')}
 			<Button kind="quiet" href="/settings/instance">{t('fail.instanceSettings')}</Button>
+		{:else if text.remedies.includes('choose')}
+			<Button kind="quiet" href="/settings/instance">{t('fail.choose')}</Button>
 		{/if}
 	</div>
 {:else if text}
@@ -120,12 +124,15 @@
 				{#if text.remedies.includes('instance')}
 					<Button kind={text.remedies.includes('retry') ? 'plain' : 'main'} href="/settings/instance">{t('fail.instanceSettings')}</Button>
 				{/if}
+				{#if text.remedies.includes('choose')}<Button kind="main" href="/settings/instance">{t('fail.choose')}</Button>{/if}
+				{#if text.remedies.includes('library')}<Button href="/library">{t('trouble.openLibrary')}</Button>{/if}
 				{#if text.remedies.includes('details')}<Button onclick={copyDetails}>{t('all.copyDetails')}</Button>{/if}
 			</div>
 		{/if}
 	</div>
 {:else if empty}
 	<div class="state" role="status">
+		{#if empty.print}<span class="print"><Print art={ART.nature} folded /></span>{/if}
 		<p class="type-heading">{empty.text}</p>
 		{#if empty.action || onmore}
 			<div class="actions">
@@ -140,6 +147,13 @@
 	.state {
 		max-width: 32rem;
 		padding: 48px 16px 32px;
+	}
+	.print {
+		display: grid;
+		width: 7.5rem;
+		aspect-ratio: 4 / 5;
+		margin-bottom: 24px;
+		--fold: 30px;
 	}
 	.more {
 		margin-top: 8px;

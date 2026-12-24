@@ -7,6 +7,7 @@
 	import { DEFAULT_RATIO } from '../list/layout.ts';
 	import { Router } from '../native/index.ts';
 	import { Button, clock, Icon, IconButton, learnSize, pinName, pinSize, reducedMotion } from '../ui/index.ts';
+	import { hero } from '../ui/hero.svelte.ts';
 	import Layers from './Layers.svelte';
 	import { picturesOf, stills, usable } from './merge.ts';
 	import { playVideo, type PlayProblem } from './play.ts';
@@ -19,8 +20,10 @@
 		/** Whether a GIF moves. */
 		moving: boolean;
 		onopen: () => void;
+		/** False while the full-screen view has the picture. */
+		held?: boolean;
 	}
-	let { pin, index = $bindable(), moving = $bindable(), onopen }: Props = $props();
+	let { pin, index = $bindable(), moving = $bindable(), onopen, held = true }: Props = $props();
 
 	/** Up to this part of the screen a picture is as wide as the screen. Longer ones get 78% of the height. */
 	const WHOLE = 0.86;
@@ -105,14 +108,14 @@
 	}
 </script>
 
-<div bind:this={stage} class={['stage', { missing }]} style:height="{height}px" style:background-color={missing ? undefined : pin.color}>
+<div bind:this={stage} class={['stage', { missing }]} style:height="{height}px">
 	{#if missing}
 		<p class="type-small">{t('pin.missing')}</p>
 	{:else}
 		<div class="row" bind:this={row} {onscroll}>
 			{#each sets as set, i (i)}
 				<div class="place">
-					<div class="picture" style:width="{boxes[i].w}px" style:height="{boxes[i].h}px">
+					<div class="picture" style:width="{boxes[i].w}px" style:height="{boxes[i].h}px" style:view-transition-name={held && i === index ? hero.name(pin.id) : undefined}>
 						<Layers
 							{set}
 							width={boxes[i].w}
@@ -137,7 +140,7 @@
 					<p>{problem.text}</p>
 					<div>
 						{#if problem.retry}<Button kind="main" onclick={play}>{t('all.tryAgain')}</Button>{/if}
-						{#if problem.instance}<Button href="/settings/instance">{t('fail.instanceSettings')}</Button>{/if}
+						{#if problem.settings}<Button href="/settings/instance">{problem.settings}</Button>{/if}
 					</div>
 				</div>
 			{:else}

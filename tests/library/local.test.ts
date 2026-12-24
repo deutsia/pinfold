@@ -43,7 +43,7 @@ test('a collection from a file cannot hide behind a page of the library', () => 
 });
 
 test('counts', () => {
-	expect([0, 1, 2, 1234].map(pinCount)).toEqual(['No pins', '1 pin', '2 pins', '1,234 pins']);
+	expect([0, 1, 2, 1234].map(pinCount)).toEqual(['No pictures', '1 picture', '2 pictures', '1,234 pictures']);
 });
 
 test('history is split into days, then months, and keeps every entry in order', () => {

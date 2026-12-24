@@ -1,7 +1,7 @@
 import { t, type Formatted } from '$lib/i18n/index.svelte.ts';
-import { toast, nativeText, notSaved } from '$lib/ui/index.ts';
+import { messages, toast, nativeText, notSaved } from '$lib/ui/index.ts';
 import type { ApiError, PersonRef } from '$lib/api/types.ts';
-import { follows } from '$lib/data/follows.svelte.ts';
+import { followName, follows } from '$lib/data/follows.svelte.ts';
 import { hidden } from '$lib/data/hidden.svelte.ts';
 import type { Follow } from '$lib/data/model.ts';
 import type { FullPagedList, Snapshot } from '$lib/list/index.ts';
@@ -27,11 +27,11 @@ export function renewed<T extends { id: string }>(
 }
 
 export async function toggleFollow(follow: Follow): Promise<void> {
-	const first = !follows.list.some((f) => f.kind !== 'topic');
 	const adding = !follows.isFollowed(follow.key);
 	const r = await follows.toggle(follow);
 	if (!r.ok) toast(adding ? notSaved(r) : t('fail.notChanged'));
-	else if (adding && first) toast(t('board.firstFollow'));
+	else if (adding) toast(t('follow.started', { name: followName(follow) }));
+	else messages.dismiss();
 }
 
 export async function hideEverything(person: PersonRef): Promise<void> {

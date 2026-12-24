@@ -7,7 +7,7 @@ import { hidden } from '../../src/lib/data/hidden.svelte.ts';
 import { library } from '../../src/lib/data/library.svelte.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
 import {
-	CollectionPicker, Field, LinkSheet, overlay, Picture, PinActions, PinTile, savePin, sharePin, downloadPin, shareLink, Sheet, State, Switch, toast
+	CollectionPicker, Field, LinkSheet, messages, overlay, Picture, pictureTrouble, PinActions, PinTile, savePin, sharePin, downloadPin, shareLink, Sheet, State, Switch, toast
 } from '../../src/lib/ui/index.ts';
 import { samplePin } from './kit/data.ts';
 
@@ -160,6 +160,49 @@ test('one message at a time, 5 s or 10 s with an action', async () => {
 	} finally {
 		vi.useRealTimers();
 	}
+});
+
+test('a message goes when the user goes on, but not when it came with the move or can take something back', async () => {
+	vi.useFakeTimers();
+	const text = () => messages.current?.text;
+	try {
+		toast('Copied');
+		messages.pass();
+		expect(text()).toBe('Copied');
+		await vi.advanceTimersByTimeAsync(800);
+		messages.pass();
+		expect(text()).toBeUndefined();
+		toast('Saved', { label: 'Add to collection', run() {}, offer: true });
+		await vi.advanceTimersByTimeAsync(5100);
+		expect(text()).toBeUndefined();
+		toast('Picture hidden', { label: 'Undo', run() {} });
+		await vi.advanceTimersByTimeAsync(5100);
+		messages.pass();
+		expect(text()).toBe('Picture hidden');
+	} finally {
+		messages.dismiss();
+		vi.useRealTimers();
+	}
+});
+
+test('saving from the page of a picture says nothing, but tells the first time how to save from a list', async () => {
+	messages.dismiss();
+	await savePin(samplePin(1), true);
+	expect(messages.current?.text).toMatch(/touch and hold/);
+	messages.dismiss();
+	await savePin(samplePin(2), true);
+	expect(messages.current).toBe(null);
+});
+
+test('several pictures in a row that fail are noticed, one that loads ends it', () => {
+	const said = () => [pictureTrouble.many, pictureTrouble.none];
+	pictureTrouble.report(true);
+	for (let i = 0; i < 2; i++) pictureTrouble.report(false);
+	expect(said()).toEqual([false, false]);
+	pictureTrouble.report(false);
+	expect(said()).toEqual([true, false]);
+	pictureTrouble.report(true);
+	expect(said()).toEqual([false, false]);
 });
 
 test('fields ask the keyboard not to learn, name themselves and tie the error to the input', async () => {
@@ -389,13 +432,17 @@ test('an unsafe address cannot be opened', async () => {
 	expect(screen.queryByRole('button', { name: 'Open in browser' })).toBeNull();
 });
 
-test('sharing: numeric pins as a link, others as their source or the picture; downloads report failures', async () => {
+test('sharing: the picture, with a link if there is one, and the link alone if there is no picture; downloads report failures', async () => {
 	const opaque = samplePin(1, { id: 'e1_abcdefghijkl', link: null });
 	expect(shareLink(samplePin(1))).toBe('https://www.pinterest.com/pin/700000000001/');
 	expect(shareLink({ ...opaque, link: 'https://example.com/a?utm_source=x' })).toBe('https://example.com/a');
 	expect(shareLink(opaque)).toBeNull();
 	await sharePin(opaque);
-	expect(fakes.device.calls[0].method).toBe('shareImage');
+	expect(fakes.device.calls).toEqual([{ method: 'shareImage', args: { urls: expect.any(Array), text: undefined } }]);
+	fakes.device.calls.length = 0;
+	fakes.device.failWith = 'BLOCKED';
+	expect(await sharePin(samplePin(1))).toBe(false);
+	expect(fakes.device.calls.map((c) => c.method)).toEqual(['shareImage', 'shareText']);
 	fakes.device.failWith = 'PERMISSION_DENIED';
 	expect(await downloadPin(opaque)).toBe(false);
 	await tick();

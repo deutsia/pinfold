@@ -87,7 +87,7 @@
 		opacity: 0.6;
 	}
 	.act span {
-		font-size: min(0.8125rem, 17px);
+		font-size: min(0.8125rem, 22px);
 		line-height: 1.25;
 		font-weight: 600;
 	}
@@ -112,5 +112,16 @@
 	}
 	:dir(rtl) > .line {
 		transform-origin: right;
+	}
+	/* Sideways there is little height. */
+	@media (max-height: 480px) {
+		.act {
+			min-height: 48px;
+			flex-direction: row;
+			gap: 10px;
+		}
+		.bar {
+			min-height: calc(49px + var(--safe-bottom));
+		}
 	}
 </style>

@@ -13,7 +13,8 @@ export interface DevicePlugin {
 	copyText(o: { text: string }): Promise<void>;
 	copyImage(o: { urls: string[] }): Promise<void>;
 	shareText(o: { text: string }): Promise<void>;
-	shareImage(o: { urls: string[] }): Promise<void>;
+	/** `text` goes along, for apps that take both. */
+	shareImage(o: { urls: string[]; text?: string }): Promise<void>;
 	shareFile(o: { name: string; mime: string; text: string }): Promise<void>;
 	exportFile(o: { name: string; mime: string; text: string }): Promise<{ saved: boolean }>;   // system file picker
 	importFile(o: { maxBytes: number }): Promise<{ text: string } | { text: null }>;            // null = user cancelled

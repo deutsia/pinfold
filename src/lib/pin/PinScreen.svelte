@@ -11,9 +11,10 @@
 	import { boardPath, personPath } from '../paths.ts';
 	import { leftOut, loadScreen, pagedList } from '../list/index.ts';
 	import {
-		downloadLabel, downloadPin, Header, Icon, IconButton, LinkSheet, openAddress, PinGrid, pinName, reducedMotion, sharePicture, sharePin,
+		Button, downloadLabel, downloadPin, Header, IconButton, LinkSheet, openAddress, PinGrid, pinName, reducedMotion, sharePin,
 		State
 	} from '../ui/index.ts';
+	import { transition } from '../ui/hero.svelte.ts';
 	import Clamped from './Clamped.svelte';
 	import { knownPin, loadRelated, pinDetails } from './details.svelte.ts';
 	import { onlyPicture, picturesOf, usable } from './merge.ts';
@@ -88,6 +89,9 @@
 		untrack(() => void history.add(seen));
 	});
 
+	/** The picture itself moves between the page and the full screen. */
+	const morph = (change: () => void) => transition(pin?.id ?? null, change);
+
 	function openSite() {
 		if (!link) return;
 		if (settings.current.askBeforeOpening) website = link;
@@ -95,8 +99,7 @@
 	}
 	function share() {
 		if (!pin) return;
-		// A link leads to the first picture; for another one the picture itself is meant.
-		void (index > 0 ? sharePicture(onlyPicture(pin, index)) : sharePin(pin));
+		void sharePin(onlyPicture(pin, index));
 	}
 </script>
 
@@ -106,7 +109,7 @@
 	<main data-screen="pin">
 		<div class="hero">
 			<div class="float back"><IconButton name="back" label={t('all.goBack')} over onclick={() => window.history.back()} /></div>
-			<Stage bind:this={stage} {pin} bind:index bind:moving onopen={() => (viewing = true)} />
+			<Stage bind:this={stage} {pin} bind:index bind:moving onopen={() => morph(() => (viewing = true))} held={!viewing} />
 			<div class="float more"><IconButton name="more" label={t('all.moreActions')} over aria-haspopup="dialog" onclick={() => (menu = true)} /></div>
 		</div>
 
@@ -124,6 +127,9 @@
 					<IconButton name="share" label={t('pin.share')} onclick={share} />
 				</div>
 			</div>
+			{#if link}
+				<div class="site"><Button wide icon="open-out" aria-haspopup="dialog" onclick={openSite}>{t('pin.openSite', { site })}</Button></div>
+			{/if}
 
 			{#if title && title.length <= LONG_TITLE}
 				<div class="title"><Clamped lines={3}><h1 class="type-heading" dir="auto">{title}</h1></Clamped></div>
@@ -147,11 +153,6 @@
 			{/if}
 
 			{#if text}<div class="about"><Clamped lines={4}><p class="words" dir="auto">{text}</p></Clamped></div>{/if}
-			{#if link}
-				<button type="button" class="site type-label" aria-haspopup="dialog" onclick={openSite}>
-					<Icon name="open-out" size={20} /><span dir="ltr">{site}</span>
-				</button>
-			{/if}
 			{#if pin.aiMarked}<p class="type-small quiet">{t('pin.ai')}</p>{/if}
 			{#if details.gone}<p class="type-small quiet" role="status">{t('pin.gone')}</p>{/if}
 		</div>
@@ -171,8 +172,10 @@
 			start={index}
 			{moving}
 			onclose={(last) => {
-				viewing = false;
-				if (last !== index) stage?.show(last);
+				void morph(() => {
+					viewing = false;
+					if (last !== index) stage?.show(last);
+				});
 			}}
 		/>
 	{/if}
@@ -204,7 +207,10 @@
 		z-index: 3;
 		top: calc(8px + var(--safe-top));
 	}
+	/* Stays while the pictures below scroll. */
 	.back {
+		position: fixed;
+		z-index: var(--layer-bar);
 		inset-inline-start: calc(8px + var(--safe-start));
 	}
 	.more {
@@ -270,23 +276,8 @@
 		padding-block: 4px 8px;
 	}
 	.site {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		min-height: 48px;
-		max-width: 100%;
-		margin-inline: -8px;
-		padding-inline: 8px;
-		border-radius: 10px;
-		text-align: start;
-		cursor: pointer;
-	}
-	.site span {
-		min-width: 0;
+		margin-top: 8px;
 		overflow-wrap: anywhere;
-	}
-	.site:active {
-		background: var(--sunk);
 	}
 	.quiet {
 		padding-block: 6px;

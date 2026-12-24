@@ -160,3 +160,6 @@ export async function startHarness(): Promise<Harness> {
 		}
 	};
 }
+
+/** The new screen is there a moment after its address, once the move to it has ended. */
+export const settled = (page: Page) => page.waitForFunction(() => !document.documentElement.matches(':active-view-transition'));

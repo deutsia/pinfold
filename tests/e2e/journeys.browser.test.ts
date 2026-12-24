@@ -48,7 +48,7 @@ test('from the first start to a collection, and all of it is there the next time
 	await arrive(page, /^\/pin\//);
 	const pin = path(page).split('/')[2];
 	await button(page, 'Save').click();
-	await button(page, 'Saved. Choose collection').click();
+	await button(page, 'Saved. Add to collection').click();
 	await button(page, 'New collection').click();
 	await page.getByLabel('Name of the collection').fill('Shelf ideas');
 	await button(page, 'Create and save').click();
@@ -59,7 +59,7 @@ test('from the first start to a collection, and all of it is there the next time
 	await expect.poll(() => path(page)).not.toBe(`/pin/${pin}`);
 	await back(page);
 	await arrive(page, `/pin/${pin}`);
-	await button(page, 'Saved. Choose collection').waitFor();
+	await button(page, 'Saved. Add to collection').waitFor();
 	await back(page);
 	await arrive(page, '/');
 
@@ -125,7 +125,7 @@ test('with an instance on, nothing goes to Pinterest, and what the instance cann
 	await place(page, 'Library');
 	await link(page, 'Open settings').click();
 	await link(page, /^Binternet instance Off/).click();
-	await page.getByLabel('Address').fill('https://binternet.example.org');
+	await page.getByLabel('Or type another address').fill('https://binternet.example.org');
 	const before = (await requests(page)).length;
 	await page.getByRole('switch', { name: 'Use an instance' }).click();
 	await says(page, 'Now using binternet.example.org');
@@ -168,12 +168,12 @@ test('a backup from one phone makes the same library on another, and is shown be
 	const { page, problems, close } = await app.open('/library', { seed: USED });
 	await page.evaluate((t) => (window.__pinfold.device.importText = t), text);
 	await link(page, 'Open settings').click();
-	await link(page, /^Open a backup/).click();
+	await link(page, /^Import/).click();
 	await arrive(page, '/import');
 	await button(page, 'Choose a file').click();
-	await page.getByRole('heading', { name: 'A Pinfold backup' }).waitFor();
+	await page.getByRole('heading', { name: 'Your backup' }).waitFor();
 	expect(await rows(page, 'pin')).toEqual([]);
-	await button(page, 'Import all of it').click();
+	await button(page, 'Add to my library').click();
 	await expect.poll(() => rows(page, 'pin')).toEqual(saved);
 	expect(problems).toEqual([]);
 	await close();
@@ -183,7 +183,6 @@ test('a link from another app opens the pin, and Back returns to what was on the
 	const { page, problems, close } = await app.open('/library', { seed: USED });
 	await page.getByRole('heading', { level: 1, name: 'Library' }).waitFor();
 	await page.evaluate(() => window.__pinfold.device.emitIncoming({ kind: 'text', value: 'https://www.pinterest.com/pin/23292123068924021/' }));
-	await button(page, 'Open').click();
 	await arrive(page, '/pin/23292123068924021');
 	await button(page, 'Save').click();
 	await back(page);

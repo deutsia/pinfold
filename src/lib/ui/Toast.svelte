@@ -1,24 +1,37 @@
 <script lang="ts">
 	import { t } from '../i18n/index.svelte.ts';
+	import { untrack } from 'svelte';
 	import { dim } from './motion.ts';
+	import { overlay } from './overlay.svelte.ts';
 	import { messages } from './toast.svelte.ts';
 
 	const message = $derived(messages.current);
 	let spoken = $state('');
+	let bar = $state<HTMLElement>();
 
 	// A live region only speaks what changes after it is in the page.
 	$effect(() => {
 		const action = message?.action?.label;
-		const text = action ? t('all.withAction', { message: message.text, action }) : (message?.text ?? '');
+		const text = action ? t('all.withAction', { message: message.text.replace(/[.。]$/, ''), action }) : (message?.text ?? '');
 		const wait = setTimeout(() => (spoken = text), 60);
 		return () => clearTimeout(wait);
+	});
+	$effect(() => {
+		if (overlay.depth > 0) untrack(messages.pass);
+	});
+	// An open sheet leaves this much room at its lower end, so that the message covers none of its rows.
+	$effect(() => {
+		if (!bar) return;
+		const { style } = document.documentElement;
+		style.setProperty('--message-space', `calc(${bar.offsetHeight + 16}px + max(var(--bar-height), var(--safe-bottom)))`);
+		return () => style.removeProperty('--message-space');
 	});
 </script>
 
 <div class="only-spoken" role="status" aria-live="polite">{spoken}</div>
 {#if message}
 	{#key message.id}
-		<div class="toast" in:dim={{ duration: 140 }}>
+		<div class="toast" bind:this={bar} in:dim={{ duration: 140 }}>
 			<p><bdi>{message.text}</bdi></p>
 			{#if message.action}
 				<button

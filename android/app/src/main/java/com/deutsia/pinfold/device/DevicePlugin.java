@@ -197,7 +197,7 @@ public class DevicePlugin extends Plugin {
     public void shareImage(PluginCall call) {
         work(call, () -> {
             Uri uri = fetchImage(call, TempFiles.SHARE);
-            shareStream(call, uri, getContext().getContentResolver().getType(uri));
+            shareStream(call, uri, getContext().getContentResolver().getType(uri), call.getString("text"));
             return null;
         });
     }
@@ -208,7 +208,7 @@ public class DevicePlugin extends Plugin {
             byte[] text = required(call, "text").getBytes(StandardCharsets.UTF_8);
             Uri uri = TempFiles.create(
                 getContext(), TempFiles.SHARE, Names.clean(call.getString("name")), out -> out.write(text));
-            shareStream(call, uri, required(call, "mime"));
+            shareStream(call, uri, required(call, "mime"), null);
             return null;
         });
     }
@@ -228,11 +228,13 @@ public class DevicePlugin extends Plugin {
             TempFiles.create(getContext(), kind, Names.forMedia(media.type(), LocalDateTime.now()), media::writeTo));
     }
 
-    private void shareStream(PluginCall call, Uri uri, String mime) {
+    /** Apps that take only a file leave the text out. */
+    private void shareStream(PluginCall call, Uri uri, String mime, String text) {
         Intent send = new Intent(Intent.ACTION_SEND)
             .setType(mime)
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if (text != null && text.length() <= MAX_SHARED_TEXT) send.putExtra(Intent.EXTRA_TEXT, text);
         // The permission to read goes to the chosen app through the clip.
         send.setClipData(ClipData.newRawUri("", uri));
         share(call, send);

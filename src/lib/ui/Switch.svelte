@@ -39,7 +39,6 @@
 		padding: 8px 16px;
 		text-align: start;
 		cursor: pointer;
-		background: linear-gradient(var(--line), var(--line)) no-repeat bottom / calc(100% - 32px) 1px;
 		transition: background-color 80ms linear;
 	}
 	.two {
