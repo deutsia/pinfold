@@ -5,7 +5,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DATA = os.environ.get('DATA', '/data')
 SITE = os.environ.get('SITE', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'site'))
-PORT = int(os.environ.get('PORT', '8080'))
+HOST = os.environ.get('HOST', '127.0.0.1')
+PORT = int(os.environ.get('PORT', '8791'))
 MAX_BODY = 4 << 20
 MAX_TOTAL = int(os.environ.get('MAX_TOTAL_MB', '5000')) << 20
 KEEP_DAYS = 365                      # since somebody last opened it
@@ -144,4 +145,4 @@ if __name__ == '__main__':
     os.umask(0o077)
     db = open_store()
     threading.Thread(target=clean, daemon=True).start()
-    ThreadingHTTPServer(('', PORT), Handler).serve_forever()
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

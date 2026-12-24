@@ -1,0 +1,14 @@
+# ~/.config/systemd/user/pinfold-tunnel.service
+[Unit]
+Description=Cloudflare tunnel for pinfold.deutsia.com
+After=network-online.target
+
+[Service]
+ExecStart=%h/cloudflared --no-autoupdate --config %h/pinfold-share/tunnel.yml tunnel run
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+MemoryMax=256M
+
+[Install]
+WantedBy=default.target

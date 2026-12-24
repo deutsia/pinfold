@@ -6,4 +6,8 @@ Collections shared as a link are kept here. `https://pinfold.deutsia.com/#KEY` h
 - `GET /s/NAME` gives it out. A year after it was last opened it is deleted.
 - `/` is the page people see without the app.
 
-Set up: `podman build -t pinfold-share .`, put `pinfold-share.container` in `~/.config/containers/systemd/`, then `systemctl --user daemon-reload && systemctl --user start pinfold-share`. In the Cloudflare tunnel, lead `pinfold.deutsia.com` to `http://127.0.0.1:8791`. Bot checks have to be off for this address, because the app can't answer them.
+Set up, without root: copy `server.py` and `site` to `~/pinfold-share`, make `~/pinfold-share/data`, put `pinfold-share.service` in `~/.config/systemd/user/`, then `systemctl --user enable --now pinfold-share`. It listens on 127.0.0.1:8791 only.
+
+`pinfold.deutsia.com` gets a Cloudflare tunnel of its own (`pinfold-tunnel.service`), so nothing else on the machine has to restart for it. Bot checks have to be off for this address, because the app can't answer them.
+
+`python3 test_server.py` tests it with a store of its own.

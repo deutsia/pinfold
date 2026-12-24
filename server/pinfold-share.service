@@ -1,0 +1,27 @@
+# ~/.config/systemd/user/pinfold-share.service
+[Unit]
+Description=Shared Pinfold collections
+After=network.target
+
+[Service]
+WorkingDirectory=%h/pinfold-share
+Environment=DATA=%h/pinfold-share/data
+UMask=0077
+# Landlock: of all files it can read only Python and its own folder, and write only its data.
+ExecStart=/usr/bin/setpriv --landlock-access fs \
+  --landlock-rule path-beneath:execute,read-file,read-dir:/usr \
+  --landlock-rule path-beneath:read-file,read-dir:%h/pinfold-share \
+  --landlock-rule path-beneath:read-file,read-dir,write-file,truncate,make-reg,remove-file:%h/pinfold-share/data \
+  /usr/bin/python3 -I -B %h/pinfold-share/server.py
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_INET AF_INET6
+SystemCallArchitectures=native
+MemoryMax=512M
+TasksMax=64
+
+[Install]
+WantedBy=default.target
