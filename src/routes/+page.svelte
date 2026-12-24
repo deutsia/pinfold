@@ -27,7 +27,8 @@
 	$effect(() => {
 		if (pale) void untrack(feed.retryQuietly);
 	});
-	const nothingToSee = $derived(feed.quietError !== null && pale && pictureTrouble.none);
+	const error = $derived(feed.quietError ?? view?.list.error ?? null);
+	const nothingToSee = $derived(error !== null && pale && pictureTrouble.none);
 
 	function select(key: string) {
 		// The grid of the other source then goes to its own place.
@@ -79,7 +80,7 @@
 				{/if}
 			{/if}
 			{#if active === ALL && nothingToSee}
-				<State error={feed.quietError} onretry={feed.retryQuietly} />
+				<State {error} onretry={() => (feed.quietError ? feed.retryQuietly() : view?.list.retry())} />
 			{:else}
 			<div class="grid">
 				{#key view.screen}

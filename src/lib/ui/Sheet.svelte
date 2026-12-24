@@ -70,7 +70,7 @@
 		width: 100%;
 		max-width: 560px;
 		max-height: calc(100% - var(--safe-top) - 32px);
-		padding: 0 var(--safe-right) max(var(--safe-bottom), var(--message-space, 0px)) var(--safe-left);
+		padding: 0 var(--edge-right) max(var(--safe-bottom), var(--message-space, 0px)) var(--edge-left);
 		border-radius: 16px 16px 0 0;
 		border: 1px solid var(--sheet-edge);
 		border-width: 1px 0 0;

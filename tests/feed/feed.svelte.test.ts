@@ -110,6 +110,27 @@ test('a quiet refresh that fails says so and can be repeated', async () => {
 	expect(h.feed.newCount).toBeGreaterThan(0);
 });
 
+test('coming back to Home after a quiet refresh without a connection tries again by itself', async () => {
+	const h = await home({ store: [...put([topic('cats')]), ...cached([pin(1)], ['topic:cats'], HOUR)] });
+	await h.feed.open();
+	h.fakes.router.failWith = 'OFFLINE';
+	await h.feed.retryQuietly();
+	expect(h.feed.quietError?.kind).toBe('offline');
+	h.fakes.router.failWith = null;
+	await h.feed.open();
+	await vi.waitFor(() => expect(h.feed.quietError).toBeNull());
+});
+
+test('after a refused quiet refresh, coming back does not ask again', async () => {
+	const h = await home({ store: [...put([topic('cats')]), ...cached([pin(1)], ['topic:cats'], HOUR)] });
+	await h.feed.open();
+	h.fakes.router.reply = { status: 429, body: '' };
+	await h.feed.retryQuietly();
+	const n = h.requests().length;
+	await h.feed.open();
+	expect(h.requests()).toHaveLength(n);
+});
+
 test('after a refused refresh, coming back does not ask again', async () => {
 	const h = await home({ store: [...put([topic('cats')]), ...cached([pin(1)], ['topic:cats'], HOUR)] });
 	await h.feed.open();

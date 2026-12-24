@@ -315,6 +315,11 @@ test('an instance that is down: Home says why the pictures stay empty', async ()
 	await page.getByText("The instance isn't answering.").waitFor();
 	await page.getByRole('link', { name: 'Instance settings' }).waitFor();
 	expect(await page.locator('main li').count()).toBe(0);
+	// Asking again gets the same answer, not a wall of grey tiles.
+	await page.getByRole('button', { name: 'Refresh pictures' }).click();
+	await page.waitForTimeout(500);
+	await page.getByRole('link', { name: 'Instance settings' }).waitFor();
+	expect(await page.locator('main li').count()).toBe(0);
 	await close();
 });
 

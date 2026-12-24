@@ -50,8 +50,11 @@
 
 	--safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
 	--safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
-	--safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
-	--safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+	--edge-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+	--edge-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+	/* What is still to be kept free at the sides. 0 inside of something that has done it. */
+	--safe-left: var(--edge-left);
+	--safe-right: var(--edge-right);
 	/* 0 for scripts whose letters join or are not drawn for it. */
 	--tight: 1;
 	--safe-start: var(--safe-left);
@@ -121,7 +124,21 @@
 	}
 }
 
-/* The clock stays readable when the page scrolls. The picture page begins behind it. */
+/* Sideways the camera takes a strip off one side. Lists stay beside it; other screens add it to margins of their own. */
+main:is(
+	[data-screen='home'], [data-screen='results'], [data-screen='board'], [data-screen='person'], [data-screen='library'],
+	[data-screen='library-search'], [data-screen='collection'], [data-screen='recent'], [data-screen='import']
+),
+.beside-camera {
+	padding-left: var(--edge-left);
+	padding-right: var(--edge-right);
+	--safe-left: 0px;
+	--safe-right: 0px;
+	--safe-start: 0px;
+	--safe-end: 0px;
+}
+
+/* The clock stays readable when the page scrolls. The picture page begins behind it, under a veil. */
 body:not(:has([data-screen='pin']))::before {
 	content: '';
 	position: fixed;
@@ -129,6 +146,15 @@ body:not(:has([data-screen='pin']))::before {
 	z-index: var(--layer-bar);
 	height: var(--safe-top);
 	background: var(--ground);
+}
+body:has([data-screen='pin'])::before {
+	content: '';
+	position: fixed;
+	inset: 0 0 auto;
+	z-index: var(--layer-bar);
+	height: calc(1.25 * var(--safe-top));
+	background: linear-gradient(color-mix(in srgb, var(--ground) 80%, transparent) 70%, transparent);
+	pointer-events: none;
 }
 
 /* The same tokens as utilities: bg-ground, text-ink-2, border-line, rounded-control and so on. */

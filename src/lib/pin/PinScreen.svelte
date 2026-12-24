@@ -160,7 +160,9 @@
 
 		{#if canFindRelated(pin)}
 			<h2 class="type-section">{t('pin.similar')}</h2>
-			<PinGrid {list} screenKey={key} empty={{ text: t('pin.noSimilar') }} label={t('pin.similar')} />
+			<div class="beside-camera">
+				<PinGrid {list} screenKey={key} empty={{ text: t('pin.noSimilar') }} label={t('pin.similar')} />
+			</div>
 		{/if}
 	</main>
 

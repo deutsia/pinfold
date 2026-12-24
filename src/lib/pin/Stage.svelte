@@ -217,7 +217,7 @@
 	}
 	.mark {
 		position: absolute;
-		inset-inline-start: 12px;
+		inset-inline-start: calc(12px + var(--safe-start));
 		bottom: 12px;
 		z-index: 2;
 		padding: 5px 9px;
@@ -229,7 +229,7 @@
 	}
 	.steps {
 		position: absolute;
-		inset-inline-end: 8px;
+		inset-inline-end: calc(8px + var(--safe-end));
 		bottom: 8px;
 		z-index: 2;
 		display: flex;

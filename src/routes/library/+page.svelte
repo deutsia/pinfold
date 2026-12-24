@@ -41,7 +41,7 @@
 			<li>
 				<button type="button" onclick={() => (naming = true)}>
 					<span class="plus"><Icon name="plus" size={28} /></span>
-					<span class="type-label">{t('library.new')}</span>
+					<span class="type-label block">{t('library.new')}</span>
 				</button>
 			</li>
 			{#each collections as c (c.id)}

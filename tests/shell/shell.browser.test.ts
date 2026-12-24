@@ -5,6 +5,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import type { FakeSeed } from '../../src/lib/native/fake/control.ts';
 import type { Incoming, Op } from '../../src/lib/native/index.ts';
 import { drawnPictures } from '../ui/art.ts';
+import { seedOf } from '../library/seed.ts';
 import { startHarness, type Harness, type OpenOptions } from '../harness/browser.ts';
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -13,6 +14,7 @@ const setting = (k: string, v: unknown): Op => ({ ns: 'setting', k, v: JSON.stri
 /** The name of the first screen while nothing is followed. */
 const HOME = 'Explore';
 const USED: FakeSeed = { store: [setting('onboarded', true)] };
+const CLIP = { url: 'https://v1.pinimg.com/videos/mc/720p/aa/bb/cc/clip.mp4', type: 'mp4' as const, durationMs: 17_000, w: 720, h: 1280 };
 
 let app: Harness;
 beforeAll(async () => {
@@ -55,7 +57,7 @@ test('first run: every address leads to the welcome screen, no request is made, 
 	page.on('request', (r) => r.url().includes('/_pf/') && media.push(r.url()));
 	await heading(page, 'Pinterest without the ads');
 	expect(await at(page)).toBe('/welcome');
-	expect(await page.getByRole('navigation').count()).toBe(0);
+	await expect.poll(() => page.getByRole('navigation').count()).toBe(0);
 	await page.evaluate(() => {
 		const a = Object.assign(document.createElement('a'), { href: '/search' });
 		document.querySelector('main')!.append(a);
@@ -165,6 +167,9 @@ test('a screen comes back at the place it was left, with and without its own his
 	await page.addStyleTag({ content: 'main { min-height: 4000px }' });
 	await page.evaluate(() => scrollTo(0, 900));
 	await follow(page, '/person/anna');
+	// The address changes before the screen does, and the new screen then starts at its top.
+	await page.locator("main[data-screen='person']").waitFor();
+	await page.waitForTimeout(100);
 	await page.evaluate(() => scrollTo(0, 500));
 	await tab(page, 'Library');
 	await arrive(page, '/library');
@@ -193,12 +198,12 @@ test('the active place goes to its first screen; settings and pins have no bar',
 	const { page, close } = await open('/', USED);
 	await heading(page, HOME);
 	await follow(page, '/pin/1');
-	expect(await page.getByRole('navigation').count()).toBe(0);
+	await expect.poll(() => page.getByRole('navigation').count()).toBe(0);
 	await follow(page, '/person/anna');
 	await tab(page, 'Home');
 	await arrive(page, '/');
 	await follow(page, '/settings');
-	expect(await page.getByRole('navigation').count()).toBe(0);
+	await expect.poll(() => page.getByRole('navigation').count()).toBe(0);
 	await close();
 });
 
@@ -220,13 +225,40 @@ test('scrolled content does not run under the clock, and the picture page still 
 	await page.locator('main li').first().waitFor();
 	const strip = () => page.evaluate(() => {
 		document.documentElement.style.setProperty('--safe-area-inset-top', '30px');
-		const { content, height, position } = getComputedStyle(document.body, '::before');
-		return content === 'none' ? null : [height, position];
+		const { height, position, backgroundImage } = getComputedStyle(document.body, '::before');
+		return [height, position, /gradient/.test(backgroundImage)];
 	});
-	expect(await strip()).toEqual(['30px', 'fixed']);
+	expect(await strip()).toEqual(['30px', 'fixed', false]);
 	await page.locator('main li a.cover').first().evaluate((a) => (a as HTMLElement).click());
 	await page.waitForURL('**/pin/**');
-	await expect.poll(strip).toBe(null);
+	// Only a veil, so that the clock can be read on a dark photo and over text.
+	await expect.poll(strip).toEqual(['37.5px', 'fixed', true]);
+	expect(await page.locator('.hero').evaluate((e) => e.getBoundingClientRect().top)).toBe(0);
+	await close();
+});
+
+test('sideways nothing but the picture page and backgrounds lies under the camera', async () => {
+	const { page, close } = await open('/', seedOf({ pins: 12, collections: [['Kitchen', [1, 2]]], settings: { onboarded: true }, change: (n) => (n === 3 ? { video: CLIP } : {}) }), { width: 800, height: 360 });
+	await page.addInitScript(() => addEventListener('DOMContentLoaded', () => document.documentElement.style.setProperty('--safe-area-inset-left', '50px')));
+	for (const path of ['/', '/search/results?q=cups', '/library', '/library/all', '/library/recent', '/library/search', '/import', '/person/anna', '/settings', '/pin/1']) {
+		await page.goto(new URL(path, page.url()).href);
+		await page.locator('main').first().waitFor();
+		await page.waitForTimeout(700);
+		const under = await page.evaluate(() =>
+			[...document.querySelectorAll('main :is(p, h2, a, input, button, li, label)')]
+				.filter((e) => !e.closest('.hero, .only-spoken') && e.checkVisibility())
+				.map((e) => ({ e: e.outerHTML.slice(0, 90), ...e.getBoundingClientRect().toJSON() }))
+				.filter((r) => r.width > 1 && r.height > 1 && r.left < 50)
+				.map((r) => `${Math.round(r.left)} ${r.e}`)
+		);
+		expect(under, path).toEqual([]);
+	}
+	await page.goto(new URL('/pin/700000000003', page.url()).href);
+	await page.locator('.hero .mark').waitFor();
+	expect((await page.locator('.hero .mark').boundingBox())!.x).toBeGreaterThanOrEqual(50);
+	await page.goto(new URL('/library', page.url()).href);
+	await page.getByRole('button', { name: 'New collection' }).click();
+	expect((await page.getByRole('dialog').getByRole('textbox').boundingBox())!.x).toBeGreaterThanOrEqual(50);
 	await close();
 });
 

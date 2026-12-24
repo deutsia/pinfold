@@ -97,6 +97,8 @@ export class Feed {
 			if (list.error.kind !== 'refused') void list.retry();
 		} else if (list.items.length > 0 && (age > MAX_AGE_MS || age < 0 || !same(keys, this.#shownKeys))) {
 			void this.#refreshQuietly();
+		} else if (this.quietError && this.quietError.kind !== 'refused') {
+			void this.#refreshQuietly();
 		}
 		this.select(active);
 	}
