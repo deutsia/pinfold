@@ -40,7 +40,7 @@ test('the texts agree with the native code they describe', () => {
 	expect(policy).toContain('if (route.isInstance()) return route.owns(url)');
 	// All hosts there are. A new one has to be explained to the user first.
 	const hosts = new Set([...policy.matchAll(/host\.equals\("([^"]+)"\)/g)].map((m) => m[1]));
-	expect([...hosts].sort()).toEqual(['i.pinimg.com', 'paste.rs', 'pin.it', 's.pinimg.com', 'v1.pinimg.com', 'www.pinterest.com']);
+	expect([...hosts].sort()).toEqual(['i.pinimg.com', 'paste.rs', 'pin.it', 'pinfold.deutsia.com', 's.pinimg.com', 'v1.pinimg.com', 'www.pinterest.com']);
 
 	const core = java('net/RouterCore');
 	expect(core).toContain('if (route.privacy() < guard && !confirmed) throw new RouteException("NEEDS_CONFIRM")');

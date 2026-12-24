@@ -1,8 +1,8 @@
 package com.deutsia.pinfold.net;
 
-/** What a request is for. The first four are RequestKind in src/lib/native/router.ts. */
+/** What a request is for. The first five are RequestKind in src/lib/native/router.ts. */
 enum Kind {
-    API, INSTANCE_SEARCH, LEGACY_SHARE, SHORT_LINK, IMAGE, VIDEO;
+    API, INSTANCE_SEARCH, LEGACY_SHARE, SHORT_LINK, SHARE, IMAGE, VIDEO;
 
     static Kind fromPage(String name) throws RouteException {
         if (name != null) {
@@ -15,6 +15,8 @@ enum Kind {
                     return LEGACY_SHARE;
                 case "short-link":
                     return SHORT_LINK;
+                case "share":
+                    return SHARE;
             }
         }
         throw new RouteException("NOT_ALLOWED");

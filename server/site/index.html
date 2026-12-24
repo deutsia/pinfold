@@ -18,25 +18,18 @@
 	[hidden] { display: none !important }
 </style>
 <main>
-	<h1 id="name">A Pinfold collection</h1>
-	<p id="text">Somebody shared this collection with you. Open it in Pinfold to see the pictures.</p>
+	<h1>A Pinfold collection</h1>
+	<p id="text">Somebody shared a collection with you. Open it in Pinfold to see the pictures.</p>
 	<a class="open" id="open" hidden>Open in Pinfold</a>
 	<p class="get">Don't have the app? <a href="https://github.com/deutsia/pinfold/releases" rel="noreferrer">Get Pinfold for Android</a></p>
 </main>
 <script>
-	// The collection is in the part after #. Browsers don't send that part, so this website never sees it.
-	const packed = location.hash.slice(1);
-	try {
-		if (!/^[A-Za-z0-9_-]{4,40000}$/.test(packed)) throw 0;
-		const bytes = Uint8Array.from(atob(packed.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
-		if (bytes[0] !== 1) throw 0;
-		const name = new TextDecoder().decode(bytes.subarray(2, 2 + bytes[1])).trim();
-		if (name) document.getElementById('name').textContent = document.title = name;
-		const open = document.getElementById('open');
-		open.href = 'pinfold://c/' + packed;
+	// The part after # is the key to the collection. Browsers don't send it, so this website can't read what was shared.
+	const key = location.hash.slice(1);
+	const open = document.getElementById('open');
+	if (/^[A-Za-z0-9_-]{22}$/.test(key)) {
+		open.href = 'pinfold://c/' + key;
 		open.hidden = false;
-	} catch {
-		document.getElementById('text').textContent = 'This link is incomplete. Ask for it again.';
-	}
+	} else document.getElementById('text').textContent = key ? 'This link is incomplete. Ask for it again.' : 'Collections shared from Pinfold open here.';
 </script>
 </html>

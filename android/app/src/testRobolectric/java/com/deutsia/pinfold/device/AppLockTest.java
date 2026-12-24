@@ -285,7 +285,7 @@ public class AppLockTest {
         assertEquals("pinfold://import/abc?x=1", IncomingLinks.read(new Intent(Intent.ACTION_VIEW, link)).value());
         assertNull(IncomingLinks.read(new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org"))));
         assertNull(IncomingLinks.read(new Intent(Intent.ACTION_VIEW, Uri.parse("https://notpinterest.com/pin/1/"))));
-        for (String web : new String[] {"https://www.deutsia.com/pinfold/#AQ_-", "https://pin.it/x", "https://de.pinterest.com/pin/1/"})
+        for (String web : new String[] {"https://pinfold.deutsia.com/#AQ_-", "https://pin.it/x", "https://de.pinterest.com/pin/1/"})
             assertEquals(web, IncomingLinks.read(new Intent(Intent.ACTION_VIEW, Uri.parse(web))).value());
         assertNull(IncomingLinks.read(new Intent(Intent.ACTION_MAIN)));
         assertNull(IncomingLinks.read(

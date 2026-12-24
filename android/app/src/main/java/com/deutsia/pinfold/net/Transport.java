@@ -167,9 +167,17 @@ final class Transport {
 
     /** The answer to a request of this app. The caller closes it. */
     Response send(Kind kind, HttpUrl url, Flight flight) throws RouteException {
+        return send(kind, url, flight, null);
+    }
+
+    /** With a text it is sent there. Only a shared collection ever is. */
+    Response send(Kind kind, HttpUrl url, Flight flight, String text) throws RouteException {
+        if (text != null && kind != Kind.SHARE) throw new RouteException("NOT_ALLOWED");
         HostPolicy.check(route, kind, url);
         try {
-            return client(kind).newCall(request(kind, url, flight).build()).execute();
+            Request.Builder b = request(kind, url, flight);
+            if (text != null) b.put(okhttp3.RequestBody.create(text, okhttp3.MediaType.get("text/plain; charset=utf-8")));
+            return client(kind).newCall(b.build()).execute();
         } catch (IOException | IllegalStateException e) {
             throw explain(e, flight);
         }

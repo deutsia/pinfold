@@ -15,7 +15,7 @@ It is an independent project, not affiliated with Pinterest.
 - Hide single pictures or everything from one person. Pictures that Pinterest labels as AI are left out unless you turn them on; it does not label all of them.
 - Light, dark and black themes, and text up to 200 percent.
 
-Share links and codes from older versions still open. Collections are shared as a link that holds the whole collection, or as a file, so they are not stored on a website.
+Share links and codes from older versions still open. Collections are shared as a link or as a file. Behind a link is a small server of Pinfold's own (see `server/`), which keeps the collection encrypted and can't read it.
 
 ## Binternet instances
 

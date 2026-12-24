@@ -538,6 +538,24 @@ public class RouterLeakTest {
     }
 
     @Test
+    public void onlyASharedCollectionIsEverSent() throws Exception {
+        RouterCore core = net.direct();
+        String address = "https://pinfold.deutsia.com/s/" + "A".repeat(22);
+        net.web.enqueue(new MockResponse().setResponseCode(201));
+        assertEquals(201, core.run("1", core.begin("1"), "share", address, "secret").status);
+        okhttp3.mockwebserver.RecordedRequest r = net.web.takeRequest();
+        assertEquals("PUT secret", r.getMethod() + " " + r.getBody().readUtf8());
+        assertEquals(null, r.getHeader("Cookie"));
+        net.web.enqueue(new MockResponse().setBody("kept"));
+        assertEquals("kept", core.request("2", "share", address).body);
+        assertEquals("GET", net.web.takeRequest().getMethod());
+        rejects("NOT_ALLOWED", () -> core.run("3", core.begin("3"), "api", TestNet.PIN, "secret"));
+        for (String bad : new String[] {address + "A", address + "?a", "https://deutsia.com/s/" + "A".repeat(22), "https://pinfold.deutsia.com/"})
+            rejects("NOT_ALLOWED", () -> core.request("4", "share", bad));
+        assertEquals(3, net.web.getRequestCount() + 1);
+    }
+
+    @Test
     public void cookiesAreNeverSentBack() throws Exception {
         java.net.CookieHandler old = java.net.CookieHandler.getDefault();
         java.net.CookieHandler.setDefault(new java.net.CookieManager(null, java.net.CookiePolicy.ACCEPT_ALL));

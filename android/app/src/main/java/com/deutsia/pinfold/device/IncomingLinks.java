@@ -39,7 +39,7 @@ final class IncomingLinks {
         String host = uri == null ? null : uri.getHost();
         if (host == null || !("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))) return false;
         String name = host.toLowerCase(java.util.Locale.ROOT);
-        return name.equals("www.deutsia.com") || name.equals("pin.it") || name.equals("pinterest.com") || name.endsWith(".pinterest.com");
+        return name.equals("pinfold.deutsia.com") || name.equals("pin.it") || name.equals("pinterest.com") || name.endsWith(".pinterest.com");
     }
 
     private static Incoming checked(String kind, String value) {

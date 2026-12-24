@@ -3,10 +3,11 @@ import { sentences, t } from '$lib/i18n/index.svelte.ts';
 import type { Pin, PinId } from '$lib/api/types.ts';
 import { BackupError, exportCollection, FILE_MIME, fileName, LIMITS } from '$lib/data/backup.ts';
 import { library } from '$lib/data/library.svelte.ts';
-import { shareLink } from '$lib/data/share-link.ts';
+import { MAX_PACKED, pack, shareAddress, shareLink } from '$lib/data/share-link.ts';
+import { send } from '$lib/api/request.ts';
+import { ApiError } from '$lib/api/types.ts';
 import type { Collection, SaveResult } from '$lib/data/model.ts';
 import { codeOf, Device, Router, type NativeCode } from '$lib/native/index.ts';
-import { pinsOf } from './local.ts';
 import { nativeReason, nativeText, notSaved, toast, toGallery } from '$lib/ui/index.ts';
 
 type Undo = () => Promise<SaveResult>;
@@ -152,14 +153,27 @@ function fileProblem(e: unknown, c: Collection): string {
 	}
 }
 
+const NO_LINK: Partial<Record<ApiError['kind'], 'job.linkOffline' | 'job.linkInstance'>> = { offline: 'job.linkOffline', 'not-on-route': 'job.linkInstance' };
+let sharing = false;
+
+/** Puts the collection on Pinfold's server, encrypted, and shares its link. */
 export async function shareAsLink(c: Collection): Promise<void> {
-	const link = shareLink(c.name, pinsOf(c));
-	if (!link) return toast(t('job.linkTooLong'), { label: t('library.shareFile'), run: () => shareAsFile(c) });
+	if (sharing) return;
+	sharing = true;
+	const asFile = { label: t('library.shareFile'), run: () => shareAsFile(c) };
 	try {
-		await Device.shareText({ text: link.url });
-		if (link.left > 0) toast(t('job.linkLeft', { count: link.left }));
+		const { key, body } = await pack(exportCollection(c.id));
+		if (body.length > MAX_PACKED) return toast(t('job.linkTooLarge'), asFile);
+		toast(t('job.linkMaking'));
+		const { status } = await send('share', await shareAddress(key), undefined, body);
+		if (status !== 200 && status !== 201) throw new ApiError('refused', status);
+		await Device.shareText({ text: shareLink(key) });
 	} catch (e) {
-		if (codeOf(e) !== 'CANCELLED') toast(nativeText(e));
+		if (e instanceof BackupError) toast(fileProblem(e, c));
+		else if (e instanceof ApiError) toast(t(NO_LINK[e.kind] ?? 'job.linkFailed'), asFile);
+		else if (codeOf(e) !== 'CANCELLED') toast(nativeText(e));
+	} finally {
+		sharing = false;
 	}
 }
 

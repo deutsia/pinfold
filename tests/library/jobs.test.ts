@@ -185,10 +185,10 @@ test('a shared file can be read back with every pin in order', async () => {
 	expect(last().text).toBe('File saved');
 });
 
-test('more than 500 pins do not fit in a shared file, and nothing is sent', async () => {
-	await library.createCollection('Huge', range(0, 501).map((n) => samplePin(n)));
+test('more than 3000 pins do not fit in a shared file, and nothing is sent', async () => {
+	await library.createCollection('Huge', range(0, 3001).map((n) => samplePin(n)));
 	const huge = library.collections.find((c) => c.name === 'Huge')!;
 	await shareAsFile(huge);
-	expect(last().text).toBe('A file can hold 500 pictures. This collection has 501.');
+	expect(last().text).toBe('A file can hold 3,000 pictures. This collection has 3,001.');
 	expect(fakes.device.calls).toEqual([]);
 });

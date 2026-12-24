@@ -1,4 +1,5 @@
 // Addresses of the screens. Everything that comes from outside is encoded here.
+import { shareLink } from './data/share-link.ts';
 import { isNumericId } from './api/ids.ts';
 import type { PinterestTarget } from './api/urls.ts';
 
@@ -25,5 +26,7 @@ export function targetPath(target: Exclude<PinterestTarget, { kind: 'short' }>):
 }
 
 /** The import screen shows what was found and asks before it fetches or saves anything. */
-export const importPath = (found: { kind: 'legacy-code'; code: string } | { kind: 'legacy-share' }, text: string) =>
-	found.kind === 'legacy-code' ? `/import?code=${encodeURIComponent(found.code)}` : `/import?share=${encodeURIComponent(text.trim())}`;
+export function importPath(found: { kind: 'shared'; key: string } | { kind: 'legacy-code'; code: string } | { kind: 'legacy-share' }, text: string): string {
+	if (found.kind === 'shared') return `/import?link=${encodeURIComponent(shareLink(found.key))}`;
+	return found.kind === 'legacy-code' ? `/import?code=${encodeURIComponent(found.code)}` : `/import?share=${encodeURIComponent(text.trim())}`;
+}

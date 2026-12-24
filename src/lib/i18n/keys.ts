@@ -325,8 +325,11 @@ export interface Places {
 	'select.removeTitle': 'count';
 	'select.removeText': never;
 	'select.removeAction': 'count';
-	'job.linkTooLong': never;
-	'job.linkLeft': 'count';
+	'job.linkMaking': never;
+	'job.linkTooLarge': never;
+	'job.linkOffline': never;
+	'job.linkInstance': never;
+	'job.linkFailed': never;
 	'job.downloading': 'number' | 'total';
 	'job.removing': 'number' | 'total';
 	'job.adding': 'number' | 'total';
@@ -431,6 +434,10 @@ export interface Places {
 	'import.tooMany': never;
 	'import.notPinfold': never;
 	'import.newer': never;
+	'import.sharedGet': never;
+	'import.sharedGone': never;
+	'import.sharedDown': never;
+	'import.sharedBad': never;
 	'import.siteBad': never;
 	'import.siteDown': never;
 	'import.siteGone': never;

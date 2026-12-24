@@ -1,0 +1,5 @@
+FROM docker.io/library/python:3.14-alpine
+COPY server.py /app/
+COPY site /app/site
+USER 65534:65534
+CMD ["python", "-I", "/app/server.py"]

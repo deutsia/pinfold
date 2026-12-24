@@ -4,7 +4,7 @@ import { loadData } from '../../src/lib/data/load.ts';
 import { pinTable } from '../../src/lib/data/tables.svelte.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
 import { PinFetch } from '../../src/routes/import/parts/pin-fetch.svelte.ts';
-import { getOldShare, ImportProblem, pickFile, readFile } from '../../src/routes/import/parts/read.ts';
+import { getOldShare, getShared, ImportProblem, pickFile, readFile } from '../../src/routes/import/parts/read.ts';
 import { idOf, seedOf } from './seed.ts';
 
 const LIVE = ['23292123068924021', '23292123064886823', '23292123064886824'];
@@ -93,11 +93,28 @@ test('paste.rs answers are told apart', async () => {
 test('files: each problem has its own words, and an old share inside a file is known', async () => {
 	expect(() => readFile('hello')).toThrow(/n't a Pinfold file/);
 	expect(() => readFile('{"app":"pinfold","format":3}')).toThrow(/newer/);
-	expect(() => readFile(JSON.stringify({ app: 'pinfold', format: 2, kind: 'collection', pins: Array(501).fill(0) }))).toThrow(/more entries/);
+	expect(() => readFile(JSON.stringify({ app: 'pinfold', format: 2, kind: 'collection', pins: Array(3001).fill(0) }))).toThrow(/more entries/);
 	expect(readFile(JSON.stringify({ n: 'Old', p: ['1', 'e1_abc'] }))).toMatchObject({ kind: 'share', share: { ids: ['1'], skipped: 1 } });
 	expect(await pickFile()).toBeNull();
 	fakes.device.failWith = 'TOO_LARGE';
 	await expect(pickFile()).rejects.toThrow(/too large/);
 	fakes.device.failWith = 'CANCELLED';
 	expect(await pickFile()).toBeNull();
+});
+
+test('a shared link brings the whole collection back without asking Pinterest', async () => {
+	const { library } = await import('../../src/lib/data/library.svelte.ts');
+	const { shareAsLink } = await import('../../src/routes/library/parts/jobs.ts');
+	const { shareKeyIn } = await import('../../src/lib/data/share-link.ts');
+	const pins = library.pins.map((s) => s.pin);
+	const { id } = await library.createCollection('Kitchen', pins);
+	await shareAsLink(library.collections.find((c) => c.id === id)!);
+	const { text } = fakes.device.calls.at(-1)!.args as { text: string };
+	const key = shareKeyIn(text)!;
+	const preview = await getShared(key, never);
+	expect([preview.name, preview.data.pins.map((p) => p.pin)]).toEqual(['Kitchen', pins]);
+	expect(new Set(fakes.router.requests.map((r) => r.kind))).toEqual(new Set(['share']));
+	await expect(getShared('A'.repeat(22), never)).rejects.toThrow('no longer there');
+	fakes.router.reply = { status: 200, body: 'x'.repeat(60) };
+	await expect(getShared(key, never)).rejects.toThrow('damaged');
 });

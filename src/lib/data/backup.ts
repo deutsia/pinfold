@@ -25,7 +25,7 @@ export class BackupError extends Error {
 }
 
 export const LIMITS = {
-	collection: { pins: 500, bytes: 2_000_000 },
+	collection: { pins: 3000, bytes: 12_000_000 },
 	backup: { pins: 20_000, bytes: 50_000_000 }
 };
 export const FILE_MIME = 'application/json';
@@ -82,7 +82,7 @@ export function exportAll(): string {
 	});
 }
 
-/** Throws BackupError, `too-many` above 500 pins. */
+/** Throws BackupError, `too-many` above the limit. */
 export function exportCollection(id: string): string {
 	const c = library.collections.find((x) => x.id === id);
 	if (!c) throw new BackupError(library.ready ? 'not-found' : 'not-ready');

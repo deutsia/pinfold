@@ -113,12 +113,22 @@ function createFakeRouter() {
 			case 'legacy-share':
 				if (instance) return 'NOT_ON_ROUTE';
 				return /^https:\/\/paste\.rs\/[A-Za-z0-9.]{1,32}$/.test(url.href) ? null : 'NOT_ALLOWED';
+			case 'share':
+				if (instance) return 'NOT_ON_ROUTE';
+				return /^https:\/\/pinfold\.deutsia\.com\/s\/[A-Za-z0-9_-]{22}$/.test(url.href) ? null : 'NOT_ALLOWED';
 			case 'short-link':
 				if (instance) return 'NOT_ON_ROUTE';
 				return /^https:\/\/pin\.it\/[A-Za-z0-9]+\/?$/.test(url.href) ? null : 'NOT_ALLOWED';
 			default:
 				return 'NOT_ALLOWED';
 		}
+	}
+
+	const shares = new Map<string, string>();
+	function shared(url: URL, body?: string): CannedReply {
+		const kept = shares.get(url.href);
+		if (body !== undefined) shares.set(url.href, kept ?? body);
+		return { status: body !== undefined ? (kept ? 200 : 201) : kept ? 200 : 404, contentType: 'text/plain', body: body === undefined ? (kept ?? '') : '' };
 	}
 
 	function answer(kind: string, url: URL): CannedReply {
@@ -167,7 +177,7 @@ function createFakeRouter() {
 			await pause(control.delayMs);
 			return { ok: control.testCode === null, code: control.testCode, ms: control.delayMs, images: control.testCode ? null : 'query' };
 		},
-		request({ id, kind, url }) {
+		request({ id, kind, url, body }) {
 			return new Promise((resolve, reject) => {
 				const startEpoch = epoch;
 				running.set(id, (code) => reject(nativeError(code)));
@@ -181,7 +191,7 @@ function createFakeRouter() {
 					if (control.failWith) throw nativeError(control.failWith);
 					const special = control.handler?.({ kind, url: target }) ?? null;
 					if (typeof special === 'string') throw nativeError(special);
-					const r = special ?? control.reply ?? answer(kind, target);
+					const r = special ?? control.reply ?? (kind === 'share' ? shared(target, body) : answer(kind, target));
 					return {
 						status: r.status,
 						contentType: r.contentType ?? 'application/json',

@@ -13,13 +13,15 @@
 	import { Button, Field, Header, notSaved, overlay, State, Switch, toast } from '$lib/ui/index.ts';
 	import { collectionHref, freeName, nameProblem } from '../../library/parts/local.ts';
 	import { PinFetch } from './pin-fetch.svelte.ts';
-	import { getOldShare, ImportProblem, pickFile, type Found } from './read.ts';
+	import { getOldShare, getShared, ImportProblem, pickFile, type Found } from './read.ts';
 	import Swatches from './Swatches.svelte';
 
 	let { incoming }: { incoming: string } = $props();
 
 	type Step =
 		| { at: 'start' }
+		/** On its way from Pinfold's server, or it failed. */
+		| { at: 'shared'; key: string }
 		/** Asks before paste.rs is contacted. */
 		| { at: 'code'; code: string; url: string }
 		/** Asks before Pinterest is contacted. */
@@ -80,7 +82,8 @@
 		fieldError = fileError = null;
 		const known = parseImportField(text);
 		const link = known?.kind === 'pinterest' ? pastedLink(text) : null;
-		if (known?.kind === 'legacy-code') void askFirst({ at: 'code', code: known.code, url: known.url });
+		if (known?.kind === 'shared') void getLink(known.key);
+		else if (known?.kind === 'legacy-code') void askFirst({ at: 'code', code: known.code, url: known.url });
 		else if (known?.kind === 'legacy-share') void askFirst({ at: 'share', share: known.share });
 		else if (link) void openLink(link);
 		else {
@@ -108,6 +111,23 @@
 		busy = false;
 	}
 
+	async function getLink(key: string) {
+		show({ at: 'shared', key });
+		const mine = (running = new AbortController());
+		busy = true;
+		try {
+			const preview = await getShared(key, mine.signal);
+			if (mine.signal.aborted) return;
+			busy = false;
+			open({ kind: 'file', preview });
+		} catch (e) {
+			if (mine.signal.aborted) return;
+			busy = false;
+			if (e instanceof ApiError) failure = e;
+			else problem = e instanceof ImportProblem ? e.message : t('fail.other');
+		}
+	}
+
 	async function getCode(url: string) {
 		const mine = (running = new AbortController());
 		busy = true;
@@ -126,7 +146,7 @@
 	}
 
 	function getPins(share: LegacyShare) {
-		const fetch = new PinFetch(share.ids, undefined, share.pictures);
+		const fetch = new PinFetch(share.ids);
 		name = freeName(share.name);
 		show({ at: 'pins', share, fetch });
 		void fetch.start();
@@ -201,6 +221,19 @@
 		<State error={failure} onretry={() => getCode(url)} />
 	{:else}
 		<div class="buttons"><Button kind="main" wide {busy} onclick={() => getCode(url)}>{t(problem ? 'all.tryAgain' : 'import.codeGet')}</Button></div>
+	{/if}
+	<div class="buttons"><Button wide onclick={reset}>{t('all.cancel')}</Button></div>
+{/snippet}
+
+{#snippet sharedStep({ key }: At<'shared'>)}
+	{#if failure}
+		<State error={failure} onretry={() => getLink(key)} />
+	{:else}
+		<section>
+			<h2 class="type-heading">{t('library.shared')}</h2>
+			{#if problem}<p class="error" role="alert">{problem}</p>{:else}<p role="status">{t('import.sharedGet')}</p>{/if}
+		</section>
+		{#if problem}<div class="buttons"><Button kind="main" wide {busy} onclick={() => getLink(key)}>{t('all.tryAgain')}</Button></div>{/if}
 	{/if}
 	<div class="buttons"><Button wide onclick={reset}>{t('all.cancel')}</Button></div>
 {/snippet}
@@ -316,6 +349,8 @@
 			<Button wide {busy} onclick={choose}>{t('import.choose')}</Button>
 			{#if fileError}<p class="error type-small" role="alert">{fileError}</p>{/if}
 		</section>
+	{:else if step.at === 'shared'}
+		{@render sharedStep(step)}
 	{:else if step.at === 'code'}
 		{@render codeStep(step)}
 	{:else if step.at === 'share'}

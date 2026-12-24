@@ -11,7 +11,7 @@ export interface RouteState {
 	epoch: number;
 	caps: { search: boolean; browse: boolean; images: boolean; video: boolean };
 }
-export type RequestKind = 'api' | 'instance-search' | 'legacy-share' | 'short-link';
+export type RequestKind = 'api' | 'instance-search' | 'legacy-share' | 'short-link' | 'share';
 export interface RouterPlugin {
 	getRoute(): Promise<RouteState>;
 	/** Validates natively. Rejects INVALID_ROUTE, or NEEDS_CONFIRM when it hides less than what was used last. Then nothing changes. */
@@ -20,7 +20,7 @@ export interface RouterPlugin {
 	/** One small search through the given instance, without switching to it. NEEDS_CONFIRM as above. */
 	testRoute(o: { config: RouteConfig; confirmed?: boolean }): Promise<{ ok: boolean; code: RouterCode | null; ms: number; images: ImageForm | null }>;
 	/** Resolves for every HTTP status. Rejects only with a RouterCode. */
-	request(o: { id: string; kind: RequestKind; url: string }): Promise<{
+	request(o: { id: string; kind: RequestKind; url: string; /** Only for `share`: sends this text with PUT. */ body?: string }): Promise<{
 		status: number; contentType: string; body: string; location: string | null; epoch: number;
 	}>;
 	cancel(o: { id: string }): Promise<void>;

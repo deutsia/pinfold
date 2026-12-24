@@ -112,7 +112,7 @@ public class RouterPlugin extends Plugin {
         }
         Flight flight = core.begin(id);
         requests.execute(() -> answer(call, () -> {
-            RouterCore.Reply r = core.run(id, flight, call.getString("kind"), call.getString("url"));
+            RouterCore.Reply r = core.run(id, flight, call.getString("kind"), call.getString("url"), call.getString("body"));
             return new JSObject().put("status", r.status).put("contentType", r.contentType).put("body", r.body)
                 .put("location", orNull(r.location)).put("epoch", r.epoch);
         }));

@@ -256,7 +256,7 @@ final class RouterCore {
                 t = new Transport(route, 0, env, null);
                 tests.add(t);
             }
-            Reply r = exchange(t, new Flight(), Kind.INSTANCE_SEARCH, HttpUrl.get(route.base + "/search.php?q=flowers"));
+            Reply r = exchange(t, new Flight(), Kind.INSTANCE_SEARCH, HttpUrl.get(route.base + "/search.php?q=flowers"), null);
             // Bot checks and login pages also answer with 200.
             boolean known = r.body.contains("img-container") || r.body.contains("img-result");
             if (r.status != 200 || !known) code = "BAD_CONTENT";
@@ -293,10 +293,14 @@ final class RouterCore {
     }
 
     Reply run(String id, Flight flight, String kind, String url) throws RouteException {
+        return run(id, flight, kind, url, null);
+    }
+
+    Reply run(String id, Flight flight, String kind, String url, String text) throws RouteException {
         try {
             if (flight.isCancelled()) throw new RouteException("CANCELLED");
             Transport t = route();
-            Reply r = exchange(t, flight, Kind.fromPage(kind), url == null ? null : HttpUrl.parse(url));
+            Reply r = exchange(t, flight, Kind.fromPage(kind), url == null ? null : HttpUrl.parse(url), text);
             if (t.route.isInstance() && r.status == 200) learn(t, r.body);
             return r;
         } finally {
@@ -318,8 +322,8 @@ final class RouterCore {
         }
     }
 
-    private static Reply exchange(Transport t, Flight flight, Kind kind, HttpUrl url) throws RouteException {
-        try (Response r = t.send(kind, url, flight)) {
+    private static Reply exchange(Transport t, Flight flight, Kind kind, HttpUrl url, String send) throws RouteException {
+        try (Response r = t.send(kind, url, flight, send)) {
             ResponseBody body = r.body();
             Buffer text = new Buffer();
             try (BufferedSource in = limited(body.source(), body.contentLength(), MAX_TEXT)) {

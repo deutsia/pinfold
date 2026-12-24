@@ -175,7 +175,7 @@ test('rename, share, and delete with undo', async () => {
 	await button(page, /^Share link/).click();
 	const shared = () => page.evaluate(() => window.__pinfold.device.calls.filter((c) => c.method === 'shareText').map((c) => (c.args as { text: string }).text));
 	await expect.poll(async () => (await shared()).length).toBe(1);
-	expect((await shared())[0]).toMatch(/^https:\/\/www\.deutsia\.com\/pinfold\/#[\w-]+$/);
+	expect((await shared())[0]).toMatch(/^https:\/\/pinfold\.deutsia\.com\/#[\w-]{22}$/);
 	await closed(page);
 
 	await button(page, 'More for this collection').click();
@@ -192,7 +192,7 @@ test('rename, share, and delete with undo', async () => {
 	await button(page, 'Undo').click();
 	await page.getByRole('link', { name: 'Cooking' }).waitFor();
 	expect(await members(page, collectionKey(0))).toEqual(before);
-	expect(await page.evaluate(() => window.__pinfold.router.requests)).toEqual([]);
+	expect(await page.evaluate(() => window.__pinfold.router.requests.map((r) => r.kind))).toEqual(['share']);
 	expect(problems).toEqual([]);
 	await close();
 });

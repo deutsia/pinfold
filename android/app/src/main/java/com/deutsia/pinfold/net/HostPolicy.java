@@ -15,6 +15,8 @@ final class HostPolicy {
     private static final Pattern PASTE = Pattern.compile("/[A-Za-z0-9.]{1,32}");
     private static final Pattern PIN_IT = Pattern.compile("/[A-Za-z0-9]{1,32}/?");
 
+    private static final Pattern SHARED = Pattern.compile("/s/[A-Za-z0-9_-]{22}");
+
     private HostPolicy() {}
 
     static void check(RouteConfig route, Kind kind, HttpUrl url) throws RouteException {
@@ -42,6 +44,8 @@ final class HostPolicy {
                 return isImageHost(host) || host.equals("v1.pinimg.com");
             case LEGACY_SHARE:
                 return host.equals("paste.rs") && url.encodedQuery() == null && PASTE.matcher(path).matches();
+            case SHARE:
+                return host.equals("pinfold.deutsia.com") && url.encodedQuery() == null && SHARED.matcher(path).matches();
             case SHORT_LINK:
                 return host.equals("pin.it") && url.encodedQuery() == null && PIN_IT.matcher(path).matches();
             default:

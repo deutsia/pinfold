@@ -38,7 +38,7 @@ let count = 0;
 
 export interface Reply { status: number; body: string }
 
-export function send(kind: RequestKind, url: string, signal?: AbortSignal): Promise<Reply> {
+export function send(kind: RequestKind, url: string, signal?: AbortSignal, body?: string): Promise<Reply> {
 	return new Promise<Reply>((resolve, reject) => {
 		if (signal?.aborted) return reject(new ApiError('cancelled'));
 		const id = `${session}-${++count}`;
@@ -47,7 +47,7 @@ export function send(kind: RequestKind, url: string, signal?: AbortSignal): Prom
 			Router.cancel({ id }).catch(() => {});
 		};
 		signal?.addEventListener('abort', stop, { once: true });
-		Router.request({ id, kind, url })
+		Router.request(body === undefined ? { id, kind, url } : { id, kind, url, body })
 			.then(resolve, (e: unknown) => reject(toApiError(e)))
 			.finally(() => signal?.removeEventListener('abort', stop));
 	});

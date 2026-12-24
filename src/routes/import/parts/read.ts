@@ -2,6 +2,7 @@ import { t } from '$lib/i18n/index.svelte.ts';
 import { send } from '$lib/api/request.ts';
 import { ApiError } from '$lib/api/types.ts';
 import { BackupError, LIMITS, readBackup, type BackupPreview } from '$lib/data/backup.ts';
+import { shareAddress, unpack } from '$lib/data/share-link.ts';
 import { readLegacyShare, type LegacyShare } from '$lib/data/legacy.ts';
 import { codeOf, Device } from '$lib/native/index.ts';
 import { nativeText } from '$lib/ui/index.ts';
@@ -60,4 +61,24 @@ export async function getOldShare(url: string, signal: AbortSignal): Promise<Leg
 	const share = readLegacyShare(reply.body);
 	if (!share) throw new ImportProblem(t('import.notCollection'));
 	return share;
+}
+
+/** Gets a shared collection from Pinfold's server. Throws ImportProblem, or ApiError when the server was not reached. */
+export async function getShared(key: string, signal: AbortSignal): Promise<BackupPreview> {
+	let reply: Awaited<ReturnType<typeof send>>;
+	try {
+		reply = await send('share', await shareAddress(key), signal);
+	} catch (e) {
+		if (e instanceof ApiError && (e.kind === 'refused' || e.kind === 'unreadable' || e.kind === 'route-down')) throw new ImportProblem(t('import.sharedDown'));
+		throw e;
+	}
+	if (reply.status === 404) throw new ImportProblem(t('import.sharedGone'));
+	if (reply.status !== 200) throw new ImportProblem(t('import.sharedDown'));
+	try {
+		const preview = readBackup(await unpack(key, reply.body, LIMITS.collection.bytes));
+		if (preview.kind === 'collection') return preview;
+	} catch (e) {
+		if (e instanceof BackupError && e.problem === 'newer') throw new ImportProblem(t('import.newer'));
+	}
+	throw new ImportProblem(t('import.sharedBad'));
 }

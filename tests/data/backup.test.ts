@@ -110,14 +110,14 @@ test('a collection file: new collection on top, once per preview', async () => {
 
 test('limits', async () => {
 	const many = (n: number) => Array.from({ length: n }, (_, i) => pin(i));
-	expect(app.backup.readBackup(file({ kind: 'collection', name: 'x', pins: many(500) })).counts.pins).toBe(500);
-	expect(problem(file({ kind: 'collection', name: 'x', pins: many(501) }))).toBe('too-many');
-	expect(problem(file({ kind: 'collection', name: 'x', pins: [], pad: 'ä'.repeat(1_100_000) }))).toBe('too-large');
+	expect(app.backup.readBackup(file({ kind: 'collection', name: 'x', pins: many(3000) })).counts.pins).toBe(3000);
+	expect(problem(file({ kind: 'collection', name: 'x', pins: many(3001) }))).toBe('too-many');
+	expect(problem(file({ kind: 'collection', name: 'x', pins: [], pad: 'ä'.repeat(6_100_000) }))).toBe('too-large');
 	expect(problem(file({ pins: many(20_001).map((p) => ({ pin: p, rank: 1 })) }))).toBe('too-many');
 	expect(problem(' '.repeat(50_000_001))).toBe('too-large');
-	const { id } = await app.library.createCollection('Big', many(501));
+	const { id } = await app.library.createCollection('Big', many(3001));
 	expect(() => app.backup.exportCollection(id)).toThrow('too-many');
-	expect(app.backup.readBackup(app.backup.exportAll()).counts.pins).toBe(501);
+	expect(app.backup.readBackup(app.backup.exportAll()).counts.pins).toBe(3001);
 });
 
 test('other files are refused with the reason', () => {

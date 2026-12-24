@@ -20,7 +20,7 @@ const MAX_WORDS = 100;
 
 export function handle({ kind, value }: Incoming): Handling {
 	const known = parseIncoming(value);
-	if (known?.kind === 'legacy-code' || known?.kind === 'legacy-share') return { kind: 'open', path: importPath(known, value) };
+	if (known?.kind === 'shared' || known?.kind === 'legacy-code' || known?.kind === 'legacy-share') return { kind: 'open', path: importPath(known, value) };
 	if (known?.kind === 'pinterest') {
 		const { target } = known;
 		if (target.kind === 'short') return { kind: 'short', url: target.url };
