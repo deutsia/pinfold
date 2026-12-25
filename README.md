@@ -34,7 +34,7 @@ Pictures come straight from Pinterest, which will see your IP address and what y
 
 If you don't want that, turn on a [Binternet](https://github.com/AhwxOrg/Binternet) instance under Settings. It gets the pictures for you, and nothing goes to Pinterest directly while it is on. The people who run it see your searches, and your IP address too unless it is an I2P or Tor instance. Only searches and pictures work with it.
 
-A shared link leads to a small [server](server/) of my own. It keeps the collection encrypted and can't read it. If you have qualms with this, just share via a file and everything is local.
+A shared link leads to a small [server](server/) of our own. It keeps the collection encrypted and can't read it. If you have qualms with this, just share via a file and everything is local.
 
 The app lock covers the screen. It does not encrypt what you saved.
 
