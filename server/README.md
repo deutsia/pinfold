@@ -4,7 +4,7 @@ Collections shared as a link are kept here. `https://pinfold.deutsia.com/#KEY` h
 
 - `PUT /s/NAME` stores an encrypted collection, 4 MB at most. What is there is never replaced.
 - `GET /s/NAME` gives it out. A year after it was last opened it is deleted.
-- `/` is the page people see without the app.
+- `/` is the website, in every language of the app. With a key behind it, it shows only the shared collection and how to open it.
 
 Set up, without root: copy `server.py` and `site` to `~/pinfold-share`, make `~/pinfold-share/data`, put `pinfold-share.service` in `~/.config/systemd/user/`, then `systemctl --user enable --now pinfold-share`. It listens on 127.0.0.1:8791 only.
 

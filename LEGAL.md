@@ -20,7 +20,9 @@ Users are solely responsible for ensuring that their use of this software compli
 
 ## Intellectual Property
 
-All content retrieved and displayed by Pinfold is the property of its respective owners. Pinfold does not host, store on remote servers, or redistribute any third-party content. Content is fetched by the user's own device while the user has the app open, and is kept only on that device, analogous to how a web browser operates. What a user saves, downloads, or passes on is the user's own choice and responsibility.
+All content retrieved and displayed by Pinfold is the property of its respective owners. Content is fetched by the user's own device while the user has the app open, and is kept on that device, analogous to how a web browser operates. What a user saves, downloads, or passes on is the user's own choice and responsibility.
+
+The one thing kept on a server of the project is a collection that a user chooses to share as a link. It is a list of the pictures, with their web addresses, titles and descriptions, and not the pictures themselves, which still come from their original servers. The list is encrypted on the user's device before it is sent, and the key is only in the link, so the project cannot read it. It is deleted a year after it was last opened.
 
 ## Fair Use & Interoperability
 
@@ -32,7 +34,7 @@ This project is developed for purposes of interoperability and to provide users 
 
 ## DMCA / Takedown Requests
 
-If you are a rights holder and believe that content accessible through Pinfold infringes your rights, please note that Pinfold does not host any content. All content is served by and resides on third-party servers. Takedown requests should be directed to the relevant content host. If you believe the software itself infringes your rights, please open an issue on the project's GitHub repository and we will respond promptly.
+If you are a rights holder and believe that content accessible through Pinfold infringes your rights, please note that Pinfold does not host any pictures or videos. They are served by and reside on third-party servers, and takedown requests should be directed to the relevant host. If the request is about a collection shared as a link, please open an issue on the project's GitHub repository. If you believe the software itself infringes your rights, please open an issue on the project's GitHub repository and we will respond promptly.
 
 ## Limitation of Liability
 

@@ -1,35 +1,125 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-UeW1YX4HmLCX9UzV7lRVmVgGx+BQHHyzVyT8TOnz/yc='">
-<title>A Pinfold collection</title>
-<style>
-	:root { color-scheme: light dark; --ground: #f4f6f3; --ink: #1d211d; --soft: #5b625b; --red: #b5322a; --on: #fff }
-	@media (prefers-color-scheme: dark) { :root { --ground: #171211; --ink: #f3ecea; --soft: #b3a7a4; --red: #f2705f; --on: #171211 } }
-	body { margin: 0; min-height: 100dvh; display: grid; place-content: center; padding: 24px; box-sizing: border-box; background: var(--ground); color: var(--ink); font: 17px/1.5 system-ui, sans-serif }
-	main { max-width: 24rem }
-	h1 { margin: 0 0 8px; font-size: 30px; line-height: 1.15; overflow-wrap: anywhere }
-	p { margin: 0 0 24px; color: var(--soft) }
-	a.open { display: block; padding: 14px 24px; border-radius: 10px; background: var(--red); color: var(--on); font-weight: 600; text-align: center; text-decoration: none }
-	p.get { margin: 24px 0 0 } p.get a { color: inherit }
-	[hidden] { display: none !important }
-</style>
-<main>
-	<h1>A Pinfold collection</h1>
-	<p id="text">Somebody shared a collection with you. Open it in Pinfold to see the pictures.</p>
-	<a class="open" id="open" hidden>Open in Pinfold</a>
-	<p class="get">Don't have the app? <a href="https://github.com/deutsia/pinfold/releases" rel="noreferrer">Get Pinfold for Android</a></p>
-</main>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; script-src 'sha256-IChghrhXazk8gEwKFeVdVogUR0JWk6AwIR2RL7PfW10='">
+<title>Pinfold</title>
+<meta name="description" content="An unofficial, ad-free Android app for browsing Pinterest. No account needed.">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://pinfold.deutsia.com/">
+<link rel="alternate" hreflang="ar" href="https://pinfold.deutsia.com/ar/">
+<link rel="alternate" hreflang="de" href="https://pinfold.deutsia.com/de/">
+<link rel="alternate" hreflang="en" href="https://pinfold.deutsia.com/">
+<link rel="alternate" hreflang="es" href="https://pinfold.deutsia.com/es/">
+<link rel="alternate" hreflang="fa" href="https://pinfold.deutsia.com/fa/">
+<link rel="alternate" hreflang="fr" href="https://pinfold.deutsia.com/fr/">
+<link rel="alternate" hreflang="hi" href="https://pinfold.deutsia.com/hi/">
+<link rel="alternate" hreflang="id" href="https://pinfold.deutsia.com/id/">
+<link rel="alternate" hreflang="it" href="https://pinfold.deutsia.com/it/">
+<link rel="alternate" hreflang="ja" href="https://pinfold.deutsia.com/ja/">
+<link rel="alternate" hreflang="ko" href="https://pinfold.deutsia.com/ko/">
+<link rel="alternate" hreflang="my" href="https://pinfold.deutsia.com/my/">
+<link rel="alternate" hreflang="pt" href="https://pinfold.deutsia.com/pt/">
+<link rel="alternate" hreflang="ru" href="https://pinfold.deutsia.com/ru/">
+<link rel="alternate" hreflang="tr" href="https://pinfold.deutsia.com/tr/">
+<link rel="alternate" hreflang="uk" href="https://pinfold.deutsia.com/uk/">
+<link rel="alternate" hreflang="vi" href="https://pinfold.deutsia.com/vi/">
+<link rel="alternate" hreflang="zh" href="https://pinfold.deutsia.com/zh/">
+<link rel="alternate" hreflang="x-default" href="https://pinfold.deutsia.com/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css?v=65546022">
+<section id="shared">
+	<img src="/icon.svg" width="72" height="72" alt="">
+	<h1 id="s-title"></h1>
+	<p id="s-text"></p>
+	<a class="button" id="s-open" hidden></a>
+	<div id="s-new"><p id="s-get"></p><a class="button second" id="s-download" href="https://github.com/deutsia/pinfold/releases/latest" rel="noreferrer"></a></div>
+	<p><a id="s-about" href="/en/"></a></p>
+</section>
 <script>
-	// The part after # is the key to the collection. Browsers don't send it, so this website can't read what was shared.
-	const key = location.hash.slice(1);
-	const open = document.getElementById('open');
-	if (/^[A-Za-z0-9_-]{22}$/.test(key)) {
-		open.href = 'pinfold://c/' + key;
-		open.hidden = false;
-	} else document.getElementById('text').textContent = key ? 'This link is incomplete. Ask for it again.' : 'Collections shared from Pinfold open here.';
+	// The part after # is the key to a shared collection. Browsers don't send it, so this website can't read what was shared.
+	const words = {"en":["A Pinfold collection","Somebody shared a collection with you. Open it in Pinfold to see the pictures.","Open in Pinfold","Don't have the app yet? Install it, then open this link again.","Download","What is Pinfold?","This link is incomplete. Ask for it again."],"de":["Eine Pinfold-Sammlung","Jemand hat eine Sammlung mit dir geteilt. Öffne sie in Pinfold, um die Bilder zu sehen.","In Pinfold öffnen","Du hast die App noch nicht? Installiere sie und öffne diesen Link dann noch einmal.","Herunterladen","Was ist Pinfold?","Dieser Link ist unvollständig. Lass ihn dir noch einmal schicken."],"es":["Una colección de Pinfold","Alguien compartió una colección contigo. Ábrela en Pinfold para ver las imágenes.","Abrir en Pinfold","¿Aún no tienes la app? Instálala y vuelve a abrir este enlace.","Descargar","¿Qué es Pinfold?","Este enlace está incompleto. Pide que te lo envíen de nuevo."],"fr":["Une collection Pinfold","Quelqu’un a partagé une collection avec vous. Ouvrez-la dans Pinfold pour voir les images.","Ouvrir dans Pinfold","Vous n’avez pas encore l’appli ? Installez-la, puis ouvrez de nouveau ce lien.","Télécharger","Pinfold, c’est quoi ?","Ce lien est incomplet. Demandez qu’on vous le renvoie."],"it":["Una raccolta Pinfold","Qualcuno ha condiviso una raccolta con te. Aprila in Pinfold per vedere le immagini.","Apri in Pinfold","Non hai ancora l’app? Installala, poi apri di nuovo questo link.","Scarica","Che cos’è Pinfold?","Questo link è incompleto. Chiedi che te lo rimandino."],"pt":["Uma coleção do Pinfold","Alguém compartilhou uma coleção com você. Abra no Pinfold para ver as imagens.","Abrir no Pinfold","Ainda não tem o app? Instale e depois abra este link de novo.","Baixar","O que é o Pinfold?","Este link está incompleto. Peça para enviarem de novo."],"id":["Koleksi Pinfold","Seseorang membagikan koleksi kepada Anda. Buka di Pinfold untuk melihat gambarnya.","Buka di Pinfold","Belum punya aplikasinya? Instal dulu, lalu buka lagi tautan ini.","Unduh","Apa itu Pinfold?","Tautan ini tidak lengkap. Mintalah lagi."],"tr":["Bir Pinfold koleksiyonu","Biri sizinle bir koleksiyon paylaştı. Resimleri görmek için Pinfold'da açın.","Pinfold'da aç","Uygulama henüz yok mu? Yükleyin, sonra bu bağlantıyı yeniden açın.","İndir","Pinfold nedir?","Bu bağlantı eksik. Yeniden göndermelerini isteyin."],"vi":["Một bộ sưu tập Pinfold","Có người đã chia sẻ một bộ sưu tập với bạn. Hãy mở trong Pinfold để xem ảnh.","Mở trong Pinfold","Chưa có ứng dụng? Hãy cài đặt rồi mở lại liên kết này.","Tải xuống","Pinfold là gì?","Liên kết này không đầy đủ. Hãy nhờ gửi lại."],"ru":["Коллекция Pinfold","С вами поделились коллекцией. Откройте её в Pinfold, чтобы посмотреть картинки.","Открыть в Pinfold","Ещё нет приложения? Установите его и откройте эту ссылку снова.","Скачать","Что такое Pinfold?","Ссылка неполная. Попросите прислать её ещё раз."],"uk":["Колекція Pinfold","З вами поділилися колекцією. Відкрийте її в Pinfold, щоб побачити картинки.","Відкрити в Pinfold","Ще не маєте застосунку? Установіть його й відкрийте це посилання знову.","Завантажити","Що таке Pinfold?","Посилання неповне. Попросіть надіслати його ще раз."],"ar":["مجموعة من Pinfold","شارك أحدهم مجموعة معك. افتحها في Pinfold لترى الصور.","فتح في Pinfold","ليس لديك التطبيق بعد؟ ثبّته ثم افتح هذا الرابط مرة أخرى.","تنزيل","ما هو Pinfold؟","هذا الرابط غير مكتمل. اطلب إرساله مرة أخرى."],"fa":["یک مجموعهٔ Pinfold","کسی مجموعه‌ای را با شما هم‌رسانی کرده است. برای دیدن عکس‌ها آن را در Pinfold باز کنید.","باز کردن در Pinfold","هنوز برنامه را ندارید؟ نصبش کنید و بعد دوباره این پیوند را باز کنید.","دانلود","Pinfold چیست؟","این پیوند کامل نیست. بخواهید دوباره آن را بفرستند."],"hi":["एक Pinfold कलेक्शन","किसी ने आपके साथ एक कलेक्शन शेयर किया है। तस्वीरें देखने के लिए उसे Pinfold में खोलें।","Pinfold में खोलें","अभी ऐप नहीं है? उसे इंस्टॉल करें, फिर यह लिंक दोबारा खोलें।","डाउनलोड करें","Pinfold क्या है?","यह लिंक अधूरा है। इसे दोबारा भेजने के लिए कहें।"],"ja":["Pinfoldのコレクション","コレクションが共有されました。Pinfoldで開くと画像を見られます。","Pinfoldで開く","アプリをお持ちでない場合は、インストールしてからこのリンクをもう一度開いてください。","ダウンロード","Pinfoldとは？","このリンクは不完全です。もう一度送ってもらってください。"],"ko":["Pinfold 컬렉션","누군가 컬렉션을 공유했어요. Pinfold에서 열면 사진을 볼 수 있어요.","Pinfold에서 열기","아직 앱이 없나요? 설치한 다음 이 링크를 다시 열어 주세요.","다운로드","Pinfold가 뭔가요?","링크가 완전하지 않아요. 다시 보내 달라고 해 주세요."],"my":["Pinfold စုစည်းမှုတစ်ခု","တစ်ယောက်ယောက်က သင့်ကို စုစည်းမှုတစ်ခု မျှဝေထားပါတယ်။ ပုံတွေကြည့်ဖို့ Pinfold မှာ ဖွင့်ပါ။","Pinfold မှာ ဖွင့်ရန်","အက်ပ် မရှိသေးဘူးလား။ ထည့်သွင်းပြီးမှ ဒီလင့်ခ်ကို ပြန်ဖွင့်ပါ။","ဒေါင်းလုဒ်လုပ်ရန်","Pinfold ဆိုတာ ဘာလဲ။","ဒီလင့်ခ် မပြည့်စုံပါ။ ပြန်ပို့ခိုင်းပါ။"],"zh":["Pinfold 收藏夹","有人与你分享了一个收藏夹。在 Pinfold 中打开即可查看图片。","在 Pinfold 中打开","还没有这个应用？请先安装，再重新打开此链接。","下载","Pinfold 是什么？","此链接不完整，请让对方重新发送。"]};
+	const lang = navigator.languages.map((l) => l.slice(0, 2).toLowerCase()).find((l) => l in words) || 'en';
+	const el = (id) => document.getElementById(id);
+	function show() {
+		const key = location.hash.slice(1), good = /^[A-Za-z0-9_-]{22}$/.test(key);
+		document.documentElement.classList.toggle('shared', key !== '');
+		if (!key) return;
+		const [title, text, open, get, download, about, bad] = words[lang];
+		el('shared').lang = lang;
+		el('shared').dir = lang === 'ar' || lang === 'fa' ? 'rtl' : 'ltr';
+		el('s-title').textContent = title;
+		el('s-text').textContent = good ? text : bad;
+		el('s-open').textContent = open;
+		el('s-open').hidden = el('s-new').hidden = !good;
+		if (good) el('s-open').href = 'pinfold://c/' + key;
+		el('s-get').textContent = get;
+		el('s-download').textContent = download;
+		el('s-about').textContent = about;
+		el('s-about').href = lang === 'en' ? '/en/' : '/' + lang + '/';
+	}
+	addEventListener('hashchange', show);
+	show();
 </script>
+<div id="site">
+<header>
+	<a class="brand" href="/"><img src="/icon.svg" width="36" height="36" alt="">Pinfold</a>
+	<details class="languages">
+		<summary>English</summary>
+		<nav>
+			<a href="/ar/" lang="ar" hreflang="ar">العربية</a>
+			<a href="/de/" lang="de" hreflang="de">Deutsch</a>
+			<a href="/" lang="en" hreflang="en" aria-current="page">English</a>
+			<a href="/es/" lang="es" hreflang="es">Español</a>
+			<a href="/fa/" lang="fa" hreflang="fa">فارسی</a>
+			<a href="/fr/" lang="fr" hreflang="fr">Français</a>
+			<a href="/hi/" lang="hi" hreflang="hi">हिन्दी</a>
+			<a href="/id/" lang="id" hreflang="id">Indonesia</a>
+			<a href="/it/" lang="it" hreflang="it">Italiano</a>
+			<a href="/ja/" lang="ja" hreflang="ja">日本語</a>
+			<a href="/ko/" lang="ko" hreflang="ko">한국어</a>
+			<a href="/my/" lang="my" hreflang="my">မြန်မာ</a>
+			<a href="/pt/" lang="pt" hreflang="pt">Português</a>
+			<a href="/ru/" lang="ru" hreflang="ru">Русский</a>
+			<a href="/tr/" lang="tr" hreflang="tr">Türkçe</a>
+			<a href="/uk/" lang="uk" hreflang="uk">Українська</a>
+			<a href="/vi/" lang="vi" hreflang="vi">Tiếng Việt</a>
+			<a href="/zh/" lang="zh" hreflang="zh">中文</a>
+		</nav>
+	</details>
+</header>
+<main>
+	<section class="hero">
+		<div>
+			<h1>Pinfold</h1>
+			<p class="lead">An unofficial, ad-free Android app for browsing Pinterest. No account needed.</p>
+			<p class="buttons"><a class="button" href="https://github.com/deutsia/pinfold/releases/latest" rel="noreferrer">Download</a> <a class="button second" href="https://github.com/deutsia/pinfold" rel="noreferrer">GitHub</a></p>
+			<p class="small">Android 8.0 or newer. Free and open source.</p>
+		</div>
+		<img class="wall" src="/wall.svg" width="312" height="380" alt="">
+	</section>
+	<div class="screens">
+		<figure class="home"><figcaption>Find pictures you love, ad free</figcaption><img src="/screens/en-home.webp" width="540" height="1125" alt="" loading="lazy"></figure>
+		<figure class="library"><figcaption>Keep them in collections</figcaption><img src="/screens/en-library.webp" width="540" height="1125" alt="" loading="lazy"></figure>
+		<figure class="dark"><figcaption>Light, dark or black, in six colors</figcaption><img src="/screens/en-dark.webp" width="540" height="1125" alt="" loading="lazy"></figure>
+	</div>
+	<ul>
+		<li>Follow topics, boards and people without an account</li>
+		<li>Save pictures, videos and whole public boards</li>
+		<li>Share collections with a link or file</li>
+		<li>AI pictures are hidden by default</li>
+		<li>App lock, backups and 18 languages</li>
+		<li>No ads, no trackers</li>
+	</ul>
+	<h2>Privacy</h2>
+	<p><b>Kept on your phone</b><br>There is no Pinfold account. Your library, follows and history are only on your phone, unless you share or back them up yourself.</p>
+	<p>Pictures come straight from Pinterest. Like any website, it can see your internet address and what you search for. If you don't want that, turn on a <a href="https://github.com/AhwxOrg/Binternet" rel="noreferrer">Binternet</a> instance in the settings. It gets the pictures for you.</p>
+	<p>Collections you share as a link are kept encrypted on my server, which can't read them. If you'd rather not use it, share a file instead.</p>
+	<h2>Donate</h2>
+	<p>Monero (XMR):</p>
+	<p class="xmr" dir="ltr">82v1E5A3FiiVBeKentTguv83RbaHY6etLW4XTFkuFfzb9fGAetSiY6SeAttUSHqZ3XbnTHU1PzHSmGZn3dMfiBE35UgJMhq</p>
+</main>
+<footer><p>Unofficial app. Not affiliated with Pinterest.</p><p><a href="https://github.com/deutsia/pinfold" rel="noreferrer">Source code</a> · GPL-3.0</p></footer>
+</div>
 </html>

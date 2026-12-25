@@ -15,8 +15,22 @@ MAX_BUSY = 32
 
 SHARE = re.compile(r'/s/([A-Za-z0-9_-]{22})')
 BODY = re.compile(rb'[A-Za-z0-9_-]{40,}')
-FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
-         '/.well-known/assetlinks.json': ('.well-known/assetlinks.json', 'application/json')}
+KINDS = {'.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json',
+         '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2'}
+
+
+def site_files():
+    """Address, file and kind of everything on the website. Nothing that is not listed here is ever given out."""
+    found = {}
+    for folder, _, names in os.walk(SITE):
+        for name in names:
+            path, kind = os.path.join(folder, name), KINDS.get(os.path.splitext(name)[1])
+            if kind:
+                found['/' + os.path.relpath(path, SITE).removesuffix('index.html')] = (path, kind)
+    return found
+
+
+FILES = site_files()
 
 lock = threading.Lock()
 busy = threading.BoundedSemaphore(MAX_BUSY)
@@ -85,7 +99,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Cache-Control', cache)
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'no-referrer')
-        self.send_header('X-Robots-Tag', 'noindex')
+        if self.path.startswith('/s/'):
+            self.send_header('X-Robots-Tag', 'noindex')
         if status >= 400:
             self.close_connection = True
             self.send_header('Connection', 'close')
@@ -112,8 +127,8 @@ class Handler(BaseHTTPRequestHandler):
     def get(self):
         path = self.path.split('?', 1)[0]
         if path in FILES:
-            name, kind = FILES[path]
-            with open(os.path.join(SITE, name), 'rb') as f:
+            path, kind = FILES[path]
+            with open(path, 'rb') as f:
                 return self.reply(200, f.read(), kind, 'public, max-age=300, no-transform')
         if path == '/health':
             with lock:

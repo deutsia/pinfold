@@ -35,13 +35,14 @@
                 <data android:scheme="${linkScheme}" />
             </intent-filter>
 
-            <!-- Shared collections. Android trusts this one when the website names the app in assetlinks.json. -->
+            <!-- Shared collections, not the other pages of the website. Android trusts this one when the website names the app in assetlinks.json. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
                 <data android:host="pinfold.deutsia.com" />
+                <data android:path="/" />
             </intent-filter>
 
             <!-- Links to Pinterest. Since Android 12 the user has to turn these on in the settings of the phone. -->
