@@ -36,6 +36,22 @@ export function save({ pins, sourceKeys, at }: FeedSnapshot): Promise<SaveResult
 	return serial(() => attempt(() => Store.write({ ops })));
 }
 
+/** The page each topic begins with at the next start. No more than that: see feed/places.ts. */
+export function loadPages(): Promise<Record<string, number>> {
+	return serial(async () => {
+		try {
+			const row = (await readAll('feed')).find((r) => r.k === 'pages');
+			const found = Object.entries(JSON.parse(row?.v ?? '{}') as Record<string, unknown>);
+			return Object.fromEntries(found.filter((e): e is [string, number] => Number.isSafeInteger(e[1]) && (e[1] as number) > 0));
+		} catch {
+			return {};
+		}
+	});
+}
+export function savePages(pages: Record<string, number>): Promise<SaveResult> {
+	return serial(() => attempt(() => Store.write({ ops: [{ ns: 'feed', k: 'pages', v: JSON.stringify(pages) }] })));
+}
+
 export function clear(): Promise<SaveResult> {
 	return serial(() => attempt(() => Store.clear({ ns: ['feed'] })));
 }

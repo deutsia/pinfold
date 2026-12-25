@@ -3,6 +3,7 @@ import {
 } from '../api/index.ts';
 import { boardKey, followName, personKey, topicKey } from '../data/follows.svelte.ts';
 import type { Follow } from '../data/model.ts';
+import { goesOn } from './places.ts';
 import { topicSearches, topicsOfDay, topicWords } from '../data/topics.ts';
 
 /** One place Home takes pictures from. */
@@ -45,7 +46,7 @@ export function sourceOf(follow: Follow): Source {
 	const name = followName(follow);
 	switch (follow.kind) {
 		case 'topic':
-			return { key, name, load: (o) => loadTopic(follow.topic, o) };
+			return { key, name, load: goesOn(key, (o) => loadTopic(follow.topic, o)) };
 		case 'person': {
 			const { username } = follow.person;
 			return { key, name, load: (o) => getProfilePins(username, o) };
@@ -75,7 +76,10 @@ export function sourceOf(follow: Follow): Source {
 
 /** For people who follow nothing: three broad subjects, chosen on the phone. */
 export const exploreSources = (day = new Date()): Source[] =>
-	topicsOfDay(day).map((topic) => ({ key: topicKey(topic.name), name: topicWords(topic.name), load: (o) => loadTopic(topic, o) }));
+	topicsOfDay(day).map((topic) => {
+		const key = topicKey(topic.name);
+		return { key, name: topicWords(topic.name), load: goesOn(key, (o) => loadTopic(topic, o)) };
+	});
 
 /** Follows a pin could have come from, judging by the pin alone. */
 export function keysOfPin(pin: Pin): string[] {

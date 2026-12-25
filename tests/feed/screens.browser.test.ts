@@ -60,6 +60,28 @@ test('choosing topics turns Explore into Home; removing one can be undone', asyn
 	await close();
 });
 
+test('after the app was closed new pictures take the place of the old ones, unless somebody is already busy with them', async () => {
+	const open = () => app.open('/search', { seed: seed({ follows: [topic('ceramics')], pins: pins(12), age: 60_000 }) });
+	const old = (page: Page) => page.locator('main [data-pin="700000"]');
+	const quiet = await open();
+	await visit(quiet.page, '/');
+	await expect.poll(() => old(quiet.page).count()).toBe(0);
+	await quiet.page.locator('main li').first().waitFor();
+	expect(await quiet.page.getByRole('button', { name: /^\d+ new$/ }).count()).toBe(0);
+	expect(quiet.problems).toEqual([]);
+	await quiet.close();
+
+	const busy = await open();
+	await busy.page.evaluate(() => (window.__pinfold.router.delayMs = 1200));
+	await visit(busy.page, '/');
+	await old(busy.page).waitFor();
+	await busy.page.mouse.move(200, 500);
+	await busy.page.mouse.wheel(0, 200);
+	await busy.page.getByRole('button', { name: /^\d+ new$/ }).waitFor();
+	expect(await old(busy.page).count()).toBe(1);
+	await busy.close();
+});
+
 test('old pictures stay until the user asks for the new ones, also when the connection is gone', async () => {
 	const { page, problems, close } = await app.open('/search', { seed: seed({ follows: [topic('ceramics')], pins: pins(12), age: 7 * 3_600_000 }) });
 	await page.locator('main h1').waitFor({ state: 'attached' });
@@ -97,10 +119,12 @@ test('one source that fails is named, and the others are shown', async () => {
 });
 
 test('coming back to Home finds the same place', async () => {
-	const { page, close } = await app.open('/', { seed: seed({ follows: [topic('ceramics')], pins: pins(40) }) });
+	const { page, close } = await app.open('/search', { seed: seed({ follows: [topic('ceramics')], pins: pins(40) }) });
+	await drawnAnswers(page);
+	await visit(page, '/');
 	await page.locator('main li').first().waitFor();
 	await page.evaluate(() => scrollTo(0, 1500));
-	await page.waitForTimeout(200);
+	await page.waitForTimeout(1000);
 	const n = (await requests(page)).length;
 	await visit(page, '/settings');
 	await page.goBack();
@@ -414,7 +438,7 @@ const looks = (settings: object): Record<string, Look> => {
 	const s = (o: Parameters<typeof seed>[0] = {}) => seed({ ...o, settings });
 	return {
 		home: { path: '/', seed: s({ follows: FOLLOWS, pins: pins(24), saved: [drawnPin(1)] }) },
-		explore: { path: '/', seed: s({ pins: pins(24, 30), age: 7 * 3_600_000 }), then: ({ page }) => page.getByRole('button', { name: / new$/ }).waitFor() },
+		explore: { path: '/', seed: s({ pins: pins(24, 30), age: 7 * 3_600_000 }), then: ({ page }) => expect.poll(() => page.locator('main [data-pin="700030"]').count()).toBe(0) },
 		edit: {
 			path: '/', seed: s({ follows: FOLLOWS.slice(0, 2), pins: pins(12) }),
 			then: ({ page }) => page.getByRole('button', { name: 'Edit' }).click()

@@ -21,7 +21,23 @@
 
 	const short = (name: string) => (name.length > 26 ? `${name.slice(0, 24).trimEnd()}…` : name);
 
-	onMount(() => void feed.open());
+	onMount(() => {
+		void feed.open();
+		// Nothing is taken away from under a finger. From then on the button says that there is something new.
+		const touch = () => (feed.untouched = false);
+		const kinds = ['pointerdown', 'keydown', 'scroll', 'focusin'] as const;
+		// By then a finger is probably on its way.
+		const late = setTimeout(touch, 4000);
+		for (const kind of kinds) addEventListener(kind, touch, { passive: true, capture: true });
+		return () => {
+			clearTimeout(late);
+			for (const kind of kinds) removeEventListener(kind, touch, { capture: true });
+			touch();
+		};
+	});
+	$effect(() => {
+		if (feed.untouched && feed.newCount > 0 && active === ALL) untrack(showNew);
+	});
 	// Pictures from the last time are shown at once, and nothing else would say why they stay empty.
 	const pale = $derived(pictureTrouble.many);
 	$effect(() => {

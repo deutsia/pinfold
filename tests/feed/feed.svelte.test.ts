@@ -59,15 +59,157 @@ test('an answer that cannot be read is an error, not an empty Home', async () =>
 	expect(h.kept()).toBeNull();
 });
 
-test('fresh pictures from the last time are shown without a request', async () => {
+test('a start shows the last pictures at once and gets new ones, coming back to Home does not', async () => {
 	const h = await home({ store: [...put([topic('cats')]), ...cached([pin(1), pin(2)], ['topic:cats'], HOUR)] });
 	await h.feed.open();
 	expect(h.ids()).toEqual(['1001', '1002']);
+	expect(h.feed.untouched).toBe(true);
+	await vi.waitFor(() => expect(h.feed.newCount).toBeGreaterThan(5));
+	expect(h.ids()).toEqual(['1001', '1002']);
+	h.feed.showNew();
+	expect(h.feed.untouched).toBe(false);
+	const n = h.requests().length;
+	await h.feed.open();
+	expect(h.requests()).toHaveLength(n);
+	expect(h.feed.newCount).toBe(0);
+});
+
+const bookmarks = (h: { requests: () => object[] }) =>
+	(h.requests() as { bookmarks?: string[] }[]).map((r) => r.bookmarks?.[0] ?? '');
+
+test('each refresh of a topic goes on where it was, and the end leads back to the start', async () => {
+	const h = await home({ store: put([topic('cats')]) });
+	await h.feed.open();
 	await h.feed.view!.list.start();
-	expect(h.requests()).toHaveLength(0);
+	const first = h.ids();
+	await h.feed.refresh();
+	expect(bookmarks(h)).toEqual(['', 'fake-2']);
+	expect(h.ids().filter((id) => first.includes(id))).toEqual([]);
 	await h.feed.view!.list.more();
+	await h.feed.refresh();
+	expect(bookmarks(h)).toEqual(['', 'fake-2', 'fake-3', 'fake-4']);
+});
+
+test('a start goes to the next page by its number, and no bookmark is ever stored', async () => {
+	const h = await home({ store: put([topic('cats')]) });
+	await h.feed.open();
+	await h.feed.view!.list.start();
+	await h.feed.view!.list.more();
+	await vi.waitFor(() => expect(h.saved().some((o) => o.k === 'pages')).toBe(true));
+	const { feed } = h.fakes.store.dump();
+	expect(JSON.parse(feed.pages!)).toEqual({ 'topic:cats': 3 });
+	expect(JSON.stringify(h.fakes.store.dump())).not.toContain('fake-');
+
+	const next = await home({ store: Object.entries(feed).map(([k, v]) => ({ ns: 'feed' as const, k, v })).concat(put([topic('cats')]) as never) });
+	await next.feed.open();
+	await vi.waitFor(() => expect(next.feed.newCount).toBeGreaterThan(0));
+	expect(bookmarks(next)).toEqual(['', 'fake-2', 'fake-3']);
+});
+
+test('with many topics few pages are passed over, and a failure on the way shows what there is', async () => {
+	const pages = (n: number): Op => ({ ns: 'feed', k: 'pages', v: JSON.stringify(Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`topic:t${i}`, n]))) });
+	const many = Array.from({ length: 8 }, (_, i) => topic(`t${i}`));
+	const h = await home({ store: [...put(many), pages(3)] });
+	await h.feed.open();
+	await h.feed.view!.list.start();
+	expect(h.requests()).toHaveLength(8 * 3);
+
+	const one = await home({ store: [...put([topic('cats')]), { ns: 'feed', k: 'pages', v: '{"topic:cats":3}' }] });
+	one.fakes.router.handler = ({ url }) => (url.searchParams.get('data')!.includes('fake-3') ? 'TIMEOUT' : null);
+	await one.feed.open();
+	await one.feed.view!.list.start();
+	expect(one.feed.view!.list.error).toBeNull();
+	expect(one.ids().length).toBeGreaterThan(0);
+	expect(one.feed.failures.size).toBe(0);
+});
+
+test('a bookmark that is no longer good leads back to the start', async () => {
+	const h = await home({ store: put([topic('cats')]) });
+	await h.feed.open();
+	await h.feed.view!.list.start();
+	h.fakes.router.handler = ({ url }) =>
+		url.searchParams.get('data')!.includes('fake-') ? { status: 404, body: '{"resource_response":{"error":{"code":40}}}' } : null;
+	await h.feed.refresh();
+	expect(h.feed.view!.list.error).toBeNull();
 	expect(h.ids().length).toBeGreaterThan(5);
-	expect(h.ids().slice(0, 2)).toEqual(['1001', '1002']);
+});
+
+/** A topic of its own with so many pages of one picture. */
+async function small(pages: number, next = 1) {
+	vi.resetModules();
+	const { goesOn, nextPages, setPages, setSources } = await import('../../src/lib/feed/places.ts');
+	setPages({ small: next });
+	const asked: number[] = [];
+	const load = goesOn('small', async ({ cursor }) => {
+		const n = cursor ? Number(cursor) : 1;
+		asked.push(n);
+		return { items: [pin(n)], next: n < pages ? String(n + 1) : null };
+	});
+	const got = (page: { items: Pin[] }) => page.items.map((p) => Number(p.id) - 1000);
+	return { load, asked, got, setSources, stored: () => nextPages(['small']).small };
+}
+
+test('a list that began further on gets the first pages at its end, and each page once', async () => {
+	const { load, asked, got } = await small(6, 4);
+	const seen: number[] = [];
+	let cursor: string | null = null;
+	do {
+		const page: Awaited<ReturnType<typeof load>> = await load({ cursor });
+		seen.push(...got(page));
+		cursor = page.next;
+	} while (cursor !== null && seen.length < 20);
+	expect(seen).toEqual([4, 5, 6, 1, 2, 3]);
+	expect(asked).toEqual([1, 2, 3, 4, 5, 6, 1, 2, 3]);
+});
+
+test('no start begins with the same page as the one before, however much is scrolled', async () => {
+	for (const topics of [1, 3, 8, 20]) {
+		for (let scrolled = 0; scrolled < 9; scrolled++) {
+			let next = 1;
+			let last = 0;
+			for (let start = 0; start < 8; start++) {
+				const s = await small(500, next);
+				s.setSources(topics);
+				let page = await s.load({ cursor: null });
+				expect(s.got(page)[0]).not.toBe(last);
+				last = s.got(page)[0];
+				for (let i = 0; i < scrolled; i++) page = await s.load({ cursor: page.next });
+				next = s.stored();
+			}
+		}
+	}
+});
+
+test('a list that is behind does not take a topic back', async () => {
+	const { load, got } = await small(50);
+	const all = await load({ cursor: null });
+	let tab = await load({ cursor: null });
+	for (let i = 0; i < 2; i++) tab = await load({ cursor: tab.next });
+	expect(got(tab)).toEqual([4]);
+	expect(got(await load({ cursor: all.next }))).toEqual([2]);
+	expect(got(await load({ cursor: null }))).toEqual([5]);
+});
+
+test('a slow answer does not cost a topic its place', async () => {
+	const h = await home({ store: put([topic('cats')]) });
+	await h.feed.open();
+	await h.feed.view!.list.start();
+	const old = h.ids();
+	h.fakes.router.failWith = 'TIMEOUT';
+	await h.feed.refresh();
+	expect(h.ids()).toEqual(old);
+	h.fakes.router.failWith = null;
+	await h.feed.refresh();
+	expect(bookmarks(h)).toEqual(['', 'fake-2', 'fake-2']);
+});
+
+test('at a start the old pictures do not load what the new ones bring', async () => {
+	const h = await home({ store: [...put([topic('cats')]), ...cached([pin(1)], ['topic:cats'], HOUR), { ns: 'feed', k: 'pages', v: '{"topic:cats":2}' }] });
+	h.fakes.router.delayMs = 20;
+	await h.feed.open();
+	await h.feed.view!.list.more();
+	expect(bookmarks(h).slice(0, 3)).toEqual(['', 'fake-2', 'fake-3']);
+	expect(h.feed.newCount).toBeGreaterThan(0);
 });
 
 test('after 6 hours the old pictures stay and the new ones wait to be asked for', async () => {
@@ -113,9 +255,9 @@ test('a quiet refresh that fails says so and can be repeated', async () => {
 
 test('coming back to Home after a quiet refresh without a connection tries again by itself', async () => {
 	const h = await home({ store: [...put([topic('cats')]), ...cached([pin(1)], ['topic:cats'], HOUR)] });
-	await h.feed.open();
 	h.fakes.router.failWith = 'OFFLINE';
-	await h.feed.retryQuietly();
+	await h.feed.open();
+	await vi.waitFor(() => expect(h.feed.quietError).not.toBeNull());
 	expect(h.feed.quietError?.kind).toBe('offline');
 	h.fakes.router.failWith = null;
 	await h.feed.open();
@@ -151,7 +293,10 @@ test('one source failing leaves the others and its own old pictures', async () =
 	h.fakes.router.handler = failFor(['gif']);
 	await h.feed.refresh();
 	expect([...h.feed.failures.keys()]).toEqual(['topic:gif']);
-	expect(new Set(h.ids())).toEqual(new Set(old));
+	// The other one goes on, so what stays of the old pictures is from the one that failed.
+	const kept = h.ids().filter((id) => old.includes(id));
+	expect(kept.length).toBeGreaterThan(0);
+	expect(kept.length).toBeLessThan(old.length);
 	h.fakes.router.handler = null;
 	await h.feed.refresh();
 	expect(h.feed.failures.size).toBe(0);
@@ -171,10 +316,11 @@ test('after a new start, old pictures of a failed source are still kept', async 
 test('following and unfollowing changes Home on the next visit', async () => {
 	const h = await home({ store: [...put([topic('cats')]), ...cached([pin(1)], ['topic:cats'], 1000)] });
 	await h.feed.open();
+	await vi.waitFor(() => expect(h.feed.newCount).toBeGreaterThan(0));
 	await h.follows.replaceAll([topic('dogs')]);
 	await h.feed.open();
 	await h.settled();
-	expect(h.queries()).toEqual(['dogs']);
+	expect(h.queries()).toEqual(['cats', 'dogs']);
 	expect(h.ids()).not.toContain('1001');
 	expect(h.kept()?.sourceKeys).toEqual(['topic:dogs']);
 });
@@ -183,14 +329,16 @@ test('with many follows a new one comes first and refreshes take turns', async (
 	const many = Array.from({ length: 12 }, (_, i) => topic(`t${i}`));
 	const h = await home({ store: [...put(many), ...cached([pin(1)], many.map((f) => f.key), 1000)] });
 	await h.feed.open();
+	await vi.waitFor(() => expect(h.feed.newCount).toBeGreaterThan(0));
+	const before = h.queries().length;
 	await h.follows.replaceAll([...many, topic('new')]);
 	await h.feed.open();
 	await h.settled();
-	expect(h.queries()).toHaveLength(8);
-	expect(h.queries()).toContain('new');
+	expect(h.queries()).toHaveLength(before + 8);
+	expect(h.queries().slice(before)).toContain('new');
 	await h.feed.refresh();
-	expect(h.queries()).toHaveLength(16);
-	expect(new Set(h.queries()).size).toBeGreaterThan(8);
+	expect(h.queries()).toHaveLength(before + 16);
+	expect(new Set(h.queries().slice(before)).size).toBeGreaterThan(8);
 });
 
 test('a board uses its stored id, and is looked up when that is missing or gone', async () => {

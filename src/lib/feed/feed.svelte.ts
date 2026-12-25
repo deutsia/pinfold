@@ -4,6 +4,7 @@ import { follows } from '../data/follows.svelte.ts';
 import { settings } from '../data/settings.svelte.ts';
 import { allowPin, leftOut, pagedList, type FullPagedList } from '../list/index.ts';
 import { blend, FIRST_ROUND, fromTheStart, type Round } from './blend.ts';
+import { nextPages, setPages, setSources } from './places.ts';
 import { exploreSources, keysOfPin, sourceOf, type Source } from './sources.ts';
 
 export const MAX_AGE_MS = 6 * 60 * 60 * 1000;
@@ -27,6 +28,8 @@ export class Feed {
 	/** Newer pictures wait here until the user asks for them. */
 	#waiting = $state.raw<FullPagedList<Pin> | null>(null);
 	newCount = $state(0);
+	/** The pictures of the last time are shown and nobody has touched them yet, so the new ones may just take their place. */
+	untouched = $state(false);
 	/** The quiet refresh failed. The old pictures stay. */
 	quietError = $state.raw<ApiError | null>(null);
 	/** By source key, from the last time each one was asked. */
@@ -40,10 +43,12 @@ export class Feed {
 	/** Which source each pin came from. */
 	#origin = new Map<string, string>();
 	#refreshes = 0;
+	#started = false;
 	#screens = 0;
 	#opening: Promise<void> | null = null;
 	/** Being loaded without the user having asked. */
 	#quiet: FullPagedList<Pin> | null = null;
+	#quietDone: Promise<void> = Promise.resolve();
 
 	get exploring(): boolean {
 		return follows.list.length === 0;
@@ -60,10 +65,12 @@ export class Feed {
 
 	async #open() {
 		const keys = this.#keys();
+		setSources(this.sources.length);
 		const { hideAi, hideShopping } = settings.current;
 		const filters = `${hideAi} ${hideShopping}`;
 		if (!this.#all) {
-			const kept = await cache.load();
+			const [kept, pages] = await Promise.all([cache.load(), cache.loadPages()]);
+			setPages(pages);
 			const pins = kept?.pins.filter(allowPin) ?? [];
 			this.#filters = filters;
 			if (!kept || pins.length === 0) {
@@ -75,6 +82,7 @@ export class Feed {
 			this.#shownKeys = kept.sourceKeys;
 			this.#at = kept.at;
 			this.#all = this.#newView(ALL, this.#makeAll(pins));
+			this.#started = true;
 		}
 
 		const { list } = this.#all;
@@ -95,11 +103,16 @@ export class Feed {
 		} else if (list.error) {
 			// The connection may have been changed since. After a refusal only the user tries again.
 			if (list.error.kind !== 'refused') void list.retry();
+		} else if (this.#started) {
+			// The app was closed. What it showed last is only there until something new is.
+			this.untouched = true;
+			void this.#refreshQuietly();
 		} else if (list.items.length > 0 && (age > MAX_AGE_MS || age < 0 || !same(keys, this.#shownKeys))) {
 			void this.#refreshQuietly();
 		} else if (this.quietError && this.quietError.kind !== 'refused') {
 			void this.#refreshQuietly();
 		}
+		this.#started = false;
 		this.select(active);
 	}
 
@@ -111,7 +124,11 @@ export class Feed {
 		}
 		let tab = this.#tabs.get(key);
 		if (!tab) {
-			const load = (cursor: string | null, signal: AbortSignal) => source.load({ cursor, signal });
+			const load = async (cursor: string | null, signal: AbortSignal) => {
+				const page = await source.load({ cursor, signal });
+				this.#savePages();
+				return page;
+			};
 			tab = { view: this.#newView(key, pagedList<Pin>({ load, leaveOut: leftOut })), at: Date.now() };
 			this.#tabs.set(key, tab);
 		}
@@ -149,7 +166,7 @@ export class Feed {
 		if (this.#quiet || this.#waiting || !shown) return;
 		this.#refreshes++;
 		const next = (this.#quiet = this.#makeAll());
-		await next.start();
+		await (this.#quietDone = next.start());
 		// The user was faster.
 		if (this.#quiet !== next) return;
 		this.#quiet = null;
@@ -173,6 +190,7 @@ export class Feed {
 		this.#quiet = null;
 		this.#waiting = null;
 		this.newCount = 0;
+		this.untouched = false;
 		this.quietError = null;
 	}
 
@@ -181,17 +199,27 @@ export class Feed {
 		return this.exploring ? [EXPLORE, ...keys] : keys;
 	}
 
+	#savePages() {
+		void cache.savePages(nextPages(this.sources.map((s) => s.key)));
+	}
+
 	#newView(key: string, list: FullPagedList<Pin>): View {
 		return { key, list, screen: `home:${key}:${++this.#screens}` };
 	}
 
 	#makeAll(pins: Pin[] = []): FullPagedList<Pin> {
+		const quietDone = () => this.#quietDone;
+		const load = blend({
+			sources: () => this.#inOrder(),
+			old: (key) => this.#oldPins(key),
+			done: (round) => this.#done(round)
+		});
 		return pagedList<Pin>({
-			load: blend({
-				sources: () => this.#inOrder(),
-				old: (key) => this.#oldPins(key),
-				done: (round) => this.#done(round)
-			}),
+			async load(cursor, signal) {
+				// The old pictures go on after the new ones. Both at once would get the same page.
+				if (cursor !== null && pins.length > 0) await quietDone();
+				return load(cursor, signal);
+			},
 			leaveOut: leftOut,
 			initial: pins.length > 0 ? { items: pins, cursor: fromTheStart(this.#inOrder()), scrollTop: 0, topId: null } : null
 		});
@@ -223,6 +251,7 @@ export class Feed {
 			for (const p of pins) if (!this.#origin.has(p.id)) this.#origin.set(p.id, key);
 		}
 		this.failures = failures;
+		this.#savePages();
 		if (!first) return;
 		this.#shownKeys = this.#keys();
 		this.#at = Date.now();
