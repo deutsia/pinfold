@@ -1,80 +1,80 @@
+<div align="center">
+<img width="160" height="160" src="icon.png" alt="">
+
 # Pinfold
 
-Pinfold is an Android app for browsing Pinterest ad free. You don't need an account: follow topics you like, save pictures into collections, and keep all of it on your phone. It has no ads of its own and no trackers.
+An unofficial, ad-free Android app for browsing Pinterest. No account needed.
 
-It is an independent project, not affiliated with Pinterest.
+[<img src="https://img.shields.io/badge/Get_it_on_GitHub-181717?style=for-the-badge&logo=github" alt="Get it on GitHub" height="44">](https://github.com/deutsia/pinfold/releases/latest)
 
-## What it does
+<img src="assets/home.png" width="30%" alt="Find pictures you love, ad free">
+<img src="assets/library.png" width="30%" alt="Keep them in collections">
+<img src="assets/dark.png" width="30%" alt="Light, dark or black, in six colors">
+</div>
 
-- Home shows pictures for the topics, boards and people you follow. The list stays on your phone.
-- Search for pictures, videos, boards and people, and look through boards and profiles.
-- Save pictures, sort them into collections and search what you saved. Saved pictures can be seen without a connection.
-- Save a public Pinterest board as a collection.
-- Download pictures and videos to the gallery.
-- Pass a collection on as a file, and keep a backup of everything as a file.
-- Hide single pictures or everything from one person. Pictures that Pinterest labels as AI are left out unless you turn them on; it does not label all of them.
-- Light, dark and black themes, and text up to 200 percent.
+## Features
 
-Share links and codes from older versions still open. Collections are shared as a link or as a file. Behind a link is a small server of Pinfold's own (see `server/`), which keeps the collection encrypted and can't read it.
+- **Follow** topics, boards and people without an account
+- **Search** for pictures, videos, boards and people
+- **Collections** that also open without a connection
+- **Share** a collection as an encrypted link or as a file
+- **Save** whole public boards, and download pictures and videos
+- **Fewer AI pictures**: the ones Pinterest labels are hidden unless you want them
+- **Light, dark and black** themes in six colors
+- **App lock** and backups
+- **18 languages**
+- No ads, no trackers
 
-## Binternet instances
+## Privacy
 
-Pictures normally come straight from Pinterest. Like any website, it can see your internet address and what you search for.
+What you save and follow stays on your phone. Pictures come straight from Pinterest, which can see your IP address and what you search for, like any website. Pinfold sends no cookies, but the same follows can still show that it is you again.
 
-If you prefer, turn on a [Binternet](https://github.com/AhwxOrg/Binternet) instance under Settings. It fetches pictures from Pinterest for you. Search works with it; boards, people, videos and the AI labels do not.
+If you don't want that, turn on a [Binternet](https://github.com/AhwxOrg/Binternet) instance under Settings. It gets the pictures for you, and nothing goes to Pinterest directly while it is on. The people who run it see your searches, and your IP address too unless it is an I2P or Tor instance. Only searches and pictures work with it.
 
-- Addresses ending in `.i2p` need an I2P app on the phone with its HTTP proxy at port 4444, addresses ending in `.onion` a Tor app with its SOCKS port at 9050. Pinfold uses them by itself. The operator of such an instance does not see your internet address; the operator of any other instance does. Both see what you search for.
-- An instance is turned on only after it has answered.
-- While an instance is on, nothing goes to Pinterest around it, also when it does not answer.
-- If the I2P or Tor app is not running, another app on the phone could listen at its port and see what is asked for.
+A shared link leads to a small [server](server/) of our own. It keeps the collection encrypted and can't read it.
 
-Pinfold sends no cookies, but the same follows or a rare search can still show that it is you again. Websites open in your browser, outside Pinfold.
+The app lock covers the screen. It does not encrypt what you saved.
 
-What you save is kept on the phone, together with a copy of each saved picture, and is not encrypted by Pinfold. The app lock covers the screen; it does not protect the data from somebody who can read the storage of the phone.
+## Install
 
-## Translate it
+Get the APK from [Releases](https://github.com/deutsia/pinfold/releases), or add this page to [Obtainium](https://github.com/ImranR98/Obtainium) to get updates. You need Android 8.0 or newer.
 
-Pinfold speaks 18 languages and follows the one your phone is set to. [TRANSLATING.md](TRANSLATING.md) says how to correct a translation or add a language.
+## FAQ
 
-## Build it
+**Can I log in to Pinterest?**
+No. You can save public boards into Pinfold instead.
 
-You need Node 24 or newer, JDK 21 and the Android SDK with platform 37 and build tools 37.0.0.
+**How do I use an I2P or Tor instance?**
+Start an I2P app (HTTP proxy on port 4444) or a Tor app (SOCKS5 on port 9050), for example [InviZible Pro](https://invizible.net). Then add the `.i2p` or `.onion` address in Pinfold.
+
+**Why do I still see AI pictures?**
+Pinterest doesn't label all of them.
+
+## Build
 
 ```sh
+git clone https://github.com/deutsia/pinfold.git
+cd pinfold
 npm ci
-npm run android:web                       # builds the web app and copies it into the Android project
+npm run android:web
 cd android
-./gradlew :app:assembleDebug              # or :app:assembleRelease, :app:assemblePreview
+./gradlew :app:assembleDebug
 ```
 
-`release` and `preview` are unsigned unless you name a properties file with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`:
+You need Node 24, JDK 21 and the Android SDK. [BUILDING.md](BUILDING.md) has the details, and [TRANSLATING.md](TRANSLATING.md) explains how to help with a language.
 
-```sh
-./gradlew :app:assembleRelease -PpinfoldKeystore=/path/to/signing.properties
-./gradlew :app:assemblePreview -PpinfoldPreviewKeystore=/path/to/preview.properties
+## Donate
+
+**Monero (XMR):**
 ```
-
-The preview is the release build as a second app, "Pinfold Preview", which installs beside the normal one and has its own library.
-
-## Test it
-
-```sh
-npm run check                             # types
-npm test                                  # guard and unit tests
-npm run test:browser                      # whole screens in a headless Chromium
-cd android
-./gradlew :app:testDebugUnitTest          # Java
-./gradlew -I "$PWD/app/src/testRobolectric/robolectric.gradle" :app:testDebugUnitTest   # Java with Android classes
+82v1E5A3FiiVBeKentTguv83RbaHY6etLW4XTFkuFfzb9fGAetSiY6SeAttUSHqZ3XbnTHU1PzHSmGZn3dMfiBE35UgJMhq
 ```
-
-No test contacts Pinterest. `npm run dev` starts the app in a browser with made-up answers.
-
-Only the code in `android/app/src/main/java/com/deutsia/pinfold/net` may open a connection. `npm run guard` fails when other code does.
 
 ## Credits
 
-Pinfold learned how to read Pinterest from [Binternet](https://github.com/AhwxOrg/Binternet) and [py3-pinterest](https://github.com/bstoilov/py3-pinterest). The licenses of everything inside the app are listed under Settings, About.
+- [Binternet](https://github.com/AhwxOrg/Binternet) and [py3-pinterest](https://github.com/bstoilov/py3-pinterest), which showed how to read Pinterest
+- Built with [Svelte](https://svelte.dev), [Capacitor](https://capacitorjs.com) and [Claude Code](https://github.com/anthropics/claude-code)
 
-## Legal
+## License
 
-See [LEGAL.md](LEGAL.md).
+[GPL-3.0](LICENSE). Pinfold is an independent project, not affiliated with Pinterest. See [LEGAL.md](LEGAL.md).
