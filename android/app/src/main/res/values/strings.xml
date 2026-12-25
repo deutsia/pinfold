@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The texts of the native screens. A language has its own folder, such as values-b+de. See TRANSLATING.md. -->
+<!-- The texts of the native screens. A language has its own folder, such as values-b+de. -->
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Pinfold</string>
     <string name="title_activity_main" translatable="false">Pinfold</string>

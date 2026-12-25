@@ -28,9 +28,9 @@ An unofficial, ad-free Android app for browsing Pinterest. No account needed.
 
 ## Privacy
 
-**Pinfold is basically just local.** There is no Pinfold account. Your library, follows and history are only on your phone, unless you share or back them up yourself.
+**Pinfold is basically just local.** There is no Pinfold account. Your library, follows and history are only on your phone, unless you choose to share or back them up yourself.
 
-Pictures come straight from Pinterest, which will see your IP address and what you search for, like any website. Pinfold sends no cookies, but if you often load the same things, Pinterest may still guess that it's you.
+Pictures come straight from Pinterest, which will see your IP address and what you search for, like any website. Pinfold sends no cookies. If you have previous activity with Pinterest on the same IP, Pinterest may very well be able to guess it's you from similar interests, IP, etc.
 
 If you don't want that, turn on a [Binternet](https://github.com/AhwxOrg/Binternet) instance under Settings. It gets the pictures for you, and nothing goes to Pinterest directly while it is on. The people who run it see your searches, and your IP address too unless it is an I2P or Tor instance. Only searches and pictures work with it.
 
@@ -47,11 +47,11 @@ Get the APK from [Releases](https://github.com/deutsia/pinfold/releases), or add
 **Can I log in to Pinterest?**
 No. You can save public boards into Pinfold instead.
 
-**Why can't I open boards, people or videos with Binternet?**
-Binternet can only search and show pictures. It doesn't pass on Pinterest's AI labels either, so AI pictures aren't hidden, and sharing by link is off while you use it. Turn the instance off to get everything back.
+**Why can't I do X with Binternet?**
+Binternet can only search and show pictures. Additionally, AI pictures aren't hidden, and sharing by link is off while you use it. Turn the instance off to get everything back.
 
 **Why do I still see AI pictures?**
-Pinterest has a massive AI problem and they aren't doing enough. Pinfold can only hide the ones that Pinterest labels.
+Pinterest has a massive AI problem and they aren't doing enough.
 
 ## Build
 
@@ -64,7 +64,7 @@ cd android
 ./gradlew :app:assembleDebug
 ```
 
-You need Node 24, JDK 21 and the Android SDK. [BUILDING.md](BUILDING.md) has the details, and [TRANSLATING.md](TRANSLATING.md) explains how to help with a language.
+You need Node 24, JDK 21 and the Android SDK.
 
 ## Donate
 
