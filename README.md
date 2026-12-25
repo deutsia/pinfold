@@ -42,6 +42,20 @@ The app lock covers the screen. It does not encrypt what you saved.
 
 Get the APK from [Releases](https://github.com/deutsia/pinfold/releases), or add this page to [Obtainium](https://github.com/ImranR98/Obtainium) to get updates. You need Android 8.0 or newer.
 
+**Coming from 0.1.0?** Uninstall it first. The app has a new signing key, so Android can't update the old one, and what you saved there is lost.
+
+### Verifying the release (optional)
+
+Releases are signed with [Sigstore](https://www.sigstore.dev/). Download the `.apk` and the `.apk.sigstore` file from the same release, then run:
+
+```sh
+cosign verify-blob \
+  --bundle pinfold-v0.2.14.apk.sigstore \
+  --certificate-identity siewargottlichschon@gmail.com \
+  --certificate-oidc-issuer https://github.com/login/oauth \
+  pinfold-v0.2.14.apk
+```
+
 ## FAQ
 
 **Can I log in to Pinterest?**
