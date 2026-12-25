@@ -1,10 +1,1 @@
-[
-	{
-		"relation": ["delegate_permission/common.handle_all_urls"],
-		"target": { "namespace": "android_app", "package_name": "com.deutsia.pinfold", "sha256_cert_fingerprints": ["17:23:FF:44:90:5B:F2:91:57:E9:72:79:DD:0C:DD:DD:EE:E2:E5:50:B1:2A:FA:F0:C8:0A:92:AE:0B:68:9E:2D"] }
-	},
-	{
-		"relation": ["delegate_permission/common.handle_all_urls"],
-		"target": { "namespace": "android_app", "package_name": "com.deutsia.pinfold.preview", "sha256_cert_fingerprints": ["E4:C1:9A:28:19:9B:D0:6E:64:02:C9:96:E4:07:7E:B8:BC:06:80:A2:E6:7D:B4:59:15:B5:5F:BB:61:FE:68:84"] }
-	}
-]
+[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.deutsia.pinfold","sha256_cert_fingerprints":["17:23:FF:44:90:5B:F2:91:57:E9:72:79:DD:0C:DD:DD:EE:E2:E5:50:B1:2A:FA:F0:C8:0A:92:AE:0B:68:9E:2D"]}},{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.deutsia.pinfold.preview","sha256_cert_fingerprints":["E4:C1:9A:28:19:9B:D0:6E:64:02:C9:96:E4:07:7E:B8:BC:06:80:A2:E6:7D:B4:59:15:B5:5F:BB:61:FE:68:84"]}}]
