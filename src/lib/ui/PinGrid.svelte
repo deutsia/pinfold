@@ -188,7 +188,8 @@
 			}
 			look();
 			const opened = key ? openedFrom.get(key) : undefined;
-			if (back && opened) {
+			// The grid can be there once before its pictures are. The one that has them takes the focus.
+			if (back && opened && items.some((p) => p.id === opened)) {
 				openedFrom.delete(key!);
 				focusTile(opened);
 			}
