@@ -134,7 +134,7 @@ test('downloads report failures truthfully and leave the failed pins selected', 
 	await page.getByRole('heading', { name: '3 selected' }).waitFor();
 	await page.evaluate(() => (window.__pinfold.device.failWith = null));
 	await button(page, 'Download selected pictures').click();
-	await message(page).getByText('Downloaded all 3 to your gallery.').waitFor();
+	await message(page).getByText('Downloaded all 3 to your gallery (Pinfold).').waitFor();
 	await page.getByRole('heading', { name: 'Kitchen' }).waitFor();
 	await close();
 });

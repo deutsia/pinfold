@@ -123,7 +123,7 @@ test('adding keeps the order, skips what is there, and is honest about a full ph
 test('downloads count what was really saved', async () => {
 	const pins = range(0, 4).map((n) => samplePin(n));
 	expect(await downloadAll(pins)).toEqual([]);
-	expect(last().text).toBe('Downloaded all 4 to your gallery.');
+	expect(last().text).toBe('Downloaded all 4 to your gallery (Pinfold).');
 
 	const device = fakes.device;
 	const left = await downloadAll(pins, (n) => {
@@ -156,17 +156,17 @@ test('a video that has no file is saved as a picture, and the message says so', 
 	const video = (type: 'mp4' | 'hls') => ({ url: `https://v1.pinimg.com/a.${type}`, type, durationMs: 1000, w: 1, h: 1 });
 	const stream = { ...video('hls'), url: 'https://v1.pinimg.com/videos/iht/hls/a/b.m3u8' };
 	await downloadAll([samplePin(1, { video: stream })]);
-	expect(last().text).toBe('Downloaded to your gallery.');
+	expect(last().text).toBe('Downloaded to your gallery (Pinfold).');
 	fakes.device.noVideoFile = true;
 	await downloadAll([samplePin(1, { video: stream })]);
 	expect(fakes.device.calls.map((c) => (c.args as { type: string }).type)).toEqual(['video', 'video', 'image']);
-	expect(last().text).toBe('Downloaded to your gallery. One video was downloaded as a picture.');
+	expect(last().text).toBe('Downloaded to your gallery (Pinfold). One video was downloaded as a picture.');
 
 	fakes.device.noVideoFile = false;
 	fakes.device.calls.length = 0;
 	await downloadAll([samplePin(1, { video: video('mp4') }), samplePin(2, { video: video('hls') })]);
 	expect(fakes.device.calls.map((c) => (c.args as { type: string }).type)).toEqual(['video', 'image']);
-	expect(last().text).toBe('Downloaded all 2 to your gallery. One video was downloaded as a picture.');
+	expect(last().text).toBe('Downloaded all 2 to your gallery (Pinfold). One video was downloaded as a picture.');
 });
 
 test('a shared file can be read back with every pin in order', async () => {

@@ -160,7 +160,7 @@ test('more actions: copy, hide, and all pictures of a pin with the true number t
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 	await fireEvent.click(button('More actions'));
 	await fireEvent.click(button('Download all 3 pictures'));
-	await waitFor(() => expect(said()).toBe('Downloaded 3 pictures to your gallery'));
+	await waitFor(() => expect(said()).toBe('Downloaded 3 pictures to your gallery (Pictures/Pinfold)'));
 	const saved = fakes.device.calls.filter((c) => c.method === 'saveMedia').map((c) => (c.args as { urls: string[] }).urls);
 	expect(saved.map((u) => u.at(-1))).toEqual([cover.sizes[0].url, other(1).sizes[0].url, other(2).sizes[0].url]);
 
