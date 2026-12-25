@@ -1,0 +1,29 @@
+repository: https://github.com/deutsia/pinfold
+match: '^pinfold-v[0-9.]+\.apk$'
+website: https://pinfold.deutsia.com
+license: GPL-3.0
+name: Pinfold
+summary: An unofficial, ad-free Android app for browsing Pinterest. No account needed.
+description: |
+  - Follow topics, boards and people without an account
+  - Search for pictures, videos, boards and people
+  - Local: what you save, follow and look at is kept on your phone
+  - Collections that also open without a connection
+  - Share collections with other users with a link or file
+  - Save whole public boards, pictures and videos
+  - Fewer AI pictures: AI pictures are hidden by default
+  - Light, dark and black themes in six colors
+  - App lock and backups
+  - 18 languages
+  - No ads, no trackers
+
+  Pictures come straight from Pinterest, which will see your IP address and what you search for, like any website. If you don't want that, turn on a Binternet instance under Settings.
+
+  Not affiliated with Pinterest.
+tags: [pinterest, pictures, privacy]
+icon: ./icon.png
+images:
+  - ./assets/home.png
+  - ./assets/library.png
+  - ./assets/dark.png
+metadata_sources: [fastlane, github]
