@@ -574,6 +574,8 @@
 	"instance.whyDamaged": "전에 사용하던 방식은 이제 작동하지 않아요.",
 	"instance.whyRetired": "사용하던 인스턴스는 이제 작동하지 않아요.",
 
+	"privacy.local": "내 휴대전화에만 보관",
+	"privacy.localText": "Pinfold에는 계정이 없어요. 직접 공유하거나 백업하지 않는 한 보관함, 팔로잉, 기록은 이 휴대전화에만 있어요.",
 	"privacy.source": "사진을 가져오는 곳",
 	"privacy.sourceFailed": "지금은 정보를 읽을 수 없어요.",
 	"privacy.blocked": "사진을 가져올 곳을 고를 때까지 사진 표시가 일시중지돼요.",

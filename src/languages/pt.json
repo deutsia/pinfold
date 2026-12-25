@@ -574,6 +574,8 @@
 	"instance.whyDamaged": "A opção que você usava antes não funciona mais.",
 	"instance.whyRetired": "A instância que você usava não funciona mais.",
 
+	"privacy.local": "Fica no seu telefone",
+	"privacy.localText": "Não existe conta do Pinfold. Sua biblioteca, o que você segue e seu histórico ficam só neste telefone, a menos que você mesmo compartilhe ou faça backup.",
 	"privacy.source": "De onde vêm as imagens",
 	"privacy.sourceFailed": "Não foi possível ler esta informação agora.",
 	"privacy.blocked": "As imagens ficam pausadas até você escolher de onde elas devem vir.",

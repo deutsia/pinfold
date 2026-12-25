@@ -65,7 +65,7 @@ async function open(path: string, route: Route = {}, store: Op[] = [], options: 
 		o.page.getByRole(role, { name, exact: typeof name === 'string' }).click();
 	return { ...o, stored, calls, says, click };
 }
-const note = (page: Page) => page.locator('.note').innerText();
+const note = (page: Page) => page.locator('.note').last().innerText();
 const I2P = { config: { mode: 'instance', base: 'http://name.i2p' } } satisfies Route;
 const INSTANCE = '/settings/instance';
 const isOn = (page: Page) => page.getByRole('switch', { name: 'Use an instance' }).getAttribute('aria-checked');

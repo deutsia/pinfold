@@ -120,6 +120,10 @@
 
 <Header title={t('place.privacy')} back sticky />
 <main data-screen="settings-privacy" class="set">
+	<div class="note">
+		<b>{t('privacy.local')}</b>
+		<p>{t('privacy.localText')}</p>
+	</div>
 	<div class="note" aria-live="polite">
 		<b>{t('privacy.source')}</b>
 		{#if route.failed}

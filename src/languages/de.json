@@ -574,6 +574,8 @@
 	"instance.whyDamaged": "Der bisherige Weg funktioniert nicht mehr.",
 	"instance.whyRetired": "Deine bisherige Instanz funktioniert nicht mehr.",
 
+	"privacy.local": "Bleibt auf deinem Handy",
+	"privacy.localText": "Es gibt kein Pinfold-Konto. Deine Bibliothek, dein Verlauf und alles, dem du folgst, sind nur auf diesem Handy, außer du teilst oder sicherst sie selbst.",
 	"privacy.source": "Woher die Bilder kommen",
 	"privacy.sourceFailed": "Das konnte gerade nicht gelesen werden.",
 	"privacy.blocked": "Bilder sind pausiert, bis du auswählst, woher sie kommen sollen.",

@@ -574,6 +574,8 @@
 	"instance.whyDamaged": "你之前使用的方式已经失效。",
 	"instance.whyRetired": "你之前使用的实例已经失效。",
 
+	"privacy.local": "只保存在你的手机上",
+	"privacy.localText": "Pinfold 没有账号。你的收藏、关注和浏览记录只在这部手机上，除非你自己分享或备份。",
 	"privacy.source": "图片来源",
 	"privacy.sourceFailed": "暂时无法读取这项设置。",
 	"privacy.blocked": "图片已暂停加载，请先选择图片来源。",

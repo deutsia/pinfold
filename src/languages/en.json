@@ -574,6 +574,8 @@
 	"instance.whyDamaged": "The way you used before no longer works.",
 	"instance.whyRetired": "The instance you used no longer works.",
 
+	"privacy.local": "Kept on your phone",
+	"privacy.localText": "There is no Pinfold account. Your library, follows and history are only on this phone, unless you share or back them up yourself.",
 	"privacy.source": "Where pictures come from",
 	"privacy.sourceFailed": "This couldn't be read just now.",
 	"privacy.blocked": "Pictures are paused until you choose where they should come from.",

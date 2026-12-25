@@ -21,6 +21,7 @@
 <Header title={t('place.about')} back sticky />
 <main data-screen="settings-about" class="set">
 	<p class="lead">{t('about.text')}</p>
+	<p class="lead">{t('privacy.localText')}</p>
 	<Row title={t('about.version')} sub={info?.version || t('about.unknown')} />
 	<Row title={t('about.source')} sub="github.com/deutsia/pinfold" icon="open-out" onclick={() => visit(SOURCE)} />
 	<Row title={t('about.basedOn')} sub="github.com/AhwxOrg/Binternet" icon="open-out" onclick={() => visit(BINTERNET)} />

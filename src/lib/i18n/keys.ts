@@ -557,6 +557,8 @@ export interface Places {
 	'instance.whyUnset': never;
 	'instance.whyDamaged': never;
 	'instance.whyRetired': never;
+	'privacy.local': never;
+	'privacy.localText': never;
 	'privacy.source': never;
 	'privacy.sourceFailed': never;
 	'privacy.blocked': never;

@@ -574,6 +574,8 @@
 	"instance.whyDamaged": "Daha önce kullandığınız yöntem artık çalışmıyor.",
 	"instance.whyRetired": "Kullandığınız sunucu artık çalışmıyor.",
 
+	"privacy.local": "Telefonunuzda kalır",
+	"privacy.localText": "Pinfold hesabı diye bir şey yok. Kitaplığınız, takip ettikleriniz ve geçmişiniz, siz paylaşmadıkça veya yedeklemedikçe yalnızca bu telefondadır.",
 	"privacy.source": "Resimlerin kaynağı",
 	"privacy.sourceFailed": "Bu bilgi şu anda okunamadı.",
 	"privacy.blocked": "Resimler duraklatıldı. Devam etmek için nereden geleceklerini seçin.",

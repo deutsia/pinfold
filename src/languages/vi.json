@@ -574,6 +574,8 @@
 	"instance.whyDamaged": "Cách lấy ảnh bạn dùng trước đây không còn hoạt động.",
 	"instance.whyRetired": "Máy chủ bạn dùng trước đây không còn hoạt động.",
 
+	"privacy.local": "Nằm trên điện thoại của bạn",
+	"privacy.localText": "Pinfold không có tài khoản. Thư viện, mục theo dõi và lịch sử của bạn chỉ nằm trên điện thoại này, trừ khi bạn tự chia sẻ hoặc sao lưu.",
 	"privacy.source": "Nguồn ảnh",
 	"privacy.sourceFailed": "Hiện không đọc được thông tin này.",
 	"privacy.blocked": "Ảnh tạm dừng tải cho đến khi bạn chọn nguồn ảnh.",

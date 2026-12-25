@@ -17,6 +17,9 @@
 	border-radius: 10px;
 	background: var(--sunk);
 }
+.set .note + .note {
+	margin-top: 12px;
+}
 .set .note b {
 	display: block;
 	font-weight: 650;

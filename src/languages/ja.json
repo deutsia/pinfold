@@ -574,6 +574,8 @@
 	"instance.whyDamaged": "以前の取得方法は使えなくなりました。",
 	"instance.whyRetired": "以前使っていたインスタンスは使えなくなりました。",
 
+	"privacy.local": "このスマートフォンに保存",
+	"privacy.localText": "Pinfoldにはアカウントがありません。ライブラリ、フォロー、履歴は、自分で共有やバックアップをしない限り、このスマートフォンの中だけにあります。",
 	"privacy.source": "画像の取得元",
 	"privacy.sourceFailed": "今は読み取れませんでした。",
 	"privacy.blocked": "画像の取得元を選ぶまで、読み込みを停止しています。",

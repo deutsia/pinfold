@@ -574,6 +574,8 @@
 	"instance.whyDamaged": "Cara yang Anda pakai sebelumnya sudah tidak berfungsi.",
 	"instance.whyRetired": "Instance yang Anda pakai sudah tidak berfungsi.",
 
+	"privacy.local": "Tersimpan di ponsel Anda",
+	"privacy.localText": "Tidak ada akun Pinfold. Pustaka, daftar yang diikuti, dan riwayat Anda hanya ada di ponsel ini, kecuali Anda sendiri membagikan atau mencadangkannya.",
 	"privacy.source": "Sumber gambar",
 	"privacy.sourceFailed": "Saat ini tidak bisa dibaca.",
 	"privacy.blocked": "Gambar dijeda sampai Anda memilih sumbernya.",
