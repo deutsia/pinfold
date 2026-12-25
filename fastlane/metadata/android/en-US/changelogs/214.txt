@@ -1,7 +1,8 @@
-• Home shows new pictures each time you open or refresh it
-• 17 more languages: Pinfold follows the one your phone is set to
-• A new, bolder rose as the icon, also for themed icons
-• Short links for shared collections, for up to 3000 pictures
-• Hairstyles only shows up if you choose it
-• Changing the phone's text size keeps you where you are
-• Saving a board leaves out AI pictures while those are turned off
+• New design
+• Search and videos work
+• Follow topics, boards and people
+• Share collections with a link
+• AI pictures hidden by default
+• 18 languages
+
+Coming from 0.1.0? Uninstall it first. What you saved there is lost.
