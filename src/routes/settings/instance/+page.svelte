@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { sentences, t } from '$lib/i18n/index.svelte.ts';
 	import { tick } from 'svelte';
-	import { settings } from '$lib/data/settings.svelte.ts';
+	import { MAX_INSTANCES, settings } from '$lib/data/settings.svelte.ts';
 	import { hostOf, instanceOf, netOf, shortHost, whyAsk } from '$lib/instance.ts';
 	import { codeOf, Router, type ImageForm, type RouteConfig, type RouterCode } from '$lib/native/index.ts';
-	import { Button, Confirm, Field, Header, Row, Switch, toast } from '$lib/ui/index.ts';
+	import { Button, Confirm, Field, Header, IconButton, Row, Switch, toast } from '$lib/ui/index.ts';
 	import { questions } from '../question.svelte.ts';
 	import { watchRoute } from '../route.svelte.ts';
 	import { addressProblem, KNOWN_INSTANCES, needs, operatorSees, wholeAddress, whyNot } from './explain.ts';
@@ -26,6 +26,18 @@
 	const base = $derived(wholeAddress(address));
 	const net = $derived(netOf(base));
 	const known = $derived(KNOWN_INSTANCES.some((k) => k.base === base));
+
+	/** The user's own: those that worked before, and the one of a version that kept only the last. */
+	const own = $derived(
+		[...new Set([...settings.current.instances, settings.current.instance, used ?? ''])]
+			.filter((b) => b !== '' && !KNOWN_INSTANCES.some((k) => k.base === b))
+	);
+	const remember = (base: string) => settings.set({ instances: [base, ...own.filter((b) => b !== base)].slice(0, MAX_INSTANCES) });
+	async function remove(base: string) {
+		const { instance } = settings.current;
+		const r = await settings.set({ instances: own.filter((b) => b !== base), instance: instance === base ? '' : instance });
+		if (!r.ok) toast(t('fail.notRemoved'));
+	}
 
 	/** The address was not accepted. */
 	let wrong = $state(false);
@@ -88,7 +100,10 @@
 		try {
 			route.put(await Router.setRoute({ config, confirmed }));
 			// The router tidies addresses; the field shows what is really in use.
-			if (used) address = used;
+			if (used) {
+				address = used;
+				if (!KNOWN_INSTANCES.some((k) => k.base === used)) void remember(used);
+			}
 			// So that it need not be typed again.
 			else if (before) void settings.set({ instance: before });
 			toast(used ? t('instance.nowUsing', { name: shortHost(used) }) : t('instance.off'));
@@ -132,6 +147,13 @@
 					checked={base === k.base}
 					onclick={() => pick(k.base)}
 				/>
+			{/each}
+			{#each own as b (b)}
+				<Row title={shortHost(b)} sub={needs(netOf(b)) ?? t('instance.onWeb')} checked={base === b} onclick={() => pick(b)}>
+					{#snippet end()}
+						{#if b !== used}<IconButton name="close" size={18} label={t('home.remove', { name: shortHost(b) })} onclick={() => remove(b)} />{/if}
+					{/snippet}
+				</Row>
 			{/each}
 		</div>
 		<Field label={t('instance.address')} dir="ltr" type="url" bind:value={address} bind:input maxlength={400} error={wrong ? addressProblem(base) : null} oninput={edited} />

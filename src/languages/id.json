@@ -209,6 +209,7 @@
 	"pin.openSite": "Buka {site}",
 	"pin.similar": "Yang serupa",
 	"pin.noSimilar": "Tidak ada yang serupa.",
+	"pin.similarInstance": "Instance Binternet tidak mengirim data yang dibutuhkan Pinfold untuk menemukan gambar serupa.",
 	"pin.actionsFor": "Tindakan untuk {name}",
 	"pin.missing": "Gambar tidak ada",
 	"pin.retry": "Ketuk untuk ulangi",

@@ -209,6 +209,7 @@
 	"pin.openSite": "{site} sitesini aç",
 	"pin.similar": "Benzer resimler",
 	"pin.noSimilar": "Benzer bir şey bulunamadı.",
+	"pin.similarInstance": "Binternet sunucuları, Pinfold'un benzer resimleri bulmak için ihtiyaç duyduğu bilgileri göndermez.",
 	"pin.actionsFor": "İşlemler: {name}",
 	"pin.missing": "Resim eksik",
 	"pin.retry": "Yeniden yükle",

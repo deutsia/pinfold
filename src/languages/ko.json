@@ -209,6 +209,7 @@
 	"pin.openSite": "{site} 열기",
 	"pin.similar": "비슷한 사진",
 	"pin.noSimilar": "비슷한 사진이 없어요.",
+	"pin.similarInstance": "Binternet 인스턴스는 비슷한 사진을 찾는 데 필요한 정보를 보내 주지 않아요.",
 	"pin.actionsFor": "{name} 작업",
 	"pin.missing": "사진 없음",
 	"pin.retry": "탭하여 재시도",

@@ -8,7 +8,7 @@ import { ask, path, searchPath, send, toApiError, type Opts } from './request.ts
 import { ApiError, type Board, type BoardSection, type Page, type Pin, type PinId, type Profile } from './types.ts';
 
 export * from './types.ts';
-export { isNumericId } from './ids.ts';
+export { isFromInstance, isNumericId } from './ids.ts';
 export { toApiError } from './request.ts';
 export type { Opts } from './request.ts';
 

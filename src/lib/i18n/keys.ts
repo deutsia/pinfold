@@ -204,6 +204,7 @@ export interface Places {
 	'pin.openSite': 'site';
 	'pin.similar': never;
 	'pin.noSimilar': never;
+	'pin.similarInstance': never;
 	'pin.actionsFor': 'name';
 	'pin.missing': never;
 	'pin.retry': never;

@@ -209,6 +209,7 @@
 	"pin.openSite": "{site} ကို ဖွင့်ရန်",
 	"pin.similar": "ဆင်တူပုံများ",
 	"pin.noSimilar": "ဆင်တူပုံ မတွေ့ပါ။",
+	"pin.similarInstance": "Binternet ဆာဗာတွေက ဆင်တူပုံတွေ ရှာဖို့ Pinfold လိုအပ်တဲ့ အချက်အလက်ကို မပို့ပါ။",
 	"pin.actionsFor": "{name} အတွက် လုပ်ဆောင်ချက်များ",
 	"pin.missing": "ပုံ မရှိပါ",
 	"pin.retry": "ထပ်စမ်းရန် နှိပ်ပါ",

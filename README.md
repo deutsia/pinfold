@@ -50,10 +50,10 @@ Releases are signed with [Sigstore](https://www.sigstore.dev/). Download the `.a
 
 ```sh
 cosign verify-blob \
-  --bundle pinfold-v0.2.14.apk.sigstore \
+  --bundle pinfold-v0.2.15.apk.sigstore \
   --certificate-identity siewargottlichschon@gmail.com \
   --certificate-oidc-issuer https://github.com/login/oauth \
-  pinfold-v0.2.14.apk
+  pinfold-v0.2.15.apk
 ```
 
 ## FAQ

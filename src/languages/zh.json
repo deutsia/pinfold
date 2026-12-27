@@ -209,6 +209,7 @@
 	"pin.openSite": "打开 {site}",
 	"pin.similar": "相似图片",
 	"pin.noSimilar": "没有找到相似图片。",
+	"pin.similarInstance": "Binternet 实例不提供 Pinfold 查找相似图片所需的信息。",
 	"pin.actionsFor": "“{name}”的操作",
 	"pin.missing": "图片缺失",
 	"pin.retry": "点按重试",

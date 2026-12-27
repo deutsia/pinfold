@@ -209,6 +209,7 @@
 	"pin.openSite": { "description": "{site} is the name of a website, such as: example.org.", "other": "Open {site}" },
 	"pin.similar": "More like this",
 	"pin.noSimilar": "Nothing similar found.",
+	"pin.similarInstance": "Binternet instances don't send what Pinfold needs to find similar pictures.",
 	"pin.actionsFor": "Actions for {name}",
 	"pin.missing": "Picture missing",
 	"pin.retry": { "description": "On a picture that didn't load. Little room.", "other": "Tap to retry" },

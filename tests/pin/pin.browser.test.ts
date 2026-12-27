@@ -323,7 +323,7 @@ test('a pin opened by its address: waits, shows, or tells why not', async () => 
 	await close();
 });
 
-test('a picture without words, as instances send them: no empty list of similar ones', async () => {
+test('a picture without words: no empty list of similar ones', async () => {
 	const bare = rawPin(1, { title: '', auto_alt_text: '', board: null, pin_join: null });
 	const { page, problems, close } = await openFromTile(app, bare, {});
 	await expect.poll(() => stageShows(page)).toBe(true);

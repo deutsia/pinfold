@@ -19,6 +19,8 @@ export interface Settings {
 	askBeforeOpening: boolean; clearCacheOnStart: boolean;
 	/** The instance that was used last, for turning it on again. The router alone knows whether one is on. */
 	instance: string;
+	/** Addresses the user typed that worked, to pick from. The newest is first. */
+	instances: string[];
 	onboarded: boolean;
 }
 export type SaveResult = { ok: true } | { ok: false; reason: 'full' | 'error' };

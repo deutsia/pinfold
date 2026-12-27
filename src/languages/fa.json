@@ -209,6 +209,7 @@
 	"pin.openSite": "باز کردن {site}",
 	"pin.similar": "عکس‌های مشابه",
 	"pin.noSimilar": "عکس مشابهی پیدا نشد.",
+	"pin.similarInstance": "سرورهای Binternet آنچه را Pinfold برای پیدا کردن عکس‌های مشابه لازم دارد نمی‌فرستند.",
 	"pin.actionsFor": "گزینه‌های {name}",
 	"pin.missing": "عکس موجود نیست",
 	"pin.retry": "تلاش دوباره",

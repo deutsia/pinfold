@@ -196,3 +196,9 @@ test('an id that Pinterest cannot look up is explained, and nothing is asked', (
 	expect(screen.getByText(/can't be opened from a link/)).toBeTruthy();
 	expect(fakes.router.requests).toEqual([]);
 });
+
+test('a picture from an instance has no words to go by, and the screen says why nothing similar is shown', () => {
+	open({ id: `img_${'a'.repeat(32)}`, title: '', description: '', alt: '', tags: [], board: null });
+	expect(screen.getByRole('heading', { name: 'More like this' })).toBeTruthy();
+	expect(screen.getByText(/^Binternet instances don't send/)).toBeTruthy();
+});

@@ -2,7 +2,7 @@
 	import { pieces, t } from '../i18n/index.svelte.ts';
 	import { onMount, untrack } from 'svelte';
 	import type { Page, Pin, PinId } from '../api/types.ts';
-	import { canFindRelated, isNumericId } from '../api/index.ts';
+	import { canFindRelated, isFromInstance, isNumericId } from '../api/index.ts';
 	import { cleanLink } from '../api/urls.ts';
 	import { screenKey } from '../app/index.ts';
 	import { history } from '../data/history.svelte.ts';
@@ -173,6 +173,9 @@
 			<div class="beside-camera">
 				<PinGrid {list} screenKey={key} empty={{ text: t('pin.noSimilar') }} label={t('pin.similar')} />
 			</div>
+		{:else if isFromInstance(pin.id)}
+			<h2 class="type-section">{t('pin.similar')}</h2>
+			<p class="page none">{t('pin.similarInstance')}</p>
 		{/if}
 	</main>
 
@@ -300,6 +303,10 @@
 	}
 	h2 {
 		padding-block: 16px 12px;
+	}
+	.none {
+		padding-bottom: 24px;
+		color: var(--ink-2);
 	}
 	.blank {
 		height: 60vh;

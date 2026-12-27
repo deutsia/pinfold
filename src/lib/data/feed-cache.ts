@@ -36,6 +36,12 @@ export function save({ pins, sourceKeys, at }: FeedSnapshot): Promise<SaveResult
 	return serial(() => attempt(() => Store.write({ ops })));
 }
 
+/** The pins only. Where each topic goes on stays. */
+export function forgetPins(): Promise<SaveResult> {
+	const keys = ['head', ...Array.from({ length: PIN_LIMIT / PER_ROW }, (_, i) => partKey(i))];
+	return serial(() => attempt(() => Store.write({ ops: keys.map((k) => ({ ns: 'feed', k, v: null })) })));
+}
+
 /** The page each topic begins with at the next start. No more than that: see feed/places.ts. */
 export function loadPages(): Promise<Record<string, number>> {
 	return serial(async () => {

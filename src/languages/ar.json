@@ -209,6 +209,7 @@
 	"pin.openSite": "فتح {site}",
 	"pin.similar": "صور مشابهة",
 	"pin.noSimilar": "لم يُعثر على صور مشابهة.",
+	"pin.similarInstance": "لا ترسل خوادم Binternet ما يحتاجه Pinfold للعثور على صور مشابهة.",
 	"pin.actionsFor": "إجراءات {name}",
 	"pin.missing": "الصورة غير متوفرة",
 	"pin.retry": "اضغط للإعادة",

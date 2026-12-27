@@ -209,6 +209,7 @@
 	"pin.openSite": "{site} खोलें",
 	"pin.similar": "ऐसी और तस्वीरें",
 	"pin.noSimilar": "ऐसी और कोई तस्वीर नहीं मिली।",
+	"pin.similarInstance": "Binternet इंस्टेंस वह जानकारी नहीं भेजते जो Pinfold को ऐसी और तस्वीरें ढूंढने के लिए चाहिए।",
 	"pin.actionsFor": "{name} के लिए विकल्प",
 	"pin.missing": "तस्वीर नहीं है",
 	"pin.retry": "फिर से लोड करें",

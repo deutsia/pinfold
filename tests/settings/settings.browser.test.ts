@@ -98,6 +98,25 @@ test('the last instance is offered again on the next visit', async () => {
 	await close();
 });
 
+test('addresses that worked stay in the list; one that is not in use can be removed', async () => {
+	const { page, click, says, stored, problems, close } = await open(INSTANCE);
+	const field = page.getByLabel('Or type another address');
+	await field.fill('https://one.example.org');
+	await click('Use an instance', 'switch');
+	await says('Now using one.example.org');
+	await field.fill('https://two.example.org');
+	await click('Use this instance');
+	await says('Now using two.example.org');
+	await expect.poll(() => stored('instances')).toEqual(['https://two.example.org', 'https://one.example.org']);
+	expect(await page.getByRole('button', { name: 'Remove two.example.org' }).count()).toBe(0);
+	await click(/^one\.example\.org/);
+	expect(await field.inputValue()).toBe('https://one.example.org');
+	await click('Remove one.example.org');
+	await expect.poll(() => stored('instances')).toEqual(['https://two.example.org']);
+	expect(problems).toEqual([]);
+	await close();
+});
+
 test('from I2P an open instance is neither asked nor used without one question', async () => {
 	const { page, click, says, close } = await open(INSTANCE, I2P);
 	await click(/bn\.opnxng\.com/);

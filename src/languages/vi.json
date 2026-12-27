@@ -209,6 +209,7 @@
 	"pin.openSite": "Mở {site}",
 	"pin.similar": "Ảnh tương tự",
 	"pin.noSimilar": "Không tìm thấy ảnh tương tự.",
+	"pin.similarInstance": "Máy chủ Binternet không gửi thông tin Pinfold cần để tìm ảnh tương tự.",
 	"pin.actionsFor": "Thao tác với {name}",
 	"pin.missing": "Thiếu ảnh",
 	"pin.retry": "Nhấn để thử lại",

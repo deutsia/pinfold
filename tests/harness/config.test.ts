@@ -108,3 +108,12 @@ test('a shipped build holds no fakes and no fixtures', ({ skip }) => {
 	const found = ['__pinfold', '__kit', 'BOOKMARK_PLACEHOLDER', 'example_user'].filter((w) => code.includes(w));
 	expect(found).toEqual([]);
 });
+
+test('nothing is copied to a cloud or a new phone, from any folder', () => {
+	const rules = read(`${RES}/xml/data_extraction_rules.xml`);
+	const folders = ['root', 'file', 'database', 'sharedpref', 'external'].flatMap((d) => (d === 'external' ? [d] : [d, `device_${d}`]));
+	for (const part of ['cloud-backup', 'device-transfer']) {
+		const inside = new RegExp(`<${part}>([\\s\\S]*?)</${part}>`).exec(rules)![1];
+		expect([...inside.matchAll(/<exclude domain="(\w+)" path="\." \/>/g)].map((m) => m[1]).toSorted()).toEqual(folders.toSorted());
+	}
+});

@@ -415,3 +415,15 @@ test('Hairstyles mixes two searches, page by page, and one of them is enough', a
 	h.fakes.router.handler = failFor(['asian hairstyles', 'european hairstyles']);
 	await expect(load({})).rejects.toMatchObject({ kind: 'timeout' });
 });
+
+test('starting over, as when an instance is turned on or off: nothing from before is shown, now or after a restart', async () => {
+	const h = await home({ store: [...put([topic('cats')]), ...cached([pin(1), pin(2)], ['topic:cats'], HOUR)] });
+	await h.feed.open();
+	expect(h.ids()).toEqual(['1001', '1002']);
+	h.feed.startOver();
+	await vi.waitFor(() => expect(h.kept()).toBeNull());
+	expect(h.feed.view).toBeNull();
+	await h.feed.open();
+	expect(h.ids()).toEqual([]);
+	expect(h.feed.view!.list.phase).toBe('idle');
+});

@@ -145,6 +145,23 @@ export class Feed {
 		if (tab && !view.list.error) tab.at = Date.now();
 	}
 
+	/**
+	 * An instance was turned on or off. Its pictures come without words, Pinterest's come with them, so what was loaded
+	 * before does not fit any more. The next open() loads anew.
+	 */
+	startOver() {
+		this.#dropWaiting();
+		this.#all?.list.dispose();
+		for (const { view } of this.#tabs.values()) view.list.dispose();
+		this.#tabs.clear();
+		this.#origin.clear();
+		this.#all = null;
+		this.view = null;
+		this.#started = false;
+		this.failures = new Map();
+		void cache.forgetPins();
+	}
+
 	/** Puts the waiting pictures on the screen. */
 	showNew() {
 		const list = this.#waiting;

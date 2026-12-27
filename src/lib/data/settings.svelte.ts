@@ -24,6 +24,7 @@ export const DEFAULTS: Settings = {
 	askBeforeOpening: true,
 	clearCacheOnStart: true,
 	instance: '',
+	instances: [],
 	onboarded: false
 };
 
@@ -35,13 +36,17 @@ const CHOICES: { [K in keyof Settings]?: readonly Settings[K][] } = {
 	historyDays: [7, 30, 0]
 };
 
+export const MAX_INSTANCES = 20;
+const isAddress = (value: unknown) => typeof value === 'string' && value.length <= 400;
+
 /** The entries that are real settings with a value the app knows. */
 export function validSettings(raw: Record<string, unknown>): Partial<Settings> {
 	const good = Object.entries(raw).filter(([key, value]) => {
 		if (!Object.hasOwn(DEFAULTS, key)) return false;
 		const choices: readonly unknown[] | undefined = CHOICES[key as keyof Settings];
 		if (choices) return choices.includes(value);
-		if (key === 'instance') return typeof value === 'string' && value.length <= 400;
+		if (key === 'instance') return isAddress(value);
+		if (key === 'instances') return Array.isArray(value) && value.length <= MAX_INSTANCES && value.every(isAddress);
 		return typeof value === 'boolean';
 	});
 	return Object.fromEntries(good) as Partial<Settings>;

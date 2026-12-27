@@ -171,3 +171,13 @@ test('a setting that could not be applied is sent again next time', async () => 
 	expect(s.setCache).toHaveBeenCalledTimes(2);
 	expect(document.body.textContent).toContain("couldn't be applied");
 });
+
+test('turning an instance on empties Home, so that nothing from before stays', async () => {
+	const s = await start({ route: { config: { mode: 'direct' } } });
+	const { feed } = await import('../../src/lib/feed/feed.svelte.ts');
+	await s.boot();
+	await feed.open();
+	expect(feed.view).not.toBeNull();
+	await s.Router.setRoute({ config: { mode: 'instance', base: 'https://pics.example.org' } });
+	await vi.waitFor(() => expect(feed.view).toBeNull());
+});

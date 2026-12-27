@@ -209,6 +209,7 @@
 	"pin.openSite": "{site}を開く",
 	"pin.similar": "似ている画像",
 	"pin.noSimilar": "似ている画像は見つかりませんでした。",
+	"pin.similarInstance": "Binternetインスタンスからは、似ている画像を探すのに必要な情報が届きません。",
 	"pin.actionsFor": "{name}の操作",
 	"pin.missing": "画像がありません",
 	"pin.retry": "タップで再試行",

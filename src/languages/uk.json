@@ -209,6 +209,7 @@
 	"pin.openSite": "Відкрити {site}",
 	"pin.similar": "Схожі картинки",
 	"pin.noSimilar": "Нічого схожого не знайдено.",
+	"pin.similarInstance": "Сервери Binternet не передають того, що потрібно Pinfold для пошуку схожих картинок.",
 	"pin.actionsFor": "Дії для «{name}»",
 	"pin.missing": "Картинки немає",
 	"pin.retry": "Повторити",

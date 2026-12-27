@@ -209,6 +209,7 @@
 	"pin.openSite": "Apri {site}",
 	"pin.similar": "Immagini simili",
 	"pin.noSimilar": "Nessuna immagine simile trovata.",
+	"pin.similarInstance": "Le istanze Binternet non inviano ciò che serve a Pinfold per trovare immagini simili.",
 	"pin.actionsFor": "Azioni per {name}",
 	"pin.missing": "Immagine mancante",
 	"pin.retry": "Tocca per riprovare",
