@@ -537,6 +537,7 @@
 	"instance.onI2p": "이 휴대전화에 I2P 앱이 필요해요",
 	"instance.onWeb": "다른 앱이 필요 없어요",
 	"instance.address": "또는 다른 주소 입력",
+	"instance.add": "목록에 추가",
 	"instance.useThis": "이 인스턴스 사용",
 	"instance.checking": "응답을 확인하고 있어요. 몇 초 정도 걸릴 수 있어요.",
 	"instance.checkingLong": "응답을 확인하고 있어요. 최대 1분 정도 걸릴 수 있어요.",

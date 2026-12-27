@@ -537,6 +537,7 @@
 	"instance.onI2p": "Bu telefonda bir I2P uygulaması gerekir",
 	"instance.onWeb": "Başka uygulama gerekmez",
 	"instance.address": "Veya başka bir adres yazın",
+	"instance.add": "Listeye ekle",
 	"instance.useThis": "Bu sunucuyu kullan",
 	"instance.checking": "Yanıt verip vermediğine bakılıyor. Birkaç saniye sürebilir.",
 	"instance.checkingLong": "Yanıt verip vermediğine bakılıyor. Bir dakikayı bulabilir.",

@@ -93,26 +93,31 @@ test('turning a hidden instance off asks once; Cancel changes nothing; the addre
 
 test('the last instance is offered again on the next visit', async () => {
 	const { page, close } = await open(INSTANCE, {}, [setting('instance', 'https://pics.example.org')]);
-	expect(await page.getByLabel('Or type another address').inputValue()).toBe('https://pics.example.org');
+	expect(await page.getByRole('button', { name: /^pics\.example\.org/ }).getAttribute('aria-pressed')).toBe('true');
 	expect(await isOn(page)).toBe('false');
 	await close();
 });
 
-test('addresses that worked stay in the list; one that is not in use can be removed', async () => {
+test('several addresses can be added without turning one on, then picked and removed', async () => {
 	const { page, click, says, stored, problems, close } = await open(INSTANCE);
 	const field = page.getByLabel('Or type another address');
-	await field.fill('https://one.example.org');
+	for (const name of ['one', 'two', 'three']) {
+		await field.fill(`${name}.example.org`);
+		await click('Add to list');
+		await page.getByRole('button', { name: `Remove ${name}.example.org` }).waitFor();
+		expect(await field.inputValue()).toBe('');
+	}
+	expect(await isOn(page)).toBe('false');
+	expect(await stored('instances')).toEqual(['three', 'two', 'one'].map((n) => `https://${n}.example.org`));
+	await field.fill('http://nowhere.example.org');
+	await click('Add to list');
+	await page.getByRole('alert').getByText(/must start with https/).waitFor();
+	await click(/^two\.example\.org/);
 	await click('Use an instance', 'switch');
-	await says('Now using one.example.org');
-	await field.fill('https://two.example.org');
-	await click('Use this instance');
 	await says('Now using two.example.org');
-	await expect.poll(() => stored('instances')).toEqual(['https://two.example.org', 'https://one.example.org']);
 	expect(await page.getByRole('button', { name: 'Remove two.example.org' }).count()).toBe(0);
-	await click(/^one\.example\.org/);
-	expect(await field.inputValue()).toBe('https://one.example.org');
 	await click('Remove one.example.org');
-	await expect.poll(() => stored('instances')).toEqual(['https://two.example.org']);
+	await expect.poll(() => stored('instances')).toEqual(['https://three.example.org', 'https://two.example.org']);
 	expect(problems).toEqual([]);
 	await close();
 });
@@ -136,7 +141,7 @@ test('from I2P an open instance is neither asked nor used without one question',
 test('what an address needs is said only for I2P and Tor', async () => {
 	const { page, close } = await open(INSTANCE);
 	const field = page.getByLabel('Or type another address');
-	expect(await field.inputValue()).toBe('https://bn.opnxng.com');
+	expect(await field.inputValue()).toBe('');
 	await field.fill('name.i2p');
 	await page.getByText('Needs an I2P app running on this phone.').waitFor();
 	await field.fill('https://pics.example.org');
@@ -160,7 +165,8 @@ test('a bad address stays in the field with a reason, and nothing changes', asyn
 	expect(await page.getByRole('alert').count()).toBe(0);
 	await click('Use an instance', 'switch');
 	await expect.poll(() => isOn(page)).toBe('true');
-	expect(await field.inputValue()).toBe('https://pics.example.org');
+	expect(await field.inputValue()).toBe('');
+	expect(await page.getByRole('button', { name: /^pics\.example\.org/ }).getAttribute('aria-pressed')).toBe('true');
 	await close();
 });
 

@@ -537,6 +537,7 @@
 	"instance.onI2p": "Cần có ứng dụng I2P trên điện thoại này",
 	"instance.onWeb": "Không cần ứng dụng nào khác",
 	"instance.address": "Hoặc nhập địa chỉ khác",
+	"instance.add": "Thêm vào danh sách",
 	"instance.useThis": "Dùng máy chủ này",
 	"instance.checking": "Đang kiểm tra xem máy chủ có phản hồi không. Có thể mất vài giây.",
 	"instance.checkingLong": "Đang kiểm tra xem máy chủ có phản hồi không. Có thể mất đến một phút.",

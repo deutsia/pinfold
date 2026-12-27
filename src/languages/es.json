@@ -537,6 +537,7 @@
 	"instance.onI2p": "Necesita una app de I2P en este teléfono",
 	"instance.onWeb": "No necesita ninguna otra app",
 	"instance.address": "O escribe otra dirección",
+	"instance.add": "Añadir a la lista",
 	"instance.useThis": "Usar esta instancia",
 	"instance.checking": "Comprobando si responde. Puede tardar unos segundos.",
 	"instance.checkingLong": "Comprobando si responde. Puede tardar hasta un minuto.",

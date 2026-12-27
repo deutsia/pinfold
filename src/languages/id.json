@@ -537,6 +537,7 @@
 	"instance.onI2p": "Perlu aplikasi I2P di ponsel ini",
 	"instance.onWeb": "Tidak perlu aplikasi lain",
 	"instance.address": "Atau ketik alamat lain",
+	"instance.add": "Tambahkan ke daftar",
 	"instance.useThis": "Gunakan instance ini",
 	"instance.checking": "Memeriksa apakah instance merespons. Ini bisa memakan waktu beberapa detik.",
 	"instance.checkingLong": "Memeriksa apakah instance merespons. Ini bisa memakan waktu hingga satu menit.",

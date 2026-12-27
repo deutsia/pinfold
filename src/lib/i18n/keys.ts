@@ -521,6 +521,7 @@ export interface Places {
 	'instance.onI2p': never;
 	'instance.onWeb': never;
 	'instance.address': never;
+	'instance.add': never;
 	'instance.useThis': never;
 	'instance.checking': never;
 	'instance.checkingLong': never;

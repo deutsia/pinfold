@@ -1,3 +1,3 @@
 • Home and "More like this" now follow when you turn a Binternet instance on or off
-• Instances you add stay in the list
+• Add your own Binternet instances to the list
 • Moving to a new phone no longer copies saved pictures without the library

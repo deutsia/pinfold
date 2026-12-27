@@ -23,6 +23,17 @@ export function wholeAddress(typed: string): string {
 	return `${/^[^/:]+\.(?:i2p|onion)(?:[:/]|$)/i.test(text) ? 'http' : 'https'}://${text}`;
 }
 
+/** The address as the router would store it, or null when it would refuse it. The router has the last word. */
+export function tidy(base: string): string | null {
+	const host = hostOf(base);
+	const http = /^http:/i.test(base);
+	const fits = host.endsWith('.onion') ? /(?:^|\.)[a-z2-7]{56}\.onion$/.test(host)
+		: /^(?:[a-z\d-]+\.)+[a-z][a-z\d-]+$/.test(host) && http === host.endsWith('.i2p');
+	if (!fits || !/^https?:/i.test(base)) return null;
+	const u = new URL(base);
+	return u.search || u.hash || u.username || u.password ? null : u.href.replace(/\/+$/, '');
+}
+
 /** Why an instance was not turned on. */
 export function whyNot(base: string, code: RouterCode | null): string {
 	const net = netOf(base);

@@ -4,10 +4,10 @@
 	import { MAX_INSTANCES, settings } from '$lib/data/settings.svelte.ts';
 	import { hostOf, instanceOf, netOf, shortHost, whyAsk } from '$lib/instance.ts';
 	import { codeOf, Router, type ImageForm, type RouteConfig, type RouterCode } from '$lib/native/index.ts';
-	import { Button, Confirm, Field, Header, IconButton, Row, Switch, toast } from '$lib/ui/index.ts';
+	import { Button, Confirm, Field, Header, IconButton, notSaved, Row, Switch, toast } from '$lib/ui/index.ts';
 	import { questions } from '../question.svelte.ts';
 	import { watchRoute } from '../route.svelte.ts';
-	import { addressProblem, KNOWN_INSTANCES, needs, operatorSees, wholeAddress, whyNot } from './explain.ts';
+	import { addressProblem, KNOWN_INSTANCES, needs, operatorSees, tidy, wholeAddress, whyNot } from './explain.ts';
 
 	const route = watchRoute();
 	const now = $derived(route.state);
@@ -16,27 +16,46 @@
 	const ask = $derived(now?.blocked ?? null);
 
 	// What is being filled in. Nothing here is in use until the switch or the button is tapped.
-	let address = $state(settings.current.instance || KNOWN_INSTANCES[0].base);
+	/** From the list. */
+	let picked = $state(settings.current.instance || KNOWN_INSTANCES[0].base);
+	let typed = $state('');
 	let filled = false;
 	$effect(() => {
 		if (!now || filled) return;
 		filled = true;
-		if (used) address = used;
+		if (used) picked = used;
 	});
-	const base = $derived(wholeAddress(address));
+	const base = $derived(wholeAddress(typed) || picked);
 	const net = $derived(netOf(base));
 	const known = $derived(KNOWN_INSTANCES.some((k) => k.base === base));
 
-	/** The user's own: those that worked before, and the one of a version that kept only the last. */
+	/** The user's own: added, or used before. Older versions kept only the last one. */
 	const own = $derived(
 		[...new Set([...settings.current.instances, settings.current.instance, used ?? ''])]
 			.filter((b) => b !== '' && !KNOWN_INSTANCES.some((k) => k.base === b))
 	);
-	const remember = (base: string) => settings.set({ instances: [base, ...own.filter((b) => b !== base)].slice(0, MAX_INSTANCES) });
+	const remember = (base: string) => settings.set({ instances: [...new Set([base, ...own])].slice(0, MAX_INSTANCES) });
+	/** Only kept, not asked: the user may want several, and one that is down today can be back tomorrow. */
+	async function add() {
+		edited();
+		const wanted = tidy(base);
+		if (!wanted) {
+			wrong = true;
+			return input?.focus();
+		}
+		if (!isListed(wanted)) {
+			const r = await remember(wanted);
+			if (!r.ok) return toast(notSaved(r));
+		}
+		picked = wanted;
+		typed = '';
+	}
+	const isListed = (base: string) => own.includes(base) || KNOWN_INSTANCES.some((k) => k.base === base);
 	async function remove(base: string) {
 		const { instance } = settings.current;
 		const r = await settings.set({ instances: own.filter((b) => b !== base), instance: instance === base ? '' : instance });
-		if (!r.ok) toast(t('fail.notRemoved'));
+		if (!r.ok) return toast(t('fail.notRemoved'));
+		if (picked === base) picked = used ?? KNOWN_INSTANCES[0].base;
 	}
 
 	/** The address was not accepted. */
@@ -58,7 +77,8 @@
 	}
 	$effect(() => () => void edition++);
 	function pick(base: string) {
-		address = base;
+		picked = base;
+		typed = '';
 		edited();
 	}
 
@@ -99,10 +119,11 @@
 		const before = used;
 		try {
 			route.put(await Router.setRoute({ config, confirmed }));
-			// The router tidies addresses; the field shows what is really in use.
+			// The router tidies addresses; the list shows what is really in use.
 			if (used) {
-				address = used;
-				if (!KNOWN_INSTANCES.some((k) => k.base === used)) void remember(used);
+				picked = used;
+				typed = '';
+				if (!KNOWN_INSTANCES.some((k) => k.base === used) && !settings.current.instances.includes(used)) void remember(used);
 			}
 			// So that it need not be typed again.
 			else if (before) void settings.set({ instance: before });
@@ -156,7 +177,8 @@
 				</Row>
 			{/each}
 		</div>
-		<Field label={t('instance.address')} dir="ltr" type="url" bind:value={address} bind:input maxlength={400} error={wrong ? addressProblem(base) : null} oninput={edited} />
+		<Field label={t('instance.address')} dir="ltr" type="url" bind:value={typed} bind:input maxlength={400} error={wrong ? addressProblem(base) : null} oninput={edited} />
+		{#if typed.trim() !== ''}<div class="add"><Button onclick={add}>{t('instance.add')}</Button></div>{/if}
 		{#if hostOf(base)}
 			<p class="about">{#if !known && needs(net)}<b>{needs(net)}</b>{' '}{/if}{operatorSees(base)}</p>
 		{/if}
@@ -182,6 +204,9 @@
 <style>
 	.known {
 		margin-bottom: 16px;
+	}
+	.add {
+		margin-top: 12px;
 	}
 	.about {
 		margin-top: 12px;

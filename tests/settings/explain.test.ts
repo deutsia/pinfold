@@ -5,7 +5,7 @@ import { beforeEach, expect, test } from 'vitest';
 import { fakes } from '../../src/lib/native/fake/index.ts';
 import { Router, type BlockReason, type RouteConfig, type RouterCode } from '../../src/lib/native/index.ts';
 import { hostOf, instanceState, netOf, shortHost } from '../../src/lib/instance.ts';
-import { addressProblem, KNOWN_INSTANCES, needs, operatorSees, wholeAddress, whyNot } from '../../src/routes/settings/instance/explain.ts';
+import { addressProblem, KNOWN_INSTANCES, needs, operatorSees, tidy, wholeAddress, whyNot } from '../../src/routes/settings/instance/explain.ts';
 import { howItWorks } from '../../src/routes/settings/privacy/explain.ts';
 import { keepOf, keepPatch } from '../../src/routes/settings/change.ts';
 import { DEFAULTS } from '../../src/lib/data/settings.svelte.ts';
@@ -98,11 +98,13 @@ test('addresses the router refuses get a reason; the known instances are accepte
 	for (const [base, reason] of bad) {
 		await expect(Router.setRoute({ config: instance(base) }), base).rejects.toMatchObject({ code: 'INVALID_ROUTE' });
 		expect(addressProblem(base), base).toMatch(reason);
+		expect(tidy(base), base).toBeNull();
 	}
 	expect(KNOWN_INSTANCES.map((k) => netOf(k.base))).toEqual(['web', 'web', 'i2p']);
 	for (const { base, images } of KNOWN_INSTANCES) {
 		const s = await Router.setRoute({ config: { mode: 'instance', base, images }, confirmed: true });
 		expect(s.config).toEqual({ mode: 'instance', base, images });
+		expect(tidy(base)).toBe(base);
 	}
 });
 
@@ -127,4 +129,11 @@ test('an address may be typed without its start', () => {
 
 test('each choice for the history is stored and read back', () => {
 	for (const keep of ['session', '7', '30', '0'] as const) expect(keepOf({ ...DEFAULTS, ...keepPatch(keep) })).toBe(keep);
+});
+
+test('an address is added the way the router stores it', () => {
+	expect(tidy('https://Pics.Example.org/')).toBe('https://pics.example.org');
+	expect(tidy('https://example.org/binternet/')).toBe('https://example.org/binternet');
+	expect(tidy('http://name.i2p')).toBe('http://name.i2p');
+	expect(tidy('https://example.org/?q=a')).toBeNull();
 });
