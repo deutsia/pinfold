@@ -8,7 +8,7 @@
 	import { settings } from '$lib/data/settings.svelte.ts';
 	import { instanceState } from '$lib/instance.ts';
 	import { clearScreens } from '$lib/list/index.ts';
-	import { Header, nativeText, Row, Switch, toast } from '$lib/ui/index.ts';
+	import { fitWords, Header, nativeText, Row, Switch, toast } from '$lib/ui/index.ts';
 	import Accents from './Accents.svelte';
 	import { change } from './change.ts';
 	import Choice from './Choice.svelte';
@@ -50,7 +50,7 @@
 
 <Header title={t('place.settings')} back sticky />
 <main data-screen="settings" class="set">
-	<h2>{t('settings.keeping')}</h2>
+	<h2 {@attach fitWords(t('settings.keeping'))}>{t('settings.keeping')}</h2>
 	<Row title={t('place.backup')} sub={lastBackup()} href="/import" />
 	{#if damaged.length > 0}
 		<Row title={t('settings.oldData')} sub={t('settings.oldDataText')} onclick={saveOld} />
@@ -58,7 +58,7 @@
 	<Row title={t('place.privacy')} sub={t('settings.privacyText')} href="/settings/privacy" />
 	<Row title={t('place.instance')} sub={instances.checking ? t('instance.checking') : route.state && instanceState(route.state)} href="/settings/instance" />
 
-	<h2>{t('settings.see')}</h2>
+	<h2 {@attach fitWords(t('settings.see'))}>{t('settings.see')}</h2>
 	<Row title={t('place.following')} sub={follows.list.length > 0 ? t('count.follows', { count: follows.list.length }) : null} href="/settings/following" />
 	<Row title={t('place.hidden')} sub={hiddenCount} href="/settings/hidden" />
 	{#if route.state?.config?.mode === 'instance'}
@@ -73,13 +73,13 @@
 		<Switch label={t('settings.showProducts')} checked={!s.hideShopping} onchange={(on) => show({ hideShopping: !on })} />
 	{/if}
 
-	<h2>{t('settings.look')}</h2>
+	<h2 {@attach fitWords(t('settings.look'))}>{t('settings.look')}</h2>
 	<Choice label={t('settings.theme')} options={themes()} value={s.theme} onchange={(theme) => change({ theme })} />
 	<Accents value={s.accent} onchange={(accent) => change({ accent })} />
 	<Choice label={t('settings.size')} options={sizes()} value={s.tileSize} onchange={(tileSize) => change({ tileSize })} />
 	<Switch label={t('settings.lessMotion')} checked={s.reduceMotion} onchange={(reduceMotion) => change({ reduceMotion })} />
 
-	<h2>{t('settings.playing')}</h2>
+	<h2 {@attach fitWords(t('settings.playing'))}>{t('settings.playing')}</h2>
 	<Switch label={t('settings.lessData')} sub={t('settings.lessDataText')} checked={s.lessData} onchange={(lessData) => change({ lessData })} />
 	<Switch label={t('settings.repeat')} checked={s.loopShort} onchange={(loopShort) => change({ loopShort })} />
 

@@ -177,7 +177,7 @@ test('a backup from one phone makes the same library on another, and is shown be
 	await button(page, 'Restore a backup').click();
 	await page.getByRole('heading', { name: 'Your backup' }).waitFor();
 	expect(await rows(page, 'pin')).toEqual([]);
-	await button(page, 'Add to my library').click();
+	await button(page, 'Add to my Library').click();
 	await expect.poll(() => rows(page, 'pin')).toEqual(saved);
 	expect(problems).toEqual([]);
 	await close();

@@ -636,7 +636,7 @@ test('following a search is kept, a failed save is told, and Undo takes unfollow
 	await page.evaluate(() => (window.__pinfold.store.failWrites = null));
 	await follow.click();
 	await following.waitFor();
-	await page.getByText('ceramic vases is on your Home').waitFor();
+	await page.getByText('Ceramic vases is on your Home').waitFor();
 	await following.click();
 	await page.getByText('No longer following Ceramic vases').waitFor();
 	await page.getByRole('button', { name: 'Undo' }).click();

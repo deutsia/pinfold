@@ -33,7 +33,7 @@
 
 {#snippet fileButton(job: 'restore' | 'open', kind: 'main' | 'plain' | 'quiet', words: string)}
 	<Button {kind} wide busy={busy === job} onclick={() => run(job, onfile)}>{words}</Button>
-	{#if wrong?.job === job}<p class="error type-small" role="alert">{wrong.text}</p>{/if}
+	{#if wrong?.job === job}<p class="error type-small" role="alert" {@attach (node) => node.scrollIntoView({ block: 'nearest' })}>{wrong.text}</p>{/if}
 {/snippet}
 
 <section>
@@ -90,5 +90,6 @@
 	}
 	.error {
 		color: var(--danger);
+		scroll-margin-bottom: calc(var(--safe-bottom) + 16px);
 	}
 </style>

@@ -614,6 +614,10 @@ test('hidden people and pictures come back, with Undo', async () => {
 	await expect.poll(kept).toBe(2);
 	await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
 	await expect.poll(kept).toBe(3);
+	for (let i = 0; i < 2; i++) await page.getByRole('main').getByRole('button', { name: /^Stop hiding/ }).last().click();
+	await page.locator('.toast').getByText('2 pictures can appear again').waitFor();
+	await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
+	await expect.poll(kept).toBe(3);
 	await close();
 });
 

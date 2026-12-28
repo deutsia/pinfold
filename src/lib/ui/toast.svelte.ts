@@ -16,6 +16,8 @@ export interface Details {
 	sub?: string;
 	/** What it is about. The first two are shown. */
 	pins?: Pin[];
+	/** Something new was done. An Undo from before would seem to be about this, so it does not come back. */
+	fresh?: boolean;
 	/** Asked whenever something changes: false once it is not true any more, or new words when it is only partly true. */
 	still?: () => boolean | (Details & { text: string });
 }
@@ -93,7 +95,9 @@ export function toast(text: string, action?: ToastAction, details: Details = {})
 	}
 	const message: Message = { ...details, id: nextId++, text, action: action ?? null };
 	const waiting = [current, ...behind].filter((m) => m !== null && waits(m)) as Message[];
-	behind = !waits(message) ? waiting : action?.retry ? waiting.filter((m) => !m.action?.retry) : [];
+	if (details.fresh) behind = waiting.filter((m) => m.action?.retry);
+	else if (!waits(message)) behind = waiting;
+	else behind = action?.retry ? waiting.filter((m) => !m.action?.retry) : [];
 	show(message);
 	return message.id;
 }

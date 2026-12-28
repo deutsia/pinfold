@@ -24,9 +24,12 @@
 		return () => clearTimeout(wait);
 	});
 	$effect(() => messages.check());
-	/** A text that would be cut takes the room beside it, and the buttons go below. */
+	/** A text that would be cut, or break a word, takes the room beside it, and the buttons go below. */
 	function uncut(text: HTMLElement) {
-		if (text.scrollHeight > text.clientHeight + 1) text.parentElement!.style.flexBasis = '12rem';
+		text.style.overflowWrap = 'normal';
+		const broken = text.scrollWidth > text.clientWidth;
+		text.style.overflowWrap = '';
+		if (broken || text.scrollHeight > text.clientHeight + 1) text.parentElement!.style.flexBasis = '12rem';
 	}
 	$effect(() => {
 		if (overlay.depth > 0) untrack(messages.pass);
@@ -123,6 +126,12 @@
 		border-radius: 10px;
 		background: var(--ink);
 		color: var(--ground);
+	}
+	/* Sideways one line leaves the buttons of a picture free. */
+	@media (max-height: 480px) {
+		.toast {
+			max-width: 40rem;
+		}
 	}
 	/* A sheet covers the bar at the bottom. */
 	.over {

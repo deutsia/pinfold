@@ -49,8 +49,8 @@
 		padding-block: 8px;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
 		overflow: hidden;
 	}
 	.sub h1 {
@@ -64,6 +64,10 @@
 	@media (max-height: 480px) {
 		header {
 			min-height: calc(48px + var(--safe-top));
+		}
+		h1 {
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
 		}
 	}
 </style>

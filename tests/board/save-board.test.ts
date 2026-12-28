@@ -94,3 +94,14 @@ test('starts over when Pinterest does not know the place any more', async () => 
 	await goOn(made().id);
 	expect([numbers(), asked]).toEqual([[1, 2, 3, 4, 5], [0, 1, 1, 0, 1, 2]]);
 });
+
+test('starting over does not bring back what was removed', async () => {
+	answer = (n) => (n === 1 ? 'ROUTE_DOWN' : null);
+	await saveBoard('901', 'Kitchen', 6);
+	await resting();
+	await library.remove([made().pinIds[0]]);
+	answer = (n) => (n === 1 && asked.length === 3 ? { status: 200, body: '{}' } : null);
+	await goOn(made().id);
+	expect([numbers(), progressOf(made())]).toEqual([[2, 3, 4, 5], null]);
+	expect(library.pins.map((s) => Number(s.pin.id) - 700_000)).toEqual([2, 3, 4, 5]);
+});

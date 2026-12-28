@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { t } from '$lib/i18n/index.svelte.ts';
 	import type { PersonRef } from '$lib/api/types.ts';
-	import { IconButton, Row, Sheet } from '$lib/ui/index.ts';
-	import { hideEverything } from './shared.ts';
+	import { hidePerson, IconButton, Row, Sheet } from '$lib/ui/index.ts';
 
 	interface Props {
 		title: string;
@@ -26,6 +25,6 @@
 	{#if canRefresh}<Row title={t('board.refresh')} icon="refresh" onclick={then(onrefresh)} />{/if}
 	<Row title={t('board.shareLink')} icon="share" onclick={then(onshare)} />
 	{#if person}
-		<Row title={t('pin.hidePerson', { name: person.name || person.username })} icon="block" onclick={then(() => hideEverything(person))} />
+		<Row title={t('pin.hidePerson', { name: person.name || person.username })} icon="block" onclick={then(() => hidePerson(person))} />
 	{/if}
 </Sheet>

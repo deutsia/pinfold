@@ -111,7 +111,7 @@ export async function downloadAll(pins: Pin[], step: Step = () => true, again?: 
 	}
 	const saved = pins.length - left.length;
 	const parts: string[] = [];
-	if (left.length === 0) parts.push(t('job.savedAll', { count: saved }));
+	if (left.length === 0) parts.push(saved === 1 && stills === 0 ? t('pin.downloaded') : t('job.savedAll', { count: saved }));
 	else parts.push(saved > 0 ? t('job.savedSome', { done: saved, total: pins.length }) : t('job.savedNone'));
 	if (stills > 0) parts.push(t('job.stills', { count: stills }));
 	if (stopped) parts.push(t('job.stopped'));
@@ -120,7 +120,7 @@ export async function downloadAll(pins: Pin[], step: Step = () => true, again?: 
 		parts.push(nativeReason(reason, state?.config));
 	} else if (left.length > 0) parts.push(t('job.othersFailed'));
 	const retry = again && left.length > 0 && !stopped ? { label: t('all.tryAgain'), run: () => again(left), retry: true } : undefined;
-	toast(sentences(...parts), retry, retry && { pins: left, still: untried('download', left) });
+	toast(sentences(...parts), retry, retry ? { pins: left, still: untried('download', left) } : { fresh: left.length === 0 });
 	return left;
 }
 

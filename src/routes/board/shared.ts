@@ -1,7 +1,6 @@
 import { t, type Formatted } from '$lib/i18n/index.svelte.ts';
 import { toast, nativeText } from '$lib/ui/index.ts';
-import type { ApiError, PersonRef } from '$lib/api/types.ts';
-import { hidden } from '$lib/data/hidden.svelte.ts';
+import type { ApiError } from '$lib/api/types.ts';
 import type { FullPagedList, Snapshot } from '$lib/list/index.ts';
 import { codeOf, Device, Router } from '$lib/native/index.ts';
 
@@ -22,11 +21,6 @@ export function renewed<T extends { id: string }>(
 	const kept = list.items.length > 0 ? list.snapshot(0, null) : null;
 	list.dispose();
 	return make(kept);
-}
-
-export async function hideEverything(person: PersonRef): Promise<void> {
-	const r = await hidden.hidePerson(person);
-	if (!r.ok) toast(t('fail.notHidden'));
 }
 
 export async function shareAddress(...parts: string[]): Promise<void> {

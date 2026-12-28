@@ -61,6 +61,7 @@
 	const costs = $derived([
 		t('instance.costBoards'),
 		t('instance.costLinks'),
+		t('instance.costRelated'),
 		...(paused.length === 1 ? [t('instance.costFollow', { name: followName(paused[0]) })] : []),
 		...(paused.length > 1 ? [t('instance.costFollows', { count: paused.length })] : []),
 		...(settings.current.hideAi ? [t('instance.costAi')] : []),

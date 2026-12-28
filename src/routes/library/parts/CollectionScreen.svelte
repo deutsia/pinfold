@@ -7,7 +7,7 @@
 
 <script lang="ts">
 	import { t } from '$lib/i18n/index.svelte.ts';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
 	import type { Pin, PinId } from '$lib/api/types.ts';
 	import { leaveScreen, screenKey } from '$lib/app/index.ts';
@@ -76,6 +76,13 @@
 		stopped = true;
 		selected = null;
 	}
+	let tools = $state<HTMLElement>();
+	async function startSelection() {
+		selected = new Set();
+		await tick();
+		// The button that was pressed is gone.
+		tools?.querySelector('button')?.focus({ preventScroll: true });
+	}
 	function choose(pin: Pin) {
 		if (job || !selected) return;
 		const next = new Set(selected);
@@ -108,7 +115,11 @@
 		};
 		const left = await downloadAll(wanted, step, download);
 		job = null;
-		if (selected) selected = left.length > 0 ? new Set(left.map((p) => p.id)) : null;
+		if (!selected) return;
+		// What was ticked before "Try again" stays ticked.
+		const there = new Set(wanted.filter((p) => !left.includes(p)).map((p) => p.id));
+		const rest = chosen.filter((p) => !there.has(p.id));
+		selected = rest.length > 0 ? new Set(rest.map((p) => p.id)) : null;
 	}
 
 	function remove() {
@@ -205,14 +216,14 @@
 		{/if}
 		{#if progress && collection && !selected}<BoardProgress {collection} {progress} />{/if}
 		{#if pins.length > 0 && !(progress?.running && !selected)}
-			<div class="tools">
-				<p class="type-small">{selected && !tabs ? t('select.of', { number: chosen.length, total: pins.length }) : pinCount(pins.length)}</p>
+			<div class="tools" bind:this={tools}>
+				<p class="type-small" role="status">{selected ? t('select.of', { number: chosen.length, total: pins.length }) : pinCount(pins.length)}</p>
 				<div>
 					{#if selected}
 						<Button kind="quiet" disabled={job !== null} onclick={chooseAll}>{t(every ? 'select.clear' : 'select.all')}</Button>
 					{:else}
 						{#if all && pins.length > 1}<Button kind="quiet" aria-label={t(oldest ? 'library.sortOldest' : 'library.sortNewest')} onclick={sort}>{t(oldest ? 'library.oldest' : 'library.newest')}</Button>{/if}
-						<Button kind="quiet" onclick={() => (selected = new Set())}>{t('select.start')}</Button>
+						<Button kind="quiet" onclick={startSelection}>{t('select.start')}</Button>
 						{#if canFill}<Button kind="quiet" onclick={() => (filling = true)}>{t('library.addPictures')}</Button>{/if}
 					{/if}
 				</div>
@@ -236,7 +247,7 @@
 	{/if}
 </main>
 
-{#if selected}
+{#if selected || job}
 	<SelectBar count={chosen.length} {job} {all} onadd={() => chooseFor(false)} onmove={() => chooseFor(true)} ondownload={() => void download()} onremove={remove} onstop={() => (stopped = true)} />
 {/if}
 

@@ -1,5 +1,5 @@
 import type { DevicePlugin, Incoming, PhoneLanguage } from '../device.ts';
-import { nativeError, type FakeControl } from './control.ts';
+import { nativeError, pause, type FakeControl } from './control.ts';
 import { storeControl, fakeStore } from './store.ts';
 
 const LANGUAGES = ['en-XA', 'ar-XB', ...Object.keys(import.meta.glob('../../../languages/*.json')).map((f) => f.replace(/^.*\/|\.json$/g, ''))];
@@ -13,6 +13,7 @@ function createFakeDevice() {
 	let spoken = phone(globalThis.navigator?.language ?? 'en');
 
 	const control: FakeControl['device'] & { reset(): void } = {
+		slowMs: 0,
 		failWith: null,
 		importText: null,
 		exportSaved: true,
@@ -27,6 +28,7 @@ function createFakeDevice() {
 			for (const cb of languageListeners) cb(spoken);
 		},
 		reset() {
+			control.slowMs = 0;
 			control.failWith = control.importText = null;
 			control.exportSaved = true;
 			control.noVideoFile = false;
@@ -41,6 +43,7 @@ function createFakeDevice() {
 
 	const plugin: DevicePlugin = {
 		async saveMedia(o) {
+			if (control.slowMs > 0) await pause(control.slowMs);
 			called('saveMedia', o);
 			if (o.urls.length === 0) throw nativeError('NOT_ALLOWED');
 			if (o.type === 'video' && control.noVideoFile) throw nativeError('BAD_CONTENT');

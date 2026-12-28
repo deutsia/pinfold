@@ -123,11 +123,13 @@
 	}
 	.head {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 	}
 	.head :global(.button) {
-		margin-inline-end: -8px;
+		flex: none;
+		margin-inline: auto -8px;
 	}
 	h2 {
 		padding-block: 8px;

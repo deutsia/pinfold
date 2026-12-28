@@ -16,7 +16,7 @@
 	import { history as viewed } from '$lib/data/history.svelte.ts';
 	import { HISTORY_LIMIT } from '$lib/data/tables.svelte.ts';
 	import { settings } from '$lib/data/settings.svelte.ts';
-	import { Button, Header, notSaved, offerUndo, PinActions, Row, toast } from '$lib/ui/index.ts';
+	import { Button, fitWords, Header, notSaved, offerUndo, PinActions, Row, toast } from '$lib/ui/index.ts';
 	import { clearViewed } from '../../settings/change.ts';
 	import HowLong from '../../settings/HowLong.svelte';
 	import DayGrid from '../parts/DayGrid.svelte';
@@ -95,13 +95,13 @@
 		{/each}
 	{:else if mode === 'off'}
 		<div class="off">
-			<h2 class="type-heading">{t('recent.offer')}</h2>
+			<h2 class="type-heading" {@attach fitWords(t('recent.offer'))}>{t('recent.offer')}</h2>
 			<p>{keptDays === 0 ? t('recent.offerText', { count: HISTORY_LIMIT }) : t('recent.offerDays', { count: keptDays })}</p>
 			<Button kind="main" {busy} onclick={turnOn}>{t('all.turnOn')}</Button>
 		</div>
 	{:else}
 		<div class="off">
-			<h2 class="type-heading">{t('recent.isOn')}</h2>
+			<h2 class="type-heading" {@attach fitWords(t('recent.isOn'))}>{t('recent.isOn')}</h2>
 			<p>{sentences(t('recent.empty'), span)}</p>
 			<div class="start"><Button kind="quiet" onclick={() => (choosing = true)}>{t('recent.changeLabel')}</Button></div>
 		</div>

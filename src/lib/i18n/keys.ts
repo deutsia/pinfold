@@ -572,7 +572,8 @@ export interface Places {
 	'hidden.text': never;
 	'hidden.empty': never;
 	'hidden.personBack': 'name';
-	'hidden.pictureBack': never;
+	'hidden.pictureBack': 'count';
+	'hidden.peopleBack': 'count';
 	'hidden.stop': 'name';
 	'hidden.from': 'name';
 	'hidden.more': never;
@@ -604,6 +605,7 @@ export interface Places {
 	'instance.until': never;
 	'instance.costBoards': never;
 	'instance.costLinks': never;
+	'instance.costRelated': never;
 	'instance.costFollow': 'name';
 	'instance.costFollows': 'count';
 	'instance.costAi': never;

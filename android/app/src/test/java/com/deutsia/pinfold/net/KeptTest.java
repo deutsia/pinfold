@@ -105,8 +105,13 @@ public class KeptTest {
             many.add("https://i.pinimg.com/736x/" + i + ".jpg");
             net.web.enqueue(TestNet.picture());
         }
+        // A board that is being saved comes in parts. All of them share the limit.
+        net.core().keep(many.subList(0, 100), true);
+        net.core().keep(many.subList(100, many.size()), false);
+        assertEquals(RouterCore.KEEP_METERED, copies());
         net.core().keep(many, true);
         assertEquals(RouterCore.KEEP_METERED, copies());
+        net.env.metered = () -> false;
         net.core().keep(many, true);
         assertEquals(many.size(), copies());
     }

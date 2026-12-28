@@ -6,8 +6,8 @@ const FAST = 0.6;
 const SLOP = 8;
 
 /**
- * Lets a sheet follow the finger downwards, and closes it when it was pulled far or flicked. `content` scrolls by itself;
- * it is only pulled along when it stands at its top.
+ * Lets a sheet follow the finger downwards, and closes it when it was pulled far or flicked. `content`, or on a low
+ * screen the whole sheet, scrolls by itself; it is only pulled along when it stands at its top.
  */
 export function pullDown(content: () => HTMLElement | undefined, close: () => void) {
 	return (sheet: HTMLElement) => {
@@ -36,7 +36,7 @@ export function pullDown(content: () => HTMLElement | undefined, close: () => vo
 			const [dx, dy] = [clientX - startX, clientY - startY];
 			if (mine === null) {
 				if (Math.hypot(dx, dy) < SLOP) return;
-				mine = dy > Math.abs(dx) && (content()?.scrollTop ?? 0) <= 0;
+				mine = dy > Math.abs(dx) && Math.max(content()?.scrollTop ?? 0, sheet.scrollTop) <= 0;
 				if (!mine) return;
 				startY = clientY;
 			}

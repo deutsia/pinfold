@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 import okhttp3.Cache;
@@ -70,7 +71,7 @@ final class RouterCore {
     static final long MAX_VIDEO = 300L << 20;
     static final long DEFAULT_CACHE = 250L << 20;
     private static final int PREFETCH_MAX = 60;
-    /** So many copies of saved pictures at a time while the connection costs money: about 15 MB. */
+    /** So many copies of saved pictures while the connection costs money, until it is free again or the app restarts: about 15 MB. */
     static final int KEEP_METERED = 150;
     private static final int KEEP_TRIES = 5;
     private static final Set<String> NO_WAY_OUT = Set.of("BLOCKED", "OFFLINE", "ROUTE_DOWN");
@@ -366,6 +367,9 @@ final class RouterCore {
         return openImage(t, new Flight(), canonicalUrl);
     }
 
+    /** Shared by all calls of keep(): a board that is being saved makes one for each page. */
+    private final AtomicInteger meteredLeft = new AtomicInteger(KEEP_METERED);
+
     /**
      * Fetches a copy of each of these pictures that has none, one after another, and gives up when nothing can be
      * reached. The next call goes on from there. With `all` these are the only ones wanted, so other copies go.
@@ -377,12 +381,13 @@ final class RouterCore {
             if (u != null) wanted.add(u);
         }
         if (all) kept.deleteOthers(wanted);
-        int left = env.metered.getAsBoolean() ? KEEP_METERED : Integer.MAX_VALUE;
+        boolean metered = env.metered.getAsBoolean();
+        if (!metered) meteredLeft.set(KEEP_METERED);
         int trouble = 0;
         for (HttpUrl url : wanted) {
             if (!kept.needs(url)) continue;
             Transport t = current;
-            if (t == null || left-- == 0) return;
+            if (t == null || metered && meteredLeft.getAndDecrement() <= 0) return;
             try (ImageReply r = openImage(t, new Flight(), url.toString())) {
                 if (r.status == 200) kept.add(url, r);
                 else if (r.status >= 429 && ++trouble == KEEP_TRIES) return;

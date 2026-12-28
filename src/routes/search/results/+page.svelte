@@ -3,7 +3,7 @@
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { followTopic, follows } from '$lib/data/follows.svelte.ts';
+	import { followName, followTopic, follows } from '$lib/data/follows.svelte.ts';
 	import { topicFrom } from '$lib/data/topics.ts';
 	import { screenKey } from '$lib/app/index.ts';
 	import { searchTypes } from '$lib/feed/links.ts';
@@ -73,7 +73,7 @@
 		<h1 class="only-spoken"><bdi>{q}</bdi></h1>
 		{#if type === 'pins' || type === 'videos'}
 			<div class="follow">
-				<p class="type-small">{t(follows.isFollowed(follow.key) ? 'follow.onHome' : 'follow.offer', { name: q })}</p>
+				<p class="type-small">{t(follows.isFollowed(follow.key) ? 'follow.onHome' : 'follow.offer', { name: followName(follow) })}</p>
 				<FollowButton {follow} kind="line" />
 			</div>
 		{/if}

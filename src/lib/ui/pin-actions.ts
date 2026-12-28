@@ -76,7 +76,7 @@ export async function savePin(pin: Pin, offer = true): Promise<boolean> {
 	haptic();
 	const action = offer ? { label: t('pin.addTo'), run: () => chooseCollection(pin), offer } : undefined;
 	// Nothing on the page of a picture shows this, so it is said once, when it is of use for the first time.
-	toast(t('pin.savedToLibrary'), action, { sub: !offer && library.pins.length === 1 ? t('pin.holdTip') : undefined });
+	toast(t('pin.savedToLibrary'), action, { fresh: true, sub: !offer && library.pins.length === 1 ? t('pin.holdTip') : undefined });
 	return true;
 }
 
@@ -163,7 +163,7 @@ async function failed(what: string, pin: Pin, e: unknown, kind: Try, again: () =
 export async function downloadPin(pin: Pin): Promise<boolean> {
 	toast(t('pin.downloading'));
 	try {
-		toast(t(SAVED_AS[await toGallery(pin)]));
+		toast(t(SAVED_AS[await toGallery(pin)]), undefined, { fresh: true });
 		return true;
 	} catch (e) {
 		await failed(t('pin.notDownloaded'), pin, e, 'download', () => downloadPin(pin));
@@ -184,7 +184,7 @@ export async function downloadEach(pin: Pin, from = 0): Promise<void> {
 			return failed(what, onlyPicture(pin, i), e, 'download-all', () => downloadEach(pin, i));
 		}
 	}
-	toast(t('pin.downloadedAll', { count: total }));
+	toast(t('pin.downloadedAll', { count: total }), undefined, { fresh: true });
 }
 
 async function attempt(run: () => Promise<unknown>, done?: string): Promise<boolean> {

@@ -225,7 +225,7 @@ test('a video that has no file is saved as a picture, and the message says so', 
 	const video = (type: 'mp4' | 'hls') => ({ url: `https://v1.pinimg.com/a.${type}`, type, durationMs: 1000, w: 1, h: 1 });
 	const stream = { ...video('hls'), url: 'https://v1.pinimg.com/videos/iht/hls/a/b.m3u8' };
 	await downloadAll([samplePin(1, { video: stream })]);
-	expect(last().text).toBe('Downloaded to your gallery.');
+	expect(last().text).toBe('Downloaded to your gallery');
 	fakes.device.noVideoFile = true;
 	await downloadAll([samplePin(1, { video: stream })]);
 	expect(fakes.device.calls.map((c) => (c.args as { type: string }).type)).toEqual(['video', 'video', 'image']);

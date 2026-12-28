@@ -200,6 +200,7 @@ test('a hidden person: nothing is asked, a notice says so, and one tap shows the
 	await page.getByRole('button', { name: 'More actions' }).click();
 	await page.getByRole('button', { name: 'Hide everything from Studio Alder' }).click();
 	await page.getByText('You have hidden Studio Alder.').waitFor();
+	await page.locator('.toast').getByText('Listed in Settings, Hidden').waitFor();
 	expect(await page.locator('[data-board]').count()).toBe(0);
 
 	const before = await total(page);

@@ -11,6 +11,7 @@
 	import Face from '../../Face.svelte';
 	import HiddenNotice from '../../HiddenNotice.svelte';
 	import MoreMenu from '../../MoreMenu.svelte';
+	import { collectionOf } from '../../save-board.svelte.ts';
 	import { amount, needsAccount, shareAddress } from '../../shared.ts';
 	import SaveAll from '../../SaveAll.svelte';
 	import TopBar from '../../TopBar.svelte';
@@ -31,8 +32,8 @@
 	const nothing = $derived(!list || list.items.length === 0);
 	const gone = $derived(error?.kind === 'not-found' && nothing);
 	const sections = $derived(model.sections.value ?? []);
-	/** Something to save, as far as is known. */
-	const canSave = $derived(model.id !== null && model.name !== null && !gone && !(nothing && (list?.phase === 'end' || needsAccount(error) || needsAccount(list?.error ?? null))));
+	/** Something to save, and it is known how much. */
+	const canSave = $derived((board !== null || collectionOf(model.id ?? '') !== null) && model.id !== null && model.name !== null && !gone && !(nothing && (list?.phase === 'end' || needsAccount(error) || needsAccount(list?.error ?? null))));
 	const back = () => window.history.back();
 
 	onMount(() => () => model.pause());

@@ -76,7 +76,7 @@
 		</ul>
 	{/if}
 	<div class="rows">
-		{#if !empty || settings.current.history !== 'off'}<Row title={t('place.recent')} sub={viewed} href="/library/recent" />{/if}
+		<Row title={t('place.recent')} sub={viewed} href="/library/recent" />
 		<Row title={t('place.backup')} sub={empty ? t('backup.bringBack') : lastBackup()} href="/import" />
 	</div>
 </main>

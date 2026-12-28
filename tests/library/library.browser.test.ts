@@ -153,6 +153,38 @@ test('downloads report failures truthfully and leave the failed pins selected', 
 	await close();
 });
 
+test('a download that is tried again shows how far it is, and leaves other ticks alone', async () => {
+	const { page, close } = await open(KITCHEN);
+	const device = (failWith: 'BAD_CONTENT' | null, slowMs = 0) =>
+		page.evaluate((d) => void Object.assign(window.__pinfold.device, d), { failWith, slowMs });
+	const fail = async () => {
+		await device('BAD_CONTENT');
+		await button(page, 'Download selected pictures').click();
+		await button(page, 'Try again').waitFor();
+	};
+	await button(page, 'Select').click();
+	await expect.poll(() => page.evaluate(() => document.activeElement?.textContent?.trim())).toBe('Select all');
+	await page.getByRole('checkbox').nth(0).click();
+	await page.getByRole('status').getByText('1 of 31').waitFor();
+	await fail();
+	await page.getByRole('checkbox').nth(0).click();
+	for (const n of [1, 2]) await page.getByRole('checkbox').nth(n).click();
+	await device(null);
+	await button(page, 'Try again').click();
+	await message(page).getByText('Downloaded to your gallery').waitFor();
+	await page.getByRole('heading', { name: '2 selected' }).waitFor();
+
+	await fail();
+	await button(page, 'Go back').click();
+	await page.getByRole('heading', { name: 'Kitchen' }).waitFor();
+	await device(null, 1500);
+	await button(page, 'Try again').click();
+	await page.getByText('Downloading 1 of 2').waitFor();
+	await button(page, 'Stop').click();
+	await message(page).getByText('Stopped', { exact: false }).waitFor();
+	await close();
+});
+
 test('selected pictures go to another collection or a new one', async () => {
 	const { page, close } = await open(KITCHEN);
 	await button(page, 'Select').click();
@@ -551,6 +583,7 @@ test('a backup says what is in it, and its settings are only taken when wanted',
 
 test('an empty library offers a backup from another phone first, with its settings', async () => {
 	const { page, close } = await open('/library', {});
+	await page.getByRole('link', { name: /^Recently viewed\s*Off/ }).waitFor();
 	await page.getByRole('link', { name: /Bring back what you saved on another phone/ }).click();
 	await page.evaluate((t) => (window.__pinfold.device.importText = t), backupFile());
 	expect(await button(page, 'Make a backup').count()).toBe(0);
@@ -558,6 +591,17 @@ test('an empty library offers a backup from another phone first, with its settin
 	expect(await page.getByRole('switch').getAttribute('aria-checked')).toBe('true');
 	await button(page, 'Add to my library').click();
 	await message(page).getByText('Your library is back').waitFor();
+	await close();
+});
+
+test('why a file could not be opened is said where it can be seen', async () => {
+	const { page, close } = await open('/import');
+	await page.evaluate(() => (window.__pinfold.device.importText = 'hello'));
+	await button(page, 'Open a shared file').click();
+	const alert = page.getByRole('alert').filter({ hasText: "isn't a Pinfold file" });
+	await alert.waitFor();
+	const box = (await alert.boundingBox())!;
+	expect(box.y + box.height).toBeLessThanOrEqual(780);
 	await close();
 });
 

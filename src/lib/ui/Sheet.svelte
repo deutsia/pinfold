@@ -125,4 +125,22 @@
 		padding: 12px 16px;
 		border-top: 1px solid var(--line);
 	}
+	/* Sideways there is little height: only the title stays, all the rest scrolls. */
+	@media (max-height: 480px) {
+		.sheet {
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			scroll-padding-top: 64px;
+		}
+		.top {
+			position: sticky;
+			top: 0;
+			z-index: 1;
+			background: var(--raised);
+		}
+		.content {
+			flex: none;
+			overflow: visible;
+		}
+	}
 </style>

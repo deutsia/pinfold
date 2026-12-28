@@ -444,13 +444,11 @@ test('a message goes once something else has settled it', async () => {
 	for (const pin of [a, b]) await savePin(pin);
 	await unsave([a, b]);
 	expect(text()).toBe('Unsaved 2 pictures');
-	await savePin(a);
+	await library.save(a);
 	await tick();
-	messages.dismiss();
 	expect(messages.current).toMatchObject({ text: 'Unsaved', pins: [b] });
-	await savePin(b);
+	await library.save(b);
 	await tick();
-	messages.dismiss();
 	expect(text()).toBeUndefined();
 
 	await hidePin(a);
@@ -471,6 +469,17 @@ test('a failure does not take away the Undo from before', async () => {
 	expect(messages.current?.text).toBe('Unsaved');
 	messages.current!.action!.run();
 	await waitFor(() => expect(library.isSaved(a.id)).toBe(true));
+});
+
+test('an Undo does not come back after another picture was saved or downloaded', async () => {
+	const [a, b] = [samplePin(1), samplePin(2)];
+	for (const next of [() => savePin(b), () => downloadPin(b)]) {
+		await library.save(a);
+		await unsave([a]);
+		await next();
+		messages.dismiss();
+		expect(messages.current).toBeNull();
+	}
 });
 
 test('clearing the history takes its Undo away', async () => {

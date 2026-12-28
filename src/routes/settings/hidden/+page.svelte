@@ -2,24 +2,27 @@
 	import { t } from '$lib/i18n/index.svelte.ts';
 	import type { PersonRef, Pin } from '$lib/api/types.ts';
 	import { hidden } from '$lib/data/hidden.svelte.ts';
-	import type { SaveResult } from '$lib/data/model.ts';
-	import { Button, Header, IconButton, PersonRow, Picture, pinName, Row, toast } from '$lib/ui/index.ts';
+	import { Button, Header, IconButton, offerUndo, PersonRow, Picture, pinName, Row, toast } from '$lib/ui/index.ts';
 
 	const STEP = 50;
 	let most = $state(STEP);
 
-	async function show(done: string, unhide: Promise<SaveResult>, again: () => Promise<SaveResult>, still: () => boolean) {
-		if (!(await unhide).ok) return toast(t('fail.notChanged'));
-		toast(done, {
-			label: t('all.undo'),
-			run: async () => {
-				if (!(await again()).ok) toast(t('fail.notHidden'));
-			}
-		}, { still });
+	async function showPerson(person: PersonRef) {
+		if (!(await hidden.unhide('person', person.username)).ok) return toast(t('fail.notChanged'));
+		offerUndo('show-person', [person], (p) => p.username, () => hidden.hidePerson(person), {
+			say: (all) => ({
+				text: all.length === 1 ? t('hidden.personBack', { name: all[0].name || all[0].username }) : t('hidden.peopleBack', { count: all.length })
+			}),
+			still: (p) => !hidden.people.some((h) => h.username === p.username)
+		});
 	}
-	const showPerson = (p: PersonRef) =>
-		show(t('hidden.personBack', { name: p.name || p.username }), hidden.unhide('person', p.username), () => hidden.hidePerson(p), () => !hidden.people.some((h) => h.username === p.username));
-	const showPin = (p: Pin) => show(t('hidden.pictureBack'), hidden.unhide('pin', p.id), () => hidden.hidePin(p), () => !hidden.pins.some((h) => h.id === p.id));
+	async function showPin(pin: Pin) {
+		if (!(await hidden.unhide('pin', pin.id)).ok) return toast(t('fail.notChanged'));
+		offerUndo('show-pin', [pin], (p) => p.id, () => hidden.hidePin(pin), {
+			say: (all) => ({ text: t('hidden.pictureBack', { count: all.length }) }),
+			still: (p) => !hidden.pins.some((h) => h.id === p.id)
+		});
+	}
 	const titleOf = (p: Pin) => p.title.trim() || pinName(p);
 </script>
 

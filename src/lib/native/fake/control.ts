@@ -42,6 +42,8 @@ export interface FakeControl {
 		dump(): Record<Ns, Record<string, string>>;
 	};
 	device: {
+		/** How long saveMedia takes. */
+		slowMs: number;
 		failWith: NativeCode | null;
 		/** What importFile returns. Null = the user cancelled. */
 		importText: string | null;

@@ -97,9 +97,15 @@ async function nextPage(board: SavedBoard, signal: AbortSignal, first: boolean, 
 	try {
 		return await newTry(first && again, read(board));
 	} catch (e) {
-		// After a long time Pinterest may not know the place any more. What is there already is not added twice.
+		// After a long time Pinterest may not know the place any more.
 		if (!first || board.cursor === null || !['unreadable', 'not-found'].includes(toApiError(e).kind)) throw e;
-		return read({ ...board, cursor: null, read: 0, out: 0 });
+		// What was read before is passed over, so that nothing the user took out comes back.
+		let [from, pins] = await read({ ...board, cursor: null, read: 0, out: 0 });
+		while (from.read <= board.read && !from.done) {
+			await turn();
+			[from, pins] = await read(from);
+		}
+		return [from, pins.slice(Math.max(0, pins.length - (from.read - board.read)))] as const;
 	}
 }
 
