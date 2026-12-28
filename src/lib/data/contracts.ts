@@ -43,12 +43,16 @@ export interface Hidden {
 	allows(pin: Pin): boolean;
 }
 export interface HistoryEntry { pin: Pin; at: number }
+/** `gone` counts the pictures that left the list. `possible` turns false once there was another choice after this one. */
+export type Emptied = Undoable & { possible: () => boolean; gone: number };
 export interface History {
 	readonly entries: HistoryEntry[];
 	add(pin: Pin): Promise<SaveResult>;
 	/** `possible` turns false when the history was cleared or turned off, or the picture was looked at again. */
 	remove(id: PinId): Promise<Undoable & { possible: () => boolean }>;
-	clear(): Promise<SaveResult>;
+	clear(): Promise<Emptied>;
+	/** Another choice of how long pictures are kept. Undo brings back the choice and what it took off the list. */
+	keep(choice: Partial<Pick<Settings, 'history' | 'historyDays'>>): Promise<Emptied>;
 	setMode(mode: HistoryMode): Promise<SaveResult>;
 }
 export interface Searches {

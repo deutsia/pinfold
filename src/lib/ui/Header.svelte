@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '../i18n/index.svelte.ts';
 	import type { Snippet } from 'svelte';
+	import { fitWords } from './fit-words.ts';
 	import IconButton from './IconButton.svelte';
 
 	interface Props {
@@ -20,7 +21,7 @@
 	{#if back}
 		<IconButton name={close ? 'close' : 'back'} label={t(close ? 'all.close' : 'all.goBack')} onclick={() => (typeof back === 'function' ? back() : window.history.back())} />
 	{/if}
-	<h1 class={back ? 'type-heading' : 'type-title'}><bdi>{title}</bdi></h1>
+	<h1 class={back ? 'type-heading' : 'type-title'} {@attach fitWords(title)}><bdi>{title}</bdi></h1>
 	{@render actions?.()}
 </header>
 

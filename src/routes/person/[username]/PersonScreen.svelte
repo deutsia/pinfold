@@ -3,7 +3,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { followPerson } from '$lib/data/follows.svelte.ts';
 	import { hidden } from '$lib/data/hidden.svelte.ts';
-	import { FollowButton, PinGrid, PullRefresh, State, TabRow } from '$lib/ui/index.ts';
+	import { fitWords, FollowButton, PinGrid, PullRefresh, State, TabRow } from '$lib/ui/index.ts';
 	import Clamped from '../../board/Clamped.svelte';
 	import Face from '../../board/Face.svelte';
 	import HiddenNotice from '../../board/HiddenNotice.svelte';
@@ -65,7 +65,7 @@
 				<div class="who">
 					<Face person={person ?? { username, name: username, avatar: null }} size={64} />
 					<div class="words">
-						<h1 class="type-heading" bind:this={heading}><bdi>{name}</bdi></h1>
+						<h1 class="type-heading" bind:this={heading} {@attach fitWords(name)}><bdi>{name}</bdi></h1>
 						<p class="type-small"><bdi>@{person?.username ?? username}</bdi></p>
 					</div>
 				</div>

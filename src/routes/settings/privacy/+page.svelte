@@ -2,22 +2,26 @@
 	import { number, sentences, t } from '$lib/i18n/index.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { follows } from '$lib/data/follows.svelte.ts';
-	import { history } from '$lib/data/history.svelte.ts';
 	import type { Settings } from '$lib/data/model.ts';
-	import { searches, SEARCH_LIMIT } from '$lib/data/searches.svelte.ts';
+	import { SEARCH_LIMIT } from '$lib/data/searches.svelte.ts';
 	import { settings } from '$lib/data/settings.svelte.ts';
 	import { HISTORY_LIMIT } from '$lib/data/tables.svelte.ts';
+	import { instanceState } from '$lib/instance.ts';
 	import { Device, Router } from '$lib/native/index.ts';
-	import { Button, Confirm, Header, Row, Sheet, Switch, toast } from '$lib/ui/index.ts';
-	import { change, changeAppLock, changeCache, changeWindow, keepOf, keepOptions, keepPatch, type Keep } from '../change.ts';
-	import Choice from '../Choice.svelte';
-	import { questions } from '../question.svelte.ts';
+	import { Button, Header, Row, Sheet, Switch, toast } from '$lib/ui/index.ts';
+	import { change, changeAppLock, changeCache, changeWindow, keepOf, keepPatch, keepSearches, keepViewed, type Keep } from '../change.ts';
+	import HowLong from '../HowLong.svelte';
 	import { watchRoute } from '../route.svelte.ts';
 	import { howItWorks } from './explain.ts';
 
 	const route = watchRoute();
 	const s = $derived(settings.current);
-	const note = $derived(route.state ? howItWorks(route.state, { asYouType: s.onlineSuggestions, follows: follows.list.length }) : []);
+	const note = $derived(route.state ? howItWorks(route.state, follows.list.length) : []);
+
+	const instance = $derived.by(() => {
+		if (!route.state) return null;
+		return route.state.config?.mode === 'direct' ? t('privacy.instanceOff') : instanceState(route.state);
+	});
 
 	/** Before Android 13 the only way to hide the preview also blocks screenshots. */
 	let sdk = $state<number | null>(null);
@@ -26,56 +30,12 @@
 	});
 	const oneFlag = $derived(sdk !== null && sdk < 33);
 
-	const question = questions();
+	let choosing = $state(false);
 
 	function kept(keep: Keep): string {
 		if (keep === 'session') return t('privacy.historySession');
 		if (keep === '0') return t('privacy.historyLimit', { count: HISTORY_LIMIT });
 		return t('privacy.historyDays', { count: Number(keep), limit: HISTORY_LIMIT });
-	}
-
-	function keepHistory(on: boolean) {
-		if (on) return void change(keepPatch(s.historyDays === 0 ? '0' : (String(s.historyDays) as Keep)));
-		const off = () => change({ history: 'off' });
-		const n = history.entries.length;
-		if (n === 0) return void off();
-		question.ask({
-			title: t('privacy.stopHistory'),
-			text: t('privacy.stopHistoryText', { count: n }),
-			action: t('privacy.stopHistoryAction'),
-			run: off
-		});
-	}
-	function keepFor(keep: Keep) {
-		const run = () => change(keepPatch(keep));
-		const n = history.entries.length;
-		if (keep === 'session' && n > 0) {
-			return question.ask({
-				title: t('privacy.keepSession'),
-				text: t('privacy.keepSessionText', { count: n }),
-				action: t('privacy.keepSessionAction'),
-				run
-			});
-		}
-		const days = Number(keep);
-		const old = keep === 'session' || days === 0 ? 0 : history.entries.filter((e) => e.at < Date.now() - days * 86_400_000).length;
-		if (old === 0) return void run();
-		question.ask({
-			title: t('privacy.keepDays', { count: days }),
-			text: t('privacy.keepDaysText', { count: old }),
-			action: t('privacy.keepDaysAction'),
-			run
-		});
-	}
-	function keepSearches(on: boolean) {
-		const n = searches.list.length;
-		if (on || n === 0) return void change({ recentSearches: on });
-		question.ask({
-			title: t('privacy.stopSearches'),
-			text: t('privacy.stopSearchesText', { count: n }),
-			action: t('privacy.stopSearchesAction'),
-			run: () => change({ recentSearches: false })
-		});
 	}
 
 	// Only one change of this kind at a time: Android shows its own screen for the first two.
@@ -93,14 +53,13 @@
 	const measure = () => Router.cacheInfo().then((i) => (bytes = i.bytes), () => (bytes = 0));
 	$effect(() => void measure());
 	const size = $derived(
-		bytes === 0 ? t('privacy.loadedNone')
-		: bytes < MB ? t('privacy.loadedLittle')
-		: number(Math.round(bytes / MB), { style: 'unit', unit: 'megabyte' })
+		bytes < MB ? t('privacy.loadedLittle') : number(Math.round(bytes / MB), { style: 'unit', unit: 'megabyte' })
 	);
 	async function clearLoaded() {
+		const cleared = size;
 		try {
 			await Router.clearCache();
-			toast(t('privacy.cleared'));
+			toast(t('privacy.cleared', { size: cleared }));
 		} catch {
 			toast(t('fail.notCleared'));
 		}
@@ -129,38 +88,17 @@
 
 <Header title={t('place.privacy')} back sticky />
 <main data-screen="settings-privacy" class="set">
-	<div class="note">
-		<b>{t('privacy.local')}</b>
-		<p>{t('privacy.localText')}</p>
-	</div>
-	<div class="note" aria-live="polite">
-		<b>{t('privacy.source')}</b>
-		{#if route.failed}
-			<p>{t('privacy.sourceFailed')}</p>
-		{:else}
-			<p>{sentences(...note)}</p>
-		{/if}
-	</div>
+	<p class="lead">{t('privacy.text')}</p>
 
-	{#if route.state?.caps.browse}
-		<h2>{t('privacy.searching')}</h2>
-		<Switch
-			label={t('privacy.suggestions')}
-			sub={t('privacy.suggestionsText')}
-			checked={s.onlineSuggestions}
-			onchange={(onlineSuggestions) => change({ onlineSuggestions })}
-		/>
-	{/if}
-
-	<h2>{t('privacy.onPhone')}</h2>
+	<h2>{t('privacy.remembers')}</h2>
 	<Switch
-		label={t('privacy.history')}
-		sub={s.history === 'off' ? t('privacy.historyOff') : kept(keepOf(s))}
+		label={t('place.recent')}
+		sub={t(s.history === 'off' ? 'privacy.historyOff' : 'privacy.historyOn')}
 		checked={s.history !== 'off'}
-		onchange={keepHistory}
+		onchange={(on) => keepViewed(on ? keepPatch(String(s.historyDays) as Keep) : { history: 'off' })}
 	/>
 	{#if s.history !== 'off'}
-		<Choice label={t('privacy.howLong')} quietLabel options={keepOptions()} value={keepOf(s)} onchange={keepFor} />
+		<Row title={t('privacy.keepFor')} sub={kept(keepOf(s))} arrow onclick={() => (choosing = true)} />
 	{/if}
 	<Switch
 		label={t('privacy.searches')}
@@ -174,7 +112,9 @@
 		checked={!s.clearCacheOnStart}
 		onchange={(on) => changeCache(!on)}
 	/>
-	<Row title={t('privacy.clearLoaded')} sub={size} onclick={bytes > 0 ? clearLoaded : undefined} />
+	{#if bytes > 0}<Row title={t('privacy.clearLoaded')} sub={t('privacy.loadedSize', { size })} onclick={clearLoaded} />{/if}
+
+	<h2>{t('privacy.others')}</h2>
 	<Switch
 		label={t('privacy.lock')}
 		sub={t('privacy.lockText')}
@@ -204,26 +144,27 @@
 		/>
 	{/if}
 
+	<h2>{t('privacy.websites')}</h2>
+	<p class="lead sees" aria-live="polite">{route.failed ? t('privacy.sourceFailed') : sentences(...note)}</p>
+	<Row title={t('place.instance')} sub={instance} href="/settings/instance" />
+	{#if route.state?.caps.browse}
+		<Switch
+			label={t('privacy.suggestions')}
+			sub={t('privacy.suggestionsText')}
+			checked={s.onlineSuggestions}
+			onchange={(onlineSuggestions) => change({ onlineSuggestions })}
+		/>
+	{/if}
 	<Switch
 		label={t('privacy.askWebsite')}
 		checked={s.askBeforeOpening}
 		onchange={(askBeforeOpening) => change({ askBeforeOpening })}
 	/>
 
-	<p class="know">{t('privacy.know')}</p>
-
 	<div class="after"><Button wide onclick={() => (erase = true)}>{t('erase.everything')}</Button></div>
 </main>
 
-<Confirm
-	open={question.open}
-	title={question.last?.title ?? ''}
-	text={question.last?.text ?? ''}
-	action={question.last?.action ?? ''}
-	danger
-	onconfirm={() => question.last?.run()}
-	onclose={question.close}
-/>
+<HowLong open={choosing} onclose={() => (choosing = false)} />
 
 <Sheet open={erase} title={t('erase.title')} role="alertdialog" describedby="erase-text" onclose={() => (erase = false)}>
 	<div id="erase-text">
@@ -240,11 +181,10 @@
 </Sheet>
 
 <style>
-	.quiet {
-		color: var(--ink-2);
+	.sees {
+		padding-top: 0;
 	}
-	.know {
-		margin-top: 16px;
+	.quiet {
 		color: var(--ink-2);
 	}
 	ul {

@@ -17,7 +17,6 @@ const ONION = `http://${'a'.repeat(56)}.onion`;
 const PINTEREST: RouteConfig = { mode: 'direct' };
 const WEB = 'https://bn.opnxng.com';
 const instance = (base: string): RouteConfig => ({ mode: 'instance', base });
-const quiet = { asYouType: false, follows: 0 };
 
 beforeEach(() => fakes.reset());
 
@@ -53,14 +52,13 @@ test('the texts agree with the native code they describe', () => {
 });
 
 test('the note says who gets what', () => {
-	const note = (config: RouteConfig | null, o = quiet) => howItWorks({ config, blocked: config ? null : 'damaged' }, o).join(' ');
-	expect(note(PINTEREST)).toBe('Pictures come straight from Pinterest. Like any website, it can see your internet address and what you search for.');
+	const note = (config: RouteConfig | null, follows = 0) => howItWorks({ config, blocked: config ? null : 'damaged' }, follows).join(' ');
+	expect(note(PINTEREST)).toBe('Pictures come straight from Pinterest. Like any website, it sees your internet address and what you search for. It may guess that it is you again.');
 	expect(note(instance(WEB))).toMatch(/through bn\.opnxng\.com\. .* your searches and your internet address/);
 	expect(note(instance(ONION))).toMatch(/through a{10}….*\.onion\. .*not your internet address/);
 	expect(note(null)).toBe('The way you used before no longer works. Pictures are paused until you choose where they should come from.');
-	const on = { asYouType: true, follows: 3 };
-	expect(note(PINTEREST, on)).toMatch(/what you follow.*words you are typing/);
-	expect(note(instance(WEB), on)).not.toMatch(/follow|typ/);
+	expect(note(PINTEREST, 3)).toMatch(/what you follow/);
+	expect(note(instance(WEB), 3)).not.toMatch(/follow/);
 });
 
 test('only I2P and Tor are said to hide the address from the operator', () => {

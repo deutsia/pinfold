@@ -41,6 +41,8 @@ export interface BackupPreview {
 	kind: 'backup' | 'collection' | 'subscriptions';
 	/** Only for a collection. */
 	name: string;
+	/** When a backup was made, if the file says so. */
+	madeAt?: number;
 	counts: {
 		pins: number;
 		/** Pins that are not saved here yet. */
@@ -73,6 +75,7 @@ export function exportAll(): string {
 	if (!library.ready || !followTable.loaded || !hiddenTable.loaded || !settingsTable.loaded) throw new BackupError('not-ready');
 	const hidden = hiddenTable.entries.map((e) => e.value);
 	return fileOf('backup', library.pins.length, {
+		madeAt: Date.now(),
 		pins: library.pins,
 		collections: library.collections.map(({ board, ...c }) => c),
 		follows: followTable.entries.map((e) => e.value),
@@ -182,7 +185,8 @@ export function readBackup(text: string): BackupPreview {
 		hiddenPeople: uniqueBy(valid(file.hiddenPeople, MAX_FOLLOWS, personOf), (p) => p.username.toLowerCase()),
 		settings: carried(isObject(file.settings) ? file.settings : {})
 	};
-	return preview('backup', '', rejected, data);
+	const madeAt = numberOf(file.madeAt, Date.now());
+	return { ...preview('backup', '', rejected, data), madeAt: madeAt || undefined };
 }
 
 function carried(raw: Raw): Partial<Settings> {

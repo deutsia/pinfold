@@ -6,6 +6,7 @@
 	import { ART } from './art.ts';
 	import Button from './Button.svelte';
 	import { describe, lockedFor } from './failure.ts';
+	import { fitWords } from './fit-words.ts';
 	import Print from './Print.svelte';
 	import { toast } from './toast.svelte.ts';
 
@@ -123,7 +124,7 @@
 	</div>
 {:else if text}
 	<div class="state" role="alert">
-		<p class="type-heading">{text.title}</p>
+		<p class="type-heading" {@attach fitWords(text.title)}>{text.title}</p>
 		<p class="more">{sentences(about ?? '', text.text)}</p>
 		{#if text.remedies.length > 0}
 			<div class="actions">
@@ -144,7 +145,7 @@
 {:else if empty}
 	<div class="state" role="status">
 		{#if empty.print}<span class="print"><Print art={ART.nature} folded /></span>{/if}
-		<p class="type-heading">{empty.text}</p>
+		<p class="type-heading" {@attach fitWords(empty.text)}>{empty.text}</p>
 		{#if empty.more}<p class="more">{empty.more}</p>{/if}
 		{#if empty.action || onmore}
 			<div class="actions">

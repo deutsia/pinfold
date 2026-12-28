@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { ImageSet } from '../api/types.ts';
+	import { fitWords } from './fit-words.ts';
 	import { longPress } from './long-press.ts';
 	import Picture from './Picture.svelte';
 
@@ -11,11 +12,13 @@
 		/** Up to three: one large, two small. An address or the pictures of a pin. */
 		covers: (Cover | null)[];
 		href: string;
+		/** Stands alone in its row, so it needs larger pictures. */
+		wide?: boolean;
 		onclick?: (e: MouseEvent) => void;
 		/** For a long press. */
 		onmenu?: () => void;
 	}
-	let { name, sub, covers, href, onclick, onmenu }: Props = $props();
+	let { name, sub, covers, href, wide = false, onclick, onmenu }: Props = $props();
 
 	const shown = $derived(covers.filter((c): c is Cover => c !== null).slice(0, 3));
 	const slots = $derived(shown.length === 1 ? shown : [0, 1, 2].map((i) => shown[i] ?? null));
@@ -27,12 +30,12 @@
 	<span class={['covers', { one: shown.length === 1 }]}>
 		{#each slots as c, i (i)}
 			<span>
-				{#if c}<Picture set={asSet(c.image)} color={c.color} width={i === 0 ? 100 : 70} quiet />{/if}
+				{#if c}<Picture set={asSet(c.image)} color={c.color} width={(i === 0 ? 100 : 70) * (wide ? 2 : 1)} quiet />{/if}
 			</span>
 		{/each}
 	</span>
-	<span class="type-label name"><bdi>{name}</bdi></span>
-	{#if sub}<span class="type-small sub">{sub}</span>{/if}
+	<span class="type-label name" {@attach fitWords(name)}><bdi>{name}</bdi></span>
+	{#if sub}<span class="type-small sub" {@attach fitWords(sub)}>{sub}</span>{/if}
 </a>
 
 <style>
@@ -67,6 +70,12 @@
 	}
 	.one > span:first-child {
 		grid-column: 1 / 3;
+	}
+	/* A tile as wide as the screen, where large text leaves room for only one. */
+	@container tile (min-width: 240px) {
+		.covers {
+			aspect-ratio: 2;
+		}
 	}
 	.name,
 	.sub {

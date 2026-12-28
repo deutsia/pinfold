@@ -9,16 +9,14 @@
 		value: T;
 		/** The words show `value`, so they only move when the choice was really stored. */
 		onchange: (value: T) => void;
-		/** The label is only for screen readers. */
-		quietLabel?: boolean;
 	}
-	let { label, sub, options, value, onchange, quietLabel = false }: Props = $props();
+	let { label, sub, options, value, onchange }: Props = $props();
 	const uid = $props.id();
 	const known = $derived(options.some((o) => o.value === value));
 </script>
 
 <div class="choice">
-	<div class={{ 'only-spoken': quietLabel }}>
+	<div>
 		<span class="type-body" id="{uid}-label">{label}</span>
 		{#if sub}<span class="type-small sub" id="{uid}-sub">{sub}</span>{/if}
 	</div>
@@ -48,9 +46,6 @@
 <style>
 	.choice {
 		padding-top: 12px;
-	}
-	.choice:has(> .only-spoken) {
-		padding-top: 0;
 	}
 	.sub {
 		display: block;

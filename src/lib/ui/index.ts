@@ -29,6 +29,7 @@ export { default as TopicTile } from './TopicTile.svelte';
 export { default as TwoLines } from './TwoLines.svelte';
 export { default as WordButton } from './WordButton.svelte';
 export { describe, type FailureText } from './failure.ts';
+export { fitWords } from './fit-words.ts';
 export { toggleFollow } from './follow.ts';
 export { haptic } from './haptic.ts';
 export type { IconName } from './icons.ts';

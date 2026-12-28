@@ -38,6 +38,8 @@ export interface Settings {
 	instance: string;
 	/** Addresses the user typed that worked, to pick from. The newest is first. */
 	instances: string[];
+	/** When a backup was last saved from this phone. 0 before the first one. */
+	lastBackup: number;
 	onboarded: boolean;
 }
 export type SaveResult = { ok: true } | { ok: false; reason: 'full' | 'error' };

@@ -11,19 +11,6 @@
 	line-height: calc(1.5rem * var(--tall));
 	font-weight: 650;
 }
-.set .note {
-	margin-top: 4px;
-	padding: 14px 16px;
-	border-radius: 10px;
-	background: var(--sunk);
-}
-.set .note + .note {
-	margin-top: 12px;
-}
-.set .note b {
-	display: block;
-	font-weight: 650;
-}
 .set .lead {
 	padding-block: 4px 8px;
 	color: var(--ink-2);

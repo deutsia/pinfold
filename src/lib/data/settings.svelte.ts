@@ -25,6 +25,7 @@ export const DEFAULTS: Settings = {
 	clearCacheOnStart: true,
 	instance: '',
 	instances: [],
+	lastBackup: 0,
 	onboarded: false
 };
 
@@ -47,6 +48,7 @@ export function validSettings(raw: Record<string, unknown>): Partial<Settings> {
 		if (choices) return choices.includes(value);
 		if (key === 'instance') return isAddress(value);
 		if (key === 'instances') return Array.isArray(value) && value.length <= MAX_INSTANCES && value.every(isAddress);
+		if (key === 'lastBackup') return Number.isSafeInteger(value) && (value as number) >= 0;
 		return typeof value === 'boolean';
 	});
 	return Object.fromEntries(good) as Partial<Settings>;

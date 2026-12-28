@@ -89,6 +89,44 @@ test('history keep survives a restart and leaves the disk when it is turned off'
 	expect(viewed(next)).toEqual([]);
 });
 
+test('what leaves the history when it is cleared, turned off or kept for less can come back', async () => {
+	await app.history.setMode('keep');
+	vi.useFakeTimers({ now: Date.now() - 10 * 86_400_000, toFake: ['Date'] });
+	await app.history.add(pin(1));
+	vi.useRealTimers();
+	await app.history.add(pin(2));
+
+	const less = await app.history.keep({ history: 'keep', historyDays: 7 });
+	expect([less.gone, viewed()]).toEqual([1, ['1002']]);
+	await app.history.add(pin(3));
+	expect(less.possible()).toBe(true);
+	expect(await less.undo()).toEqual({ ok: true });
+	expect([app.settings.current.historyDays, viewed(), disk('history').length]).toEqual([30, ['1003', '1002', '1001'], 3]);
+
+	const off = await app.history.keep({ history: 'off' });
+	expect([off.gone, viewed(), disk('history')]).toEqual([3, [], []]);
+	await off.undo();
+	expect(viewed(await app.restart())).toEqual(['1003', '1002', '1001']);
+});
+
+test('a later choice about the history wins over Undo', async () => {
+	await app.history.setMode('keep');
+	await app.history.add(pin(1));
+	const cleared = await app.history.clear();
+	expect([cleared.gone, disk('history')]).toEqual([1, []]);
+	await app.history.keep({ history: 'off' });
+	expect(cleared.possible()).toBe(false);
+	await cleared.undo();
+	expect([viewed(), disk('history')]).toEqual([[], []]);
+
+	// Kept only until the app closes: Undo must not write it down.
+	await app.history.setMode('session');
+	await app.history.add(pin(2));
+	const again = await app.history.clear();
+	await again.undo();
+	expect([viewed(), disk('history')]).toEqual([['1002'], []]);
+});
+
 test('history follows its limits, also at start', async () => {
 	await app.settings.set({ history: 'keep', historyDays: 7 });
 	vi.useFakeTimers({ now: Date.now() - 10 * 86_400_000, toFake: ['Date'] });

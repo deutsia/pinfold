@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '$lib/i18n/index.svelte.ts';
+	import { pieces, t } from '$lib/i18n/index.svelte.ts';
 	import type { Settings } from '$lib/data/model.ts';
 	import { ACCENTS, Icon } from '$lib/ui/index.ts';
 	import { radioKeys } from './radio.ts';
@@ -9,13 +9,16 @@
 </script>
 
 <div class="accents">
-	<span class="type-body" id={uid}>{t('settings.color')}</span>
+	<!-- The six names would not fit under the colors, so only the chosen one is written out. -->
+	<span class="type-body" aria-hidden="true">{#each pieces('settings.colorIs') as piece, i (i)}{#if piece.place}<span class="name">{t(`color.${value}`)}</span>{:else}{piece.text}{/if}{/each}</span>
+	<span class="only-spoken" id={uid}>{t('settings.color')}</span>
 	<div class="swatches" role="radiogroup" tabindex="-1" aria-labelledby={uid} onkeydown={radioKeys}>
 		{#each ACCENTS as a (a.key)}
 			<button
 				type="button"
 				role="radio"
 				aria-checked={a.key === value}
+				aria-label={t(`color.${a.key}`)}
 				tabindex={a.key === value ? 0 : -1}
 				style:--light={a.light}
 				style:--dark={a.dark}
@@ -23,7 +26,6 @@
 			>
 				<!-- The chosen one is folded, like a saved picture. -->
 				<span class="swatch">{#if a.key === value}<Icon name="check" size={20} />{/if}</span>
-				<span class="type-small name">{t(`color.${a.key}`)}</span>
 			</button>
 		{/each}
 	</div>
@@ -34,22 +36,19 @@
 		padding-block: 12px;
 	}
 	.swatches {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(max(48px, 2.95rem), 1fr));
-		gap: 8px 4px;
-		margin-top: 8px;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin: 6px -2px 0;
 		outline: none;
 	}
 	button {
 		--colour: var(--light);
 		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		justify-items: center;
-		gap: 4px;
-		min-width: 48px;
-		min-height: 48px;
+		place-items: center;
+		width: 48px;
+		height: 48px;
 		border-radius: 10px;
-		color: var(--ink-2);
 		cursor: pointer;
 	}
 	:global(:root[data-theme='dark']) button,
@@ -72,15 +71,7 @@
 		color: var(--on-accent);
 	}
 	.name {
-		max-width: 100%;
-		text-align: center;
-		overflow-wrap: anywhere;
-	}
-	[aria-checked='true'] {
-		color: var(--ink);
-	}
-	[aria-checked='true'] .name {
-		font-weight: 650;
+		color: var(--ink-2);
 	}
 	[aria-checked='true'] .swatch {
 		clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);

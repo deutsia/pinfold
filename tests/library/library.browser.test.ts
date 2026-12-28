@@ -47,7 +47,7 @@ test('a new collection appears in the library, taken names are refused, a full p
 	await page.getByText('Nothing in Garden yet.').waitFor();
 	await page.goBack();
 	await page.getByRole('link', { name: 'Garden' }).waitFor();
-	expect(await page.locator('main li a').nth(1).innerText()).toContain('Garden');
+	expect(await page.locator('main li a').first().innerText()).toContain('Garden');
 	expect(problems).toEqual([]);
 	await close();
 });
@@ -268,14 +268,16 @@ test('rename, share, and delete with undo', async () => {
 	await closed(page);
 
 	await button(page, 'More for this collection').click();
-	await button(page, /^Share link/).click();
+	await button(page, /^Share/).click();
+	await page.getByRole('dialog', { name: 'Share Cooking' }).getByRole('button', { name: /^Send a link/ }).click();
 	const shared = () => page.evaluate(() => window.__pinfold.device.calls.filter((c) => c.method === 'shareText').map((c) => (c.args as { text: string }).text));
 	await expect.poll(async () => (await shared()).length).toBe(1);
 	expect((await shared())[0]).toMatch(/^https:\/\/pinfold\.deutsia\.com\/#[\w-]{22}$/);
 	await closed(page);
 
 	await button(page, 'More for this collection').click();
-	await button(page, /^Share as a file/).click();
+	await button(page, /^Share/).click();
+	await button(page, /^Send a file/).click();
 	await expect.poll(() => page.evaluate(() => window.__pinfold.device.calls.filter((c) => c.method === 'shareFile').length)).toBe(1);
 	await closed(page);
 
@@ -353,11 +355,11 @@ test('search looks on the phone only and survives going to a pin and back', asyn
 	await close();
 });
 
-test('recently viewed: off records nothing until it is turned on; clearing asks; day names stay in sight', async () => {
+test('recently viewed: off records nothing until it is turned on; clearing can be undone; day names stay in sight', async () => {
 	const off = await open('/library/recent');
-	await off.page.getByText('Want to find pictures again?').waitFor();
+	await off.page.getByRole('heading', { name: 'Recently viewed is off' }).waitFor();
 	await button(off.page, 'Turn on').click();
-	await off.page.getByText('Pictures you open appear here.').waitFor();
+	await off.page.getByText('Pictures you open from now on appear here. Kept for 30 days, on this phone.').waitFor();
 	expect(await off.page.evaluate(() => window.__pinfold.store.dump().setting.history)).toBe('"keep"');
 	await off.close();
 
@@ -385,15 +387,53 @@ test('recently viewed: off records nothing until it is turned on; clearing asks;
 	await message(page).getByText('Removed from Recently viewed').waitFor();
 	expect(await stored(page, 'history')).toHaveLength(199);
 	await page.getByRole('button', { name: 'Clear', exact: true }).click();
-	await button(page, 'Cancel').click();
-	await closed(page);
-	expect(await stored(page, 'history')).toHaveLength(199);
-	await page.getByRole('button', { name: 'Clear', exact: true }).click();
-	await button(page, 'Clear the list').click();
-	await page.getByText('Pictures you open appear here.').waitFor();
+	await page.getByRole('heading', { name: "It's on" }).waitFor();
 	expect(await stored(page, 'history')).toEqual([]);
+	await button(page, 'Undo').click();
+	await page.getByRole('heading', { name: 'Yesterday' }).waitFor({ state: 'attached' });
+	expect(await stored(page, 'history')).toHaveLength(199);
+	await button(page, 'Change how long they are kept').click();
+	await button(page, 'Turn off Recently viewed').click();
+	await page.getByRole('heading', { name: 'Recently viewed is off' }).waitFor();
+	expect(await stored(page, 'history')).toEqual([]);
+	await closed(page);
+	await page.getByRole('navigation').getByRole('button', { name: 'Library' }).click();
+	await page.getByRole('link', { name: /^Recently viewed\s*Off/ }).waitFor();
 	expect(await stored(page, 'pin')).toHaveLength(248);
 	expect(problems).toEqual([]);
+	await close();
+});
+
+test('a long word in a title gets smaller instead of breaking', async () => {
+	const { page, close } = await open('/library', mockLibrary, { locale: 'fr-FR', textScale: 2 });
+	const lines = () => page.locator('h1').evaluate((h) => {
+		const words = document.createRange();
+		words.selectNodeContents(h);
+		return new Set([...words.getClientRects()].map((r) => Math.round(r.top))).size;
+	});
+	await page.getByRole('heading', { level: 1, name: 'Bibliothèque' }).waitFor();
+	await expect.poll(lines).toBe(1);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+	await close();
+});
+
+test('a shared link opens at once; when it is gone there is nothing to try again', async () => {
+	const link = `https://pinfold.deutsia.com/#${'a'.repeat(22)}`;
+	const { page, close } = await open('/import');
+	const answer = (status: number) => page.evaluate((status) => { window.__pinfold.router.handler = () => ({ status, body: '' }); }, status);
+	const get = async () => {
+		await page.getByLabel('Link or code').fill(link);
+		await button(page, 'Continue').click();
+	};
+	await answer(404);
+	await get();
+	await page.getByText('This collection is no longer there. Ask for a new link.').waitFor();
+	expect(await button(page, 'Try again').count()).toBe(0);
+	await button(page, 'Go back').last().click();
+	await answer(500);
+	await get();
+	await page.getByText("The collection can't be loaded right now.").waitFor();
+	await button(page, 'Try again').waitFor();
 	await close();
 });
 
@@ -409,21 +449,22 @@ test('hidden pins and people still show in the library', async () => {
 
 test('a file is shown before anything is saved or sent, and lands in the library once', async () => {
 	const { page, problems, close } = await open('/library');
-	await go(page, 'Import');
+	await go(page, 'Backup and import');
 	await page.evaluate((t) => (window.__pinfold.device.importText = t), collectionFile(60, 'Kitchen'));
-	await button(page, 'Choose a file').click();
-	await page.getByText('60 pictures, 12 of them new to your library.').waitFor();
-	expect(await page.getByLabel('Name of the collection').inputValue()).toBe('Kitchen 2');
+	await button(page, 'Open a shared file').click();
+	await page.getByRole('heading', { name: 'Kitchen', exact: true }).waitFor();
+	await page.getByText('60 pictures', { exact: true }).waitFor();
+	const sent = () => page.evaluate(() => [window.__pinfold.router.requests, window.__pinfold.router.prefetched].flat().length);
 	expect(await page.locator('main img').count()).toBe(0);
 	expect(await stored(page, 'collection')).toHaveLength(5);
-	expect(await page.evaluate(() => [window.__pinfold.router.requests, window.__pinfold.router.prefetched].flat())).toEqual([]);
+	expect(await sent()).toBe(0);
 
 	await page.evaluate(() => (window.__pinfold.store.failWrites = 'STORAGE_FULL'));
-	await button(page, 'Save the collection').click();
+	await button(page, 'Save to Library').click();
 	await message(page).getByText("Not saved. The phone's storage is full.").waitFor();
 	expect(await stored(page, 'pin')).toHaveLength(248);
 	await page.evaluate(() => (window.__pinfold.store.failWrites = null));
-	await button(page, 'Save the collection').click();
+	await button(page, 'Save to Library').click();
 	await page.getByRole('heading', { name: 'Kitchen 2' }).waitFor();
 	expect(await stored(page, 'pin')).toHaveLength(260);
 	await page.goBack();
@@ -433,19 +474,80 @@ test('a file is shown before anything is saved or sent, and lands in the library
 	await close();
 });
 
-test('a backup says what is in it, and its look is only taken when wanted', async () => {
-	const { page, close } = await open('/import');
+test('a shared collection can be looked at, and going back from a picture finds it again', async () => {
+	const { page, problems, close } = await open('/library');
+	await go(page, 'Backup and import');
+	await page.evaluate((t) => (window.__pinfold.device.importText = t), collectionFile(60, 'Kitchen'));
+	await button(page, 'Open a shared file').click();
+	await page.getByText('They load from Pinterest.').waitFor();
+	await button(page, 'Show pictures').click();
+	await page.locator('main img').first().waitFor();
+	await page.evaluate(() => scrollTo(0, 1500));
+	await page.waitForTimeout(200);
+	await page.locator('main li a').nth(8).evaluate((a) => (a as HTMLElement).click());
+	await expect.poll(() => path(page)).toMatch(/^\/pin\//);
+	await page.goBack();
+	await page.getByRole('heading', { name: 'Kitchen', exact: true }).waitFor();
+	await expect.poll(() => page.evaluate(() => scrollY)).toBe(1500);
+	expect(await stored(page, 'collection')).toHaveLength(5);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('a link is not offered where it cannot work, and the reason is there', async () => {
+	const seed = { ...seedOf(mockLibrary), route: { config: { mode: 'instance' as const, base: 'https://pins.example.org', images: 'query' as const } } };
+	const { page, close } = await app.open(`/library/${collectionKey(0)}`, { seed });
+	const link = button(page, /^Send a link/);
+	await button(page, 'More for this collection').click();
+	await button(page, /^Share/).click();
+	await expect.poll(() => link.innerText()).toContain("Doesn't work while a Binternet instance is on");
+	expect(await link.isDisabled()).toBe(true);
+	expect(await button(page, /^Send a file/).isDisabled()).toBe(false);
+	expect(await page.getByText('an encrypted copy goes to').count()).toBe(0);
+	await close();
+
+	const direct = await open(`/library/${collectionKey(0)}`);
+	await button(direct.page, 'More for this collection').click();
+	await button(direct.page, /^Share/).click();
+	await button(direct.page, /^Send a link/).waitFor();
+	expect(await button(direct.page, /^Send a link/).isDisabled()).toBe(false);
+	await direct.page.context().setOffline(true);
+	await expect.poll(() => button(direct.page, /^Send a link/).innerText()).toContain('Needs an internet connection');
+	await direct.close();
+});
+
+test('a backup says what is in it, and its settings are only taken when wanted', async () => {
+	const settings = async (use: boolean) => {
+		const { page, close } = await open('/import');
+		await page.evaluate((t) => (window.__pinfold.device.importText = t), backupFile());
+		await button(page, 'Restore a backup').click();
+		await page.getByRole('heading', { name: 'Your backup' }).waitFor();
+		await page.getByText('Made on October 3').waitFor();
+		expect((await page.locator('dl').innerText()).replace(/\n+/g, ' ')).toBe('Pictures 60, 52 new Collections 1 Followed 1 Hidden people 1');
+		await page.getByText("1 entry couldn't be read and will be left out.").waitFor();
+		await page.getByText('Theme: Dark, Color: Sea, Picture size: Large, Show products: Off').waitFor();
+		if (use) await page.getByRole('switch').click();
+		await button(page, 'Add to my library').click();
+		await message(page).getByText('Backup added, with 52 new pictures').waitFor();
+		await page.getByRole('link', { name: 'Garden' }).waitFor();
+		const dump = await page.evaluate(() => window.__pinfold.store.dump());
+		expect(Object.keys(dump.pin)).toHaveLength(300);
+		await close();
+		return dump.setting;
+	};
+	expect(await settings(false)).toEqual({});
+	expect(await settings(true)).toMatchObject({ theme: '"dark"', accent: '"sea"', tileSize: '"large"', hideShopping: 'true' });
+});
+
+test('an empty library offers a backup from another phone first, with its settings', async () => {
+	const { page, close } = await open('/library', {});
+	await page.getByRole('link', { name: /Bring back what you saved on another phone/ }).click();
 	await page.evaluate((t) => (window.__pinfold.device.importText = t), backupFile());
-	await button(page, 'Choose a file').click();
-	await page.getByRole('heading', { name: 'Your backup' }).waitFor();
-	expect((await page.locator('dl').innerText()).replace(/\n+/g, ' ')).toBe('Pictures 60, 52 new Collections 1 Followed 1 Hidden people 1');
-	await page.getByText("1 entry couldn't be read and will be left out.").waitFor();
-	await page.getByRole('switch').click();
+	expect(await button(page, 'Make a backup').count()).toBe(0);
+	await button(page, 'Restore a backup').click();
+	expect(await page.getByRole('switch').getAttribute('aria-checked')).toBe('true');
 	await button(page, 'Add to my library').click();
-	await page.getByRole('link', { name: 'Garden' }).waitFor();
-	const dump = await page.evaluate(() => window.__pinfold.store.dump());
-	expect(Object.keys(dump.pin)).toHaveLength(300);
-	expect(dump.setting).toEqual({});
+	await message(page).getByText('Your library is back').waitFor();
 	await close();
 });
 
@@ -457,11 +559,11 @@ test('a code from outside asks before each request, and the way back does not im
 	await page.waitForTimeout(200);
 	expect(await requests()).toEqual([]);
 	await button(page, 'Look for it').click();
-	await button(page, 'Save 2 pictures').waitFor();
+	await page.getByText('2 pictures, shared with you').waitFor();
 	expect(await requests()).toEqual(['legacy-share', 'api', 'api']);
 	expect(await stored(page, 'collection')).toHaveLength(5);
-	await button(page, 'Save 2 pictures').click();
-	await page.getByRole('heading', { name: 'Shared collage' }).waitFor();
+	await button(page, 'Save to Library').click();
+	await message(page).getByText('Shared collage is in your library').waitFor();
 	expect(await stored(page, 'collection')).toHaveLength(6);
 	expect(problems).toEqual([]);
 	await close();
@@ -503,8 +605,7 @@ test('pins of an old code: refused, unreadable and gone pins are told apart, not
 	await page.getByText("Pinfold couldn't read what Pinterest sent.").waitFor();
 	await answer(0);
 	await button(page, 'Try again').click();
-	await button(page, 'Save 3 pictures').waitFor();
-	await page.getByText('Found 3 of 4 pictures.').waitFor();
+	await page.getByText('3 pictures, shared with you').waitFor();
 	await page.getByText("1 entry couldn't be read and will be left out.").waitFor();
 	await close();
 });

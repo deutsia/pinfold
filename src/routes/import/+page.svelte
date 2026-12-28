@@ -10,7 +10,7 @@
 	const incoming = $derived([...page.url.searchParams.values()][0] ?? '');
 </script>
 
-<svelte:head><title>{t('place.import')}</title></svelte:head>
+<svelte:head><title>{t('place.backup')}</title></svelte:head>
 
 {#key incoming}
 	<ImportScreen {incoming} />

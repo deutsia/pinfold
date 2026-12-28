@@ -6,7 +6,7 @@
 	import { hidden } from '$lib/data/hidden.svelte.ts';
 	import { passPerson } from '$lib/passed.ts';
 	import { personPath } from '$lib/paths.ts';
-	import { FollowButton, PinGrid, PullRefresh, State, TabRow } from '$lib/ui/index.ts';
+	import { fitWords, FollowButton, PinGrid, PullRefresh, State, TabRow } from '$lib/ui/index.ts';
 	import Clamped from '../../Clamped.svelte';
 	import Face from '../../Face.svelte';
 	import HiddenNotice from '../../HiddenNotice.svelte';
@@ -66,7 +66,7 @@
 	<main data-screen="board">
 		<div class="head">
 			{#if model.name !== null}
-				<h1 class="type-title" bind:this={heading}><bdi>{model.name}</bdi></h1>
+				<h1 class="type-title" bind:this={heading} {@attach fitWords(model.name)}><bdi>{model.name}</bdi></h1>
 			{:else}
 				<h1 class="only-spoken">{t('place.board')}</h1>
 			{/if}

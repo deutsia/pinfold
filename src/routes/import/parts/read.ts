@@ -10,7 +10,14 @@ import { nativeText } from '$lib/ui/index.ts';
 export type Found = { kind: 'file'; preview: BackupPreview } | { kind: 'share'; share: LegacyShare };
 
 /** Its message is shown as it is. */
-export class ImportProblem extends Error {}
+export class ImportProblem extends Error {
+	/** It may work a little later. */
+	readonly passing: boolean;
+	constructor(message: string, passing = false) {
+		super(message);
+		this.passing = passing;
+	}
+}
 
 const FILE_TEXT = {
 	'not-ready': 'import.notReady', 'not-found': 'import.notFound', 'too-large': 'import.tooLarge',
@@ -69,11 +76,11 @@ export async function getShared(key: string, signal: AbortSignal): Promise<Backu
 	try {
 		reply = await send('share', await shareAddress(key), signal);
 	} catch (e) {
-		if (e instanceof ApiError && (e.kind === 'refused' || e.kind === 'unreadable' || e.kind === 'route-down')) throw new ImportProblem(t('import.sharedDown'));
+		if (e instanceof ApiError && (e.kind === 'refused' || e.kind === 'unreadable' || e.kind === 'route-down')) throw new ImportProblem(t('import.sharedDown'), true);
 		throw e;
 	}
 	if (reply.status === 404) throw new ImportProblem(t('import.sharedGone'));
-	if (reply.status !== 200) throw new ImportProblem(t('import.sharedDown'));
+	if (reply.status !== 200) throw new ImportProblem(t('import.sharedDown'), true);
 	try {
 		const preview = readBackup(await unpack(key, reply.body, LIMITS.collection.bytes));
 		if (preview.kind === 'collection') return preview;

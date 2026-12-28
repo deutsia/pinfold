@@ -4,6 +4,7 @@
 
 <script lang="ts">
 	import { t } from '../i18n/index.svelte.ts';
+	import { fitWords } from './fit-words.ts';
 	import Icon from './Icon.svelte';
 
 	/** onselect is also called for the active place: go to its root, then to the top. */
@@ -28,7 +29,7 @@
 	{#each places as p (p.key)}
 		<button type="button" aria-current={p.key === active ? 'page' : undefined} onclick={() => onselect(p.key)}>
 			<Icon name={p.key} />
-			<span class="type-tiny">{p.label}</span>
+			<span class="type-tiny" {@attach fitWords(p.label)}>{p.label}</span>
 		</button>
 	{/each}
 </nav>
@@ -63,6 +64,7 @@
 		border-radius: 10px;
 	}
 	span {
+		max-width: 100%;
 		/* One line each, also at 200% text. */
 		font-size: min(0.8125rem, 22px);
 		line-height: calc(1.25 * var(--tall));

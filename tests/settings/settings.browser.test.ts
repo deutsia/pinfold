@@ -65,7 +65,7 @@ async function open(path: string, route: Route = {}, store: Op[] = [], options: 
 		o.page.getByRole(role, { name, exact: typeof name === 'string' }).click();
 	return { ...o, stored, calls, says, click };
 }
-const note = (page: Page) => page.locator('.note').last().innerText();
+const note = (page: Page) => page.locator('.sees').innerText();
 const I2P = { config: { mode: 'instance', base: 'http://name.i2p' } } satisfies Route;
 const INSTANCE = '/settings/instance';
 /** The rows with a check. */
@@ -245,46 +245,54 @@ test('radio groups work with the arrow keys', async () => {
 	await close();
 });
 
-test('history and searches: off deletes, but asks first; shorter keeps the newer ones', async () => {
-	const { page, click, stored, close } = await open('/settings/privacy', {}, FULL);
-	const kept = () => page.evaluate(() => Object.keys(window.__pinfold.store.dump().history).length);
+test('Recently viewed and searches: off and shorter work at once and can be undone', async () => {
+	const { page, click, says, stored, close } = await open('/settings/privacy', {}, FULL);
+	const count = (ns: 'history' | 'recent') => page.evaluate((ns) => Object.keys(window.__pinfold.store.dump()[ns]).length, ns);
+	const kept = () => count('history');
+	const undo = () => page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
+	const closed = () => page.locator('[role=dialog], [role=alertdialog]').waitFor({ state: 'detached' });
+	const choose = async (name: string) => {
+		await click(/^How long/);
+		await page.getByRole('dialog', { name: 'How long to keep them' }).getByRole('button', { name, exact: true }).click();
+	};
+	await choose('7 days');
+	await says('Removed from Recently viewed');
+	expect([await kept(), await stored('historyDays')]).toEqual([2, 7]);
+	await undo();
+	await expect.poll(kept).toBe(3);
+	expect(await stored('historyDays')).toBe(30);
+	await closed();
+
+	// What goes when the app closes can't be brought back then, so this one asks.
 	const sheet = page.getByRole('alertdialog');
-	await click('7 days', 'radio');
-	expect(await sheet.innerText()).toMatch(/1 older picture/);
-	await sheet.getByRole('button', { name: 'Delete older history' }).click();
-	await expect.poll(kept).toBe(2);
-	expect(await stored('historyDays')).toBe(7);
-
-	await sheet.waitFor({ state: 'detached' });
-	await click('Until closed', 'radio');
-	expect(await sheet.innerText()).toMatch(/2 pictures in Recently viewed are forgotten when Pinfold closes/);
+	await choose('Until Pinfold closes');
+	expect(await sheet.innerText()).toMatch(/3 pictures in Recently viewed are forgotten when Pinfold closes/);
 	await sheet.getByRole('button', { name: 'Cancel' }).click();
-	expect([await kept(), await stored('history')]).toEqual([2, 'keep']);
-	await sheet.waitFor({ state: 'detached' });
-	await click('Until closed', 'radio');
-	await sheet.getByRole('button', { name: 'Delete history on closing' }).click();
+	expect([await kept(), await stored('history')]).toEqual([3, 'keep']);
+	await closed();
+	await choose('Until Pinfold closes');
+	await sheet.getByRole('button', { name: 'Forget them on closing' }).click();
 	await expect.poll(kept).toBe(0);
-	await sheet.waitFor({ state: 'detached' });
+	await closed();
 	// They are still there until the app closes.
-	await click('7 days', 'radio');
-	await expect.poll(kept).toBe(2);
+	await choose('30 days');
+	await expect.poll(kept).toBe(3);
+	await closed();
 
-	// At once, while the first question is still sliding away: the second one must work all the same.
-	await click('Keep viewing history', 'switch');
-	await page.getByRole('alertdialog', { name: 'Stop keeping history?' }).getByRole('button', { name: 'Cancel' }).click();
-	expect(await kept()).toBe(2);
-	await expect.poll(() => sheet.count()).toBe(0);
-	await click('Keep viewing history', 'switch');
-	await sheet.getByRole('button', { name: 'Stop and delete history' }).click();
-	await expect.poll(kept).toBe(0);
-	expect(await stored('history')).toBe('off');
-	await page.getByText('Find pictures you opened again').waitFor();
-	await sheet.waitFor({ state: 'detached' });
+	await click('Recently viewed', 'switch');
+	await says('Recently viewed is off and cleared');
+	expect([await kept(), await stored('history')]).toEqual([0, 'off']);
+	await page.getByText("Pictures you open aren't listed").waitFor();
+	await undo();
+	await expect.poll(kept).toBe(3);
+	expect(await stored('history')).toBe('keep');
 
-	await click('Keep recent searches', 'switch');
-	await sheet.getByRole('button', { name: 'Stop and delete searches' }).click();
-	await expect.poll(() => page.evaluate(() => Object.keys(window.__pinfold.store.dump().recent).length)).toBe(0);
+	await click('Recent searches', 'switch');
+	await expect.poll(() => count('recent')).toBe(0);
 	expect(await stored('recentSearches')).toBe(false);
+	await undo();
+	await expect.poll(() => count('recent')).toBe(2);
+	expect(await stored('recentSearches')).toBe(true);
 	await close();
 });
 
@@ -319,7 +327,7 @@ test('erase lists what goes and asks once; a failure is told', async () => {
 	const { page, click, says, calls, close } = await open('/settings/privacy', {}, FULL);
 	await click('Erase everything');
 	const sheet = page.getByRole('alertdialog');
-	expect(await sheet.innerText()).toMatch(/collections[\s\S]*History[\s\S]*instance[\s\S]*gallery/);
+	expect(await sheet.innerText()).toMatch(/collections[\s\S]*Recently viewed[\s\S]*instance[\s\S]*gallery/);
 	expect(await calls('eraseAll')).toEqual([]);
 	await page.evaluate(() => (window.__pinfold.device.failWith = 'IO'));
 	await sheet.getByRole('button', { name: 'Erase everything' }).click();
@@ -354,7 +362,7 @@ test('AI pictures are off and products on until the user changes that; an instan
 	const { page, click, stored, close } = await open('/settings');
 	const on = (name: string) => page.getByRole('switch', { name }).getAttribute('aria-checked');
 	expect([await on('Show AI pictures'), await on('Show products')]).toEqual(['false', 'true']);
-	expect(await page.getByText(/^Your instance/).count()).toBe(0);
+	expect(await page.getByText(/always show while an instance is on/).count()).toBe(0);
 	await click('Show AI pictures', 'switch');
 	await expect.poll(() => stored('hideAi')).toBe(false);
 	await click('Show products', 'switch');
@@ -362,21 +370,26 @@ test('AI pictures are off and products on until the user changes that; an instan
 	expect([await on('Show AI pictures'), await on('Show products')]).toEqual(['true', 'false']);
 	await close();
 	const other = await open('/settings', I2P);
-	await other.page.getByText(/^Your instance doesn't pass on these labels/).waitFor();
+	await other.page.getByText(/always show while an instance is on/).waitFor();
+	expect(await other.page.getByRole('switch', { name: 'Show products' }).count()).toBe(0);
 	await other.close();
 });
 
-test('a backup is saved, and opening one leads to the import screen', async () => {
-	const { page, click, says, calls, close } = await open('/settings', {}, FULL);
-	await click(/^Save a backup/);
-	await says('File saved');
+test('a backup is made on the page that also opens one, and its day is shown', async () => {
+	const { page, click, says, stored, calls, close } = await open('/settings', {}, FULL);
+	await click(/^Backup and import\s*No backup yet/, 'link');
+	await click('Make a backup');
+	await says('Backup saved');
 	const [{ name, text }] = (await calls('exportFile')) as { name: string; text: string }[];
 	expect(name).toMatch(/^pinfold-backup-.*\.pinfold\.json$/);
-
-	expect(Object.keys(JSON.parse(text))).toContain('pins');
-	// Opening one is the same screen as for shared collections, see tests/library and tests/e2e.
-	await click(/^Import/, 'link');
-	await page.getByRole('button', { name: 'Choose a file' }).waitFor();
+	expect(Object.keys(JSON.parse(text))).toEqual(expect.arrayContaining(['madeAt', 'pins']));
+	expect(JSON.parse(text).settings).not.toHaveProperty('lastBackup');
+	expect(await stored('lastBackup')).toBeGreaterThan(Date.now() - DAY);
+	await page.getByText('Last backup: today').waitFor();
+	await click('Send a copy');
+	await expect.poll(async () => (await calls('shareFile')).length).toBe(1);
+	// Opening one is the same page, see tests/library and tests/e2e.
+	await page.getByRole('button', { name: 'Restore a backup' }).waitFor();
 	await close();
 });
 
@@ -384,14 +397,15 @@ test('loaded pictures: one switch keeps them, one tap clears them', async () => 
 	const { page, click, says, stored, close } = await open('/settings');
 	await page.evaluate(() => (window.__pinfold.router.cacheBytes = 12 * 1024 * 1024));
 	await click(/^Privacy/, 'link');
-	const box = page.getByRole('switch', { name: 'Keep pictures between visits' });
+	const box = page.getByRole('switch', { name: 'Keep pictures you browsed' });
 	expect(await box.getAttribute('aria-checked')).toBe('false');
 	await box.click();
 	await expect.poll(() => stored('clearCacheOnStart')).toBe(false);
-	await page.getByText('12 MB').waitFor();
-	await click(/^Clear them now/);
-	await says('Cleared');
-	await page.getByText('None yet').waitFor();
+	await page.getByText('12 MB. What you saved stays.').waitFor();
+	await click(/^Clear browsed pictures/);
+	await says('12 MB cleared. What you saved is still here.');
+	// Nothing is left to clear.
+	await expect.poll(() => page.getByRole('button', { name: /^Clear browsed pictures/ }).count()).toBe(0);
 	await close();
 });
 

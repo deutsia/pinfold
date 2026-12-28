@@ -3,7 +3,7 @@
 	import { startAtHome } from '$lib/app/moves.svelte.ts';
 	import { followTopic, follows } from '$lib/data/follows.svelte.ts';
 	import { TOPICS } from '$lib/data/topics.ts';
-	import { Button, notSaved, toast, TopicTile } from '$lib/ui/index.ts';
+	import { Button, fitWords, notSaved, toast, TopicTile } from '$lib/ui/index.ts';
 
 	let chosen = $state.raw<ReadonlySet<string>>(new Set());
 	let busy = $state(false);
@@ -30,7 +30,7 @@
 </script>
 
 <main data-screen="welcome-topics">
-	<h1 class="type-title">{t('welcome.topics')}</h1>
+	<h1 class="type-title" {@attach fitWords(t('welcome.topics'))}>{t('welcome.topics')}</h1>
 	<p>{t('welcome.topicsText')}</p>
 	<ul>
 		{#each TOPICS as { name } (name)}

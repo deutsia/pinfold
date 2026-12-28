@@ -12,7 +12,8 @@
 	import Accents from './Accents.svelte';
 	import { change } from './change.ts';
 	import Choice from './Choice.svelte';
-	import { saveBackup, saveDamaged } from './files.ts';
+	import { lastBackup, saveDamaged } from './files.ts';
+	import { sizes, themes } from './looks.ts';
 	import { watchRoute } from './route.svelte.ts';
 
 	const route = watchRoute();
@@ -23,97 +24,66 @@
 		if (await change(patch)) clearScreens();
 	}
 
-	const themes = $derived([
-		{ value: 'system', label: t('settings.themeSystem') },
-		{ value: 'light', label: t('settings.themeLight') },
-		{ value: 'dark', label: t('settings.themeDark') },
-		{ value: 'black', label: t('settings.themeBlack') }
-	] as const);
-	const sizes = $derived([
-		{ value: 'small', label: t('settings.sizeSmall') },
-		{ value: 'normal', label: t('settings.sizeNormal') },
-		{ value: 'large', label: t('settings.sizeLarge') }
-	] as const);
-
-	// Files
-	let picking = $state(false);
-
-	/** One system dialog at a time. */
-	async function pick(run: () => Promise<unknown>) {
-		if (picking) return;
-		picking = true;
-		await run();
-		picking = false;
-	}
+	const hiddenCount = $derived.by(() => {
+		const { people, pins } = hidden;
+		if (people.length + pins.length === 0) return t('settings.nothingHidden');
+		const counts = [people.length > 0 && t('count.people', { count: people.length }), pins.length > 0 && t('count.pins', { count: pins.length })];
+		return list(counts.filter((c) => c !== false), { type: 'unit' });
+	});
 
 	let damaged = $state.raw<{ key: string; text: string }[]>([]);
 	$effect(() => {
 		readDamaged().then((d) => (damaged = d), () => {});
 	});
+	/** One system dialog at a time. */
+	let saving = false;
+	async function saveOld() {
+		if (saving) return;
+		saving = true;
+		await saveDamaged(damaged);
+		saving = false;
+	}
 </script>
 
 <svelte:head><title>{t('place.settings')}</title></svelte:head>
 
 <Header title={t('place.settings')} back sticky />
 <main data-screen="settings" class="set">
-	<h2>{t('settings.pictures')}</h2>
+	<h2>{t('settings.keeping')}</h2>
+	<Row title={t('place.backup')} sub={lastBackup()} href="/import" />
+	{#if damaged.length > 0}
+		<Row title={t('settings.oldData')} sub={t('settings.oldDataText')} onclick={saveOld} />
+	{/if}
+	<Row title={t('place.privacy')} sub={t('settings.privacyText')} href="/settings/privacy" />
+	<Row title={t('place.instance')} sub={route.state && instanceState(route.state)} href="/settings/instance" />
+
+	<h2>{t('settings.see')}</h2>
 	<Row title={t('place.following')} sub={follows.list.length > 0 ? t('count.follows', { count: follows.list.length }) : null} href="/settings/following" />
-	<Row
-		title={t('place.hidden')}
-		sub={hidden.people.length + hidden.pins.length > 0
-			? list([t('count.people', { count: hidden.people.length }), t('count.pins', { count: hidden.pins.length })], { type: 'unit' })
-			: null}
-		href="/settings/hidden"
-	/>
-	<Switch
-		label={t('settings.showAi')}
-		sub={t('settings.showAiText')}
-		checked={!s.hideAi}
-		onchange={(on) => show({ hideAi: !on })}
-	/>
-	<Switch label={t('settings.showProducts')} checked={!s.hideShopping} onchange={(on) => show({ hideShopping: !on })} />
+	<Row title={t('place.hidden')} sub={hiddenCount} href="/settings/hidden" />
 	{#if route.state?.config?.mode === 'instance'}
-		<p class="aside type-small">{t('settings.instanceLabels')}</p>
+		<p class="lead">{t('settings.instanceLabels')}</p>
+	{:else}
+		<Switch
+			label={t('settings.showAi')}
+			sub={t('settings.showAiText')}
+			checked={!s.hideAi}
+			onchange={(on) => show({ hideAi: !on })}
+		/>
+		<Switch label={t('settings.showProducts')} checked={!s.hideShopping} onchange={(on) => show({ hideShopping: !on })} />
 	{/if}
 
-	<h2>{t('settings.appearance')}</h2>
-	<Choice label={t('settings.theme')} options={themes} value={s.theme} onchange={(theme) => change({ theme })} />
+	<h2>{t('settings.look')}</h2>
+	<Choice label={t('settings.theme')} options={themes()} value={s.theme} onchange={(theme) => change({ theme })} />
 	<Accents value={s.accent} onchange={(accent) => change({ accent })} />
-	<Choice label={t('settings.size')} options={sizes} value={s.tileSize} onchange={(tileSize) => change({ tileSize })} />
+	<Choice label={t('settings.size')} options={sizes()} value={s.tileSize} onchange={(tileSize) => change({ tileSize })} />
 	<Switch label={t('settings.lessMotion')} checked={s.reduceMotion} onchange={(reduceMotion) => change({ reduceMotion })} />
 
-	<h2>{t('settings.data')}</h2>
+	<h2>{t('settings.playing')}</h2>
 	<Switch label={t('settings.lessData')} sub={t('settings.lessDataText')} checked={s.lessData} onchange={(lessData) => change({ lessData })} />
 	<Switch label={t('settings.repeat')} checked={s.loopShort} onchange={(loopShort) => change({ loopShort })} />
 
-	<div class="group">
-		<Row title={t('place.privacy')} sub={t('settings.privacyText')} href="/settings/privacy" />
-		<Row title={t('place.instance')} sub={route.state && instanceState(route.state)} href="/settings/instance" />
-		<Row title={t('settings.openLinks')} sub={t('settings.openLinksText')} onclick={() => Device.openLinkSettings().catch((e) => toast(nativeText(e)))} />
-	</div>
-	<div class="group">
-		<Row title={t('settings.saveBackup')} sub={t('settings.saveBackupText')} onclick={() => pick(saveBackup)} />
-		<Row title={t('place.import')} sub={t('settings.importText')} href="/import" />
-		{#if damaged.length > 0}
-			<Row
-				title={t('settings.oldData')}
-				sub={t('settings.oldDataText')}
-				onclick={() => pick(() => saveDamaged(damaged))}
-			/>
-		{/if}
-	</div>
-	<div class="group">
-		<Row title={t('place.about')} href="/settings/about" />
-		<Row title={t('place.donate')} href="/settings/donate" />
-	</div>
+	<h2><bdi>Pinfold</bdi></h2>
+	<Row title={t('settings.openLinks')} sub={t('settings.openLinksText')} onclick={() => Device.openLinkSettings().catch((e) => toast(nativeText(e)))} />
+	<Row title={t('place.about')} href="/settings/about" />
+	<Row title={t('place.donate')} href="/settings/donate" />
 </main>
-
-<style>
-	.aside {
-		padding-block: 10px;
-		color: var(--ink-2);
-	}
-	.group {
-		margin-top: 24px;
-	}
-</style>

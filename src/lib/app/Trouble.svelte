@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { fitWords } from '../ui/index.ts';
 
 	/** A whole screen for when there is nothing else to show. */
 	let { title, text, children, more }: { title: string; text?: string; children: Snippet; more?: Snippet } = $props();
@@ -7,7 +8,7 @@
 
 <main>
 	<div class="words">
-		<h1 class="type-title">{title}</h1>
+		<h1 class="type-title" {@attach fitWords(title)}>{title}</h1>
 		{#if text}<p>{text}</p>{/if}
 		<div class="buttons">{@render children()}</div>
 	</div>

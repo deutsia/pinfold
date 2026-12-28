@@ -159,8 +159,9 @@ test('a backup from one phone makes the same library on another, and is shown be
 	await back(first.page);
 	await place(first.page, 'Library');
 	await link(first.page, 'Open settings').click();
-	await button(first.page, /^Save a backup/).click();
-	await says(first.page, 'File saved');
+	await link(first.page, /^Backup and import/).click();
+	await button(first.page, 'Make a backup').click();
+	await says(first.page, 'Backup saved');
 	const text = await first.page.evaluate(
 		() => (window.__pinfold.device.calls.find((c) => c.method === 'exportFile')!.args as { text: string }).text
 	);
@@ -170,9 +171,9 @@ test('a backup from one phone makes the same library on another, and is shown be
 	const { page, problems, close } = await app.open('/library', { seed: USED });
 	await page.evaluate((t) => (window.__pinfold.device.importText = t), text);
 	await link(page, 'Open settings').click();
-	await link(page, /^Import/).click();
+	await link(page, /^Backup and import/).click();
 	await arrive(page, '/import');
-	await button(page, 'Choose a file').click();
+	await button(page, 'Restore a backup').click();
 	await page.getByRole('heading', { name: 'Your backup' }).waitFor();
 	expect(await rows(page, 'pin')).toEqual([]);
 	await button(page, 'Add to my library').click();

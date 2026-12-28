@@ -2,11 +2,13 @@
 	import { t } from '$lib/i18n/index.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { history } from '$lib/data/history.svelte.ts';
+	import { settings } from '$lib/data/settings.svelte.ts';
 	import { library } from '$lib/data/library.svelte.ts';
 	import type { Collection } from '$lib/data/model.ts';
-	import { BoardTile, Header, Icon, IconButton, notSaved, Row, State, toast } from '$lib/ui/index.ts';
+	import { BoardTile, Button, fitWords, Header, IconButton, notSaved, Row, State, toast } from '$lib/ui/index.ts';
 	import { ALL, collectionHref, covers, pinCount, pinsOf } from './parts/local.ts';
 	import { progressOf, progressText } from '../board/save-board.svelte.ts';
+	import { lastBackup } from '../settings/files.ts';
 	import CollectionMenu from './parts/CollectionMenu.svelte';
 	import { deleteCollection } from './parts/jobs.ts';
 	import NameSheet from './parts/NameSheet.svelte';
@@ -21,6 +23,12 @@
 		return progress ? progressText(progress) : pinCount(c.pinIds.length);
 	};
 	const empty = $derived(library.pins.length === 0 && collections.length === 0);
+
+	const viewed = $derived(
+		settings.current.history === 'off' ? t('recent.off')
+		: history.entries.length === 0 ? t('recent.on')
+		: pinCount(history.entries.length)
+	);
 
 	async function rename(name: string) {
 		if (!renaming) return true;
@@ -48,29 +56,28 @@
 	{#if empty}
 		<State empty={{ text: t('library.empty'), print: true, action: t('library.find'), href: '/search' }} />
 	{:else}
+		<div class="all">
+			<BoardTile
+				name={t('library.allSaved')}
+				sub={pinCount(library.pins.length)}
+				covers={covers(library.pins.slice(0, 3).map((s) => s.pin))}
+				href="/library/{ALL}"
+				wide
+			/>
+		</div>
+		<div class="heading">
+			<h2 class="type-section" {@attach fitWords(t('library.collections'))}>{t('library.collections')}</h2>
+			<Button kind="quiet" icon="plus" onclick={() => (naming = true)}>{t('library.new')}</Button>
+		</div>
 		<ul class="tiles">
-			<li>
-				<BoardTile
-					name={t('library.allSaved')}
-					sub={pinCount(library.pins.length)}
-					covers={covers(library.pins.slice(0, 3).map((s) => s.pin))}
-					href="/library/{ALL}"
-				/>
-			</li>
-			<li>
-				<button type="button" onclick={() => (naming = true)}>
-					<span class="plus"><Icon name="plus" size={28} /></span>
-					<span class="type-label block">{t('library.new')}</span>
-				</button>
-			</li>
 			{#each collections as c (c.id)}
 				<li><BoardTile name={c.name} sub={count(c)} covers={covers(pinsOf(c))} href={collectionHref(c.id)} onmenu={() => (menu = c)} /></li>
 			{/each}
 		</ul>
 	{/if}
 	<div class="rows">
-		{#if !empty || history.entries.length > 0}<Row title={t('place.recent')} href="/library/recent" />{/if}
-		<Row title={t('place.import')} href="/import" />
+		{#if !empty || settings.current.history !== 'off'}<Row title={t('place.recent')} sub={viewed} href="/library/recent" />{/if}
+		<Row title={t('place.backup')} sub={empty ? t('backup.bringBack') : lastBackup()} href="/import" />
 	</div>
 </main>
 
@@ -79,41 +86,47 @@
 <NameSheet open={renaming !== null} title={t('library.rename')} action={t('library.saveName')} name={renaming?.name} own={renaming?.id} onsave={rename} onclose={() => (renaming = null)} />
 
 <style>
-	.tiles {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 20px 12px;
+	.all,
+	.tiles li {
+		container: tile / inline-size;
+	}
+	.all {
+		max-width: 28rem;
 		padding: 8px 16px 0;
+	}
+	.heading {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0 12px;
+		/* The words of the button end where the pictures do. */
+		padding-block: 20px 8px;
+		padding-inline: 16px 8px;
+	}
+	.heading h2 {
+		min-width: 0;
+	}
+	.heading :global(button) {
+		margin-inline-start: -8px;
+	}
+	/* As many as the width gives room for. Large text leaves one. */
+	.tiles {
+		--cols: 2;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, max(6.4rem, (100% - 12px * (var(--cols) - 1)) / var(--cols) - 1px)), 1fr));
+		gap: 20px 12px;
+		padding-inline: 16px;
 	}
 	@media (min-width: 600px) {
 		.tiles {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
+			--cols: 3;
 		}
 	}
 	@media (min-width: 840px) {
 		.tiles {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
+			--cols: 4;
 		}
-	}
-	button {
-		display: block;
-		width: 100%;
-		text-align: start;
-		border-radius: 6px;
-		cursor: pointer;
-	}
-	button:active {
-		opacity: 0.75;
-	}
-	/* As large as the pictures of a collection. */
-	.plus {
-		display: grid;
-		place-items: center;
-		aspect-ratio: 158 / 128;
-		margin-bottom: 8px;
-		border-radius: 6px;
-		background: var(--sunk);
-		color: var(--ink-2);
 	}
 	.rows {
 		padding: 24px 16px 32px;

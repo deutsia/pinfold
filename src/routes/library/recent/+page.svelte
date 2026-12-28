@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import { t } from '$lib/i18n/index.svelte.ts';
+	import { sentences, t } from '$lib/i18n/index.svelte.ts';
 	import type { HistoryEntry } from '$lib/data/contracts.ts';
 	import { alsoClear } from '$lib/list/index.ts';
 
@@ -16,7 +16,9 @@
 	import { history as viewed } from '$lib/data/history.svelte.ts';
 	import { HISTORY_LIMIT } from '$lib/data/tables.svelte.ts';
 	import { settings } from '$lib/data/settings.svelte.ts';
-	import { Button, Confirm, Header, IconButton, notSaved, offerUndo, PinActions, Row, State, toast } from '$lib/ui/index.ts';
+	import { Button, Header, notSaved, offerUndo, PinActions, Row, toast } from '$lib/ui/index.ts';
+	import { clearViewed } from '../../settings/change.ts';
+	import HowLong from '../../settings/HowLong.svelte';
 	import DayGrid from '../parts/DayGrid.svelte';
 	import { groupByDay } from '../parts/days.ts';
 
@@ -38,7 +40,7 @@
 	);
 
 	let menuPin = $state.raw<Pin | null>(null);
-	let clearing = $state(false);
+	let choosing = $state(false);
 	let busy = $state(false);
 	let head = $state(0);
 
@@ -69,26 +71,21 @@
 			still: (one) => one.possible()
 		});
 	}
-	async function clear() {
-		const r = await viewed.clear();
-		toast(t(r.ok ? 'recent.cleared' : 'fail.notCleared'));
-	}
 </script>
 
 <svelte:head><title>{t('place.recent')}</title></svelte:head>
 
 <div class="head" bind:offsetHeight={head}>
-	<Header title={t('place.recent')} back>
-		{#snippet actions()}
-			{#if mode !== 'off'}<IconButton name="settings" label={t('recent.settings')} href="/settings/privacy" />{/if}
-		{/snippet}
-	</Header>
+	<Header title={t('place.recent')} back />
 </div>
 <main data-screen="recent" style:--head="{head}px">
 	{#if days.length > 0}
 		<div class="tools">
 			<p class="type-small">{span}</p>
-			<Button kind="quiet" onclick={() => (clearing = true)}>{t('recent.clear')}</Button>
+			<div>
+				<Button kind="quiet" aria-label={t('recent.changeLabel')} onclick={() => (choosing = true)}>{t('recent.change')}</Button>
+				<Button kind="quiet" onclick={clearViewed}>{t('recent.clear')}</Button>
+			</div>
 		</div>
 		{#each days as day (day.key)}
 			<section>
@@ -99,11 +96,15 @@
 	{:else if mode === 'off'}
 		<div class="off">
 			<h2 class="type-heading">{t('recent.offer')}</h2>
-			<p>{keptDays === 0 ? t('recent.offerText') : t('recent.offerDays', { count: keptDays })}</p>
+			<p>{keptDays === 0 ? t('recent.offerText', { count: HISTORY_LIMIT }) : t('recent.offerDays', { count: keptDays })}</p>
 			<Button kind="main" {busy} onclick={turnOn}>{t('all.turnOn')}</Button>
 		</div>
 	{:else}
-		<State empty={{ text: t('recent.empty') }} />
+		<div class="off">
+			<h2 class="type-heading">{t('recent.isOn')}</h2>
+			<p>{sentences(t('recent.empty'), span)}</p>
+			<div class="start"><Button kind="quiet" onclick={() => (choosing = true)}>{t('recent.changeLabel')}</Button></div>
+		</div>
 	{/if}
 </main>
 
@@ -112,15 +113,7 @@
 		<Row title={t('recent.remove')} icon="close" onclick={() => forget(pin)} />
 	{/snippet}
 </PinActions>
-<Confirm
-	open={clearing}
-	title={t('recent.clearTitle')}
-	text={t('recent.clearText')}
-	action={t('recent.clearAction')}
-	danger
-	onconfirm={clear}
-	onclose={() => (clearing = false)}
-/>
+<HowLong open={choosing} onclose={() => (choosing = false)} canStop />
 
 <style>
 	.head {
@@ -140,8 +133,17 @@
 	.tools p {
 		flex: 1 1 10rem;
 	}
-	.tools :global(button) {
+	.tools div {
+		display: flex;
+		flex-wrap: wrap;
 		margin-inline-start: auto;
+	}
+	/* Its words start where the others do. */
+	.start {
+		margin-inline-start: -8px;
+	}
+	.start :global(button) {
+		text-align: start;
 	}
 	section h2 {
 		position: sticky;

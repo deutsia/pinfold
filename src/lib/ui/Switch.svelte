@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { fitWords } from './fit-words.ts';
+
 	interface Props {
 		label: string;
 		sub?: string | null;
@@ -22,8 +24,8 @@
 	onclick={() => onchange(!checked)}
 >
 	<span class="text">
-		<span class="type-body" id="{uid}-label">{label}</span>
-		{#if sub}<span class="type-small sub" id="{uid}-sub">{sub}</span>{/if}
+		<span class="type-body" id="{uid}-label" {@attach fitWords(label)}>{label}</span>
+		{#if sub}<span class="type-small sub" id="{uid}-sub" {@attach fitWords(sub)}>{sub}</span>{/if}
 	</span>
 	<span class="track"><span class="knob"></span></span>
 </button>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { fitWords } from './fit-words.ts';
 	import Icon from './Icon.svelte';
 	import type { IconName } from './icons.ts';
 
@@ -15,6 +16,8 @@
 		/** Arrow at the end. On by default for links. */
 		arrow?: boolean;
 		danger?: boolean;
+		/** It can't be tapped now. The second line says why. */
+		disabled?: boolean;
 		/** Marks the row as chosen and shows a check. Turns the button into a toggle. */
 		checked?: boolean;
 		/** Draws a box for the check, so that an empty one can be seen too. */
@@ -26,14 +29,14 @@
 		/** A control of its own after the row, such as a remove button. */
 		end?: Snippet;
 	}
-	let { title, sub, problem = false, icon, href, onclick, arrow = !!href, danger = false, checked, box = false, words, lead, end }: Props = $props();
+	let { title, sub, problem = false, icon, href, onclick, arrow = !!href, danger = false, disabled = false, checked, box = false, words, lead, end }: Props = $props();
 </script>
 
 {#snippet inside()}
 	{#if lead}{@render lead()}{:else if icon}<span class="icon"><Icon name={icon} size={22} /></span>{/if}
 	<span class="text">
-		<span class="title type-body">{#if words}{@render words()}{:else}<bdi>{title}</bdi>{/if}</span>
-		{#if sub}<span class={['sub type-small', { problem }]}><bdi>{sub}</bdi></span>{/if}
+		<span class="title type-body" {@attach fitWords(title)}>{#if words}{@render words()}{:else}<bdi>{title}</bdi>{/if}</span>
+		{#if sub}<span class={['sub type-small', { problem }]} {@attach fitWords(sub)}><bdi>{sub}</bdi></span>{/if}
 	</span>
 	{#if box}<span class={['box', { on: checked }]}>{#if checked}<Icon name="check" size={18} />{/if}</span>
 	{:else if checked}<span class="tick"><Icon name="check" /></span>{/if}
@@ -44,7 +47,7 @@
 	{#if href}
 		<a class="main" {href} {onclick}>{@render inside()}</a>
 	{:else if onclick}
-		<button type="button" class="main" {onclick} aria-pressed={checked}>{@render inside()}</button>
+		<button type="button" class="main" {onclick} {disabled} aria-pressed={checked}>{@render inside()}</button>
 	{:else}
 		<div class="main">{@render inside()}</div>
 	{/if}
@@ -81,6 +84,13 @@
 	}
 	.main:is(a, button):active {
 		background: var(--sunk);
+	}
+	.main:disabled {
+		color: var(--ink-2);
+		cursor: default;
+	}
+	.main:disabled:active {
+		background: none;
 	}
 	.main:not(:last-child) {
 		margin-inline-end: 0;

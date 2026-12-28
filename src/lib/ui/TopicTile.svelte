@@ -2,6 +2,7 @@
 	import { t } from '../i18n/index.svelte.ts';
 	import { topicTitle } from '../data/topics.ts';
 	import { ART } from './art.ts';
+	import { fitWords } from './fit-words.ts';
 	import Icon from './Icon.svelte';
 	import Print from './Print.svelte';
 
@@ -20,7 +21,7 @@
 		<Print art={ART[name]} />
 		{#if chosen !== undefined}<span class={['badge', { chosen }]}><Icon name={chosen ? 'check' : 'plus'} size={18} /></span>{/if}
 	</span>
-	<span class="name type-small">{topicTitle(name)}</span>
+	<span class="name type-small" {@attach fitWords(topicTitle(name))}>{topicTitle(name)}</span>
 </button>
 
 <style>

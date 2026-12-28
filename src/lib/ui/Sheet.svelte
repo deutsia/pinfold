@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '../i18n/index.svelte.ts';
 	import type { Snippet } from 'svelte';
+	import { fitWords } from './fit-words.ts';
 	import IconButton from './IconButton.svelte';
 	import { openLayer } from './layer.ts';
 	import { dim, rise } from './motion.ts';
@@ -44,7 +45,7 @@
 		<div class="sheet" {@attach pullDown(() => content, () => onclose())} in:rise|global={{ duration: 240 }} out:rise|global={{ duration: 180, leaving: true }}>
 			<div class="top">
 				{@render lead?.()}
-				<h2 class="type-section" id="{uid}-title"><bdi>{title}</bdi></h2>
+				<h2 class="type-section" id="{uid}-title" {@attach fitWords(title)}><bdi>{title}</bdi></h2>
 				{#if canClose}<IconButton name="close" label={t('all.close')} onclick={onclose} />{/if}
 			</div>
 			<div class="content" bind:this={content}>{@render children()}</div>

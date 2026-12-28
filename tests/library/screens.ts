@@ -20,7 +20,8 @@ export const backupFile = () =>
 		collections: [{ id: 'x1', name: 'Garden', pinIds: [samplePin(240).id], createdAt: 1, updatedAt: 1 }],
 		follows: [{ kind: 'topic', key: 'topic:x', topic: { id: null, name: 'gardens' }, addedAt: 1 }],
 		hiddenPins: [], hiddenPeople: [{ username: 'someone', name: 'Someone', avatar: null }],
-		settings: { theme: 'dark', accent: 'sea' }
+		madeAt: Date.UTC(2026, 9, 3, 12),
+		settings: { theme: 'dark', accent: 'sea', tileSize: 'large', hideShopping: true }
 	});
 
 export interface ScreenShot { name: string; open(app: Harness, theme: string, textScale: number): Promise<OpenApp> }
@@ -28,7 +29,7 @@ export interface ScreenShot { name: string; open(app: Harness, theme: string, te
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
 async function pick(page: Page, text: string) {
 	await page.evaluate((t) => (window.__pinfold.device.importText = t), text);
-	await button(page, 'Choose a file').click();
+	await button(page, /^(Open a shared file|Restore a backup)$/).last().click();
 }
 
 function screen(name: string, path: string, plan: SeedPlan, then?: (page: Page) => Promise<unknown>): ScreenShot {
@@ -99,9 +100,23 @@ export const SCREENS: ScreenShot[] = [
 	screen('search-nothing', '/library/search?q=submarine', mockLibrary),
 	screen('recent', '/library/recent', history),
 	screen('recent-off', '/library/recent', mockLibrary),
-	screen('recent-clear', '/library/recent', history, (p) => button(p, 'Clear').click()),
+	screen('recent-on', '/library/recent', { ...mockLibrary, settings: { history: 'keep' } }),
+	screen('recent-how-long', '/library/recent', history, (p) => button(p, 'Change how long they are kept').click()),
+	screen('recent-cleared', '/library/recent', history, (p) => button(p, 'Clear').click()),
+	screen('share', kitchen, mockLibrary, async (p) => {
+		await button(p, 'More for this collection').click();
+		await button(p, /^Share/).click();
+		await button(p, /^Send a link/).waitFor();
+	}),
 	screen('import', '/import', mockLibrary),
+	screen('import-empty', '/import', {}),
+	screen('import-made', '/import', { ...mockLibrary, settings: { lastBackup: Date.now() } }),
 	screen('import-file', '/import', mockLibrary, (p) => pick(p, collectionFile())),
+	screen('import-file-shown', '/import', mockLibrary, async (p) => {
+		await pick(p, collectionFile());
+		await button(p, 'Show pictures').click();
+		await p.locator('[data-pin]').first().waitFor();
+	}),
 	screen('import-backup', '/import', mockLibrary, (p) => pick(p, backupFile())),
 	screen('import-wrong', '/import', mockLibrary, (p) => pick(p, 'hello')),
 	screen('import-code', '/import?code=abcde', mockLibrary),
@@ -111,6 +126,6 @@ export const SCREENS: ScreenShot[] = [
 	}),
 	screen('import-pins', '/import?code=abcde', mockLibrary, async (p) => {
 		await button(p, 'Look for it').click();
-		await button(p, /^Save 2 pictures/).waitFor();
+		await button(p, 'Save to Library').waitFor();
 	})
 ];

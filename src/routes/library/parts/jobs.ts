@@ -136,6 +136,18 @@ function fileProblem(e: unknown, c: Collection): string {
 	}
 }
 
+/** Why a collection can't be sent as a link or as a file, or null where it can. */
+export interface SizeProblems { link: string | null; file: string | null }
+export async function sizeProblems(c: Collection): Promise<SizeProblems> {
+	try {
+		const { body } = await pack(exportCollection(c.id));
+		return { link: body.length > MAX_PACKED ? t('library.linkTooBig') : null, file: null };
+	} catch (e) {
+		const why = fileProblem(e, c);
+		return { link: why, file: why };
+	}
+}
+
 const NO_LINK: Partial<Record<ApiError['kind'], 'job.linkOffline' | 'job.linkInstance'>> = { offline: 'job.linkOffline', 'not-on-route': 'job.linkInstance' };
 let sharing = false;
 
@@ -143,7 +155,7 @@ let sharing = false;
 export async function shareAsLink(c: Collection): Promise<void> {
 	if (sharing) return;
 	sharing = true;
-	const asFile = { label: t('library.shareFile'), run: () => shareAsFile(c), retry: true };
+	const asFile = { label: t('library.sendFile'), run: () => shareAsFile(c), retry: true };
 	try {
 		const { key, body } = await pack(exportCollection(c.id));
 		if (body.length > MAX_PACKED) return void toast(t('job.linkTooLarge'), asFile);

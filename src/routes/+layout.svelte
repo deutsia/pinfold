@@ -35,7 +35,7 @@
 		'/library/[id]': 'place.collection',
 		'/library/recent': 'place.recent',
 		'/library/search': 'place.searchLibrary',
-		'/import': 'place.import',
+		'/import': 'place.backup',
 		'/link': 'place.link',
 		'/settings': 'place.settings',
 		'/settings/privacy': 'place.privacy',

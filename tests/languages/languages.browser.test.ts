@@ -64,7 +64,7 @@ const PLACES: [name: string, path: string, then?: (p: Page) => Promise<unknown>,
 	['settings', '/settings'],
 	['settings-end', '/settings', (p) => p.evaluate(() => scrollTo(0, 99_999))],
 	['privacy', '/settings/privacy'],
-	['privacy-history', '/settings/privacy', (p) => sw(p, 'Keep viewing history')],
+	['privacy-history', '/settings/privacy', (p) => sw(p, 'Recently viewed')],
 	['privacy-end', '/settings/privacy', (p) => p.evaluate(() => scrollTo(0, 99_999))],
 	['privacy-erase', '/settings/privacy', (p) => press(p, 'Erase everything')],
 	['instance', '/settings/instance'],
@@ -82,7 +82,7 @@ const PLACES: [name: string, path: string, then?: (p: Page) => Promise<unknown>,
 
 const FINE = [
 	// Names from the library and from Pinterest that are all of a label, the name of a currency, and units from Intl.
-	/^aria-label: (?:Kitchen|Ideas for the long wall in the hallway upstairs)$/, /^alt: Example/, /^text: Monero$/, /^text: \d+ [MG]B$/,
+	/^aria-label: (?:Kitchen|Shared collage|Ideas for the long wall in the hallway upstairs)$/, /^alt: Example/, /^text: Monero$/, /^text: \d+ [MG]B$/,
 	// Messages that were there before the language changed.
 	/^text: (?:Undo|Stop|\d+ more (?:pictures|boards) loaded|This isn't a Pinfold file, or it is damaged\.|paste\.rs can't be reached right now\.)$/
 ];
