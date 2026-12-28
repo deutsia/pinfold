@@ -11,6 +11,7 @@ const history: SeedPlan = {
 	settings: { history: 'keep' },
 	viewed: [...range(0, 4).map((n): [number, number] => [n, noon + n]), ...range(4, 7).map((n): [number, number] => [n, noon - n * 1000 - 5000]), ...range(8, 14).map((n): [number, number] => [n, noon - 3 * day - n]), ...range(14, 60).map((n): [number, number] => [n, noon - (n + 26) * day])]
 };
+const months: SeedPlan = { ...mockLibrary, saved: (n) => (n < 240 ? Date.UTC(2026, 11, 27, 12) - n * 0.6 * day : -n) };
 export const collectionFile = (count = 31, name = 'Kitchen') =>
 	JSON.stringify({ app: 'pinfold', format: 2, kind: 'collection', name, pins: range(200, 200 + count).map((n) => samplePin(n)) });
 export const backupFile = () =>
@@ -82,6 +83,8 @@ export const SCREENS: ScreenShot[] = [
 		await button(p, 'Close').click();
 	}),
 	screen('not-in-a-collection', '/library/all', mockLibrary, (p) => p.getByRole('tab', { name: 'Not in a collection' }).click()),
+	screen('all-months', '/library/all', months),
+	screen('all-months-scrolled', '/library/all', months, (p) => p.evaluate(() => scrollTo(0, 1500))),
 	screen('select-unsave', '/library/all', mockLibrary, async (p) => {
 		await button(p, 'Select').click();
 		await button(p, 'Select all').click();

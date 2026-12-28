@@ -1,9 +1,9 @@
 import { beforeAll, expect, test } from 'vitest';
-import { library } from '../../src/lib/data/library.svelte.ts';
+import { library, savedAt } from '../../src/lib/data/library.svelte.ts';
 import { loadData } from '../../src/lib/data/load.ts';
 import { loadLanguage, useLanguage } from '../../src/lib/i18n/index.svelte.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
-import { groupByDay } from '../../src/routes/library/parts/days.ts';
+import { groupByDay, groupByMonth } from '../../src/routes/library/parts/days.ts';
 import { collectionHref, collectionId, freeName, nameProblem, pinCount, searchLibrary } from '../../src/routes/library/parts/local.ts';
 import { idOf, samplePin, seedOf } from './seed.ts';
 
@@ -72,4 +72,40 @@ test('recently viewed: months follow the calendar of the language', async () => 
 	const days = groupByDay([at(9, 20), at(8, 25), at(8, 20)], new Date(2026, 11, 24, 12));
 	useLanguage(await loadLanguage('en', ['en-US']));
 	expect(days.map((d) => d.entries.length)).toEqual([2, 1]);
+});
+
+test('saved pictures are split into months, from either end, with one group for unknown dates', () => {
+	const at = (...d: [number, number, number, number?]) => new Date(...d).getTime();
+	const dates = [at(2026, 11, 31, 23), at(2026, 11, 1), at(2026, 10, 30, 23), at(2026, 1, 3), null, null];
+	const seen = (list: (number | null)[]) => groupByMonth(list).map((g) => [g.name, g.count]);
+	const months = [['December 2026', 2], ['November 2026', 1], ['February 2026', 1], ['Earlier', 2]];
+	expect(seen(dates)).toEqual(months);
+	expect(seen(dates.toReversed())).toEqual(months.toReversed());
+	expect(seen([])).toEqual([]);
+	// One heading that says nothing is left out.
+	expect(seen([null, null])).toEqual([]);
+	// Older pictures from a backup, below those without a date.
+	const twice = groupByMonth([at(2026, 11, 1), null, at(2026, 4, 1), null]);
+	expect(twice.map((g) => g.name)).toEqual(['December 2026', 'Earlier', 'May 2026', 'Earlier']);
+	expect(new Set(twice.map((g) => g.key)).size).toBe(4);
+});
+
+test('months of saved pictures follow the calendar of the language, and start with a capital', async () => {
+	const at = (month: number, day: number) => new Date(2026, month, day, 12).getTime();
+	useLanguage(await loadLanguage('fa', ['fa-IR']));
+	// Mehr 1405 runs from September 23 to October 22.
+	const persian = groupByMonth([at(9, 20), at(8, 25), at(8, 20)]);
+	useLanguage(await loadLanguage('es', ['es-ES']));
+	const [spanish] = groupByMonth([at(11, 1)]);
+	useLanguage(await loadLanguage('en', ['en-US']));
+	expect(persian.map((g) => g.count)).toEqual([2, 1]);
+	expect(spanish.name).toBe('Diciembre de 2026');
+});
+
+test('a rank is only a date where it can be one', () => {
+	const now = Date.now();
+	expect([0, -5, 1000, Date.UTC(2025, 5, 1)].map(savedAt)).toEqual([null, null, null, null]);
+	expect(savedAt(Date.UTC(2026, 9, 1))).toBe(Date.UTC(2026, 9, 1));
+	// A board that is being saved, or a clock that was wrong.
+	expect(savedAt(now + 1e12)).toBeLessThanOrEqual(Date.now());
 });

@@ -314,6 +314,7 @@ export interface Places {
 	'library.fillLater': never;
 	'library.addPictures': never;
 	'library.which': never;
+	'library.undated': never;
 	'library.loose': never;
 	'library.looseNone': never;
 	'library.menu': never;

@@ -363,6 +363,83 @@ test('the order can be turned round, also for the way back', async () => {
 	await close();
 });
 
+/** Thousands of pictures over a year and a bit, two of them without a date. */
+const DAY = 86_400_000;
+const years: SeedPlan = { pins: 4000, collections: [['Kitchen', range(0, 5)]], saved: (n) => (n < 3998 ? Date.UTC(2026, 10, 28, 12) - Math.floor(n / 16) * DAY - n : -n) };
+
+test('all saved has months, in both orders, for thousands of pictures, and going back finds the place', async () => {
+	const { page, problems, close } = await open('/library', years);
+	await go(page, 'All saved');
+	const names = () => page.locator('main section h2').allInnerTexts();
+	const first = () => page.locator('main section li [data-pin]').first().getAttribute('data-pin');
+	await page.getByRole('heading', { name: 'November 2026' }).waitFor();
+	const newest = await names();
+	expect(newest.slice(0, 2)).toEqual(['November 2026', 'October 2026']);
+	expect(newest.at(-1)).toBe('Earlier');
+	expect(newest).toHaveLength(10);
+	expect(await page.locator('main li').count()).toBeLessThanOrEqual(41);
+
+	await page.getByRole('heading', { name: 'September 2026' }).evaluate((h) => scrollTo(0, h.parentElement!.getBoundingClientRect().top + scrollY + 900));
+	await page.waitForTimeout(250);
+	// The month stays in sight, right below the title.
+	const [bar, month] = await Promise.all([page.locator('header').boundingBox(), page.getByRole('heading', { name: 'September 2026' }).boundingBox()]);
+	expect(Math.abs(month!.y - bar!.y - bar!.height)).toBeLessThanOrEqual(1);
+	const y = await page.evaluate(() => scrollY);
+	const tile = page.locator('main li a').nth(12);
+	const id = await tile.evaluate((a) => a.closest<HTMLElement>('[data-pin]')!.dataset.pin);
+	await tile.evaluate((a) => (a as HTMLElement).click());
+	await expect.poll(() => path(page)).toBe(`/pin/${id}`);
+	await page.goBack();
+	await expect.poll(() => page.evaluate(() => scrollY)).toBe(y);
+	await expect.poll(() => page.evaluate(() => document.activeElement?.closest<HTMLElement>('[data-pin]')?.dataset.pin)).toBe(id);
+
+	await button(page, 'Sort: newest first').evaluate((b) => (b as HTMLElement).click());
+	await expect.poll(names).toEqual(newest.toReversed());
+	await expect.poll(first).toBe(idOf(3999));
+	expect(await page.evaluate(() => scrollY)).toBe(0);
+	await page.getByRole('tab', { name: 'Not in a collection' }).click();
+	await page.getByText('3,995 pictures').waitFor();
+	expect(await names()).toEqual(newest.toReversed());
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('unsaving a whole month takes its heading along, moves nothing on the screen, and Undo brings both back', async () => {
+	// Three pictures in November, then twelve in every month before it.
+	const { page, close } = await open('/library/all', { pins: 63, saved: (n) => Date.UTC(2026, n < 3 ? 10 : 9 - Math.floor((n - 3) / 12), 15, 12) - n });
+	const names = () => page.locator('main section h2').allInnerTexts();
+	await page.getByRole('heading', { name: 'November 2026' }).waitFor();
+	const before = await names();
+	expect(before).toHaveLength(6);
+	await button(page, 'Select').click();
+	for (const n of [0, 1, 2]) await page.locator(`[data-pin="${idOf(n)}"] [role=checkbox]`).click();
+	const seen = page.locator(`[data-pin="${idOf(20)}"]`);
+	await page.evaluate(() => scrollTo(0, 1500));
+	await seen.waitFor();
+	await page.waitForTimeout(250);
+	const place = async () => (await seen.boundingBox())!.y;
+	const y = await place();
+	await button(page, 'Unsave selected pictures').click();
+	await expect.poll(names).toEqual(before.slice(1));
+	expect(Math.abs((await place()) - y)).toBeLessThanOrEqual(1);
+	await button(page, 'Undo').click();
+	await expect.poll(names).toEqual(before);
+	expect(Math.abs((await place()) - y)).toBeLessThanOrEqual(1);
+	expect(await stored(page, 'pin')).toHaveLength(63);
+
+	await button(page, 'Select').click();
+	await button(page, 'Select all').click();
+	await page.getByRole('heading', { name: '63 selected' }).waitFor();
+	await close();
+});
+
+test('a collection has no months', async () => {
+	const { page, close } = await open(KITCHEN, { ...years, collections: [['Kitchen', range(0, 100)]] });
+	await page.locator('main li').first().waitFor();
+	expect(await page.locator('main h2').count()).toBe(0);
+	await close();
+});
+
 test('search looks on the phone only and survives going to a pin and back', async () => {
 	const { page, problems, close } = await open('/library');
 	await go(page, 'Search the library');

@@ -5,7 +5,7 @@ import type { Pin, PinId } from '../api/types.ts';
 import { codeOf, Router, Store, type BlockReason, type Ns, type Op, type RouteConfig } from '../native/index.ts';
 import { PinConverter, convertFollows, type OldFollows } from './convert-old.ts';
 import { readAll, serial } from './db.ts';
-import { hasPicture } from './library.svelte.ts';
+import { hasPicture, movedOldPins } from './library.svelte.ts';
 import type { Collection, Settings } from './model.ts';
 import { SEARCH_LIMIT, searchKey } from './searches.svelte.ts';
 import { settingsTable } from './settings.svelte.ts';
@@ -329,6 +329,7 @@ async function run(): Promise<MigrationReport> {
 		const meta = new Map((await readAll('meta')).map((r) => [r.k, r.v]));
 		const marker = readMarker(meta.get(MARKER));
 		if (marker?.verified) {
+			movedOldPins(marker.at);
 			removeOld(DELETED_AT_ONCE);
 			if (Date.now() - marker.at > KEEP_OLD_MS) removeOld(SAFETY_COPIES);
 			return { ...report, status: 'already', damaged: damagedKeys(meta.keys()), routeNeedsChoice: await routeBlocked() };
@@ -360,6 +361,7 @@ async function run(): Promise<MigrationReport> {
 			return { ...report, reason: 'error' };
 		}
 		report.status = 'done';
+		movedOldPins(at);
 		await Store.write({ ops: [markerOp(at, true)] })
 			.then(() => removeOld(DELETED_AT_ONCE))
 			.catch(() => {});

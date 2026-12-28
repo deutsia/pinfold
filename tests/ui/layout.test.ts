@@ -76,3 +76,23 @@ test('columns by width, by choice and by text size', () => {
 	expect(columnCount(360, 'large', 2)).toBe(1);
 	expect(columnCount(700, 'small', 2)).toBe(4);
 });
+
+test('groups: each starts below the one before it, with room for its name, and the window still finds every box', () => {
+	const groups = [3, 1, 2000, N - 2004];
+	const l = layout(items, { ...options, groups, head: 40 });
+	expect(l.starts).toHaveLength(4);
+	let from = 0;
+	groups.forEach((count, g) => {
+		const boxes = l.boxes.slice(from, from + count);
+		expect(Math.min(...boxes.map((b) => b.y))).toBe(l.starts[g] + 40);
+		expect(Math.max(...boxes.map((b) => b.y + b.h))).toBeLessThan(l.starts[g + 1] ?? Infinity);
+		// Inside a group the pictures stand as they would alone.
+		const alone = layout(items.slice(from, from + count), options);
+		expect(boxes.map((b) => b.y - l.starts[g] - 40)).toEqual(alone.boxes.map((b) => b.y));
+		from += count;
+	});
+	l.boxes.forEach((b, i) => i > 0 && expect(b.y).toBeGreaterThanOrEqual(l.boxes[i - 1].y));
+	for (let y = 0; y < l.height; y += 9973) {
+		expect(visible(l, y, y + 780)).toEqual(l.boxes.flatMap((b, i) => (b.y <= y + 780 && b.y + b.h >= y ? [i] : [])));
+	}
+});

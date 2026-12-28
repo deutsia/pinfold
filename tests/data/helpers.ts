@@ -27,7 +27,7 @@ export async function boot(seed: FakeSeed = {}) {
 		]);
 	const { fakes } = fake;
 	return {
-		...native, fakes, loadData: load.loadData, library: library.library, putBack: library.putBack,
+		...native, fakes, loadData: load.loadData, library: library.library, savedAt: library.savedAt, putBack: library.putBack,
 		follows: follows.follows, followKit: follows, hidden: hidden.hidden, history: history.history,
 		searches: searches.searches, settings: settings.settings, feed, migrate, backup, legacy,
 		/** Everything on disk. */

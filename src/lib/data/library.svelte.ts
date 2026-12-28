@@ -18,6 +18,21 @@ export const hasPicture = (pin: Pin) => pin.image.sizes.some((s) => s.url !== ''
 const change = (plan: () => Change[]) => save([pinTable, collectionTable], plan);
 const nothingToUndo = async () => OK;
 
+/** Pinfold is from 2026. A smaller rank only says where a picture stands, such as in a backup without dates. */
+const FIRST_SAVE = Date.UTC(2026, 0, 1);
+/** More time than the ranks of the largest library of version 0.1 take up. */
+const MOVED_SPAN = 60_000;
+let movedAt = 0;
+/** Version 0.1 kept no dates. Its pictures got the ranks right before the moment they were moved, a millisecond apart. */
+export const movedOldPins = (at: number) => void (movedAt = at);
+
+/** When a picture with this rank was saved, or null where nobody knows. */
+export function savedAt(rank: number): number | null {
+	if (rank < FIRST_SAVE || (rank <= movedAt && rank > movedAt - MOVED_SPAN)) return null;
+	// The pictures of a board get ranks a few seconds ahead, and a wrong clock can be years ahead.
+	return Math.min(rank, Date.now());
+}
+
 /** The table with these pins in it. The first pin of `added` is shown first, and has the rank `first` if there is one. */
 export function withPins(added: Pin[], first?: number): Entry<Pin>[] {
 	const fresh = new Map<PinId, Pin>();

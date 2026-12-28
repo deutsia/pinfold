@@ -15,7 +15,7 @@ export { default as LinkSheet } from './LinkSheet.svelte';
 export { default as PersonRow } from './PersonRow.svelte';
 export { default as Picture } from './Picture.svelte';
 export { default as PinActions } from './PinActions.svelte';
-export { default as PinGrid } from './PinGrid.svelte';
+export { default as PinGrid, type Group } from './PinGrid.svelte';
 export { default as PinTile } from './PinTile.svelte';
 export { default as Print } from './Print.svelte';
 export { default as PullRefresh } from './PullRefresh.svelte';

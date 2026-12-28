@@ -17,7 +17,7 @@
 		Button, CollectionRows, Confirm, Header, IconButton, notSaved, overlay, PinActions, PinGrid, Row, Sheet, State, TabRow, toast, unsave
 	} from '$lib/ui/index.ts';
 	import { deleteCollection, downloadAll, putInto, putIntoNew, removeFromCollection } from './jobs.ts';
-	import { looseIds, pinCount, pinsOf, savedList } from './local.ts';
+	import { looseIds, monthsOf, pinCount, pinsOf, savedList } from './local.ts';
 	import { progressOf } from '../../board/save-board.svelte.ts';
 	import AddPictures from './AddPictures.svelte';
 	import BoardProgress from './BoardProgress.svelte';
@@ -43,6 +43,7 @@
 	/** What the open tab has, newest first. */
 	const shown = $derived(tabs && loose ? saved.filter((p) => looseOnes.has(p.id)) : saved);
 	const pins = $derived(oldest ? shown.toReversed() : shown);
+	const months = $derived(all ? monthsOf(pins) : []);
 	const progress = $derived(collection && progressOf(collection));
 
 	let menuPin = $state.raw<Pin | null>(null);
@@ -55,6 +56,7 @@
 	let moving = $state(false);
 	/** Pictures are being ticked for this collection. */
 	let filling = $state(false);
+	let head = $state(0);
 	let confirming = $state(false);
 	let leaving = $state(false);
 
@@ -189,16 +191,18 @@
 
 <svelte:head><title>{name}</title></svelte:head>
 
-{#if selected}
-	<Header title={chosen.length === 0 ? t('select.none') : t('select.count', { count: chosen.length })} back={endSelection} sticky />
-{:else if !filling || !collection}
-	<Header title={name} back sticky>
-		{#snippet actions()}
-			{#if collection && !leaving}<IconButton name="more" label={t('library.menu')} aria-haspopup="dialog" onclick={() => (more = true)} />{/if}
-		{/snippet}
-	</Header>
-{/if}
-<main data-screen="collection">
+<div class="head" bind:offsetHeight={head}>
+	{#if selected}
+		<Header title={chosen.length === 0 ? t('select.none') : t('select.count', { count: chosen.length })} back={endSelection} />
+	{:else if !filling || !collection}
+		<Header title={name} back>
+			{#snippet actions()}
+				{#if collection && !leaving}<IconButton name="more" label={t('library.menu')} aria-haspopup="dialog" onclick={() => (more = true)} />{/if}
+			{/snippet}
+		</Header>
+	{/if}
+</div>
+<main data-screen="collection" style:--head="{head}px">
 	{#if filling && collection}
 		<AddPictures {collection} onclose={() => (filling = false)} />
 	{:else if !all && !collection}
@@ -237,6 +241,7 @@
 					folds={false}
 					screenKey={key + (loose ? '-loose' : '')}
 					label={name}
+					groups={months}
 					{selected}
 					onselect={choose}
 					onmenu={(pin) => (menuPin = pin)}
@@ -287,6 +292,11 @@
 />
 
 <style>
+	.head {
+		position: sticky;
+		top: 0;
+		z-index: var(--layer-bar);
+	}
 	.tools {
 		display: flex;
 		flex-wrap: wrap;

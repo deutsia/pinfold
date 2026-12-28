@@ -1,6 +1,9 @@
 <script lang="ts" module>
 	/** The tile that was opened last, per screen, so that the focus can go back to it. */
 	const openedFrom = new Map<string, string>();
+
+	/** Pictures next to each other that belong under one heading, such as a month. */
+	export interface Group { key: string; name: string; count: number }
 </script>
 
 <script lang="ts">
@@ -11,7 +14,7 @@
 	import { pickImage } from '../api/urls.ts';
 	import { hidden } from '../data/hidden.svelte.ts';
 	import { settings } from '../data/settings.svelte.ts';
-	import { columnCount, layout, mounted, visible, type Layout } from '../list/layout.ts';
+	import { columnCount, layout, mounted, visible, type Box, type Layout } from '../list/layout.ts';
 	import type { PagedList, PagedListExtras } from '../list/paged-list.svelte.ts';
 	import { clearScreens, loadScreen, saveScreen } from '../list/screens.ts';
 	import { Router } from '../native/index.ts';
@@ -43,12 +46,14 @@
 		/** Set while choosing several pictures. */
 		selected?: ReadonlySet<PinId> | null;
 		onselect?: (pin: Pin) => void;
+		/** Headings for the pictures, in list order. The counts add up to the whole list. They stay below --head. */
+		groups?: Group[];
 		/** Name of the list for screen readers. */
 		label?: string;
 	}
 	let {
 		list, onopen, onmenu, menuExtra, screenKey, empty = { text: t('list.empty') }, filtered = true, folds = true,
-		selected = null, onselect, label = t('list.pictures')
+		selected = null, onselect, groups = [], label = t('list.pictures')
 	}: Props = $props();
 
 	const GAP = 8;
@@ -59,6 +64,8 @@
 	let box: HTMLDivElement;
 	let width = $state(0);
 	let scale = $state(1);
+	let probe = $state<HTMLElement>();
+	let headHeight = $state(0);
 	let indices = $state.raw<number[]>([]);
 	let focused = $state<PinId | null>(null);
 	let menuPin = $state.raw<Pin | null>(null);
@@ -69,15 +76,16 @@
 	const items = $derived(filtered ? list.items.filter(hidden.allows) : list.items);
 
 	// Not reactive: the layout before this one, which a longer list can go on from.
-	let before: { items: Pin[]; width: number; cols: number; layout: Layout } | null = null;
+	let before: { items: Pin[]; width: number; cols: number; grouped: boolean; layout: Layout } | null = null;
 	const placed = $derived.by(() => {
 		const old = before;
+		const grouped = groups.length > 0;
 		const goesOn =
-			old !== null && old.width === width && old.cols === cols && old.items.length <= items.length &&
+			old !== null && !grouped && !old.grouped && old.width === width && old.cols === cols && old.items.length <= items.length &&
 			old.items.every((p, i) => p.id === items[i].id);
 		const sizes = goesOn && old ? [...old.items.map(() => ({ w: 0, h: 0 })), ...items.slice(old.items.length).map(pinSize)] : items.map(pinSize);
-		const next = layout(sizes, { width, cols, gap: GAP, margin: MARGIN }, goesOn && old ? old.layout : undefined);
-		before = { items, width, cols, layout: next };
+		const next = layout(sizes, { width, cols, gap: GAP, margin: MARGIN, groups: groups.map((g) => g.count), head: headHeight }, goesOn && old ? old.layout : undefined);
+		before = { items, width, cols, grouped, layout: next };
 		return next;
 	});
 	const tileWidth = $derived(placed.boxes[0]?.w ?? 0);
@@ -90,6 +98,16 @@
 	});
 
 	const tiles = $derived(shown.map((i) => ({ i, pin: items[i], b: placed.boxes[i] })));
+	const sections = $derived.by(() => {
+		let end = 0;
+		return groups.map((g, n) => {
+			const from = end;
+			end += g.count;
+			const top = placed.starts[n] ?? 0;
+			const inside = tiles.filter(({ i }) => i >= from && i < from + g.count);
+			return { ...g, from, top, height: (placed.starts[n + 1] ?? placed.height) - top, tiles: inside };
+		});
+	});
 
 	let root: HTMLElement | null = null;
 	let top = 0;
@@ -212,6 +230,10 @@
 	});
 
 	$effect(() => {
+		void scale;
+		if (probe) headHeight = probe.offsetHeight;
+	});
+	$effect(() => {
 		void placed;
 		untrack(look);
 	});
@@ -304,20 +326,43 @@
 {/if}
 {#if list.refreshing}<span class="pf-wait refreshing"></span>{/if}
 
+{#snippet tile(pin: Pin, b: Box, top: number, place: number, count: number)}
+	<li
+		style="width:{b.w}px;height:{b.h}px;transform:translate({left(b)}px,{b.y - top}px)"
+		aria-posinset={place}
+		aria-setsize={count}
+	>
+		<PinTile {pin} width={b.w} onopen={open} onmenu={menu} {folds} selected={selected && selected.has(pin.id)} {onselect} />
+	</li>
+{/snippet}
+
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="grid" bind:this={box} style:height="{items.length > 0 ? placed.height : 0}px" {onfocusin}>
+	{#if groups.length > 0}
+		<!-- All names are one line, so one of them says how tall each is before any is laid out. -->
+		<div class="name type-section probe" aria-hidden="true" bind:this={probe}>0</div>
+	{/if}
 	{#if items.length > 0 && width > 0}
-		<ul aria-label={label}>
-			{#each tiles as { pin, b, i } (pin.id)}
-				<li
-					style="width:{b.w}px;height:{b.h}px;transform:translate({left(b)}px,{b.y}px)"
-					aria-posinset={i + 1}
-					aria-setsize={list.phase === 'end' ? items.length : -1}
-				>
-					<PinTile {pin} width={b.w} onopen={open} onmenu={menu} {folds} selected={selected && selected.has(pin.id)} {onselect} />
-				</li>
+		{#if groups.length > 0}
+			{#each sections as g (g.key)}
+				<section style:top="{g.top}px" style:height="{g.height}px">
+					<h2 class="name type-section">{g.name}</h2>
+					{#if g.tiles.length > 0}
+						<ul aria-label={g.name}>
+							{#each g.tiles as { pin, b, i } (pin.id)}
+								{@render tile(pin, b, g.top, i - g.from + 1, g.count)}
+							{/each}
+						</ul>
+					{/if}
+				</section>
 			{/each}
-		</ul>
+		{:else}
+			<ul aria-label={label}>
+				{#each tiles as { pin, b, i } (pin.id)}
+					{@render tile(pin, b, 0, i + 1, list.phase === 'end' ? items.length : -1)}
+				{/each}
+			</ul>
+		{/if}
 	{/if}
 </div>
 
@@ -364,6 +409,24 @@
 		list-style: none;
 		margin: 0;
 		padding: 0;
+	}
+	section {
+		position: absolute;
+		inset-inline: 0;
+	}
+	.name {
+		position: sticky;
+		top: var(--head, 0px);
+		z-index: 1;
+		padding: 8px 16px;
+		overflow: hidden;
+		background: var(--ground);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.probe {
+		position: absolute;
+		visibility: hidden;
 	}
 	li {
 		position: absolute;

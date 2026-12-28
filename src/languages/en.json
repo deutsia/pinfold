@@ -322,6 +322,7 @@
 	"library.fillLater": "Pictures you save can go in here.",
 	"library.addPictures": "Add pictures",
 	"library.which": { "description": "Name of the two tabs All and Not in a collection, for screen readers.", "other": "Which pictures" },
+	"library.undated": { "description": "Heading above saved pictures of which nobody knows the date. The other headings are months, such as December 2026.", "other": "Earlier" },
 	"library.loose": { "description": "Tab with the saved pictures that are in no collection.", "other": "Not in a collection" },
 	"library.looseNone": "Every saved picture is in a collection.",
 	"library.menu": "More for this collection",

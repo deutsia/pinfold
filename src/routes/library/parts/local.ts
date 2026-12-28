@@ -1,8 +1,10 @@
 import { plain as forStorage, t } from '$lib/i18n/index.svelte.ts';
 import type { Pin, PinId } from '$lib/api/types.ts';
-import { library } from '$lib/data/library.svelte.ts';
+import { library, savedAt } from '$lib/data/library.svelte.ts';
 import type { Collection } from '$lib/data/model.ts';
 import { fixedList, NONE_LEFT_OUT, type PagedList, type PagedListExtras } from '$lib/list/index.ts';
+import type { Group } from '$lib/ui/index.ts';
+import { groupByMonth } from './days.ts';
 
 /** The page of every saved pin. */
 export const ALL = 'all';
@@ -21,6 +23,12 @@ export const covers = (pins: Pin[]) => pins.slice(0, 3).map((p) => ({ image: p.i
 export function looseIds(): Set<PinId> {
 	const inside = new Set(library.collections.flatMap((c) => c.pinIds));
 	return new Set(library.pins.map((s) => s.pin.id).filter((id) => !inside.has(id)));
+}
+
+/** The months these pictures were saved in, in the same order. */
+export function monthsOf(pins: Pin[]): Group[] {
+	const ranks = new Map(library.pins.map((s) => [s.pin.id, s.rank]));
+	return groupByMonth(pins.map((p) => savedAt(ranks.get(p.id) ?? 0)));
 }
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();

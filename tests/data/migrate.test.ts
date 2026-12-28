@@ -394,3 +394,19 @@ test('safety copies go after 14 days, or at once with "Erase everything"', async
 });
 
 beforeEach(() => vi.restoreAllMocks());
+
+test('pictures of version 0.1 have no date, also after the next start, and later ones do', async () => {
+	const { app } = await upgrade({ favorites: [1, 2, 3].map((n) => oldPin(n)) });
+	const dates = (a: App) => a.library.pins.map((s) => a.savedAt(s.rank));
+	expect(dates(app)).toEqual([null, null, null]);
+	await new Promise((done) => setTimeout(done, 5));
+	await app.library.save(pin(50));
+	const [latest, ...old] = dates(app);
+	expect(latest).toBeGreaterThan(Date.now() - 10_000);
+	expect(old).toEqual([null, null, null]);
+
+	const next = await boot({ store: app.saved() });
+	await next.migrate.migrate();
+	await next.loadData();
+	expect(dates(next)).toEqual([latest, null, null, null]);
+});

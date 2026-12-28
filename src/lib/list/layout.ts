@@ -1,6 +1,12 @@
 export interface Size { w: number; h: number }
 export interface Box { x: number; y: number; w: number; h: number }
-export interface LayoutOptions { width: number; cols: number; gap: number; margin?: number }
+export interface LayoutOptions {
+	width: number; cols: number; gap: number; margin?: number;
+	/** How many items each group has, in list order. Every group starts below the one before it. */
+	groups?: readonly number[];
+	/** Room above each group for its name. */
+	head?: number;
+}
 export interface Layout {
 	boxes: Box[];
 	/** next free y of each column */
@@ -8,6 +14,8 @@ export interface Layout {
 	/** no box is taller than this */
 	maxH: number;
 	height: number;
+	/** where the name of each group stands */
+	starts: number[];
 }
 
 export const MIN_RATIO = 0.6;
@@ -21,20 +29,28 @@ export function tileRatio({ w, h }: Size): number {
 
 /**
  * Each item goes to the shortest column, in list order. Heights and gaps are whole pixels, so tops never go up.
- * With `prev` (the layout of the first items, same options) only the new items are placed and `prev` stays valid.
+ * With `prev` (the layout of the first items, same options, no groups) only the new items are placed and `prev` stays valid.
  */
-export function layout(items: readonly Size[], { width, cols, gap, margin = 0 }: LayoutOptions, prev?: Layout): Layout {
+export function layout(items: readonly Size[], { width, cols, gap, margin = 0, groups = [], head = 0 }: LayoutOptions, prev?: Layout): Layout {
 	const w = Math.max(0, (width - 2 * margin - gap * (cols - 1)) / cols);
 	const heights = prev ? [...prev.heights] : Array<number>(cols).fill(0);
 	const boxes = prev ? [...prev.boxes] : [];
+	const starts: number[] = [];
+	let next = groups.length > 0 ? 0 : Infinity;
 	for (let i = boxes.length; i < items.length; i++) {
+		if (i === next) {
+			const y = i === 0 ? 0 : Math.max(...heights) + gap;
+			next += groups[starts.length] ?? Infinity;
+			starts.push(y);
+			heights.fill(y + head);
+		}
 		let c = 0;
 		for (let k = 1; k < cols; k++) if (heights[k] < heights[c]) c = k;
 		const h = Math.round(w * tileRatio(items[i]));
 		boxes.push({ x: margin + c * (w + gap), y: heights[c], w, h });
 		heights[c] += h + gap;
 	}
-	return { boxes, heights, maxH: Math.round(w * MAX_RATIO), height: Math.max(0, Math.max(...heights) - gap) };
+	return { boxes, heights, maxH: Math.round(w * MAX_RATIO), height: Math.max(0, Math.max(...heights) - gap), starts };
 }
 
 /** Indices of the boxes that touch the band from top to bottom, ascending. */
