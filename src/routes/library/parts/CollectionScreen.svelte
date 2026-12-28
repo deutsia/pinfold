@@ -223,7 +223,7 @@
 						<Button kind="quiet" disabled={job !== null} onclick={chooseAll}>{t(every ? 'select.clear' : 'select.all')}</Button>
 					{:else}
 						{#if all && pins.length > 1}<Button kind="quiet" aria-label={t(oldest ? 'library.sortOldest' : 'library.sortNewest')} onclick={sort}>{t(oldest ? 'library.oldest' : 'library.newest')}</Button>{/if}
-						<Button kind="quiet" onclick={startSelection}>{t('select.start')}</Button>
+						<Button kind="quiet" disabled={job !== null} onclick={startSelection}>{t('select.start')}</Button>
 						{#if canFill}<Button kind="quiet" onclick={() => (filling = true)}>{t('library.addPictures')}</Button>{/if}
 					{/if}
 				</div>
@@ -256,7 +256,7 @@
 		{#if collection}
 			<Row title={t('library.removeFrom', { name: collection.name })} icon="close" onclick={() => fromMenu(() => collection && removeHere(collection, [pin]))} />
 		{/if}
-		<Row title={t('select.start')} icon="check" onclick={() => fromMenu(() => (selected = new Set([pin.id])))} />
+		{#if !job}<Row title={t('select.start')} icon="check" onclick={() => fromMenu(() => (selected = new Set([pin.id])))} />{/if}
 	{/snippet}
 </PinActions>
 
