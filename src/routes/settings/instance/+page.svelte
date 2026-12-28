@@ -5,7 +5,7 @@
 	import { followName, follows } from '$lib/data/follows.svelte.ts';
 	import { settings } from '$lib/data/settings.svelte.ts';
 	import { I2P_INSTANCE, nameOf, netOf, shortAddress, whyAsk } from '$lib/instance.ts';
-	import { Button, Confirm, Field, Header, IconButton, notSaved, Row, Sheet, toast } from '$lib/ui/index.ts';
+	import { Button, Confirm, Field, Header, IconButton, notSaved, Row, Sheet, Switch, toast } from '$lib/ui/index.ts';
 	import { about, addressProblem, KNOWN_INSTANCES, needs, operatorSees, tidy, wholeAddress, whyNot } from './explain.ts';
 	import { instances } from './instances.svelte.ts';
 
@@ -98,19 +98,23 @@
 	{:else}
 		{#if ask}
 			<p class="lead">{sentences(whyAsk(ask), t('instance.ask'))}</p>
+			<div class="without"><Button wide onclick={() => pick(null)}>{t('instance.withoutAction')}</Button></div>
 		{:else}
-			<p class="now" role="status">{used ? t('instance.isOn', { name: nameOf(used) }) : t('instance.isOff')}</p>
-			{#if !used}<p class="lead">{t('instance.notNeeded')}</p>{/if}
-			<p class="lead">{t('instance.text')}</p>
+			<!-- Already on while the first one is checked, so that it can be seen to do something and turned off again. -->
+			<Switch
+				label={t('instance.use')}
+				sub={used ? t('instance.isOn', { name: nameOf(used) }) : checking ? sub(checking) : t('instance.isOff')}
+				checked={!!used || !!checking}
+				onchange={(on) => (on ? pick(instances.last) : used ? pick(null) : instances.stop())}
+			/>
+			<p class="lead about">{used ? t('instance.text') : sentences(t('instance.notNeeded'), t('instance.text'))}</p>
 		{/if}
-
-		<div class="off"><Row title={t('instance.stateOff')} checked={!ask && !used} onclick={() => pick(null)} /></div>
 
 		<h2>{t('instance.list')}</h2>
 		<p class="who type-small">{t('instance.who')}</p>
 		<div class="list" aria-live="polite">
 			{#each all as base (base)}
-				<div class="one" {@attach inSight(base)}>
+				<div class={['one', { used: base === used }]} {@attach inSight(base)}>
 					<Row title={nameOf(base)} sub={sub(base)} problem={failed(base)} checked={base === used} onclick={() => pick(base)}>
 						{#snippet end()}
 							{#if base === checking}
@@ -164,12 +168,20 @@
 </Sheet>
 
 <style>
-	.now,
 	.until {
 		font-weight: 650;
 	}
-	.off {
+	.about,
+	.without {
 		margin-top: 8px;
+	}
+	/* A bar from edge to edge, so that the one in use is seen at a glance. */
+	.used :global(.main),
+	.used :global(.main:active) {
+		background: var(--accent);
+	}
+	.used :global(:is(.main, .sub, .tick)) {
+		color: var(--on-accent);
 	}
 	.who,
 	.sees,

@@ -597,7 +597,8 @@
 	"hidden.more": "Afficher la suite de la liste",
 
 	"instance.failed": "Impossible de lire ce paramètre. Fermez Pinfold et rouvrez-le.",
-	"instance.ask": "Choisissez une instance, ou « Désactivée ».",
+	"instance.ask": "Choisissez une instance, ou touchez « Utiliser Pinterest ».",
+	"instance.use": "Utiliser une instance",
 	"instance.through": "Images de {name}",
 	"instance.isOn": "Activée. Les recherches et les images passent par {name}, pas directement par Pinterest.",
 	"instance.isOff": "Désactivée. Les recherches et les images viennent directement de Pinterest.",

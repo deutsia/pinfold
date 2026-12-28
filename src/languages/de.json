@@ -597,7 +597,8 @@
 	"hidden.more": "Mehr anzeigen",
 
 	"instance.failed": "Diese Einstellung konnte nicht gelesen werden. Schließe Pinfold und öffne es wieder.",
-	"instance.ask": "Wähle eine Instanz aus oder „Aus“.",
+	"instance.ask": "Wähle eine Instanz aus oder tippe auf „Pinterest verwenden“.",
+	"instance.use": "Instanz verwenden",
 	"instance.through": "Bilder von {name}",
 	"instance.isOn": "An. Suchen und Bilder laufen über {name}, nicht direkt über Pinterest.",
 	"instance.isOff": "Aus. Suchergebnisse und Bilder kommen direkt von Pinterest.",

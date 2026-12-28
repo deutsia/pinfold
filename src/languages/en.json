@@ -597,7 +597,8 @@
 	"hidden.more": "Show more of the list",
 
 	"instance.failed": "This setting couldn't be read. Close Pinfold and open it again.",
-	"instance.ask": "Pick an instance, or choose Off.",
+	"instance.ask": "Pick an instance, or tap Use Pinterest.",
+	"instance.use": "Use an instance",
 	"instance.through": { "description": "A small line at the top of Home and of search results, while an instance is on. {name} is its address.", "other": "Pictures from {name}" },
 	"instance.isOn": "On. Searches and pictures come through {name}, not straight from Pinterest.",
 	"instance.isOff": "Off. Searches and pictures come straight from Pinterest.",

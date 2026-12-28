@@ -597,7 +597,8 @@
 	"hidden.more": "सूची में और दिखाएं",
 
 	"instance.failed": "यह सेटिंग पढ़ी नहीं जा सकी। Pinfold को बंद करके फिर से खोलें।",
-	"instance.ask": "कोई इंस्टेंस चुनें या “बंद” चुनें।",
+	"instance.ask": "कोई इंस्टेंस चुनें या “Pinterest इस्तेमाल करें” पर टैप करें।",
+	"instance.use": "इंस्टेंस इस्तेमाल करें",
 	"instance.through": "तस्वीरें {name} से",
 	"instance.isOn": "चालू है। सर्च और तस्वीरें {name} के ज़रिए आती हैं, सीधे Pinterest से नहीं।",
 	"instance.isOff": "बंद है। सर्च और तस्वीरें सीधे Pinterest से आती हैं।",

@@ -597,7 +597,8 @@
 	"hidden.more": "عرض المزيد من القائمة",
 
 	"instance.failed": "تعذّرت قراءة هذا الإعداد. أغلق Pinfold وافتحه مجددًا.",
-	"instance.ask": "اختر خادمًا، أو اختر «غير مستخدَم».",
+	"instance.ask": "اختر خادمًا، أو اضغط على «استخدام Pinterest».",
+	"instance.use": "استخدام خادم",
 	"instance.through": "الصور من {name}",
 	"instance.isOn": "مفعَّل. تمر عمليات البحث والصور عبر {name}، وليس من Pinterest مباشرةً.",
 	"instance.isOff": "متوقف. تأتي نتائج البحث والصور من Pinterest مباشرةً.",

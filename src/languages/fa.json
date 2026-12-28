@@ -597,7 +597,8 @@
 	"hidden.more": "نمایش ادامهٔ فهرست",
 
 	"instance.failed": "این تنظیم خوانده نشد. Pinfold را ببندید و دوباره باز کنید.",
-	"instance.ask": "یک سرور انتخاب کنید یا «خاموش» را بزنید.",
+	"instance.ask": "یک سرور انتخاب کنید یا «استفاده از Pinterest» را بزنید.",
+	"instance.use": "استفاده از سرور",
 	"instance.through": "عکس‌ها از {name}",
 	"instance.isOn": "روشن. جستجوها و عکس‌ها از راه {name} می‌آیند، نه مستقیم از Pinterest.",
 	"instance.isOff": "خاموش. جستجوها و عکس‌ها مستقیم از Pinterest می‌آیند.",

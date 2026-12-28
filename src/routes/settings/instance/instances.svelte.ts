@@ -7,7 +7,7 @@ import { list, t } from '$lib/i18n/index.svelte.ts';
 import { I2P_INSTANCE, instanceOf, shortAddress } from '$lib/instance.ts';
 import { Router, type RouteConfig, type RouterCode } from '$lib/native/index.ts';
 import { offerUndo, toast } from '$lib/ui/index.ts';
-import { isKnown } from './explain.ts';
+import { isKnown, KNOWN_INSTANCES } from './explain.ts';
 
 const PAGE = '/settings/instance';
 
@@ -15,6 +15,8 @@ const PAGE = '/settings/instance';
 let checking = $state<string | null>(null);
 /** The last one that was not turned on, and why. */
 let refused = $state.raw<{ base: string; code: RouterCode } | null>(null);
+/** The one that was on before it was turned off. */
+let before: string | null = null;
 /** Counts the checks, so that one that was stopped or replaced changes nothing. */
 let run = 0;
 
@@ -40,6 +42,10 @@ export const instances = {
 	/** The one that is on, or null. */
 	get used() {
 		return used();
+	},
+	/** What the switch turns on: the one from before, else the user's newest, else the first that comes with Pinfold. */
+	get last(): string {
+		return before ?? own().at(-1) ?? KNOWN_INSTANCES[0].base;
 	},
 	get own() {
 		return own();
@@ -68,7 +74,7 @@ export const instances = {
 	 */
 	async use(base: string): Promise<void> {
 		const mine = ++run;
-		const before = app.route?.epoch;
+		const epoch = app.route?.epoch;
 		refused = null;
 		checking = base;
 		const { code, images } = await Router.testRoute({ config: { mode: 'instance', base }, confirmed: true })
@@ -76,7 +82,7 @@ export const instances = {
 		if (mine !== run) return;
 		checking = null;
 		// Another choice was made meanwhile.
-		if (app.route?.epoch !== before) return;
+		if (app.route?.epoch !== epoch) return;
 		if (code === null) {
 			const done = base === I2P_INSTANCE ? t('instance.nowUsingI2p') : t('instance.nowUsing', { name: shortAddress(base) });
 			return apply({ mode: 'instance', base, images: images ?? undefined }, done);
@@ -88,6 +94,7 @@ export const instances = {
 	turnOff(): Promise<void> {
 		instances.stop();
 		refused = null;
+		before = used();
 		return apply({ mode: 'direct' }, t(used() ? 'instance.off' : 'instance.nowWithout'));
 	},
 	/** Puts an address in the list, or in the place of the one it corrects. */
@@ -99,6 +106,7 @@ export const instances = {
 		const r = await store(own().filter((b) => b !== base));
 		if (!r.ok) return void toast(t('fail.notRemoved'));
 		if (refused?.base === base) refused = null;
+		if (before === base) before = null;
 		offerUndo('instance', [base], (b) => b, () => store(own().toSpliced(at, 0, base)), {
 			say: (all) => ({ text: t('instance.removed', { names: list(all.map(shortAddress)) }) }),
 			still: (b) => !own().includes(b)

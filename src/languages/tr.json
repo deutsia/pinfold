@@ -597,7 +597,8 @@
 	"hidden.more": "Listenin devamını göster",
 
 	"instance.failed": "Bu ayar okunamadı. Pinfold'u kapatıp yeniden açın.",
-	"instance.ask": "Bir sunucu veya “Kapalı” seçeneğini seçin.",
+	"instance.ask": "Bir sunucu seçin veya “Pinterest'i kullan” seçeneğine dokunun.",
+	"instance.use": "Sunucu kullan",
 	"instance.through": "Resimlerin kaynağı: {name}",
 	"instance.isOn": "Açık. Aramalar ve resimler doğrudan Pinterest'ten değil, {name} üzerinden gelir.",
 	"instance.isOff": "Kapalı. Aramalar ve resimler doğrudan Pinterest'ten gelir.",

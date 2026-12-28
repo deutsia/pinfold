@@ -597,7 +597,8 @@
 	"hidden.more": "显示更多",
 
 	"instance.failed": "无法读取这项设置。请关闭 Pinfold 后重新打开。",
-	"instance.ask": "选择一个实例，或者选择“不使用”。",
+	"instance.ask": "选择一个实例，或者点按“使用 Pinterest”。",
+	"instance.use": "使用实例",
 	"instance.through": "图片来自 {name}",
 	"instance.isOn": "已启用。搜索和图片经由 {name}，而不是直接来自 Pinterest。",
 	"instance.isOff": "已停用。搜索和图片直接来自 Pinterest。",

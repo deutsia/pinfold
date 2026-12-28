@@ -597,7 +597,8 @@
 	"hidden.more": "Tampilkan lebih banyak",
 
 	"instance.failed": "Setelan ini tidak bisa dibaca. Tutup Pinfold, lalu buka lagi.",
-	"instance.ask": "Pilih instance, atau pilih Nonaktif.",
+	"instance.ask": "Pilih instance, atau ketuk Gunakan Pinterest.",
+	"instance.use": "Gunakan instance",
 	"instance.through": "Gambar dari {name}",
 	"instance.isOn": "Aktif. Pencarian dan gambar melalui {name}, tidak langsung dari Pinterest.",
 	"instance.isOff": "Nonaktif. Pencarian dan gambar langsung dari Pinterest.",

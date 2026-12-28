@@ -597,7 +597,8 @@
 	"hidden.more": "Xem thêm trong danh sách",
 
 	"instance.failed": "Không đọc được cài đặt này. Hãy đóng Pinfold rồi mở lại.",
-	"instance.ask": "Chọn một máy chủ, hoặc chọn Tắt.",
+	"instance.ask": "Chọn một máy chủ, hoặc chạm vào Dùng Pinterest.",
+	"instance.use": "Dùng máy chủ",
 	"instance.through": "Ảnh từ {name}",
 	"instance.isOn": "Đang bật. Tìm kiếm và ảnh đi qua {name}, không lấy thẳng từ Pinterest.",
 	"instance.isOff": "Đang tắt. Tìm kiếm và ảnh lấy thẳng từ Pinterest.",

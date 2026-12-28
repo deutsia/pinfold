@@ -582,6 +582,7 @@ export interface Places {
 	'hidden.more': never;
 	'instance.failed': never;
 	'instance.ask': never;
+	'instance.use': never;
 	'instance.through': 'name';
 	'instance.isOn': 'name';
 	'instance.isOff': never;

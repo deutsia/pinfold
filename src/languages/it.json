@@ -597,7 +597,8 @@
 	"hidden.more": "Mostra altri elementi",
 
 	"instance.failed": "Impossibile leggere questa impostazione. Chiudi Pinfold e riaprila.",
-	"instance.ask": "Scegli un'istanza, oppure Disattivata.",
+	"instance.ask": "Scegli un'istanza, oppure tocca Usa Pinterest.",
+	"instance.use": "Usa un'istanza",
 	"instance.through": "Immagini da {name}",
 	"instance.isOn": "Attiva. Ricerche e immagini passano da {name}, non direttamente da Pinterest.",
 	"instance.isOff": "Non attiva. Ricerche e immagini arrivano direttamente da Pinterest.",

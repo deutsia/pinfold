@@ -68,8 +68,11 @@ async function open(path: string, route: Route = {}, store: Op[] = [], options: 
 const note = (page: Page) => page.locator('.sees').innerText();
 const I2P = { config: { mode: 'instance', base: 'http://name.i2p' } } satisfies Route;
 const INSTANCE = '/settings/instance';
-/** The rows with a check. There is always one, unless the user has to choose. */
-const inUse = (page: Page) => page.locator('[data-screen="settings-instance"] [aria-pressed="true"] .title').allInnerTexts();
+/** The row with the bar, or Off when the switch says so. Neither when the user has to choose. */
+const inUse = async (page: Page) => {
+	const rows = await page.locator('[data-screen="settings-instance"] [aria-pressed="true"] .title').allInnerTexts();
+	return rows.length === 0 && (await page.getByRole('switch', { name: 'Use an instance', checked: false }).count()) === 1 ? ['Off'] : rows;
+};
 const router = (page: Page, now: object) => page.evaluate((now) => Object.assign(window.__pinfold.router, now), now);
 const sheetOf = (page: Page) => page.locator('[role=dialog], [role=alertdialog]');
 const answer = (page: Page, name: string) => sheetOf(page).getByRole('button', { name, exact: true }).click();
@@ -81,25 +84,24 @@ async function typeIn(page: Page, address: string) {
 	await answer(page, 'Use this instance');
 }
 
-test('the list starts with Off; turning an instance off asks, and it stays in the list', async () => {
+test('a switch turns it off and on again; turning an instance off asks, and it stays in the list', async () => {
 	const { page, click, says, problems, close } = await open('/settings/privacy', I2P);
 	await expect.poll(() => note(page)).toMatch(/through name\.i2p\..*not your internet address/);
 	await page.goto(app.origin + INSTANCE);
 	await page.getByText('On. Searches and pictures come through name.i2p, not straight from Pinterest.').waitFor();
-	expect((await page.locator('main .row .title').allInnerTexts())[0]).toBe('Off');
 	expect(await inUse(page)).toEqual(['name.i2p']);
-	await click('Off');
+	await click('Use an instance', 'switch');
 	expect(await sheetOf(page).innerText()).toMatch(/Pinterest will then see your searches and your internet address/);
 	await answer(page, 'Cancel');
 	await closed(page);
 	expect(await inUse(page)).toEqual(['name.i2p']);
-	await click('Off');
+	await click('Use an instance', 'switch');
 	await answer(page, 'Turn off');
 	await says('Instance turned off');
 	expect(await inUse(page)).toEqual(['Off']);
 	await closed(page);
-	await click(/^name\.i2p/);
-	expect(await sheetOf(page).innerText()).toMatch(/not your internet address\. Needs an I2P app/);
+	await click('Use an instance', 'switch');
+	expect(await sheetOf(page).innerText()).toMatch(/Use name\.i2p\?[\s\S]*not your internet address\. Needs an I2P app/);
 	await answer(page, 'Use it');
 	await says('Now using name.i2p');
 	expect(await inUse(page)).toEqual(['name.i2p']);
@@ -330,9 +332,9 @@ test('a setting that no longer works: the screens say so, nothing is ticked, and
 	await expect.poll(() => note(page)).toMatch(/no longer works\. Pictures are paused until you choose/);
 	await close();
 	const without = await open(INSTANCE, lost);
-	await without.page.getByText('The way you used before no longer works. Pick an instance, or choose Off.').waitFor();
+	await without.page.getByText('The way you used before no longer works. Pick an instance, or tap Use Pinterest.').waitFor();
 	expect(await inUse(without.page)).toEqual([]);
-	await without.click('Off');
+	await without.click('Use Pinterest');
 	expect(await sheetOf(without.page).innerText()).toMatch(/Use Pinfold without an instance\?[\s\S]*Pinterest will then see/);
 	await answer(without.page, 'Use Pinterest');
 	await without.says('Now using Pinterest');
@@ -659,7 +661,7 @@ const VIEWS: View[] = [
 	},
 	{ name: 'instance-on', path: INSTANCE, route: { config: { mode: 'instance', base: 'https://bn.opnxng.com' } } },
 	{ name: 'instance-other', path: INSTANCE, route: I2P, act: button(/^bn\.opnxng/) },
-	{ name: 'instance-question', path: INSTANCE, route: I2P, act: button(/^Off$/) },
+	{ name: 'instance-question', path: INSTANCE, route: I2P, act: (p) => p.getByRole('switch').click() },
 	{ name: 'instance-type', path: INSTANCE, store: FULL, act: button(/^Another instance/) },
 	{ name: 'instance-bad', path: INSTANCE, act: (p) => typeIn(p, 'http://a.onion') },
 	{ name: 'instance-lost', path: INSTANCE, route: { config: null, blocked: 'retired-instance' } },
@@ -735,4 +737,26 @@ test('it is always said where pictures come from, also when an instance could no
 	await on.page.getByRole('link', { name: 'Pictures from pics.example.org' }).click();
 	await on.page.getByText(/^On\. Searches and pictures come through pics\.example\.org/).waitFor();
 	await on.close();
+});
+
+test('the switch offers the newest address of the user, waits for the check, and stops it', async () => {
+	const { page, click, says, close } = await open(INSTANCE, {}, [setting('instances', ['https://one.example.org', 'https://two.example.org'])]);
+	const on = page.getByRole('switch', { name: 'Use an instance', checked: true });
+	await router(page, { delayMs: 500 });
+	await click('Use an instance', 'switch');
+	await sheetOf(page).getByText('Use two.example.org?').waitFor();
+	await answer(page, 'Use it');
+	await on.waitFor();
+	await closed(page);
+	await on.click();
+	await page.waitForTimeout(700);
+	expect([await inUse(page), await page.locator('.toast').count()]).toEqual([['Off'], 0]);
+	await click('Use an instance', 'switch');
+	await answer(page, 'Use it');
+	await says('Now using two.example.org');
+	expect(await inUse(page)).toEqual(['two.example.org']);
+	// The bar is in the colour of the user's choice.
+	expect(await page.locator('.one.used .main').evaluate((e) => getComputedStyle(e).backgroundColor))
+		.toBe(await on.locator('.track').evaluate((e) => getComputedStyle(e).backgroundColor));
+	await close();
 });

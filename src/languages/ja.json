@@ -597,7 +597,8 @@
 	"hidden.more": "リストをさらに表示",
 
 	"instance.failed": "この設定を読み取れませんでした。Pinfoldを閉じて、もう一度開いてください。",
-	"instance.ask": "インスタンスを選ぶか、「オフ」を選んでください。",
+	"instance.ask": "インスタンスを選ぶか、「Pinterestを使う」をタップしてください。",
+	"instance.use": "インスタンスを使う",
 	"instance.through": "画像の取得元: {name}",
 	"instance.isOn": "オン。検索と画像は、Pinterestから直接ではなく{name}を経由します。",
 	"instance.isOff": "オフ。検索結果と画像はPinterestから直接届きます。",
