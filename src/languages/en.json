@@ -457,7 +457,6 @@
 	"import.openFile": "Open a shared file",
 	"import.sharedWithYou": { "one": "{count} picture, shared with you", "other": "{count} pictures, shared with you" },
 	"import.show": "Show pictures",
-	"import.fromPinterest": "They load from Pinterest.",
 	"import.fromInstance": "They load from your instance.",
 	"import.noPictures": "No pictures in it.",
 	"import.toLibrary": { "description": "Button.", "other": "Save to Library" },

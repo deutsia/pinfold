@@ -456,7 +456,6 @@
 	"import.openFile": "Paylaşılan dosyayı aç",
 	"import.sharedWithYou": { "one": "Sizinle paylaşılan {count} resim", "other": "Sizinle paylaşılan {count} resim" },
 	"import.show": "Resimleri göster",
-	"import.fromPinterest": "Pinterest'ten yüklenir.",
 	"import.fromInstance": "Sunucunuzdan yüklenir.",
 	"import.noPictures": "İçinde resim yok.",
 	"import.toLibrary": "Kitaplığa kaydet",

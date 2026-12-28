@@ -456,7 +456,6 @@
 	"import.openFile": "فتح ملف مشترك",
 	"import.sharedWithYou": { "zero": "لا صور", "one": "صورة واحدة تمت مشاركتها معك", "two": "صورتان تمت مشاركتهما معك", "few": "{count} صور تمت مشاركتها معك", "many": "{count} صورة تمت مشاركتها معك", "other": "{count} صورة تمت مشاركتها معك" },
 	"import.show": "عرض الصور",
-	"import.fromPinterest": "تُحمَّل من Pinterest.",
 	"import.fromInstance": "تُحمَّل من خادمك.",
 	"import.noPictures": "لا توجد صور فيها.",
 	"import.toLibrary": "حفظ في المكتبة",

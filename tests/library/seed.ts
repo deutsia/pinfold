@@ -35,6 +35,8 @@ export interface SeedPlan {
 	viewed?: [pin: number, at: number][];
 	settings?: Partial<Settings>;
 	change?: (n: number) => Partial<Pin>;
+	/** With a Binternet instance on. */
+	instance?: boolean;
 	/** When a sample pin was saved, if not all at once. */
 	saved?: (n: number) => number;
 }
@@ -42,9 +44,10 @@ export interface SeedPlan {
 export const idOf = (n: number) => samplePin(n).id;
 export const collectionKey = (i: number) => `collection-${i + 1}`;
 
-export function seedOf({ pins = 0, collections = [], viewed = [], settings = {}, change = () => ({}), saved = (n) => T0 - n }: SeedPlan): FakeSeed {
+export function seedOf({ pins = 0, collections = [], viewed = [], settings = {}, change = () => ({}), saved = (n) => T0 - n, instance = false }: SeedPlan): FakeSeed {
 	const row = (order: number, value: unknown) => JSON.stringify({ order, value });
 	return {
+		...(instance ? { route: { config: { mode: 'instance' as const, base: 'https://pins.example.org', images: 'query' as const } } } : {}),
 		store: [
 			...Array.from({ length: pins }, (_, i) => ({ ns: 'pin' as const, k: idOf(i), v: row(saved(i), samplePin(i, change(i))) })),
 			...collections.map(([name, numbers], i) => ({

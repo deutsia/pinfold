@@ -456,7 +456,6 @@
 	"import.openFile": "공유받은 파일 열기",
 	"import.sharedWithYou": "공유받은 사진 {count}장",
 	"import.show": "사진 보기",
-	"import.fromPinterest": "사진은 Pinterest에서 불러와요.",
 	"import.fromInstance": "사진은 사용 중인 인스턴스에서 불러와요.",
 	"import.noPictures": "사진이 없어요.",
 	"import.toLibrary": "보관함에 저장",

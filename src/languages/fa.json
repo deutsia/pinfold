@@ -456,7 +456,6 @@
 	"import.openFile": "باز کردن فایل هم‌رسانی‌شده",
 	"import.sharedWithYou": { "one": "{count} عکس که برایتان فرستاده‌اند", "other": "{count} عکس که برایتان فرستاده‌اند" },
 	"import.show": "نمایش عکس‌ها",
-	"import.fromPinterest": "از Pinterest بار می‌شوند.",
 	"import.fromInstance": "از سرور شما بار می‌شوند.",
 	"import.noPictures": "عکسی در آن نیست.",
 	"import.toLibrary": "ذخیره در کتابخانه",

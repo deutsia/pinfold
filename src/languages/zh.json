@@ -456,7 +456,6 @@
 	"import.openFile": "打开分享的文件",
 	"import.sharedWithYou": "分享给你的 {count} 张图片",
 	"import.show": "显示图片",
-	"import.fromPinterest": "图片将从 Pinterest 加载。",
 	"import.fromInstance": "图片将从你的实例加载。",
 	"import.noPictures": "里面没有图片。",
 	"import.toLibrary": "加入收藏",

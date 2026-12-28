@@ -456,7 +456,6 @@
 	"import.openFile": "Открыть присланный файл",
 	"import.sharedWithYou": { "one": "Вам прислали {count} картинку", "few": "Вам прислали {count} картинки", "many": "Вам прислали {count} картинок", "other": "Вам прислали {count} картинки" },
 	"import.show": "Показать картинки",
-	"import.fromPinterest": "Они загрузятся из Pinterest.",
 	"import.fromInstance": "Они загрузятся через ваш сервер.",
 	"import.noPictures": "Картинок нет.",
 	"import.toLibrary": "Сохранить в библиотеку",

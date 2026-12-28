@@ -59,6 +59,7 @@ function createFakeRouter() {
 
 	const control: FakeControl['router'] & { reset(): void } = {
 		delayMs: 0,
+		routeWaits: null,
 		failWith: null,
 		reply: null,
 		handler: null,
@@ -69,7 +70,7 @@ function createFakeRouter() {
 		cacheBytes: 0,
 		reset() {
 			control.delayMs = control.cacheBytes = 0;
-			control.failWith = control.reply = control.handler = control.testCode = null;
+			control.routeWaits = control.failWith = control.reply = control.handler = control.testCode = null;
 			control.requests.length = control.prefetched.length = control.kept.length = 0;
 			const route = readSeed().route ?? {};
 			blocked = route.blocked ?? null;
@@ -158,7 +159,10 @@ function createFakeRouter() {
 	}
 
 	const plugin: RouterPlugin = {
-		getRoute: async () => state(),
+		async getRoute() {
+			await control.routeWaits;
+			return state();
+		},
 		async setRoute({ config: next, confirmed }) {
 			if (!validRoute(next)) throw nativeError('INVALID_ROUTE');
 			if (privacy(next) < guard && confirmed !== true) throw nativeError('NEEDS_CONFIRM');

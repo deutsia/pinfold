@@ -456,7 +456,6 @@
 	"import.openFile": "Apri un file condiviso",
 	"import.sharedWithYou": { "one": "{count} immagine, condivisa con te", "many": "{count} di immagini, condivise con te", "other": "{count} immagini, condivise con te" },
 	"import.show": "Mostra immagini",
-	"import.fromPinterest": "Si caricano da Pinterest.",
 	"import.fromInstance": "Si caricano dalla tua istanza.",
 	"import.noPictures": "Non contiene immagini.",
 	"import.toLibrary": "Salva nella Libreria",

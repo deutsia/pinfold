@@ -23,6 +23,8 @@ export interface FakeSeed {
 export interface FakeControl {
 	router: {
 		delayMs: number;
+		/** getRoute() answers only after this. */
+		routeWaits: Promise<unknown> | null;
 		/** Reject every request with this code. */
 		failWith: RouterCode | null;
 		/** Answer every request with this instead of a fixture. */

@@ -566,17 +566,16 @@ test('hidden pins and people still show in the library', async () => {
 	await close();
 });
 
-test('a file is shown before anything is saved or sent, and lands in the library once', async () => {
+test('a file is shown before anything is saved, and lands in the library once', async () => {
 	const { page, problems, close } = await open('/library');
 	await go(page, 'Backup and import');
 	await page.evaluate((t) => (window.__pinfold.device.importText = t), collectionFile(60, 'Kitchen'));
 	await button(page, 'Open a shared file').click();
 	await page.getByRole('heading', { name: 'Kitchen', exact: true }).waitFor();
 	await page.getByText('60 pictures', { exact: true }).waitFor();
-	const sent = () => page.evaluate(() => [window.__pinfold.router.requests, window.__pinfold.router.prefetched].flat().length);
-	expect(await page.locator('main img').count()).toBe(0);
+	await page.locator('main img').first().waitFor();
 	expect(await stored(page, 'collection')).toHaveLength(5);
-	expect(await sent()).toBe(0);
+	expect(await page.evaluate(() => window.__pinfold.router.requests.length)).toBe(0);
 
 	await page.evaluate(() => (window.__pinfold.store.failWrites = 'STORAGE_FULL'));
 	await button(page, 'Save to Library').click();
@@ -598,8 +597,6 @@ test('a shared collection can be looked at, and going back from a picture finds 
 	await go(page, 'Backup and import');
 	await page.evaluate((t) => (window.__pinfold.device.importText = t), collectionFile(60, 'Kitchen'));
 	await button(page, 'Open a shared file').click();
-	await page.getByText('They load from Pinterest.').waitFor();
-	await button(page, 'Show pictures').click();
 	await page.locator('main img').first().waitFor();
 	await page.evaluate(() => scrollTo(0, 1500));
 	await page.waitForTimeout(200);
@@ -610,6 +607,50 @@ test('a shared collection can be looked at, and going back from a picture finds 
 	await expect.poll(() => page.evaluate(() => scrollY)).toBe(1500);
 	expect(await stored(page, 'collection')).toHaveLength(5);
 	expect(problems).toEqual([]);
+	await close();
+});
+
+/** Opens a file with a collection while the app does not know yet whether an instance is on. `known` lets it know. */
+async function received(plan: SeedPlan) {
+	const opened = await open('/library', plan);
+	const { page } = opened;
+	await go(page, 'Backup and import');
+	await page.evaluate((text) => {
+		const { device, router } = window.__pinfold;
+		device.importText = text;
+		router.prefetched.length = 0;
+		router.routeWaits = new Promise((done) => Object.assign(window, { letKnow: done }));
+	}, collectionFile(60, 'Kitchen'));
+	await button(page, 'Open a shared file').click();
+	await page.getByRole('heading', { name: 'Kitchen', exact: true }).waitFor();
+	await page.waitForTimeout(300);
+	const loading = async () => (await page.locator('main img').count()) + (await page.evaluate(() => window.__pinfold.router.prefetched.length));
+	return { ...opened, loading, known: () => page.evaluate(() => (window as unknown as { letKnow(): void }).letKnow()) };
+}
+
+test('without an instance a shared collection shows its pictures at once, but not before that is known', async () => {
+	const { page, problems, loading, known, close } = await received(mockLibrary);
+	expect(await loading()).toBe(0);
+	expect(await button(page, 'Show pictures').count()).toBe(0);
+	// A tap on the blocks loads nothing either.
+	await page.locator('.blocks').click({ position: { x: 60, y: 60 } });
+	expect(await loading()).toBe(0);
+	await known();
+	await page.locator('main img').first().waitFor();
+	expect(await button(page, 'Show pictures').count()).toBe(0);
+	expect(await page.getByText(/They load from/).count()).toBe(0);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('with an instance on, the pictures of a shared collection wait for a tap', async () => {
+	const { page, loading, known, close } = await received({ ...mockLibrary, instance: true });
+	expect(await loading()).toBe(0);
+	await known();
+	await page.getByText('They load from your instance.').waitFor();
+	expect(await loading()).toBe(0);
+	await button(page, 'Show pictures').click();
+	await page.locator('main img').first().waitFor();
 	await close();
 });
 

@@ -23,13 +23,16 @@
 	let { name, pins, shared, notes, showing = $bindable(), screenKey, busy, onsave }: Props = $props();
 
 	const route = watchRoute();
-	const source = $derived.by(() => {
-		const mode = route.state?.config?.mode;
-		return mode && t(mode === 'instance' ? 'import.fromInstance' : 'import.fromPinterest');
+	const mode = $derived(route.state?.config?.mode);
+	/** Until it is known whether an instance is on, nothing loads and nothing is asked. */
+	const known = $derived(route.state !== null || route.failed);
+	$effect(() => {
+		// Without an instance there is nothing to decide. While pictures are blocked, the button stays.
+		if (mode === 'direct' && !showing) showing = true;
 	});
 	const list = savedList(() => pins);
 	let menuPin = $state.raw<Pin | null>(null);
-	const show = () => (showing = true);
+	const show = () => void (showing = known);
 </script>
 
 <div class="facts type-small">
@@ -41,10 +44,12 @@
 {:else}
 	<div class="closed">
 		<Blocks {pins} onclick={show} />
-		<div class="card">
-			<Button kind="main" onclick={show}>{t('import.show')}</Button>
-			{#if source}<p class="type-small" {@attach fitWords(source)}>{source}</p>{/if}
-		</div>
+		{#if known && mode !== 'direct'}
+			<div class="card">
+				<Button kind="main" onclick={show}>{t('import.show')}</Button>
+				{#if mode === 'instance'}<p class="type-small" {@attach fitWords(t('import.fromInstance'))}>{t('import.fromInstance')}</p>{/if}
+			</div>
+		{/if}
 	</div>
 {/if}
 

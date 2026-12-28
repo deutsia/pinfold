@@ -456,7 +456,6 @@
 	"import.openFile": "शेयर की गई फ़ाइल खोलें",
 	"import.sharedWithYou": { "one": "{count} तस्वीर, आपके साथ शेयर की गई", "other": "{count} तस्वीरें, आपके साथ शेयर की गईं" },
 	"import.show": "तस्वीरें दिखाएं",
-	"import.fromPinterest": "ये Pinterest से लोड होंगी।",
 	"import.fromInstance": "ये आपके इंस्टेंस से लोड होंगी।",
 	"import.noPictures": "इसमें कोई तस्वीर नहीं है।",
 	"import.toLibrary": "लाइब्रेरी में सेव करें",

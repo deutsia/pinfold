@@ -456,7 +456,6 @@
 	"import.openFile": "Відкрити отриманий файл",
 	"import.sharedWithYou": { "one": "З вами поділилися {count} картинкою", "few": "З вами поділилися {count} картинками", "many": "З вами поділилися {count} картинками", "other": "З вами поділилися {count} картинки" },
 	"import.show": "Показати картинки",
-	"import.fromPinterest": "Вони завантажаться з Pinterest.",
 	"import.fromInstance": "Вони завантажаться через ваш сервер.",
 	"import.noPictures": "Картинок немає.",
 	"import.toLibrary": "Зберегти в бібліотеці",

@@ -456,7 +456,6 @@
 	"import.openFile": "共有ファイルを開く",
 	"import.sharedWithYou": "共有された画像{count}枚",
 	"import.show": "画像を表示",
-	"import.fromPinterest": "画像はPinterestから読み込まれます。",
 	"import.fromInstance": "画像は使用中のインスタンスから読み込まれます。",
 	"import.noPictures": "画像は入っていません。",
 	"import.toLibrary": "ライブラリに保存",

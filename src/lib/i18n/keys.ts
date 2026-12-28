@@ -445,7 +445,6 @@ export interface Places {
 	'import.openFile': never;
 	'import.sharedWithYou': 'count';
 	'import.show': never;
-	'import.fromPinterest': never;
 	'import.fromInstance': never;
 	'import.noPictures': never;
 	'import.toLibrary': never;

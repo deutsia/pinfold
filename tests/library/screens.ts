@@ -114,10 +114,9 @@ export const SCREENS: ScreenShot[] = [
 	screen('import', '/import', mockLibrary),
 	screen('import-empty', '/import', {}),
 	screen('import-made', '/import', { ...mockLibrary, settings: { lastBackup: Date.now() } }),
-	screen('import-file', '/import', mockLibrary, (p) => pick(p, collectionFile())),
+	screen('import-file', '/import', { ...mockLibrary, instance: true }, (p) => pick(p, collectionFile())),
 	screen('import-file-shown', '/import', mockLibrary, async (p) => {
 		await pick(p, collectionFile());
-		await button(p, 'Show pictures').click();
 		await p.locator('[data-pin]').first().waitFor();
 	}),
 	screen('import-backup', '/import', mockLibrary, (p) => pick(p, backupFile())),
