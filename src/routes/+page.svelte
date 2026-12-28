@@ -55,6 +55,12 @@
 		feed.showNew();
 		scrollTo(0, 0);
 	}
+	/** Nothing is on the screen, so what was found does not wait behind a button. */
+	async function retryAll() {
+		if (!feed.quietError) return view?.list.retry();
+		await feed.retryQuietly();
+		if (feed.newCount > 0) showNew();
+	}
 	function doneEditing() {
 		editing = false;
 		void feed.open();
@@ -96,7 +102,7 @@
 				{/if}
 			{/if}
 			{#if active === ALL && nothingToSee}
-				<State {error} onretry={() => (feed.quietError ? feed.retryQuietly() : view?.list.retry())} />
+				<State {error} onretry={retryAll} />
 			{:else}
 			<div class="grid">
 				{#key view.screen}

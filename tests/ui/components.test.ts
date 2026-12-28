@@ -257,6 +257,15 @@ test('states: unreadable is not empty, a silent instance is named, offline retri
 
 	await view.rerender({ error: new ApiError('refused', 429, 60_000) });
 	expect((screen.getByRole('button', { name: /Try again in/ }) as HTMLButtonElement).disabled).toBe(true);
+	await view.rerender({ error: new ApiError('timeout') });
+	const again = () => screen.getByRole('button', { name: 'Try again' });
+	await waitFor(() => expect(again().getAttribute('aria-busy')).toBeNull());
+	await fireEvent.click(again());
+	await fireEvent.click(again());
+	expect(onretry).toHaveBeenCalledTimes(2);
+	expect(again().getAttribute('aria-busy')).toBe('true');
+	await waitFor(() => expect(again().getAttribute('aria-busy')).toBeNull());
+
 	await view.rerender({ error: null, empty: { text: 'Nothing for "x".' } });
 	expect(screen.getByRole('status').textContent).toContain('Nothing for');
 });

@@ -48,6 +48,15 @@
 	}
 	function keepFor(keep: Keep) {
 		const run = () => change(keepPatch(keep));
+		const n = history.entries.length;
+		if (keep === 'session' && n > 0) {
+			return question.ask({
+				title: t('privacy.keepSession'),
+				text: t('privacy.keepSessionText', { count: n }),
+				action: t('privacy.keepSessionAction'),
+				run
+			});
+		}
 		const days = Number(keep);
 		const old = keep === 'session' || days === 0 ? 0 : history.entries.filter((e) => e.at < Date.now() - days * 86_400_000).length;
 		if (old === 0) return void run();

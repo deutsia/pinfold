@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { t } from '$lib/i18n/index.svelte.ts';
-	import { parsePinterestLink } from '$lib/api/urls.ts';
-	import { followBoard, followName, followPerson, follows, followTopic } from '$lib/data/follows.svelte.ts';
+	import { followName, follows } from '$lib/data/follows.svelte.ts';
 	import type { Follow } from '$lib/data/model.ts';
+	import { typedFollow } from '$lib/feed/typed-follow.ts';
 	import { Button, Field, Header, IconButton, PersonRow, Row, toast } from '$lib/ui/index.ts';
-	import { topicFrom, topicWords } from '$lib/data/topics.ts';
+	import { topicWords } from '$lib/data/topics.ts';
 
 	const topics = $derived(follows.list.filter((f) => f.kind === 'topic'));
 	const boards = $derived(follows.list.filter((f) => f.kind === 'board'));
@@ -14,30 +14,10 @@
 	let error = $state<string | null>(null);
 	let busy = $state(false);
 
-	function wanted(value: string): Follow | string {
-		const link = parsePinterestLink(value);
-		switch (link?.kind) {
-			case 'board':
-				return followBoard({ id: null, name: link.slug.replaceAll('-', ' '), username: link.username, slug: link.slug });
-			case 'profile':
-				return followPerson({ username: link.username, name: '', avatar: null });
-			case 'search':
-				return followTopic(topicFrom(link.query.slice(0, 100)));
-			case 'pin':
-			case 'short':
-				return t('follow.wrongLink');
-		}
-		if (/^https?:\/\//i.test(value)) return t('follow.otherSite');
-		return followTopic(topicFrom(value.slice(0, 100).toWellFormed()));
-	}
-
 	async function add() {
-		const value = text.trim();
 		if (busy) return;
-		if (value === '') return void (error = t('follow.nothing'));
-		const follow = wanted(value);
+		const follow = typedFollow(text);
 		if (typeof follow === 'string') return void (error = follow);
-		if (follows.isFollowed(follow.key)) return void (error = t('follow.already'));
 		busy = true;
 		const r = await follows.toggle(follow);
 		busy = false;

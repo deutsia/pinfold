@@ -107,7 +107,7 @@ export async function toGallery(pin: Pin): Promise<'picture' | 'video' | 'still'
 	return pin.video ? 'still' : 'picture';
 }
 
-const SAVED_AS = { picture: 'pin.downloaded', video: 'pin.downloadedVideo', still: 'pin.downloadedStill' } as const;
+const SAVED_AS = { picture: 'pin.downloaded', video: 'pin.downloaded', still: 'pin.downloadedStill' } as const;
 
 /** What the download button gets. */
 export const downloadLabel = (pin: Pin) => t(videoFiles(pin.video).length > 0 ? 'pin.downloadVideo' : 'pin.downloadPicture');

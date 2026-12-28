@@ -25,12 +25,15 @@
 	let { error = null, empty = null, loading = false, onmore, onretry, oncancel, compact = false }: Props = $props();
 
 	const SLOW_MS = 8000;
+	/** Without a connection a new try fails at once. It has to be seen all the same. */
+	const TRY_MS = 600;
 	const COLUMNS = [[1.32, 0.95, 1.5, 1.1], [1.02, 1.55, 1.2, 0.9]];
 
 	/** Undefined until it is known who was asked. */
 	let config = $state.raw<RouteConfig | null>();
 	let slow = $state(false);
 	let locked = $state(0);
+	let trying = $state(false);
 	const text = $derived(error && config !== undefined ? describe(error.kind, config) : null);
 
 	$effect(() => {
@@ -55,6 +58,13 @@
 		return () => clearInterval(timer);
 	});
 
+	async function retry() {
+		if (trying) return;
+		trying = true;
+		await Promise.allSettled([onretry?.(), new Promise((done) => setTimeout(done, TRY_MS))]);
+		trying = false;
+	}
+
 	async function copyDetails() {
 		const about = await Device.info().catch(() => null);
 		const details = [
@@ -73,7 +83,7 @@
 
 <svelte:window
 	ononline={() => {
-		if (error?.kind === 'offline') onretry?.();
+		if (error?.kind === 'offline') void retry();
 	}}
 />
 
@@ -103,7 +113,7 @@
 	<div class="compact" role="status">
 		<p class="type-small">{text.short}</p>
 		{#if onretry && text.remedies.includes('retry')}
-			<Button kind="quiet" disabled={locked > 0} onclick={onretry}>{t('all.tryAgain')}</Button>
+			<Button kind="quiet" busy={trying} disabled={locked > 0} onclick={retry}>{t('all.tryAgain')}</Button>
 		{:else if text.remedies.includes('instance')}
 			<Button kind="quiet" href="/settings/instance">{t('fail.instanceSettings')}</Button>
 		{:else if text.remedies.includes('choose')}
@@ -117,7 +127,7 @@
 		{#if text.remedies.length > 0}
 			<div class="actions">
 				{#if onretry && text.remedies.includes('retry')}
-					<Button kind="main" disabled={locked > 0} onclick={onretry}>
+					<Button kind="main" busy={trying} disabled={locked > 0} onclick={retry}>
 						{locked > 0 ? t('fail.retryIn', { seconds: locked }) : t('all.tryAgain')}
 					</Button>
 				{/if}

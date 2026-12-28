@@ -20,9 +20,10 @@
 		if (overlay.depth > 0) untrack(messages.pass);
 	});
 	// An open sheet leaves this much room at its lower end, so that the message covers none of its rows.
+	// Set on the body, because the bar for selected pictures sets its height there.
 	$effect(() => {
 		if (!bar) return;
-		const { style } = document.documentElement;
+		const { style } = document.body;
 		style.setProperty('--message-space', `calc(${bar.offsetHeight + 16}px + max(var(--bar-height), var(--safe-bottom)))`);
 		return () => style.removeProperty('--message-space');
 	});

@@ -200,7 +200,7 @@ export class Feed {
 	}
 
 	/** Loads newer pictures without touching the old ones. Also tells why those of the last time don't load. */
-	retryQuietly = () => this.#refreshQuietly();
+	retryQuietly = () => (this.#quiet ? this.#quietDone : this.#refreshQuietly());
 
 	#dropWaiting() {
 		this.#quiet?.dispose();

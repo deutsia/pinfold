@@ -2,29 +2,30 @@
 	import { t } from '../i18n/index.svelte.ts';
 	import { followName, followTopic, follows, topicKey } from '../data/follows.svelte.ts';
 	import type { Follow } from '../data/model.ts';
-	import { topicFrom, topicTitle, TOPICS } from '../data/topics.ts';
+	import { topicTitle, TOPICS } from '../data/topics.ts';
 	import { Button, Field, Icon, IconButton, notSaved, Row, Sheet, toast } from '../ui/index.ts';
+	import { typedFollow } from './typed-follow.ts';
 
 	let { open, onclose }: { open: boolean; onclose: () => void } = $props();
 
-	const LONGEST = 100;
 	let text = $state('');
+	let error = $state<string | null>(null);
 	const ideas = $derived(TOPICS.filter(({ name }) => !follows.isFollowed(topicKey(name))));
 
 	const kindOf = (f: Follow) =>
 		f.kind === 'topic' ? null : f.kind === 'board' ? t('home.boardBy', { name: `@${f.board.username}` }) : t('home.person', { name: `@${f.person.username}` });
 
-	async function add(topic: { id: string | null; name: string }): Promise<boolean> {
-		if (follows.isFollowed(topicKey(topic.name))) return true;
-		const r = await follows.toggle(followTopic(topic));
+	async function add(follow: Follow): Promise<boolean> {
+		if (follows.isFollowed(follow.key)) return true;
+		const r = await follows.toggle(follow);
 		if (!r.ok) toast(notSaved(r));
 		return r.ok;
 	}
 
 	async function addTyped() {
-		const name = text.trim().replace(/\s+/g, ' ').slice(0, LONGEST);
-		if (name === '') return;
-		if (await add(topicFrom(name))) text = '';
+		const follow = typedFollow(text);
+		if (typeof follow === 'string') return void (error = follow);
+		if (await add(follow)) text = '';
 	}
 
 	async function remove(f: Follow) {
@@ -46,10 +47,10 @@
 </script>
 
 <Sheet {open} title={t('home.editTitle')} {onclose}>
-	<div class="add">
-		<Field label={t('home.addTopic')} bind:value={text} onsubmit={addTyped} maxlength={LONGEST} autocapitalize="sentences" />
+	<div class="add"><div class="fields">
+		<Field label={t('follow.field')} bind:value={text} {error} maxlength={500} oninput={() => (error = null)} onsubmit={addTyped} />
 		{#if text.trim() !== ''}<Button kind="main" onclick={addTyped}>{t('home.add')}</Button>{/if}
-	</div>
+	</div></div>
 	{#if follows.list.length > 0}
 		<h3 class="type-label">{t('home.youFollow')}</h3>
 		{#each follows.list as f (f.key)}
@@ -63,7 +64,7 @@
 		<ul>
 			{#each ideas as topic (topic.name)}
 				<li>
-					<button type="button" class="type-body" aria-label={t('home.addNamed', { topic: topicTitle(topic.name) })} onclick={() => add(topic)}>
+					<button type="button" class="type-body" aria-label={t('home.addNamed', { topic: topicTitle(topic.name) })} onclick={() => add(followTopic(topic))}>
 						<span class="name">{topicTitle(topic.name)}</span><Icon name="plus" size={18} />
 					</button>
 				</li>
@@ -73,18 +74,27 @@
 </Sheet>
 
 <style>
-	.add {
+	.fields {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: flex-end;
+		align-items: flex-start;
 		gap: 8px;
 	}
-	.add > :global(.field) {
+	.fields > :global(.field) {
 		flex: 1 1 12rem;
 		min-width: 0;
 	}
-	.add > :global(.button) {
+	.fields > :global(.button) {
 		min-height: 56px;
+	}
+	/* In line with the field, not with its label, as on the page Following. */
+	.add {
+		container-type: inline-size;
+	}
+	@container (min-width: 18rem) {
+		.fields > :global(.button) {
+			margin-top: calc(1.25rem + 4px);
+		}
 	}
 	h3 {
 		margin-top: 24px;

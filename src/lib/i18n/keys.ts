@@ -106,7 +106,6 @@ export interface Places {
 	'home.failedTitle': never;
 	'home.empty': never;
 	'home.editTitle': never;
-	'home.addTopic': never;
 	'home.add': never;
 	'home.addNamed': 'topic';
 	'home.youFollow': never;
@@ -185,7 +184,6 @@ export interface Places {
 	'pin.downloading': never;
 	'pin.downloadingOf': 'number' | 'total';
 	'pin.downloaded': never;
-	'pin.downloadedVideo': never;
 	'pin.downloadedStill': never;
 	'pin.downloadedAll': 'count';
 	'pin.downloadedSome': 'done' | 'total';
@@ -588,6 +586,9 @@ export interface Places {
 	'privacy.stopHistory': never;
 	'privacy.stopHistoryText': 'count';
 	'privacy.stopHistoryAction': never;
+	'privacy.keepSession': never;
+	'privacy.keepSessionText': 'count';
+	'privacy.keepSessionAction': never;
 	'privacy.keepDays': 'count';
 	'privacy.keepDaysText': 'count';
 	'privacy.keepDaysAction': never;

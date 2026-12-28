@@ -255,6 +255,20 @@ test('history and searches: off deletes, but asks first; shorter keeps the newer
 	await expect.poll(kept).toBe(2);
 	expect(await stored('historyDays')).toBe(7);
 
+	await sheet.waitFor({ state: 'detached' });
+	await click('Until closed', 'radio');
+	expect(await sheet.innerText()).toMatch(/2 pictures in Recently viewed are forgotten when Pinfold closes/);
+	await sheet.getByRole('button', { name: 'Cancel' }).click();
+	expect([await kept(), await stored('history')]).toEqual([2, 'keep']);
+	await sheet.waitFor({ state: 'detached' });
+	await click('Until closed', 'radio');
+	await sheet.getByRole('button', { name: 'Delete history on closing' }).click();
+	await expect.poll(kept).toBe(0);
+	await sheet.waitFor({ state: 'detached' });
+	// They are still there until the app closes.
+	await click('7 days', 'radio');
+	await expect.poll(kept).toBe(2);
+
 	// At once, while the first question is still sliding away: the second one must work all the same.
 	await click('Keep viewing history', 'switch');
 	await page.getByRole('alertdialog', { name: 'Stop keeping history?' }).getByRole('button', { name: 'Cancel' }).click();

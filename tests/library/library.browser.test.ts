@@ -120,6 +120,19 @@ test('selecting: back ends it, all can be chosen, removal asks first and can be 
 	const after = await page.evaluate(() => window.__pinfold.store.dump());
 	expect(after.pin).toEqual(before.pin);
 	expect(await members(page, collectionKey(0))).toEqual(range(0, 20).map(idOf));
+
+	// The message from before does not cover the question that comes after it.
+	for (const n of [2, 1]) {
+		await button(page, 'Select').click();
+		for (let i = 0; i < n; i++) await page.getByRole('checkbox').nth(i).click();
+		await button(page, 'Remove selected pictures').click();
+		await button(page, n === 2 ? 'Remove 2 pictures' : 'Cancel').waitFor();
+		if (n === 2) await button(page, 'Remove 2 pictures').click();
+		await message(page).getByText('Removed 2 pictures from Library').waitFor();
+	}
+	await page.waitForTimeout(400);
+	const cancel = (await button(page, 'Cancel').boundingBox())!;
+	expect(cancel.y + cancel.height).toBeLessThanOrEqual((await page.locator('.toast').boundingBox())!.y);
 	expect(problems).toEqual([]);
 	await close();
 });
@@ -134,7 +147,7 @@ test('downloads report failures truthfully and leave the failed pins selected', 
 	await page.getByRole('heading', { name: '3 selected' }).waitFor();
 	await page.evaluate(() => (window.__pinfold.device.failWith = null));
 	await button(page, 'Download selected pictures').click();
-	await message(page).getByText('Downloaded all 3 to your gallery (Pinfold).').waitFor();
+	await message(page).getByText('Downloaded all 3 to your gallery.').waitFor();
 	await page.getByRole('heading', { name: 'Kitchen' }).waitFor();
 	await close();
 });

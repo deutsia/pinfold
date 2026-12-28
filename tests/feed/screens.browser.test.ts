@@ -45,14 +45,22 @@ test('choosing topics turns Explore into Home; removing one can be undone', asyn
 	await page.getByRole('button', { name: 'Choose topics' }).click();
 	const sheet = page.getByRole('dialog');
 	await sheet.getByRole('button', { name: 'Add ceramics' }).click();
-	await sheet.getByLabel('Add a topic').fill('small  garden paths');
-	await sheet.getByLabel('Add a topic').press('Enter');
+	const field = sheet.getByLabel('Topic or Pinterest link');
+	await field.fill('small  garden paths');
+	await field.press('Enter');
+	await field.fill('https://www.pinterest.com/pin/1234/');
+	await field.press('Enter');
+	await sheet.getByRole('alert').getByText('This only works with the link of a board or person.').waitFor();
+	await field.fill('https://www.pinterest.com/willow/spring-table/');
+	await field.press('Enter');
+	await sheet.getByText('Board by @willow').waitFor();
+	expect(await sheet.getByRole('alert').count()).toBe(0);
 	await sheet.getByRole('button', { name: 'Remove ceramics' }).click();
 	await page.getByRole('button', { name: 'Undo' }).click();
 	await sheet.getByRole('button', { name: 'Remove ceramics' }).waitFor();
 	await sheet.getByRole('button', { name: 'Close' }).click();
 	await expect.poll(() => page.locator('h1').innerText()).toBe('Home');
-	expect(await page.getByRole('tab').allInnerTexts()).toEqual(['All', 'Ceramics', 'Small garden paths']);
+	expect(await page.getByRole('tab').allInnerTexts()).toEqual(['All', 'Ceramics', 'Small garden paths', 'spring table']);
 	await page.getByRole('tab', { name: 'ceramics' }).click();
 	await expect.poll(async () => (await requests(page)).at(-1)).toMatch(/ceramics/);
 	await page.locator('main li').first().waitFor();
@@ -90,6 +98,10 @@ test('old pictures stay until the user asks for the new ones, also when the conn
 	// Said once more at the end of the list when that is on the screen too.
 	await page.getByText('No connection. Showing what is on this phone.').first().waitFor();
 	expect(await page.locator('main li').count()).toBeGreaterThan(3);
+	const again = page.getByRole('button', { name: 'Try again' }).first();
+	await again.click();
+	expect(await again.getAttribute('aria-busy')).toBe('true');
+	await expect.poll(() => again.getAttribute('aria-busy')).toBeNull();
 	await page.evaluate(() => (window.__pinfold.router.failWith = null));
 	const before = await page.locator('main li a').first().getAttribute('href');
 	await page.getByRole('button', { name: 'Try again' }).first().click();
