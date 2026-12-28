@@ -49,7 +49,7 @@
 				const back = await follows.replaceAll([...kept, ...added]);
 				if (!back.ok) toast(notSaved(back));
 			}
-		});
+		}, { still: () => !follows.isFollowed(f.key) });
 	}
 </script>
 

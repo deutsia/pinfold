@@ -36,7 +36,9 @@
 	async function turnOn() {
 		const r = await settings.set({ onlineSuggestions: true });
 		if (!r.ok) return toast(notSaved(r));
-		toast(t('search.onlineOn'), { label: t('all.turnOff'), run: () => settings.set({ onlineSuggestions: false }) });
+		toast(t('search.onlineOn'), { label: t('all.turnOff'), run: () => settings.set({ onlineSuggestions: false }) }, {
+			still: () => settings.current.onlineSuggestions
+		});
 	}
 
 	async function decline() {

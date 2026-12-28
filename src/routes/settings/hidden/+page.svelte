@@ -8,18 +8,18 @@
 	const STEP = 50;
 	let most = $state(STEP);
 
-	async function show(done: string, unhide: Promise<SaveResult>, again: () => Promise<SaveResult>) {
+	async function show(done: string, unhide: Promise<SaveResult>, again: () => Promise<SaveResult>, still: () => boolean) {
 		if (!(await unhide).ok) return toast(t('fail.notChanged'));
 		toast(done, {
 			label: t('all.undo'),
 			run: async () => {
 				if (!(await again()).ok) toast(t('fail.notHidden'));
 			}
-		});
+		}, { still });
 	}
 	const showPerson = (p: PersonRef) =>
-		show(t('hidden.personBack', { name: p.name || p.username }), hidden.unhide('person', p.username), () => hidden.hidePerson(p));
-	const showPin = (p: Pin) => show(t('hidden.pictureBack'), hidden.unhide('pin', p.id), () => hidden.hidePin(p));
+		show(t('hidden.personBack', { name: p.name || p.username }), hidden.unhide('person', p.username), () => hidden.hidePerson(p), () => !hidden.people.some((h) => h.username === p.username));
+	const showPin = (p: Pin) => show(t('hidden.pictureBack'), hidden.unhide('pin', p.id), () => hidden.hidePin(p), () => !hidden.pins.some((h) => h.id === p.id));
 	const titleOf = (p: Pin) => p.title.trim() || pinName(p);
 </script>
 

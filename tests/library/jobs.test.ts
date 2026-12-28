@@ -11,10 +11,10 @@ import {
 import { readFile } from '../../src/routes/import/parts/read.ts';
 import { collectionKey, idOf, range, samplePin, seedOf } from './seed.ts';
 
-interface Said { id: number; text: string; action?: ToastAction; pins?: { id: string }[] }
+interface Said { id: number; text: string; action?: ToastAction; pins?: { id: string }[]; still?: () => unknown }
 const said: Said[] = [];
 vi.mock('../../src/lib/ui/toast.svelte.ts', () => ({
-	messages: { get waiting() { return said.at(-1)?.action && !said.at(-1)?.action?.offer ? said.at(-1) : null; } },
+	messages: { holds: (id: number) => said.at(-1)?.id === id },
 	toast: (text: string, action?: ToastAction, more = {}) => said.push({ id: said.length + 1, text, action, ...more })
 }));
 vi.mock('../../src/lib/ui/index.ts', async () => ({
@@ -90,13 +90,15 @@ test('several in a row are one message, and Undo brings all of them back', async
 	expect(last().text).toBe('Removed from Kitchen. Still in All saved.');
 });
 
-test('the same picture unsaved twice in a row counts once, and Undo brings back where it was at first', async () => {
+test('a picture saved again and unsaved again counts once, and Undo brings all back where they were at first', async () => {
 	const before = state();
-	await unsave(samples(3));
+	await unsave(samples(3, 4));
 	await library.save(samplePin(3));
+	// What the message on the screen does by itself.
+	expect(last().still!()).toMatchObject({ text: 'Unsaved' });
 	await unsave(samples(3));
-	expect(last().text).toMatch(/^Unsaved(, also|$)/);
-	expect(last().pins).toHaveLength(1);
+	expect(last().text).toBe('Unsaved 2 pictures');
+	expect(last().pins).toHaveLength(2);
 	await press();
 	expect(new Set(state().pins)).toEqual(new Set(before.pins));
 	expect(state().collections).toEqual(before.collections);

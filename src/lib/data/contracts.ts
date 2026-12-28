@@ -38,7 +38,8 @@ export interface HistoryEntry { pin: Pin; at: number }
 export interface History {
 	readonly entries: HistoryEntry[];
 	add(pin: Pin): Promise<SaveResult>;
-	remove(id: PinId): Promise<Undoable>;
+	/** `possible` turns false when the history was cleared or turned off, or the picture was looked at again. */
+	remove(id: PinId): Promise<Undoable & { possible: () => boolean }>;
 	clear(): Promise<SaveResult>;
 	setMode(mode: HistoryMode): Promise<SaveResult>;
 }

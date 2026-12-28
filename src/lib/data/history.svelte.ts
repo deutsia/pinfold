@@ -6,6 +6,9 @@ import { historyTable, withinLimits, type Entry } from './tables.svelte.ts';
 
 const entries = $derived(historyTable.entries.map((e) => ({ pin: e.value, at: e.order })));
 
+/** How often it was cleared. What was removed before that stays removed. */
+let clears = $state(0);
+
 function change(next: () => Entry<Pin>[]) {
 	return save([settingsTable, historyTable], () => {
 		const all: Change = historyTable.change(next());
@@ -26,12 +29,17 @@ export const history: History = {
 		}),
 	async remove(id) {
 		const old = historyTable.get(id);
+		const before = clears;
 		const result = await change(() => historyTable.entries.filter((e) => e.key !== id));
-		// Turned off or looked at again since then: nothing comes back.
+		const possible = () => clears === before && settings.current.history !== 'off' && !historyTable.get(id);
 		const undo = () =>
-			change(() => (old && settings.current.history !== 'off' && !historyTable.get(id) ? [...historyTable.entries, old] : historyTable.entries));
-		return { result, undo };
+			change(() => (old && possible() ? withinLimits([...historyTable.entries, old], settings.current.historyDays) : historyTable.entries));
+		return { result, undo, possible };
 	},
-	clear: () => change(() => []),
+	clear: () =>
+		change(() => {
+			clears++;
+			return [];
+		}),
 	setMode: (mode) => settings.set({ history: mode })
 };

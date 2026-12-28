@@ -3,11 +3,13 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/sve
 import { createRawSnippet, tick } from 'svelte';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ApiError, type Pin } from '../../src/lib/api/types.ts';
+import { history as viewed } from '../../src/lib/data/history.svelte.ts';
 import { hidden } from '../../src/lib/data/hidden.svelte.ts';
 import { library } from '../../src/lib/data/library.svelte.ts';
+import { settings } from '../../src/lib/data/settings.svelte.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
 import {
-	CollectionPicker, Field, hidePin, LinkSheet, messages, overlay, Picture, pictureTrouble, PinActions, PinTile, savePin, sharePin, downloadPin, pinterestLink, Sheet, State, Switch, toast
+	CollectionPicker, Field, hidePin, LinkSheet, messages, overlay, Picture, pictureTrouble, PinActions, PinTile, offerUndo, savePin, sharePin, downloadPin, unhide, unsave, pinterestLink, Sheet, State, Switch, toast
 } from '../../src/lib/ui/index.ts';
 import { samplePin } from './kit/data.ts';
 
@@ -22,6 +24,7 @@ beforeEach(() => fakes.reset());
 afterEach(async () => {
 	vi.restoreAllMocks();
 	while (overlay.pop());
+	while (messages.current) messages.dismiss();
 	for (const s of [...library.pins]) await library.remove([s.pin.id]);
 	for (const c of [...library.collections]) await library.deleteCollection(c.id);
 	for (const p of [...hidden.pins]) await hidden.unhide('pin', p.id);
@@ -423,6 +426,85 @@ test('hiding several is one message, and Undo shows all of them again', async ()
 	expect(messages.current?.pins).toBeUndefined();
 	messages.current!.action!.run();
 	await waitFor(() => expect(pins.every(hidden.allows)).toBe(true));
+});
+
+test('a message goes once something else has settled it', async () => {
+	const [a, b] = [samplePin(1), samplePin(2)];
+	const text = () => messages.current?.text;
+	fakes.device.failWith = 'OFFLINE';
+	await downloadPin(a);
+	expect(text()).toBe('Not downloaded. No connection.');
+	fakes.device.failWith = null;
+	await downloadPin(a);
+	expect(text()).toBe('Downloaded to your gallery');
+	await tick();
+	messages.dismiss();
+	expect(text()).toBeUndefined();
+
+	for (const pin of [a, b]) await savePin(pin);
+	await unsave([a, b]);
+	expect(text()).toBe('Unsaved 2 pictures');
+	await savePin(a);
+	await tick();
+	messages.dismiss();
+	expect(messages.current).toMatchObject({ text: 'Unsaved', pins: [b] });
+	await savePin(b);
+	await tick();
+	messages.dismiss();
+	expect(text()).toBeUndefined();
+
+	await hidePin(a);
+	await unhide('pin', a.id);
+	await tick();
+	expect(text()).toBeUndefined();
+});
+
+test('a failure does not take away the Undo from before', async () => {
+	const [a, b] = [samplePin(1), samplePin(2)];
+	await library.save(a);
+	await unsave([a]);
+	fakes.device.failWith = 'OFFLINE';
+	await downloadPin(b);
+	await sharePin(b);
+	expect(messages.current?.text).toBe('Not shared. No connection.');
+	messages.dismiss();
+	expect(messages.current?.text).toBe('Unsaved');
+	messages.current!.action!.run();
+	await waitFor(() => expect(library.isSaved(a.id)).toBe(true));
+});
+
+test('clearing the history takes its Undo away', async () => {
+	const pin = samplePin(1);
+	await settings.set({ history: 'keep' });
+	await viewed.add(pin);
+	const { undo, possible } = await viewed.remove(pin.id);
+	offerUndo('forget', [pin], (p) => p.id, undo, { say: () => ({ text: 'Removed' }), still: possible });
+	expect(messages.current?.text).toBe('Removed');
+	await viewed.clear();
+	toast('Cleared');
+	await tick();
+	messages.dismiss();
+	expect(messages.current).toBeNull();
+	await settings.set({ history: 'off' });
+});
+
+test('opening the list of a picture takes the message about adding it away; the others stay in it', async () => {
+	const [a, b] = [samplePin(1), samplePin(2)];
+	await library.createCollection('Kitchen');
+	for (const pin of [a, b]) {
+		const { view } = await picker(pin);
+		await fireEvent.click(row(/^Kitchen/));
+		await waitFor(() => expect(library.inCollections(pin.id)).toHaveLength(1));
+		await tick();
+		view.unmount();
+	}
+	expect(messages.current?.text).toBe('Added 2 pictures to Kitchen');
+	(await picker(a)).view.unmount();
+	expect(messages.current?.text).toBe('Added to Kitchen');
+	messages.current!.action!.run();
+	await waitFor(() => expect(library.isSaved(b.id)).toBe(false));
+	expect(library.inCollections(a.id)).toHaveLength(1);
+	(await picker(a)).view.unmount();
 });
 
 const picker = async (pin: Pin) => {

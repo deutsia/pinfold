@@ -1,3 +1,8 @@
+<script module lang="ts">
+	/** The picture the list was last opened for. */
+	let choosing = $state<string | null>(null);
+</script>
+
 <script lang="ts">
 	import { t } from '../i18n/index.svelte.ts';
 	import { untrack } from 'svelte';
@@ -31,6 +36,11 @@
 	let error = $state<string | null>(null);
 	let busy = $state(false);
 
+	// The list does all that the Undo of "Added to" does, so that message goes and leaves its room to the list.
+	$effect(() => {
+		choosing = pin?.id ?? null;
+	});
+
 	async function attempt(change: () => Promise<SaveResult>): Promise<boolean> {
 		if (busy) return false;
 		busy = true;
@@ -51,9 +61,11 @@
 			return result;
 		};
 		onclose();
-		offerUndo(`add-${to}`, [id], String, undo, ({ length: count }) => ({
-			text: count === 1 ? t('library.addedTo', { name }) : t('job.added', { count, name })
-		}));
+		choosing = null;
+		offerUndo(`add-${to}`, [id], String, undo, {
+			say: ({ length: count }) => ({ text: count === 1 ? t('library.addedTo', { name }) : t('job.added', { count, name }) }),
+			still: (one) => one !== choosing && library.inCollections(one).some((c) => c.id === to)
+		});
 	}
 
 	async function pick(c: Collection) {

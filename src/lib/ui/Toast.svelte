@@ -23,6 +23,7 @@
 		const wait = setTimeout(() => (spoken = all), 60);
 		return () => clearTimeout(wait);
 	});
+	$effect(() => messages.check());
 	$effect(() => {
 		if (overlay.depth > 0) untrack(messages.pass);
 	});

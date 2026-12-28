@@ -8,7 +8,7 @@ import { send } from '$lib/api/request.ts';
 import { ApiError } from '$lib/api/types.ts';
 import type { Collection, SaveResult } from '$lib/data/model.ts';
 import { codeOf, Device, Router, type NativeCode } from '$lib/native/index.ts';
-import { nativeReason, nativeText, notSaved, offerUndo, toast, toGallery } from '$lib/ui/index.ts';
+import { nativeReason, nativeText, notSaved, offerUndo, toast, toGallery, untried } from '$lib/ui/index.ts';
 
 /** Called before each step. False stops the work there. */
 export type Step = (done: number) => boolean;
@@ -21,7 +21,10 @@ export async function removeFromCollection(c: Collection, pins: Pin[]): Promise<
 		toast(sentences(t('job.notRemoved'), why(result)));
 		return false;
 	}
-	offerUndo(`remove-${c.id}`, pins, (p) => p.id, undo, (all) => ({ text: t('job.removedFrom', { count: all.length, name: c.name }), pins: all }));
+	offerUndo(`remove-${c.id}`, pins, (p) => p.id, undo, {
+		say: (all) => ({ text: t('job.removedFrom', { count: all.length, name: c.name }), pins: all }),
+		still: (p) => library.isSaved(p.id) && library.collections.some((now) => now.id === c.id && !now.pinIds.includes(p.id))
+	});
 	return true;
 }
 
@@ -33,7 +36,11 @@ export async function deleteCollection(c: Collection): Promise<boolean> {
 	}
 	const { name } = c;
 	const text = sentences(t('job.deleted', { name }), c.pinIds.length > 0 ? t('job.pinsStay') : '');
-	offerUndo(`delete-${c.id}`, [c], () => c.id, undo, () => ({ text }), t('job.collectionBack', { name }));
+	offerUndo(`delete-${c.id}`, [c], () => c.id, undo, {
+		say: () => ({ text }),
+		still: () => !library.collections.some((now) => now.id === c.id),
+		done: t('job.collectionBack', { name })
+	});
 	return true;
 }
 
@@ -95,8 +102,8 @@ export async function downloadAll(pins: Pin[], step: Step = () => true, again?: 
 		const state = codeOf(reason) === 'ROUTE_DOWN' ? await Router.getRoute().catch(() => null) : null;
 		parts.push(nativeReason(reason, state?.config));
 	} else if (left.length > 0) parts.push(t('job.othersFailed'));
-	const retry = again && left.length > 0 && !stopped ? { label: t('all.tryAgain'), run: () => again(left) } : undefined;
-	toast(sentences(...parts), retry, retry && { pins: left });
+	const retry = again && left.length > 0 && !stopped ? { label: t('all.tryAgain'), run: () => again(left), retry: true } : undefined;
+	toast(sentences(...parts), retry, retry && { pins: left, still: untried('download', left) });
 	return left;
 }
 
@@ -119,7 +126,7 @@ let sharing = false;
 export async function shareAsLink(c: Collection): Promise<void> {
 	if (sharing) return;
 	sharing = true;
-	const asFile = { label: t('library.shareFile'), run: () => shareAsFile(c) };
+	const asFile = { label: t('library.shareFile'), run: () => shareAsFile(c), retry: true };
 	try {
 		const { key, body } = await pack(exportCollection(c.id));
 		if (body.length > MAX_PACKED) return void toast(t('job.linkTooLarge'), asFile);

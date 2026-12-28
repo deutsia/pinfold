@@ -45,6 +45,28 @@ test('Undo brings nothing back into a history that was turned off', async () => 
 	expect(disk('history')).toEqual([]);
 });
 
+test('Undo brings nothing back into a history that was cleared, and nothing older than it keeps', async () => {
+	await app.history.setMode('keep');
+	for (const n of [1, 2]) await app.history.add(pin(n));
+	const first = await app.history.remove('1001');
+	expect(first.possible()).toBe(true);
+	await first.undo();
+	expect(viewed()).toEqual(['1002', '1001']);
+	const second = await app.history.remove('1001');
+	await app.history.clear();
+	expect(second.possible()).toBe(false);
+	await second.undo();
+	expect([viewed(), disk('history')]).toEqual([[], []]);
+
+	vi.useFakeTimers({ now: Date.now() - 10 * 86_400_000, toFake: ['Date'] });
+	await app.history.add(pin(3));
+	vi.useRealTimers();
+	const third = await app.history.remove('1003');
+	await app.settings.set({ historyDays: 7 });
+	await third.undo();
+	expect(disk('history')).toEqual([]);
+});
+
 test('history keep survives a restart and leaves the disk when it is turned off', async () => {
 	await app.history.setMode('keep');
 	for (const n of [1, 2, 3, 1]) await app.history.add(pin(n));

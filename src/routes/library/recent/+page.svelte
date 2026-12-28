@@ -62,9 +62,12 @@
 	}
 	async function forget(pin: Pin) {
 		menuPin = null;
-		const { result, undo } = await viewed.remove(pin.id);
+		const { result, undo, possible } = await viewed.remove(pin.id);
 		if (!result.ok) return toast(t('fail.notRemoved'));
-		offerUndo('forget', [pin], (p) => p.id, undo, (all) => ({ text: t('recent.removed', { count: all.length }), pins: all }));
+		offerUndo('forget', [{ pin, possible }], (one) => one.pin.id, undo, {
+			say: (all) => ({ text: t('recent.removed', { count: all.length }), pins: all.map((one) => one.pin) }),
+			still: (one) => one.possible()
+		});
 	}
 	async function clear() {
 		const r = await viewed.clear();

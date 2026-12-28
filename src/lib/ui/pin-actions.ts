@@ -13,6 +13,7 @@ import { chooseCollection } from './picker.svelte.ts';
 import { pinTitle } from './pin-info.ts';
 import { toast } from './toast.svelte.ts';
 import { offerUndo } from './undo.ts';
+import { SvelteMap } from 'svelte/reactivity';
 
 /** One sentence for a failed save, for toast(). */
 export function notSaved(r: SaveResult): string {
@@ -98,7 +99,7 @@ export async function unsave(pins: Pin[]): Promise<boolean> {
 		toast(t(result.reason === 'full' ? 'fail.notChangedFull' : 'fail.notChanged'));
 		return false;
 	}
-	offerUndo('unsave', gone, (g) => g.pin.id, undo, (all) => {
+	const say = (all: typeof gone) => {
 		const count = all.length;
 		const names = new Map(all.flatMap((g) => g.from.map((c) => [c.id, c.name])));
 		const [name] = names.values();
@@ -106,12 +107,26 @@ export async function unsave(pins: Pin[]): Promise<boolean> {
 			pins: all.map((g) => g.pin),
 			text: names.size === 0 ? t('pin.unsaved', { count }) : names.size === 1 ? t('pin.unsavedFrom', { count, name }) : t('pin.unsavedFromMany', { count })
 		};
-	});
+	};
+	offerUndo('unsave', gone, (g) => g.pin.id, undo, { say, still: (g) => !library.isSaved(g.pin.id) });
 	return true;
+}
+
+/** When something was last tried with a pin. */
+const tries = new SvelteMap<string, number>();
+let count = 0;
+type Try = 'download' | 'download-all' | 'share';
+const trying = (what: Try, pin: Pin) => tries.set(`${what} ${pin.id}`, ++count);
+
+/** For a message that something failed: true until it was tried again with each of these, from wherever. */
+export function untried(what: Try, pins: Pin[]): () => boolean {
+	const failedAt = count;
+	return () => pins.some((pin) => (tries.get(`${what} ${pin.id}`) ?? 0) <= failedAt);
 }
 
 /** Puts one pin into the gallery. `still` means that a video had no file, so its picture was saved. */
 export async function toGallery(pin: Pin): Promise<'picture' | 'video' | 'still'> {
+	trying('download', pin);
 	const files = videoFiles(pin.video);
 	if (files.length > 0) {
 		try {
@@ -135,13 +150,14 @@ export const downloadLabel = (pin: Pin) => t(videoFiles(pin.video).length > 0 ? 
 const NO_USE = new Set(['NO_APP', 'NOT_SUPPORTED', 'NOT_ON_ROUTE', 'TOO_LARGE']);
 
 /** Says what did not work with which picture, and why. */
-async function failed(what: string, pin: Pin, e: unknown, again: () => unknown) {
+async function failed(what: string, pin: Pin, e: unknown, kind: Try, again: () => unknown) {
+	const still = untried(kind, [pin]);
 	const code = codeOf(e);
 	const state = code === 'ROUTE_DOWN' ? await Router.getRoute().catch(() => null) : null;
 	const reason = code === 'TIMEOUT' ? t('fail.slow') : nativeReason(e, state?.config);
-	const retry = NO_USE.has(code ?? '') ? undefined : { label: t('all.tryAgain'), run: again };
+	const retry = NO_USE.has(code ?? '') ? undefined : { label: t('all.tryAgain'), run: again, retry: true };
 	// The button says "Try again" already.
-	toast(retry && reason === t('fail.other') ? what : sentences(what, reason), retry, { sub: pinTitle(pin), pins: [pin] });
+	toast(retry && reason === t('fail.other') ? what : sentences(what, reason), retry, { sub: pinTitle(pin), pins: [pin], still });
 }
 
 export async function downloadPin(pin: Pin): Promise<boolean> {
@@ -150,13 +166,14 @@ export async function downloadPin(pin: Pin): Promise<boolean> {
 		toast(t(SAVED_AS[await toGallery(pin)]));
 		return true;
 	} catch (e) {
-		await failed(t('pin.notDownloaded'), pin, e, () => downloadPin(pin));
+		await failed(t('pin.notDownloaded'), pin, e, 'download', () => downloadPin(pin));
 		return false;
 	}
 }
 
 /** Every picture of a pin that has several. `from` is the first one that is not there yet. */
 export async function downloadEach(pin: Pin, from = 0): Promise<void> {
+	trying('download-all', pin);
 	const total = picturesOf(pin).length;
 	for (let i = from; i < total; i++) {
 		toast(t('pin.downloadingOf', { number: i + 1, total }));
@@ -164,7 +181,7 @@ export async function downloadEach(pin: Pin, from = 0): Promise<void> {
 			await Device.saveMedia({ urls: pictureUrls(onlyPicture(pin, i)), type: 'image' });
 		} catch (e) {
 			const what = i > 0 ? t('pin.downloadedSome', { done: i, total }) : t('pin.notDownloaded');
-			return failed(what, onlyPicture(pin, i), e, () => downloadEach(pin, i));
+			return failed(what, onlyPicture(pin, i), e, 'download-all', () => downloadEach(pin, i));
 		}
 	}
 	toast(t('pin.downloadedAll', { count: total }));
@@ -186,6 +203,7 @@ export const pinterestLink = (pin: Pin): string | null => (isNumericId(pin.id) ?
 
 /** The picture, with its title and the link to Pinterest for apps that take text along. */
 export async function sharePin(pin: Pin): Promise<boolean> {
+	trying('share', pin);
 	const link = pinterestLink(pin);
 	const text = link ? [pin.title.trim(), link].filter(Boolean).join('\n') : undefined;
 	try {
@@ -195,7 +213,7 @@ export async function sharePin(pin: Pin): Promise<boolean> {
 		});
 		return true;
 	} catch (e) {
-		if (codeOf(e) !== 'CANCELLED') await failed(t('pin.notShared'), pin, e, () => sharePin(pin));
+		if (codeOf(e) !== 'CANCELLED') await failed(t('pin.notShared'), pin, e, 'share', () => sharePin(pin));
 		return false;
 	}
 }
@@ -216,7 +234,12 @@ const hiddenNote = (stays: boolean) => t(stays ? 'pin.savedStay' : 'pin.hiddenLi
 export async function hidePin(pin: Pin, stays = false): Promise<boolean> {
 	const r = await hidden.hidePin(pin);
 	if (!r.ok) toast(t('fail.notHidden'));
-	else offerUndo('hide', [pin], (p) => p.id, () => hidden.unhide('pin', pin.id), (all) => ({ text: t('pin.hidden', { count: all.length }), sub: hiddenNote(stays) }));
+	else {
+		offerUndo('hide', [pin], (p) => p.id, () => hidden.unhide('pin', pin.id), {
+			say: (all) => ({ text: t('pin.hidden', { count: all.length }), sub: hiddenNote(stays) }),
+			still: (p) => hidden.pins.some((h) => h.id === p.id)
+		});
+	}
 	return r.ok;
 }
 
@@ -224,10 +247,13 @@ export async function hidePerson(person: PersonRef, stays = false): Promise<bool
 	const r = await hidden.hidePerson(person);
 	if (!r.ok) toast(t('fail.notHidden'));
 	else {
-		offerUndo('hide-person', [person], (p) => p.username, () => hidden.unhide('person', person.username), (all) => ({
-			text: all.length === 1 ? t('pin.personHidden', { name: person.name || person.username }) : t('pin.peopleHidden', { count: all.length }),
-			sub: hiddenNote(stays)
-		}));
+		offerUndo('hide-person', [person], (p) => p.username, () => hidden.unhide('person', person.username), {
+			say: (all) => ({
+				text: all.length === 1 ? t('pin.personHidden', { name: all[0].name || all[0].username }) : t('pin.peopleHidden', { count: all.length }),
+				sub: hiddenNote(stays)
+			}),
+			still: (p) => hidden.people.some((h) => h.username.toLowerCase() === p.username.toLowerCase())
+		});
 	}
 	return r.ok;
 }

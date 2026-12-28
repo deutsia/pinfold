@@ -38,7 +38,7 @@
 				const back = await follows.replaceAll(follows.list.toSpliced(at, 0, f));
 				if (!back.ok) toast(t('fail.notChanged'));
 			}
-		});
+		}, { still: () => !follows.isFollowed(f.key) });
 	}
 </script>
 

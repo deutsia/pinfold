@@ -8,12 +8,16 @@ export interface ToastAction {
 	run: () => unknown;
 	/** Only an offer. Without this the message waits for an answer: it takes something back, or tries it again. */
 	offer?: boolean;
+	/** Another way to get something done. An Undo that was there comes back after it. */
+	retry?: boolean;
 }
 export interface Details {
 	/** A smaller second line. */
 	sub?: string;
 	/** What it is about. The first two are shown. */
 	pins?: Pin[];
+	/** Asked whenever something changes: false once it is not true any more, or new words when it is only partly true. */
+	still?: () => boolean | (Details & { text: string });
 }
 export interface Message extends Details { id: number; text: string; action: ToastAction | null }
 
@@ -23,8 +27,8 @@ const YOUNG_MS = 700;
 const FAR = 0.8;
 
 let current = $state.raw<Message | null>(null);
-/** Waits for an answer, and comes back when the short message in front of it is gone. */
-let behind: Message | null = null;
+/** Those that wait for an answer behind the current one: at most one to try again and one Undo. */
+let behind: Message[] = [];
 let timer: ReturnType<typeof setTimeout> | undefined;
 let nextId = 1;
 let since = 0;
@@ -33,6 +37,13 @@ let overAt: number | null = null;
 let host: HTMLElement | null = null;
 
 const waits = (m: Message | null) => !!m?.action && !m.action.offer;
+
+/** The message as it is true now, or null. */
+function renewed(m: Message): Message | null {
+	const now = m.still?.() ?? true;
+	if (typeof now === 'boolean') return now ? m : null;
+	return now.text === m.text ? m : { ...m, ...now };
+}
 
 function show(message: Message | null) {
 	clearTimeout(timer);
@@ -47,14 +58,17 @@ export const messages = {
 	get current() {
 		return current;
 	},
-	/** The one that waits for an answer, also while a short message stands in front of it. */
-	get waiting() {
-		return waits(current) ? current : behind;
-	},
+	/** Whether this one is there, also while another one stands in front of it. */
+	holds: (id: number) => [current, ...behind].some((m) => m?.id === id),
 	dismiss() {
-		const next = behind;
-		behind = null;
-		show(next);
+		show(behind.shift() ?? null);
+	},
+	/** Takes away what is not true any more. Runs again when what the messages are about changes. */
+	check() {
+		behind = behind.map(renewed).filter((m) => m !== null);
+		const now = current && renewed(current);
+		if (now) current = now;
+		else if (current) messages.dismiss();
 	},
 	/** The user went on to something else. What can be taken back can still be taken back for its time. */
 	pass() {
@@ -78,7 +92,8 @@ export function toast(text: string, action?: ToastAction, details: Details = {})
 		mount(Toast, { target: host });
 	}
 	const message: Message = { ...details, id: nextId++, text, action: action ?? null };
-	behind = waits(message) ? null : messages.waiting;
+	const waiting = [current, ...behind].filter((m) => m !== null && waits(m)) as Message[];
+	behind = !waits(message) ? waiting : action?.retry ? waiting.filter((m) => !m.action?.retry) : [];
 	show(message);
 	return message.id;
 }
