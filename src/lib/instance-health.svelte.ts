@@ -30,9 +30,11 @@ let lastPicture = -Infinity;
 let some = false;
 let timer: ReturnType<typeof setInterval> | undefined;
 
+/** A check by hand found that no picture comes. */
+let unsent = $state(false);
 /** All of them were asked for again. Until one comes, what was said stays. */
 let trying = $state(false);
-const noPictures = $derived(lost.size >= MANY);
+const noPictures = $derived(unsent || lost.size >= MANY);
 const failing = $derived(lines > 0 && noPictures && (stuck.size > 0 || (trying && underWay > 0)));
 
 function look() {
@@ -90,6 +92,14 @@ export const health = {
 		};
 	},
 
+	/** The user had it checked with a search and with pictures. Takes why that failed, or null. */
+	checked(error: ApiError | null, pictures: boolean) {
+		health.searching()(error);
+		if (error) return;
+		if (pictures) health.came(Infinity, true);
+		else unsent = true;
+	},
+
 	/** Call it when a picture is wanted. The result ends that, whether it came or not. */
 	loading(): () => void {
 		const mine = { since: performance.now() };
@@ -113,7 +123,7 @@ export const health = {
 		if (ms < FROM_PHONE_MS && !failedBefore) return;
 		lastPicture = performance.now();
 		lost = new Set();
-		slow = trying = false;
+		slow = trying = unsent = false;
 		worked = true;
 	},
 	/** Every try for this picture failed. The result takes it off the screen again. */
@@ -140,7 +150,7 @@ export const health = {
 	/** Another instance, or none. */
 	forget() {
 		searchError = null;
-		worked = slow = trying = false;
+		worked = slow = trying = unsent = false;
 		lost = new Set();
 		lastSearch = lastFailure = lastPicture = -Infinity;
 	}

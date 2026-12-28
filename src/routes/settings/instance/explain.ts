@@ -53,6 +53,8 @@ export function whyNot(base: string, code: RouterCode | null): string {
 			return t('instance.slow');
 		case 'BAD_CONTENT':
 			return t(net === 'web' ? 'instance.notResults' : 'instance.notResultsHidden');
+		case 'NO_PICTURES':
+			return t('instance.noPictures');
 		case 'TLS':
 			return t('instance.certificate');
 		case 'NOT_ALLOWED':

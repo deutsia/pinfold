@@ -88,7 +88,7 @@ test('a switch turns it off and on again; turning an instance off asks, and it s
 	const { page, click, says, problems, close } = await open('/settings/privacy', I2P);
 	await expect.poll(() => note(page)).toMatch(/through name\.i2p\..*not your internet address/);
 	await page.goto(app.origin + INSTANCE);
-	await page.getByText('On. Searches and pictures come through name.i2p, not straight from Pinterest.').waitFor();
+	await page.getByText("On. Pinterest doesn't see your internet address.").waitFor();
 	expect(await inUse(page)).toEqual(['name.i2p']);
 	await click('Use an instance', 'switch');
 	expect(await sheetOf(page).innerText()).toMatch(/Pinterest will then see your searches and your internet address/);
@@ -114,8 +114,10 @@ test('before the first instance is asked anything, it is said who sees what and 
 	await router(page, { testCode: 'ROUTE_DOWN' });
 	await click('bn.opnxng.com');
 	const text = await sheetOf(page).innerText();
-	expect(text).toMatch(/can see your searches and your internet address[\s\S]*Until you turn it off:/);
-	for (const cost of ["Boards, people and videos don't work", 'the 2 people and boards you follow', 'AI pictures can show up', 'Products can show up']) expect(text).toContain(cost);
+	expect(text).toMatch(/Pinterest won't see your internet address\. The people who run bn\.opnxng\.com will see it instead, and your searches\.[\s\S]*Until you turn it off:/);
+	expect(await sheetOf(page).locator('li').allInnerTexts()).toEqual([
+		"Boards, people, videos and Pinterest links don't work", 'The 2 people and boards you follow are paused', 'AI pictures and products can show up'
+	]);
 	await answer(page, 'Cancel');
 	await closed(page);
 	// Not asked: the reason would be there.
@@ -127,7 +129,7 @@ test('before the first instance is asked anything, it is said who sees what and 
 	await closed(page);
 	// Nothing more stops working when another one is used.
 	await click('binternet.ducks.party');
-	expect(await sheetOf(page).innerText()).not.toMatch(/Until you turn it off/);
+	expect(await sheetOf(page).innerText()).toMatch(/can see your searches and your internet address(?![\s\S]*Until you turn it off)/);
 	await close();
 });
 
@@ -735,7 +737,8 @@ test('it is always said where pictures come from, also when an instance could no
 		await on.page.getByRole('link', { name: 'Pictures from pics.example.org' }).waitFor();
 	}
 	await on.page.getByRole('link', { name: 'Pictures from pics.example.org' }).click();
-	await on.page.getByText(/^On\. Searches and pictures come through pics\.example\.org/).waitFor();
+	await on.page.getByText("On. Pinterest doesn't see your internet address.").waitFor();
+	expect(await inUse(on.page)).toEqual(['pics.example.org']);
 	await on.close();
 });
 
@@ -758,5 +761,122 @@ test('the switch offers the newest address of the user, waits for the check, and
 	// The bar is in the colour of the user's choice.
 	expect(await page.locator('.one.used .main').evaluate((e) => getComputedStyle(e).backgroundColor))
 		.toBe(await on.locator('.track').evaluate((e) => getComputedStyle(e).backgroundColor));
+	await close();
+});
+
+const PICS = { config: { mode: 'instance', base: 'https://pics.example.org' } } satisfies Route;
+const bar = (page: Page) => page.locator('.one.used');
+const asked = (page: Page) => page.evaluate(() => [window.__pinfold.router.requests.length, window.__pinfold.router.tested.length]);
+
+test('the bar says whether the instance works by what was asked for anyway, and a tap checks it again', async () => {
+	const { page, click, problems, close } = await open('/', PICS, [setting('onboarded', true)]);
+	await page.locator('[data-pin]').first().waitFor();
+	// Home first gets what it needs by itself.
+	let count = 0;
+	await expect.poll(async () => count === (count = (await asked(page))[0]) && count > 0, { interval: 700, timeout: 8000 }).toBe(true);
+	const toPage = () => page.getByRole('link', { name: 'Pictures from pics.example.org' }).click();
+	await toPage();
+	await bar(page).getByText('Working', { exact: true }).waitFor();
+	await page.waitForTimeout(700);
+	const before = await asked(page);
+	expect(before).toEqual([count, 0]);
+	await router(page, { testCode: 'ROUTE_DOWN', delayMs: 300 });
+	await bar(page).getByRole('button', { name: /^pics/ }).click();
+	await bar(page).getByText(/^Checking/).waitFor();
+	expect(await sheetOf(page).count()).toBe(0);
+	await bar(page).getByText('No answer. The instance may be down.').waitFor();
+	await page.getByText("On, but pics.example.org isn't working right now. Pick another one, or try again.").waitFor();
+	expect(await asked(page)).toEqual([before[0], 1]);
+	// Never turned off by itself.
+	expect(await inUse(page)).toEqual(['pics.example.org']);
+	await click('Go back');
+	await page.locator('[data-screen="settings-instance"]').waitFor({ state: 'detached' });
+	// Home shows what it had, and the bar still knows.
+	await toPage();
+	await bar(page).getByText('Not answering. Tap to try again.').waitFor();
+	await router(page, { testCode: 'NO_PICTURES' });
+	await bar(page).getByRole('button', { name: /^pics/ }).click();
+	await bar(page).getByText("It finds pictures, but can't send them right now.").waitFor();
+	await router(page, { testCode: null });
+	await bar(page).getByRole('button', { name: /^pics/ }).click();
+	await bar(page).getByText('Working', { exact: true }).waitFor();
+	expect(await page.locator('.toast').count()).toBe(0);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('a phone without a connection says nothing about the instance', async () => {
+	const { page, close } = await open(INSTANCE, PICS);
+	await router(page, { testCode: 'OFFLINE' });
+	await bar(page).getByRole('button', { name: /^pics/ }).click();
+	await bar(page).getByText('This phone is offline.').waitFor();
+	await page.getByText("On. Pinterest doesn't see your internet address.").waitFor();
+	await close();
+});
+
+test.each([1, 2])('the instance in use comes first, and the list stays where it is when another one is picked, text size %i', async (textScale) => {
+	const { page, says, close } = await open(INSTANCE, PICS, [setting('instances', ['https://pics.example.org'])], { textScale });
+	const names = () => page.locator('.list .title').allInnerTexts();
+	const order = ['pics.example.org', 'bn.opnxng.com', 'binternet.ducks.party', 'I2P instance'];
+	expect(await names()).toEqual(order);
+	// The longest words the switch has.
+	await router(page, { testCode: 'ROUTE_DOWN' });
+	await bar(page).getByRole('button', { name: /^pics/ }).click();
+	await page.getByText(/^On, but/).waitFor();
+	const other = page.getByRole('button', { name: /^binternet\.ducks/ });
+	const top = async () => (await other.boundingBox())!.y;
+	await router(page, { testCode: null, delayMs: 400 });
+	await other.click();
+	await answer(page, 'Use it');
+	await closed(page);
+	await other.getByText(/^Checking/).waitFor();
+	const before = await top();
+	await says('Now using binternet.ducks.party');
+	await bar(page).getByText('Working', { exact: true }).waitFor();
+	expect([await names(), await top()]).toEqual([order, before]);
+	await close();
+	const later = await open(INSTANCE, { config: { mode: 'instance', base: 'https://binternet.ducks.party' } });
+	expect((await later.page.locator('.list .title').allInnerTexts())[0]).toBe('binternet.ducks.party');
+	await later.close();
+});
+
+test('an instance that cannot send pictures is not turned on', async () => {
+	const { page, click, close } = await open(INSTANCE, PICS);
+	await router(page, { testCode: 'NO_PICTURES' });
+	await click('bn.opnxng.com');
+	await answer(page, 'Use it');
+	await page.getByText("It finds pictures, but can't send them right now. Still using pics.example.org.").waitFor();
+	expect(await inUse(page)).toEqual(['pics.example.org']);
+	expect(await page.locator('.toast').count()).toBe(0);
+	await close();
+});
+
+test('the switch offers the instance that was used last, also after a restart', async () => {
+	const own = ['https://pics.example.org', 'https://newer.example.org'];
+	const first = await open(INSTANCE, {}, [setting('instances', own)]);
+	await first.click('bn.opnxng.com');
+	await answer(first.page, 'Use it');
+	await first.says('Now using bn.opnxng.com');
+	await expect.poll(() => first.stored('instance')).toBe('https://bn.opnxng.com');
+	await first.close();
+	// Turned on by a version that did not remember it yet.
+	const older = await open(INSTANCE, PICS, [setting('instances', own)]);
+	await older.click('Use an instance', 'switch');
+	await answer(older.page, 'Turn off');
+	await older.says('Instance turned off');
+	await expect.poll(() => older.stored('instance')).toBe(own[0]);
+	await older.close();
+	const { page, click, says, stored, close } = await open(INSTANCE, {}, [setting('instances', own), setting('instance', own[0])]);
+	expect((await page.locator('.list .title').allInnerTexts())[0]).toBe('pics.example.org');
+	await click('Use an instance', 'switch');
+	await sheetOf(page).getByText('Use pics.example.org?').waitFor();
+	await answer(page, 'Cancel');
+	await closed(page);
+	// One that was removed is not offered.
+	await click('Remove pics.example.org');
+	await says('Removed pics.example.org');
+	expect(await stored('instance')).toBe('');
+	await click('Use an instance', 'switch');
+	await sheetOf(page).getByText('Use newer.example.org?').waitFor();
 	await close();
 });

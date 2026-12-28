@@ -56,6 +56,8 @@ test('the note says who gets what', () => {
 	expect(note(PINTEREST)).toBe('Pictures come straight from Pinterest. Like any website, it sees your internet address and what you search for. It may guess that it is you again.');
 	expect(note(instance(WEB))).toMatch(/through bn\.opnxng\.com\. .* your searches and your internet address/);
 	expect(note(instance(ONION))).toMatch(/through a{10}….*\.onion\. .*not your internet address/);
+	expect(note(instance(WEB))).toMatch(/“More like this” searches with words about the picture, so they see those, too\./);
+	expect(note(PINTEREST)).not.toMatch(/More like this/);
 	expect(note(null)).toBe('The way you used before no longer works. Pictures are paused until you choose where they should come from.');
 	expect(note(PINTEREST, 3)).toMatch(/what you follow/);
 	expect(note(instance(WEB), 3)).not.toMatch(/follow/);
@@ -77,7 +79,7 @@ test('only I2P and Tor are said to hide the address from the operator', () => {
 test('every reason why an instance was not turned on has its own words', () => {
 	const codes: RouterCode[] = [
 		'BLOCKED', 'NOT_ALLOWED', 'NOT_ON_ROUTE', 'ROUTE_DOWN', 'OFFLINE', 'TIMEOUT', 'CANCELLED', 'TOO_LARGE', 'BAD_CONTENT', 'TLS',
-		'INVALID_ROUTE', 'NEEDS_CONFIRM', 'IO'
+		'INVALID_ROUTE', 'NEEDS_CONFIRM', 'IO', 'NO_PICTURES'
 	];
 	for (const base of [WEB, ONION, 'http://a.i2p']) {
 		for (const code of codes) expect(whyNot(base, code), code).toMatch(/\.$/);

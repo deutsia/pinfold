@@ -14,6 +14,7 @@ export function howItWorks(
 		return [
 			t('privacy.through', { name: shortAddress(base) }),
 			t(netOf(base) === 'web' ? 'privacy.operatorSees' : 'privacy.operatorSeesLess'),
+			t('privacy.related'),
 			t('privacy.noSwitch')
 		];
 	}

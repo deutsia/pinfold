@@ -106,3 +106,19 @@ test('the last search decides, but not when it was the phone or another one was 
 	health.forget();
 	expect(health.answers).toBe(null);
 });
+
+test('a check by hand counts: a picture that came ends the complaint, and none is one', () => {
+	giveUp('a', 'b', 'c');
+	health.checked(null, true);
+	expect([health.answers, health.noPictures]).toEqual([true, false]);
+	health.checked(null, false);
+	expect([health.answers, health.noPictures, health.searchError]).toEqual([false, true, null]);
+	health.came(1500, false);
+	expect(health.answers).toBe(true);
+	vi.advanceTimersByTime(10);
+	health.checked(new ApiError('route-down'), false);
+	expect([health.answers, health.searchError?.kind]).toEqual([false, 'route-down']);
+	health.forget();
+	health.checked(new ApiError('offline'), false);
+	expect(health.answers).toBe(null);
+});

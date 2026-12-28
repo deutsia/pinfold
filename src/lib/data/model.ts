@@ -34,7 +34,7 @@ export interface Settings {
 	onlineSuggestions: boolean; suggestionsDeclined: boolean; hideAi: boolean; hideShopping: boolean;
 	hideInRecents: boolean; blockScreenshots: boolean; appLock: boolean;
 	askBeforeOpening: boolean; clearCacheOnStart: boolean;
-	/** Older versions kept only the instance that was used last. Now all are in `instances`. The router alone knows whether one is on. */
+	/** The instance that was used last, for the switch. Only older versions kept one here that is not in `instances`. The router alone knows whether one is on. */
 	instance: string;
 	/** Addresses the user typed, to pick from. */
 	instances: string[];
