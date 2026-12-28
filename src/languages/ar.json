@@ -655,7 +655,6 @@
 	"instance.badI2p": "يبدأ عنوان \u200e.i2p\u200e بـ \u200ehttp://\u200e ولا يأتي بعد الاسم شيء.",
 	"instance.needsHttps": "يجب أن يبدأ هذا العنوان بـ \u200ehttps://\u200e. لا يعمل \u200ehttp://\u200e إلا مع \u200e.i2p\u200e و\u200e.onion\u200e.",
 	"instance.badAddress": "لا يمكن استخدام هذا العنوان. يجب أن يكون اسمًا عامًا، مثل \u200ehttps://example.org\u200e.",
-	"instance.stateOff": "غير مستخدَم",
 	"instance.stateChoice": "بانتظار اختيارك",
 	"instance.whyUnset": "لا يعرف Pinfold من أين يجلب الصور.",
 	"instance.whyDamaged": "الطريقة التي استخدمتها من قبل لم تعد تعمل.",

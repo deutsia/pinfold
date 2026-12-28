@@ -108,10 +108,11 @@ test('addresses the router refuses get a reason; the known instances are accepte
 	}
 });
 
-test('the row in Settings is short', () => {
+test('the row in Settings says which instance is on, or what one is for', () => {
 	const row = (config: RouteConfig | null, blocked: BlockReason | null = null) => instanceState({ config, blocked });
-	expect(row(PINTEREST)).toBe('Off');
-	expect(row(null, 'unset')).toBe('Off');
+	const off = 'Off. Gets pictures through another website instead of straight from Pinterest.';
+	expect(row(PINTEREST)).toBe(off);
+	expect(row(null, 'unset')).toBe(off);
 	expect(row(null, 'damaged')).toBe('Needs your choice');
 	expect(row(instance(WEB))).toBe('bn.opnxng.com');
 	expect(row(instance(KNOWN_INSTANCES[2].base))).toBe('I2P instance');

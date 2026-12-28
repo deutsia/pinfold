@@ -18,10 +18,7 @@
 	const s = $derived(settings.current);
 	const note = $derived(route.state ? howItWorks(route.state, follows.list.length) : []);
 
-	const instance = $derived.by(() => {
-		if (!route.state) return null;
-		return route.state.config?.mode === 'direct' ? t('privacy.instanceOff') : instanceState(route.state);
-	});
+	const instance = $derived(route.state && instanceState(route.state));
 
 	/** Before Android 13 the only way to hide the preview also blocks screenshots. */
 	let sdk = $state<number | null>(null);

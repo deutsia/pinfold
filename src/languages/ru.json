@@ -655,7 +655,6 @@
 	"instance.badI2p": "Адрес .i2p начинается с http://, а после имени ничего нет.",
 	"instance.needsHttps": "Этот адрес должен начинаться с https://. С http:// работают только .i2p и .onion.",
 	"instance.badAddress": "Этот адрес не подходит. Нужно общедоступное имя, например https://example.org.",
-	"instance.stateOff": "Выключен",
 	"instance.stateChoice": "Нужно выбрать",
 	"instance.whyUnset": "Pinfold не знает, откуда брать картинки.",
 	"instance.whyDamaged": "Прежний способ больше не работает.",

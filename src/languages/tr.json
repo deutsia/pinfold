@@ -655,7 +655,6 @@
 	"instance.badI2p": "Bir .i2p adresi http:// ile başlar ve addan sonra bir şey gelmez.",
 	"instance.needsHttps": "Bu adres https:// ile başlamalı. Yalnızca .i2p ve .onion adresleri http:// ile çalışır.",
 	"instance.badAddress": "Bu adres kullanılamaz. Herkese açık bir adres olmalı, örneğin https://example.org.",
-	"instance.stateOff": "Kapalı",
 	"instance.stateChoice": "Seçim gerekli",
 	"instance.whyUnset": "Pinfold resimleri nereden alacağını bilmiyor.",
 	"instance.whyDamaged": "Daha önce kullandığınız yöntem artık çalışmıyor.",

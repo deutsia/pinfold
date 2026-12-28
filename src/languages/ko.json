@@ -655,7 +655,6 @@
 	"instance.badI2p": ".i2p 주소는 http://로 시작하고 이름 뒤에 아무것도 없어야 해요.",
 	"instance.needsHttps": "이 주소는 https://로 시작해야 해요. http://는 .i2p와 .onion 주소에만 사용할 수 있어요.",
 	"instance.badAddress": "사용할 수 없는 주소예요. https://example.org 같은 공개 주소여야 해요.",
-	"instance.stateOff": "사용 안 함",
 	"instance.stateChoice": "선택 필요",
 	"instance.whyUnset": "Pinfold가 사진을 어디서 가져올지 정해지지 않았어요.",
 	"instance.whyDamaged": "전에 사용하던 방식은 이제 작동하지 않아요.",

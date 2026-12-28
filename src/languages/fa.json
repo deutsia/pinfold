@@ -655,7 +655,6 @@
 	"instance.badI2p": "نشانی \u200e.i2p با \u200ehttp://\u200e شروع می‌شود و بعد از نام چیزی ندارد.",
 	"instance.needsHttps": "این نشانی باید با \u200ehttps://\u200e شروع شود. فقط \u200e.i2p و \u200e.onion با \u200ehttp://\u200e کار می‌کنند.",
 	"instance.badAddress": "از این نشانی نمی‌شود استفاده کرد. باید یک نام عمومی باشد، مثل \u200ehttps://example.org\u200e.",
-	"instance.stateOff": "خاموش",
 	"instance.stateChoice": "منتظر انتخاب شما",
 	"instance.whyUnset": "Pinfold نمی‌داند عکس‌ها را از کجا بگیرد.",
 	"instance.whyDamaged": "راهی که قبلاً استفاده می‌کردید دیگر کار نمی‌کند.",

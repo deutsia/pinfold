@@ -655,7 +655,6 @@
 	"instance.badI2p": ".i2p 地址要以 http:// 开头，名称后面不能有其他内容。",
 	"instance.needsHttps": "这个地址必须以 https:// 开头。只有 .i2p 和 .onion 可以使用 http://。",
 	"instance.badAddress": "这个地址无法使用。请输入公开的域名，例如 https://example.org。",
-	"instance.stateOff": "不使用",
 	"instance.stateChoice": "需要你选择",
 	"instance.whyUnset": "Pinfold 不知道该从哪里获取图片。",
 	"instance.whyDamaged": "你之前使用的方式已经失效。",

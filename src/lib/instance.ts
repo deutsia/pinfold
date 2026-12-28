@@ -40,9 +40,9 @@ export const instanceOf = (config: RouteConfig | null | undefined): string | nul
 const WHY_ASK = { unset: 'instance.whyUnset', damaged: 'instance.whyDamaged', 'retired-instance': 'instance.whyRetired' } as const;
 export const whyAsk = (reason: BlockReason): string => t(WHY_ASK[reason]);
 
-/** For the row in Settings. */
+/** For the row in Settings and in Privacy. */
 export function instanceState({ config, blocked }: Pick<RouteState, 'config' | 'blocked'>): string {
 	const base = instanceOf(config);
 	if (base) return nameOf(base);
-	return t(config || blocked === 'unset' ? 'instance.stateOff' : 'instance.stateChoice');
+	return t(config || blocked === 'unset' ? 'privacy.instanceOff' : 'instance.stateChoice');
 }

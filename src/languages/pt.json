@@ -655,7 +655,6 @@
 	"instance.badI2p": "Um endereço .i2p começa com http:// e não tem nada depois do nome.",
 	"instance.needsHttps": "Este endereço precisa começar com https://. Só .i2p e .onion funcionam com http://.",
 	"instance.badAddress": "Não é possível usar este endereço. Precisa ser um nome público, como https://example.org.",
-	"instance.stateOff": "Desativada",
 	"instance.stateChoice": "Você precisa escolher",
 	"instance.whyUnset": "O Pinfold não sabe de onde pegar as imagens.",
 	"instance.whyDamaged": "A opção que você usava antes não funciona mais.",

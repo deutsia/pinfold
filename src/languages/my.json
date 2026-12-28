@@ -655,7 +655,6 @@
 	"instance.badI2p": ".i2p လိပ်စာက http:// နဲ့ စပြီး အမည်နောက်မှာ ဘာမှ မပါရပါ။",
 	"instance.needsHttps": "ဒီလိပ်စာက https:// နဲ့ စရပါမယ်။ http:// ကို .i2p နဲ့ .onion မှာပဲ သုံးနိုင်ပါတယ်။",
 	"instance.badAddress": "ဒီလိပ်စာကို သုံးလို့မရပါ။ https://example.org လို အများသုံးအမည် ဖြစ်ရပါမယ်။",
-	"instance.stateOff": "ပိတ်ထားသည်",
 	"instance.stateChoice": "ရွေးပေးရန် လိုသည်",
 	"instance.whyUnset": "ပုံတွေကို ဘယ်ကယူရမလဲ Pinfold က မသိသေးပါ။",
 	"instance.whyDamaged": "အရင်သုံးခဲ့တဲ့နည်းက အလုပ်မလုပ်တော့ပါ။",

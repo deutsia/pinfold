@@ -655,7 +655,6 @@
 	"instance.badI2p": "Địa chỉ .i2p bắt đầu bằng http:// và không có gì sau tên.",
 	"instance.needsHttps": "Địa chỉ này phải bắt đầu bằng https://. Chỉ .i2p và .onion dùng được http://.",
 	"instance.badAddress": "Không dùng được địa chỉ này. Địa chỉ phải là tên miền công khai, chẳng hạn như https://example.org.",
-	"instance.stateOff": "Tắt",
 	"instance.stateChoice": "Cần bạn chọn",
 	"instance.whyUnset": "Pinfold chưa biết lấy ảnh từ đâu.",
 	"instance.whyDamaged": "Cách lấy ảnh bạn dùng trước đây không còn hoạt động.",

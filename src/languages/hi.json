@@ -655,7 +655,6 @@
 	"instance.badI2p": ".i2p एड्रेस http:// से शुरू होता है और नाम के बाद कुछ नहीं होता।",
 	"instance.needsHttps": "यह एड्रेस https:// से शुरू होना चाहिए। http:// सिर्फ़ .i2p और .onion के साथ चलता है।",
 	"instance.badAddress": "यह एड्रेस इस्तेमाल नहीं हो सकता। यह कोई सार्वजनिक नाम होना चाहिए, जैसे https://example.org",
-	"instance.stateOff": "बंद",
 	"instance.stateChoice": "आपको चुनना है",
 	"instance.whyUnset": "Pinfold को नहीं पता कि तस्वीरें कहां से लानी हैं।",
 	"instance.whyDamaged": "आप पहले जिस तरीके से तस्वीरें ला रहे थे, वह अब काम नहीं करता।",

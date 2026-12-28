@@ -563,6 +563,7 @@ export interface Places {
 	'follow.nothing': never;
 	'follow.already': never;
 	'follow.started': 'name';
+	'follow.startedPaused': 'name';
 	'follow.stopped': 'name';
 	'follow.stoppedMany': 'count';
 	'follow.notNow': never;
@@ -653,7 +654,6 @@ export interface Places {
 	'instance.badI2p': never;
 	'instance.needsHttps': never;
 	'instance.badAddress': never;
-	'instance.stateOff': never;
 	'instance.stateChoice': never;
 	'instance.whyUnset': never;
 	'instance.whyDamaged': never;

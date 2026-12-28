@@ -655,7 +655,6 @@
 	"instance.badI2p": "Alamat .i2p diawali http:// dan tidak ada apa pun setelah namanya.",
 	"instance.needsHttps": "Alamat ini harus diawali https://. Hanya .i2p dan .onion yang bisa memakai http://.",
 	"instance.badAddress": "Alamat ini tidak bisa digunakan. Alamat harus berupa nama publik, misalnya https://example.org.",
-	"instance.stateOff": "Nonaktif",
 	"instance.stateChoice": "Perlu Anda pilih",
 	"instance.whyUnset": "Pinfold belum tahu harus mengambil gambar dari mana.",
 	"instance.whyDamaged": "Cara yang Anda pakai sebelumnya sudah tidak berfungsi.",
