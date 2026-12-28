@@ -196,6 +196,19 @@ test('the translations fit on every screen', async () => {
 	expect(found).toEqual([]);
 }, 900_000);
 
+test('a long message is shown whole, with its buttons below', async () => {
+	const kitchen = SCREENS.find((s) => s.name === 'collection')!;
+	const { page, close } = await kitchen.open(app, 'light', 1);
+	await page.evaluate(() => window.__pinfold.device.setLanguage('fr'));
+	await press(page, 'Sélectionner');
+	for (const n of [0, 2, 3]) await page.getByRole('checkbox').nth(n).click();
+	await press(page, 'Retirer les images sélectionnées');
+	const text = page.locator('.toast p bdi');
+	await text.waitFor();
+	expect(await text.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+	await close();
+});
+
 test('starts in the language of the phone, and in English when there is no other', async () => {
 	for (const [locale, lang, dir] of [['ar-XB', 'ar-XB', 'rtl'], ['de-DE', 'de', 'ltr'], ['fa-IR', 'fa', 'rtl'], ['nl-NL', 'en', 'ltr']]) {
 		const { page, problems, close } = await app.open('/settings', { locale });

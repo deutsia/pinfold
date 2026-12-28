@@ -1,6 +1,6 @@
 // The choices for how the app looks, for Settings and for what a backup would change.
 import type { Settings } from '$lib/data/model.ts';
-import { t } from '$lib/i18n/index.svelte.ts';
+import { plain, t } from '$lib/i18n/index.svelte.ts';
 
 export const themes = () =>
 	[
@@ -33,7 +33,8 @@ export function differing(now: Settings, other: Partial<Settings>): string[] {
 		const value = other[key];
 		if (value === undefined || value === now[key]) return [];
 		const [name, words] = named[key]?.(value as Settings[K]) ?? [];
-		return name && words ? [t('import.setting', { name, value: words })] : [];
+		// Plain, or the browser finds no direction in it and writes the value before the name in Arabic.
+		return name && words ? [plain(t('import.setting', { name, value: words }))] : [];
 	};
 	return (Object.keys(named) as (keyof Settings)[]).flatMap(said);
 }

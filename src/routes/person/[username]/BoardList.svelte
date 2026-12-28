@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { list as inOne, t } from '$lib/i18n/index.svelte.ts';
+	import { facts, t } from '$lib/i18n/index.svelte.ts';
 	import { onMount } from 'svelte';
 	import type { Board } from '$lib/api/types.ts';
 	import type { FullPagedList } from '$lib/list/index.ts';
@@ -20,7 +20,7 @@
 
 	function about(b: Board): string {
 		const count = t('count.pins', { count: amount(b.pinCount) });
-		return follows.isFollowed(boardKey(b.username, b.slug)) ? inOne([t('board.following'), count], { type: 'unit' }) : count;
+		return follows.isFollowed(boardKey(b.username, b.slug)) ? facts([t('board.following'), count]) : count;
 	}
 
 	let grid = $state<HTMLElement>();

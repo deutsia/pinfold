@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { list, t } from '$lib/i18n/index.svelte.ts';
+	import { facts, t } from '$lib/i18n/index.svelte.ts';
 	import { follows } from '$lib/data/follows.svelte.ts';
 	import { Device } from '$lib/native/index.ts';
 	import { hidden } from '$lib/data/hidden.svelte.ts';
@@ -29,7 +29,7 @@
 		const { people, pins } = hidden;
 		if (people.length + pins.length === 0) return t('settings.nothingHidden');
 		const counts = [people.length > 0 && t('count.people', { count: people.length }), pins.length > 0 && t('count.pins', { count: pins.length })];
-		return list(counts.filter((c) => c !== false), { type: 'unit' });
+		return facts(counts.filter((c) => c !== false));
 	});
 
 	let damaged = $state.raw<{ key: string; text: string }[]>([]);

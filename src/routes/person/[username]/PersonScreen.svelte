@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { list as inOne, t } from '$lib/i18n/index.svelte.ts';
+	import { facts, t } from '$lib/i18n/index.svelte.ts';
 	import { onMount, untrack } from 'svelte';
 	import { followPerson } from '$lib/data/follows.svelte.ts';
 	import { hidden } from '$lib/data/hidden.svelte.ts';
@@ -29,11 +29,10 @@
 	const gone = $derived(error?.kind === 'not-found' && nothing);
 	const counts = $derived(
 		profile
-			? inOne(
+			? facts(
 					([[profile.followers, 'count.followers'], [profile.pinCount, 'count.pins'], [profile.boardCount, 'count.boards']] as const)
 						.filter(([n]) => n > 0)
-						.map(([n, text]) => t(text, { count: amount(n) })),
-					{ type: 'unit' }
+						.map(([n, text]) => t(text, { count: amount(n) }))
 				)
 			: ''
 	);

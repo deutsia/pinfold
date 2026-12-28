@@ -5,7 +5,7 @@ import { checkCatalog, checkTexts, checkUse, withoutNotes } from '../../scripts/
 import { hardCoded } from '../../scripts/hard-coded.mjs';
 import { topicFrom, topicTitle, topicWords } from '../../src/lib/data/topics.ts';
 import {
-	date, language, list, loadLanguage, number, plain, sentences, t, useLanguage, type Catalog
+	date, facts, language, list, loadLanguage, number, plain, sentences, t, useLanguage, type Catalog
 } from '../../src/lib/i18n/index.svelte.ts';
 
 const speak = (code: string, catalog: Catalog, rtl = false) => useLanguage({ code, locale: code, catalog, rtl });
@@ -17,6 +17,11 @@ describe('texts', () => {
 		expect(list(['a', 'b', 'c'])).toBe('a, b, and c');
 		expect(sentences('One.', '', 'Two.')).toBe('One. Two.');
 		expect(sentences()).toBe('');
+	});
+
+	test('facts beside each other are kept apart in every language', () => {
+		const said = ['en', 'de', 'ru', 'ko', 'zh', 'ja'].map((code) => (speak(code, {}), facts(['A', 'B', 'C'])));
+		expect(said).toEqual(['A, B, C', 'A, B, C', 'A, B, C', 'A, B, C', 'A、B、C', 'A、B、C']);
 	});
 
 	test('every plural form of a language is used, and other stands in for one that is missing', () => {

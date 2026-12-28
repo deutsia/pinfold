@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { list as inOne, t } from '$lib/i18n/index.svelte.ts';
+	import { facts, t } from '$lib/i18n/index.svelte.ts';
 	import { screenKey } from '$lib/app/index.ts';
 	import { onMount } from 'svelte';
 	import { replaceState } from '$app/navigation';
@@ -20,13 +20,10 @@
 	const news = $derived(
 		!asked || nothing
 			? ''
-			: inOne(
-					[
-						...(found.collections.length > 0 ? [t('count.collections', { count: found.collections.length })] : []),
-						pinCount(found.pins.length)
-					],
-					{ type: 'unit' }
-				)
+			: facts([
+					...(found.collections.length > 0 ? [t('count.collections', { count: found.collections.length })] : []),
+					pinCount(found.pins.length)
+				])
 	);
 
 	onMount(() => {

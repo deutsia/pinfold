@@ -94,6 +94,9 @@ export const date = (d: Date | number, options: Intl.DateTimeFormatOptions): str
 /** "a, b and c" */
 export const list = (items: readonly string[], options: Intl.ListFormatOptions = {}): string =>
 	kept('list', options, (l) => new Intl.ListFormat(l, options)).format(items.map(isolated));
+const COMMAS: Partial<Record<string, string>> = { ar: '، ', fa: '، ', ja: '、', my: '၊ ', zh: '、' };
+/** "a, b, c", for facts beside each other. Intl puts "and" or nothing at all between them in some languages. */
+export const facts = (items: readonly string[]): string => items.map(isolated).join(COMMAS[primary(current.code)] ?? ', ');
 export function upperFirst(text: string): string {
 	const [first = ''] = text;
 	return first.toLocaleUpperCase(current.locale) + text.slice(first.length);

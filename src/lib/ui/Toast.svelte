@@ -24,6 +24,10 @@
 		return () => clearTimeout(wait);
 	});
 	$effect(() => messages.check());
+	/** A text that would be cut takes the room beside it, and the buttons go below. */
+	function uncut(text: HTMLElement) {
+		if (text.scrollHeight > text.clientHeight + 1) text.parentElement!.style.flexBasis = '12rem';
+	}
 	$effect(() => {
 		if (overlay.depth > 0) untrack(messages.pass);
 	});
@@ -80,7 +84,7 @@
 				<span class="pins">{#each message.pins.slice(0, 2) as pin (pin.id)}<Thumb {pin} size={40} />{/each}</span>
 			{/if}
 			<p>
-				<bdi>{message.text}</bdi>
+				<bdi {@attach uncut}>{message.text}</bdi>
 				{#if message.sub}<bdi class="sub">{message.sub}</bdi>{/if}
 			</p>
 			{#if message.action}

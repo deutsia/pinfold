@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { list, number, t } from '$lib/i18n/index.svelte.ts';
+	import { facts, number, t } from '$lib/i18n/index.svelte.ts';
 	import { applyBackup, type BackupPreview } from '$lib/data/backup.ts';
 	import { library } from '$lib/data/library.svelte.ts';
 	import { settings } from '$lib/data/settings.svelte.ts';
@@ -15,8 +15,8 @@
 	let useSettings = $state(wasEmpty);
 	let busy = $state(false);
 	// Read once: they stop differing when they are applied.
-	// svelte-ignore state_referenced_locally
-	const others = differing(settings.current, preview.data.settings);
+	const before = settings.current;
+	const others = $derived(differing(before, preview.data.settings));
 
 	const rows = $derived.by(() => {
 		const { counts } = preview;
@@ -57,7 +57,7 @@
 			</dl>
 		{/if}
 		{#if others.length > 0}
-			<Switch label={t('import.useLook')} sub={list(others, { type: 'unit' })} checked={useSettings} onchange={(v) => (useSettings = v)} />
+			<Switch label={t('import.useLook')} sub={facts(others)} checked={useSettings} onchange={(v) => (useSettings = v)} />
 		{/if}
 		<p>{t('import.adds')}</p>
 		{#if preview.rejected > 0}<p>{t('import.leftOut', { count: preview.rejected })}</p>{/if}

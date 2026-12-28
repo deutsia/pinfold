@@ -149,7 +149,7 @@
 		padding-block: 4px 8px;
 	}
 	.field {
-		flex: 1 1 12rem;
+		flex: 1 1 10rem;
 		min-width: 0;
 	}
 	.open {
@@ -164,7 +164,7 @@
 	}
 	@container (min-width: 19rem) {
 		form :global(button[type='submit']) {
-			margin-top: calc(1.25rem + 4px);
+			margin-top: calc(1.25rem * var(--tall) + 4px);
 		}
 	}
 	.picture {
@@ -184,7 +184,7 @@
 		flex-wrap: wrap;
 	}
 	main :global(.row > .main) {
-		flex-basis: calc(74px + 8rem);
+		flex-basis: calc(74px + 6rem);
 	}
 	main :global(.row > .list) {
 		margin-inline-start: auto;

@@ -56,6 +56,10 @@
 	.sub h1 {
 		padding-inline-start: 4px;
 	}
+	/* As far from the edge as the page below it. */
+	h1:last-child {
+		padding-inline-end: 12px;
+	}
 	/* Sideways there is little height. */
 	@media (max-height: 480px) {
 		header {

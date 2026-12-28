@@ -1,4 +1,4 @@
-import { list, number, t } from '../i18n/index.svelte.ts';
+import { facts, list, number, t } from '../i18n/index.svelte.ts';
 import type { Pin } from '../api/types.ts';
 import { MAX_RATIO, type Size } from '../list/layout.ts';
 
@@ -68,5 +68,5 @@ export function pinLabel(pin: Pin, saved: boolean): string {
 	else if (pin.gif) about.push(t('spoken.gif'));
 	else if (pin.slides.length > 1) about.push(t('spoken.pictures', { count: pin.slides.length }));
 	if (saved) about.push(t('spoken.saved'));
-	return list(about, { type: 'unit' });
+	return facts(about);
 }

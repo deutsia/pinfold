@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { list as joined, t } from '../i18n/index.svelte.ts';
+	import { facts, t } from '../i18n/index.svelte.ts';
 	import { onDestroy, untrack } from 'svelte';
 	import { searchBoards, searchPeople, searchPins, type Board, type Page, type Pin, type Profile } from '../api/index.ts';
 	import { leftOut, loadScreen, pagedList, type LeftOut } from '../list/index.ts';
@@ -36,7 +36,7 @@
 	const shorter = fewerWords(q);
 	const NOTHING = { pins: 'search.noPictures', videos: 'search.noVideos', boards: 'search.noBoards', people: 'search.noPeople' } as const;
 	const empty = $derived(t(NOTHING[type], { words: q }));
-	const inOne = (...parts: string[]) => joined(parts.filter(Boolean), { type: 'unit' });
+	const inOne = (...parts: string[]) => facts(parts.filter(Boolean));
 	const isOn = (key: string) => (follows.isFollowed(key) ? t('board.following') : '');
 	const boardSub = (b: Board) => inOne(isOn(boardKey(b.username, b.slug)), b.pinCount > 0 ? t('count.pins', { count: b.pinCount }) : '', b.owner?.name || b.username);
 	const personSub = (p: Profile) => inOne(isOn(personKey(p.username)), `@${p.username}`, p.followers > 0 ? t('count.followers', { count: p.followers }) : '');
