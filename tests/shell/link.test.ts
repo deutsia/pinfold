@@ -3,9 +3,17 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { goto } from '$app/navigation';
 import { fakes } from '../../src/lib/native/fake/index.ts';
+import { Router } from '../../src/lib/native/index.ts';
 import LinkScreen from '../../src/routes/link/LinkScreen.svelte';
+import TurnOff from '../../src/routes/settings/instance/TurnOff.svelte';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), afterNavigate() {}, beforeNavigate() {} }));
+
+Element.prototype.animate = function () {
+	const a = { cancel() {}, onfinish: null as null | (() => void), currentTime: 0, startTime: 0, playState: 'finished' };
+	queueMicrotask(() => a.onfinish?.());
+	return a as unknown as Animation;
+};
 
 beforeEach(() => {
 	fakes.reset();
@@ -47,4 +55,24 @@ test('anything but a short link is not asked about', () => {
 	open('https://evil.example/pin/1');
 	expect(page()).toContain("Pinfold can't open this link.");
 	expect(fakes.router.requests).toEqual([]);
+});
+
+test('with an instance on, a short link is only asked about after a yes, and not when the instance could not be turned off', async () => {
+	await Router.setRoute({ config: { mode: 'instance', base: 'https://pics.example.org' } });
+	render(TurnOff);
+	open();
+	const button = await screen.findByRole('button', { name: 'Turn off the instance' });
+	const setRoute = vi.spyOn(Router, 'setRoute').mockRejectedValueOnce(new Error('IO'));
+	await fireEvent.click(button);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Turn off' }));
+	await waitFor(() => expect(setRoute).toHaveBeenCalledOnce());
+	await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+	expect(fakes.router.requests).toEqual([]);
+	expect(page()).toContain("Short links don't work with an instance.");
+
+	await fireEvent.click(button);
+	await fireEvent.click(await screen.findByRole('button', { name: 'Turn off' }));
+	await waitFor(() => expect(goto).toHaveBeenCalledWith('/pin/23292123068924021', { replaceState: true }));
+	expect(setRoute).toHaveBeenLastCalledWith({ config: { mode: 'direct' }, confirmed: true });
+	expect(fakes.router.requests).toEqual([{ kind: 'short-link', url: 'https://pin.it/abc123' }]);
 });

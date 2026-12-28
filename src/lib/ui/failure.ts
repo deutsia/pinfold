@@ -3,7 +3,7 @@ import type { ApiError, FailureKind } from '../api/types.ts';
 import { instanceOf, netOf } from '../instance.ts';
 import type { RouteConfig } from '../native/index.ts';
 
-export type Remedy = 'retry' | 'instance' | 'details' | 'library' | 'choose';
+export type Remedy = 'retry' | 'instance' | 'details' | 'library' | 'choose' | 'off';
 export interface FailureText {
 	title: string;
 	/** For a row in a list that stays. */
@@ -35,7 +35,7 @@ export function describe(kind: FailureKind, config: RouteConfig | null = null): 
 		case 'route-blocked':
 			return words('fail.blocked', 'fail.blockedText', ['choose']);
 		case 'not-on-route':
-			return said('fail.notWithInstance', 'fail.notWithInstanceText', 'instance');
+			return said('fail.notWithInstance', 'fail.notWithInstanceText', 'off');
 		case 'refused':
 			return base
 				? said('fail.instanceRefuses', CHECK[netOf(base)], 'retry')

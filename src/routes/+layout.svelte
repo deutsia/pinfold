@@ -20,6 +20,7 @@
 	import Notices from '$lib/app/Notices.svelte';
 	import Starting from '$lib/app/Starting.svelte';
 	import StorageTrouble from '$lib/app/StorageTrouble.svelte';
+	import TurnOff from './settings/instance/TurnOff.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -111,4 +112,5 @@
 	{#if hasBar(path)}<BottomBar active={place.active} onselect={goToPlace} />{/if}
 	<Notices onidle={(idle) => (settled = idle)} onchosen={() => chosen++} />
 	<IncomingSheet />
+	<TurnOff />
 {/if}

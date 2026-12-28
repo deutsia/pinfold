@@ -112,11 +112,11 @@ export const instances = {
 		refused = { base, code };
 		if (away) toast(t('instance.notUsed'), { label: t('instance.showWhy'), run: () => openScreen(PAGE), offer: true });
 	},
-	/** Like use(), only after the user was told. */
-	async turnOff(): Promise<void> {
+	/** Like use(), only after the user was told. False when it stayed on. */
+	async turnOff(): Promise<boolean> {
 		instances.stop();
 		refused = null;
-		await apply({ mode: 'direct' }, t(used() ? 'instance.off' : 'instance.nowWithout'));
+		return apply({ mode: 'direct' }, t(used() ? 'instance.off' : 'instance.nowWithout'));
 	},
 	/** Puts an address in the list, or in the place of the one it corrects. */
 	keep(base: string, instead: string | null): Promise<SaveResult> {

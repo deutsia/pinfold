@@ -6,7 +6,7 @@
 	import { settings } from '../data/settings.svelte.ts';
 	import { DEFAULT_RATIO } from '../list/layout.ts';
 	import { Router } from '../native/index.ts';
-	import { Button, clock, Icon, IconButton, learnSize, pinName, pinSize, reducedMotion } from '../ui/index.ts';
+	import { askTurnOff, Button, clock, Icon, IconButton, learnSize, pinName, pinSize, reducedMotion } from '../ui/index.ts';
 	import { hero } from '../ui/hero.svelte.ts';
 	import Layers from './Layers.svelte';
 	import { picturesOf, stills, usable } from './merge.ts';
@@ -135,8 +135,13 @@
 				<div class="problem" role="alert">
 					<p>{problem.text}</p>
 					<div>
-						{#if problem.retry}<Button kind="main" onclick={play}>{t('all.tryAgain')}</Button>{/if}
-						{#if problem.settings}<Button href="/settings/instance">{problem.settings}</Button>{/if}
+						{#if problem.remedy === 'retry'}
+							<Button kind="main" onclick={play}>{t('all.tryAgain')}</Button>
+						{:else if problem.remedy === 'off'}
+							<Button onclick={() => askTurnOff(play)}>{t('instance.turnOff')}</Button>
+						{:else}
+							<Button href="/settings/instance">{t('fail.choose')}</Button>
+						{/if}
 					</div>
 				</div>
 			{:else}

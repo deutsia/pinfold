@@ -130,7 +130,8 @@ test('a video plays with sound; a failure offers another try; an instance says t
 	await Router.setRoute({ config: { mode: 'instance', base: 'https://binternet.example.org', images: 'query' } });
 	await fireEvent.click(button('Play video'));
 	expect((await screen.findByRole('alert')).textContent).toContain("Videos don't work with an instance.");
-	expect(screen.getByRole('link', { name: 'Instance settings' }).getAttribute('href')).toBe('/settings/instance');
+	expect(button('Turn off the instance')).toBeTruthy();
+	expect(screen.queryByRole('link', { name: 'Instance settings' })).toBeNull();
 	await Router.block({ reason: 'damaged' });
 });
 

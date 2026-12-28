@@ -76,7 +76,10 @@ export class PersonModel implements Model {
 	select(tab: Tab) {
 		this.#chosen = true;
 		this.tab = tab;
-		if (tab === 'boards') void this.boards.start();
+		const list = tab === 'boards' ? this.boards : this.pins;
+		// An instance was on when this was asked for, and may have been turned off since.
+		if (list.error?.kind === 'not-on-route') void list.retry();
+		else if (tab === 'boards') void list.start();
 	}
 	open(board: Board) {
 		this.#opened = board.id;

@@ -5,8 +5,8 @@ import { codeOf, Player, Router } from '../native/index.ts';
 import { describe } from '../ui/failure.ts';
 import { pinName } from '../ui/pin-info.ts';
 
-/** `settings`: the words on a button that leads to the instance settings. */
-export interface PlayProblem { text: string; retry: boolean; settings: string | null }
+/** `off`: it plays once the instance is off. `choose`: nobody has said yet where pictures come from. */
+export interface PlayProblem { text: string; remedy: 'retry' | 'off' | 'choose' }
 
 /** Opens the player. The result says why nothing was played, or is null. */
 export async function playVideo(pin: Pin): Promise<PlayProblem | null> {
@@ -18,10 +18,10 @@ export async function playVideo(pin: Pin): Promise<PlayProblem | null> {
 		});
 		return null;
 	} catch (e) {
-		if (codeOf(e) !== 'NOT_ON_ROUTE') return { text: t('pin.videoFailed'), retry: true, settings: null };
+		if (codeOf(e) !== 'NOT_ON_ROUTE') return { text: t('pin.videoFailed'), remedy: 'retry' };
 		// The player refuses in the same way when the instance setting is damaged.
 		const route = await Router.getRoute().catch(() => null);
-		if (route && !route.config) return { text: describe('route-blocked').title, retry: false, settings: t('fail.choose') };
-		return { text: t('pin.videoInstance'), retry: false, settings: t('fail.instanceSettings') };
+		if (route && !route.config) return { text: describe('route-blocked').title, remedy: 'choose' };
+		return { text: t('pin.videoInstance'), remedy: 'off' };
 	}
 }

@@ -9,11 +9,12 @@
 	import { fitWords } from './fit-words.ts';
 	import Print from './Print.svelte';
 	import { toast } from './toast.svelte.ts';
+	import { askTurnOff } from './turn-off.svelte.ts';
 
 	interface Props {
 		error?: ApiError | null;
-		/** One sentence, one more below it, and at most one action of its own. `print` puts a drawing above it, for a place that is still new. */
-		empty?: { text: string; more?: string; print?: boolean; action?: string; onaction?: () => void; href?: string } | null;
+		/** One sentence, one more below it, and at most one action of its own. `plain`: the app does not urge anybody to take it. `print` puts a drawing above it, for a place that is still new. */
+		empty?: { text: string; more?: string; print?: boolean; action?: string; plain?: boolean; onaction?: () => void; href?: string } | null;
 		/** Offered with `empty` when there may be more to find. */
 		onmore?: () => void;
 		/** True draws the blocks of a picture grid, 'line' only the waiting line. */
@@ -67,6 +68,9 @@
 		trying = false;
 	}
 
+	/** Then what was asked for is shown right here. */
+	const turnOff = () => askTurnOff(() => onretry?.());
+
 	async function copyDetails() {
 		const about = await Device.info().catch(() => null);
 		const details = [
@@ -116,6 +120,8 @@
 		<p class="type-small">{text.short}</p>
 		{#if onretry && text.remedies.includes('retry')}
 			<Button kind="quiet" busy={trying} disabled={locked > 0} onclick={retry}>{t('all.tryAgain')}</Button>
+		{:else if text.remedies.includes('off')}
+			<Button kind="quiet" onclick={turnOff}>{t('instance.turnOff')}</Button>
 		{:else if text.remedies.includes('instance')}
 			<Button kind="quiet" href="/settings/instance">{t('fail.instanceSettings')}</Button>
 		{:else if text.remedies.includes('choose')}
@@ -134,8 +140,9 @@
 					</Button>
 				{/if}
 				{#if text.remedies.includes('instance')}
-					<Button kind={text.remedies.includes('retry') ? 'plain' : 'main'} href="/settings/instance">{t('fail.instanceSettings')}</Button>
+					<Button href="/settings/instance">{t('fail.instanceSettings')}</Button>
 				{/if}
+				{#if text.remedies.includes('off')}<Button onclick={turnOff}>{t('instance.turnOff')}</Button>{/if}
 				{#if text.remedies.includes('choose')}<Button kind="main" href="/settings/instance">{t('fail.choose')}</Button>{/if}
 				{#if text.remedies.includes('library')}<Button href="/library">{t('trouble.openLibrary')}</Button>{/if}
 				{#if text.remedies.includes('details')}<Button onclick={copyDetails}>{t('all.copyDetails')}</Button>{/if}
@@ -149,7 +156,7 @@
 		{#if empty.more}<p class="more">{empty.more}</p>{/if}
 		{#if empty.action || onmore}
 			<div class="actions">
-				{#if empty.action}<Button kind="main" href={empty.href} onclick={empty.onaction}>{empty.action}</Button>{/if}
+				{#if empty.action}<Button kind={empty.plain ? 'plain' : 'main'} href={empty.href} onclick={empty.onaction}>{empty.action}</Button>{/if}
 				{#if onmore}<Button onclick={onmore}>{t('all.keepLooking')}</Button>{/if}
 			</div>
 		{/if}

@@ -816,6 +816,14 @@ test('an instance cannot fetch old codes, and that is said before anything is se
 	await page.getByText("This doesn't work with an instance.").waitFor();
 	expect(await button(page, 'Look for it').count()).toBe(0);
 	expect(await page.evaluate(() => window.__pinfold.router.requests)).toEqual([]);
+
+	// Once it is off, the page is as it would have been: it says who sees what, and waits for a yes to that.
+	await button(page, 'Turn off the instance').click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Turn off' }).click();
+	await page.getByText('Like any website, both can see').waitFor();
+	expect(await page.evaluate(() => window.__pinfold.router.requests)).toEqual([]);
+	await button(page, 'Look for it').click();
+	await expect.poll(() => page.evaluate(() => window.__pinfold.router.requests[0]?.kind)).toBe('legacy-share');
 	await close();
 });
 

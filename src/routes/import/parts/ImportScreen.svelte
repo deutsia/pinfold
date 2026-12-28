@@ -235,7 +235,8 @@
 		{#if problem}<p class="error" role="alert">{problem}</p>{/if}
 	</section>
 	{#if failure}
-		<State error={failure} onretry={() => getCode(url)} />
+		<!-- Before anything is asked, it is said who sees what. That comes first here, too. -->
+		<State error={failure} onretry={() => (canFetch ? getCode(url) : askFirst({ at: 'code', code, url }))} />
 	{:else}
 		<div class="buttons"><Button kind="main" wide {busy} onclick={() => getCode(url)}>{t(problem ? 'all.tryAgain' : 'import.codeGet')}</Button></div>
 	{/if}
@@ -269,7 +270,7 @@
 	</section>
 	{#if share.ids.length > 0}
 		{#if failure}
-			<State error={failure} />
+			<State error={failure} onretry={() => askFirst({ at: 'share', share })} />
 		{:else}
 			<div class="buttons"><Button kind="main" wide onclick={() => getPins(share)}>{t('import.get', { count: share.ids.length })}</Button></div>
 		{/if}

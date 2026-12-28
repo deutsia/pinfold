@@ -629,6 +629,7 @@ export interface Places {
 	'instance.costBoth': never;
 	'instance.offTitle': never;
 	'instance.offText': never;
+	'instance.turnOff': never;
 	'instance.withoutTitle': never;
 	'instance.withoutAction': never;
 	'instance.needsTor': never;

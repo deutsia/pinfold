@@ -5,7 +5,7 @@
 	import type { ApiError } from '$lib/api/types.ts';
 	import { lookUpShortLink, pastedLink } from '$lib/feed/links.ts';
 	import { t } from '$lib/i18n/index.svelte.ts';
-	import { Header, State } from '$lib/ui/index.ts';
+	import { askTurnOff, Header, State } from '$lib/ui/index.ts';
 
 	/** Asks pin.it where a short link leads and goes there. When that fails the link stays, to try again. */
 	let { url }: { url: string } = $props();
@@ -31,6 +31,12 @@
 		}
 	}
 
+	/** After the instance was turned off for it. */
+	function openNow() {
+		problem = null;
+		return open();
+	}
+
 	onMount(() => {
 		void open();
 		return () => leaving.abort();
@@ -42,7 +48,7 @@
 	{#if nowhere}
 		<State empty={{ text: t(short ? 'link.leadsNowhere' : 'link.unknown') }} />
 	{:else if problem?.kind === 'not-on-route'}
-		<State empty={{ text: t('link.notWithInstance'), action: t('fail.instanceSettings'), href: '/settings/instance' }} />
+		<State empty={{ text: t('link.notWithInstance'), action: t('instance.turnOff'), plain: true, onaction: () => askTurnOff(openNow) }} />
 	{:else if problem}
 		<State error={problem} about={t('link.notOpened', { link: name })} onretry={open} />
 	{:else}
