@@ -598,6 +598,10 @@
 
 	"instance.failed": "Impossibile leggere questa impostazione. Chiudi Pinfold e riaprila.",
 	"instance.ask": "Scegli un'istanza, oppure Disattivata.",
+	"instance.through": "Immagini da {name}",
+	"instance.isOn": "Attiva. Ricerche e immagini passano da {name}, non direttamente da Pinterest.",
+	"instance.isOff": "Non attiva. Ricerche e immagini arrivano direttamente da Pinterest.",
+	"instance.still": "Usi ancora {name}.",
 	"instance.notNeeded": "Non ti serve per usare Pinfold.",
 	"instance.text": "Un'istanza è un sito che prende le immagini al posto tuo. Nasconde il tuo indirizzo IP a Pinterest, ma bacheche, persone e video non funzionano.",
 	"instance.list": "Istanze",

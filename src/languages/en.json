@@ -598,6 +598,10 @@
 
 	"instance.failed": "This setting couldn't be read. Close Pinfold and open it again.",
 	"instance.ask": "Pick an instance, or choose Off.",
+	"instance.through": { "description": "A small line at the top of Home and of search results, while an instance is on. {name} is its address.", "other": "Pictures from {name}" },
+	"instance.isOn": "On. Searches and pictures come through {name}, not straight from Pinterest.",
+	"instance.isOff": "Off. Searches and pictures come straight from Pinterest.",
+	"instance.still": { "description": "After the reason why an instance could not be used. {name} is the instance that stays on.", "other": "Still using {name}." },
 	"instance.notNeeded": "You don't need this to use Pinfold.",
 	"instance.text": "An instance is a website that gets the pictures for you. It hides your internet address from Pinterest, but boards, people and videos don't work with it.",
 	"instance.list": { "description": "Heading over the instances to pick from.", "other": "Instances" },

@@ -598,6 +598,10 @@
 
 	"instance.failed": "Setelan ini tidak bisa dibaca. Tutup Pinfold, lalu buka lagi.",
 	"instance.ask": "Pilih instance, atau pilih Nonaktif.",
+	"instance.through": "Gambar dari {name}",
+	"instance.isOn": "Aktif. Pencarian dan gambar melalui {name}, tidak langsung dari Pinterest.",
+	"instance.isOff": "Nonaktif. Pencarian dan gambar langsung dari Pinterest.",
+	"instance.still": "Masih menggunakan {name}.",
 	"instance.notNeeded": "Anda tidak perlu ini untuk memakai Pinfold.",
 	"instance.text": "Instance adalah situs web yang mengambil gambar untuk Anda. Instance menyembunyikan alamat IP Anda dari Pinterest, tetapi papan, orang, dan video tidak bisa dibuka lewat instance.",
 	"instance.list": "Instance",

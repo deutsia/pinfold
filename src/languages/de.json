@@ -598,6 +598,10 @@
 
 	"instance.failed": "Diese Einstellung konnte nicht gelesen werden. Schließe Pinfold und öffne es wieder.",
 	"instance.ask": "Wähle eine Instanz aus oder „Aus“.",
+	"instance.through": "Bilder von {name}",
+	"instance.isOn": "An. Suchen und Bilder laufen über {name}, nicht direkt über Pinterest.",
+	"instance.isOff": "Aus. Suchergebnisse und Bilder kommen direkt von Pinterest.",
+	"instance.still": "{name} wird weiter verwendet.",
 	"instance.notNeeded": "Du brauchst das nicht, um Pinfold zu nutzen.",
 	"instance.text": "Eine Instanz ist eine Website, die die Bilder für dich holt. Sie verbirgt deine IP-Adresse vor Pinterest, aber Pinnwände, Personen und Videos funktionieren damit nicht.",
 	"instance.list": "Instanzen",

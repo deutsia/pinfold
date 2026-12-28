@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { list, t } from '$lib/i18n/index.svelte.ts';
 	import { onMount, untrack } from 'svelte';
+	import Through from '$lib/app/Through.svelte';
 	import { ALL, feed } from '$lib/feed/feed.svelte.ts';
 	import { follows } from '$lib/data/follows.svelte.ts';
 	import { Button, Header, IconButton, PinGrid, PullRefresh, pictureTrouble, State, TabRow } from '$lib/ui/index.ts';
@@ -88,6 +89,7 @@
 		{/snippet}
 	</Header>
 	<main data-screen="home">
+		<Through />
 		{#if view}
 			{#if exploring}
 				<div class="intro">

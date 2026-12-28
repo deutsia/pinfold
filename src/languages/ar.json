@@ -598,6 +598,10 @@
 
 	"instance.failed": "تعذّرت قراءة هذا الإعداد. أغلق Pinfold وافتحه مجددًا.",
 	"instance.ask": "اختر خادمًا، أو اختر «غير مستخدَم».",
+	"instance.through": "الصور من {name}",
+	"instance.isOn": "مفعَّل. تمر عمليات البحث والصور عبر {name}، وليس من Pinterest مباشرةً.",
+	"instance.isOff": "متوقف. تأتي نتائج البحث والصور من Pinterest مباشرةً.",
+	"instance.still": "ما زال {name} مستخدَمًا.",
 	"instance.notNeeded": "لا تحتاج إلى هذا لاستخدام Pinfold.",
 	"instance.text": "الخادم موقع يجلب لك الصور. يخفي عنوان IP الخاص بك عن Pinterest، لكن اللوحات والأشخاص والفيديوهات لا تعمل معه.",
 	"instance.list": "الخوادم",

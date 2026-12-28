@@ -85,7 +85,7 @@ test('the list starts with Off; turning an instance off asks, and it stays in th
 	const { page, click, says, problems, close } = await open('/settings/privacy', I2P);
 	await expect.poll(() => note(page)).toMatch(/through name\.i2p\..*not your internet address/);
 	await page.goto(app.origin + INSTANCE);
-	await page.getByText("You don't need this to use Pinfold.").waitFor();
+	await page.getByText('On. Searches and pictures come through name.i2p, not straight from Pinterest.').waitFor();
 	expect((await page.locator('main .row .title').allInnerTexts())[0]).toBe('Off');
 	expect(await inUse(page)).toEqual(['name.i2p']);
 	await click('Off');
@@ -709,3 +709,30 @@ test.each(['light', 'dark', 'black'].flatMap((theme) => [1, 2].map((textScale) =
 		expect(found).toEqual([]);
 	}
 );
+
+test('it is always said where pictures come from, also when an instance could not be used', async () => {
+	const { page, click, close } = await open(INSTANCE);
+	const off = 'Off. Searches and pictures come straight from Pinterest.';
+	await page.getByText(off, { exact: true }).waitFor();
+	await router(page, { testCode: 'BAD_CONTENT' });
+	await click('bn.opnxng.com');
+	await answer(page, 'Use it');
+	await page.locator('.one', { hasText: 'bn.opnxng.com' }).getByText(off).waitFor();
+	await page.goto(app.origin + '/search/results?q=cups');
+	await page.locator('[data-pin]').first().waitFor();
+	expect(await page.getByText(/^Pictures from/).count()).toBe(0);
+	await close();
+
+	const on = await open(INSTANCE, { config: { mode: 'instance', base: 'https://pics.example.org' } });
+	await router(on.page, { testCode: 'BAD_CONTENT' });
+	await on.click('bn.opnxng.com');
+	await answer(on.page, 'Use it');
+	await on.page.locator('.one', { hasText: 'bn.opnxng.com' }).getByText('Still using pics.example.org.').waitFor();
+	for (const path of ['/', '/search/results?q=cups']) {
+		await on.page.goto(app.origin + path);
+		await on.page.getByRole('link', { name: 'Pictures from pics.example.org' }).waitFor();
+	}
+	await on.page.getByRole('link', { name: 'Pictures from pics.example.org' }).click();
+	await on.page.getByText(/^On\. Searches and pictures come through pics\.example\.org/).waitFor();
+	await on.close();
+});

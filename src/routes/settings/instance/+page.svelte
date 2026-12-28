@@ -76,7 +76,7 @@
 	const removable = (base: string) => own.includes(base) && base !== used;
 	function sub(base: string): string | null {
 		if (base === checking) return t(netOf(base) === 'web' ? 'instance.checking' : 'instance.checkingLong');
-		return base === refused?.base ? whyNot(base, refused.code) : about(base);
+		return base === refused?.base ? sentences(whyNot(base, refused.code), used ? t('instance.still', { name: nameOf(used) }) : ask ? '' : t('instance.isOff')) : about(base);
 	}
 </script>
 
@@ -99,7 +99,8 @@
 		{#if ask}
 			<p class="lead">{sentences(whyAsk(ask), t('instance.ask'))}</p>
 		{:else}
-			<p class="not-needed">{t('instance.notNeeded')}</p>
+			<p class="now" role="status">{used ? t('instance.isOn', { name: nameOf(used) }) : t('instance.isOff')}</p>
+			{#if !used}<p class="lead">{t('instance.notNeeded')}</p>{/if}
 			<p class="lead">{t('instance.text')}</p>
 		{/if}
 
@@ -163,7 +164,7 @@
 </Sheet>
 
 <style>
-	.not-needed,
+	.now,
 	.until {
 		font-weight: 650;
 	}

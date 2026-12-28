@@ -80,7 +80,7 @@ test('nothing found is empty; anything without result markup is refused', async 
 
 test('a page built to stall the parser does not', async () => {
 	const start = performance.now();
-	for (const part of ['<a ', '<div ', "class='img-", 'class=', 'img-result ', '<a uploader ', '&#', "<a href='search.php?"]) {
+	for (const part of ['<img ', '<form ', "<img srcset='", '<a ', '<div ', "class='img-", 'class=', 'img-result ', '<a uploader ', '&#', "<a href='search.php?"]) {
 		answer(page(`<div class=img-result><img src='${URL_ORIGINAL}'>${part.repeat(200_000)}`));
 		expect((await api.searchPins('a')).items).toHaveLength(1);
 		answer(part.repeat(200_000));
@@ -117,4 +117,35 @@ test('cursors do not cross over between an instance and Pinterest', async () => 
 	await Router.setRoute({ config: { mode: 'direct' }, confirmed: true });
 	await api.searchPins('a', { cursor: next });
 	expect(sent()).toMatchObject({ kind: 'api', options: { bookmarks: [''] } });
+});
+
+const OWN = (hash: string, w = 1080, h = 1920, alt = 'A &amp; B') => {
+	const at = (size: string) => `/image_proxy.php?url=${encodeURIComponent(`https://i.pinimg.com/${size}/ab/cd/ef/${hash}.jpg`)}`;
+	return `<figure><a class="image-link" href="${at('originals')}"><img src="${at('474x')}" srcset="${at('236x')} 236w, ${at('474x')} 474w, ${at('originals')} ${w}w" alt="${alt}" width="${w}" height="${h}"></a></figure>`;
+};
+const OTHER = 'a'.repeat(32);
+
+test('an instance with pages of its own, such as img.securityops.co', async () => {
+	const next = '<a href="search.php?view=grid&amp;q=a&amp;bookmark=THIS">Grid</a><a rel="next" href="search.php?q=a&amp;bookmark=NEXT">Next</a>';
+	answer(`<html><img src="/logo.png">${OWN(HASH)}${OWN(OTHER, 0, 0, 'Pinterest image')}${OWN(HASH)}${next}</html>`);
+	const { items, next: cursor } = await api.searchPins('a');
+	expect(items.map((p) => p.id)).toEqual([`img_${HASH}`, `img_${OTHER}`]);
+	const at = (size: string) => `https://i.pinimg.com/${size}/ab/cd/ef/${HASH}.jpg`;
+	expect(items[0].alt).toBe('A & B');
+	expect(items[0].image).toEqual({
+		sizes: [{ url: at('474x'), w: 474, h: 843 }, { url: at('236x'), w: 236, h: 420 }, { url: at('originals'), w: 1080, h: 1920 }],
+		original: { url: at('originals'), w: 1080, h: 1920 }
+	});
+	expect(items[1].alt).toBe('');
+	expect(items[1].image.sizes[0]).toMatchObject({ w: 0, h: 0 });
+	await api.searchPins('a', { cursor });
+	expect(sent().url.searchParams.get('bookmark')).toBe('NEXT');
+
+	// The last page still has links to itself.
+	answer(OWN(HASH) + next.replace('rel="next"', ''));
+	expect((await api.searchPins('a')).next).toBeNull();
+	answer('<form class="search-form" action="search.php"><input name="q"></form>');
+	expect(await api.searchPins('a')).toEqual({ items: [], next: null });
+	answer(`<img src="https://evil.example/${HASH}.jpg">`);
+	expect(await kindOf(api.searchPins('a'))).toBe('refused');
 });

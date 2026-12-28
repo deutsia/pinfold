@@ -6,6 +6,7 @@
 	import { followName, followTopic, follows } from '$lib/data/follows.svelte.ts';
 	import { topicFrom } from '$lib/data/topics.ts';
 	import { screenKey } from '$lib/app/index.ts';
+	import Through from '$lib/app/Through.svelte';
 	import { searchTypes } from '$lib/feed/links.ts';
 	import Results from '$lib/feed/Results.svelte';
 	import { comesBack } from '$lib/feed/comes-back.ts';
@@ -71,6 +72,7 @@
 		<div class="panel"><SearchPanel {text} onsearch={search} /></div>
 	{:else}
 		<h1 class="only-spoken"><bdi>{q}</bdi></h1>
+		<Through />
 		{#if type === 'pins' || type === 'videos'}
 			<div class="follow">
 				<p class="type-small">{t(follows.isFollowed(follow.key) ? 'follow.onHome' : 'follow.offer', { name: followName(follow) })}</p>

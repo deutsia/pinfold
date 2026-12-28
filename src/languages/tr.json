@@ -598,6 +598,10 @@
 
 	"instance.failed": "Bu ayar okunamadı. Pinfold'u kapatıp yeniden açın.",
 	"instance.ask": "Bir sunucu veya “Kapalı” seçeneğini seçin.",
+	"instance.through": "Resimlerin kaynağı: {name}",
+	"instance.isOn": "Açık. Aramalar ve resimler doğrudan Pinterest'ten değil, {name} üzerinden gelir.",
+	"instance.isOff": "Kapalı. Aramalar ve resimler doğrudan Pinterest'ten gelir.",
+	"instance.still": "Hâlâ {name} kullanılıyor.",
 	"instance.notNeeded": "Pinfold'u kullanmak için buna ihtiyacınız yok.",
 	"instance.text": "Sunucu, resimleri sizin yerinize alan bir web sitesidir. IP adresinizi Pinterest'ten gizler, ama panolar, kişiler ve videolar onunla çalışmaz.",
 	"instance.list": "Sunucular",

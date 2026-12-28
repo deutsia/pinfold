@@ -598,6 +598,10 @@
 
 	"instance.failed": "No se pudo leer este ajuste. Cierra Pinfold y vuelve a abrirlo.",
 	"instance.ask": "Elige una instancia o la opción Desactivada.",
+	"instance.through": "Imágenes de {name}",
+	"instance.isOn": "Activada. Las búsquedas y las imágenes pasan por {name}, no directamente por Pinterest.",
+	"instance.isOff": "Desactivada. Las búsquedas y las imágenes vienen directamente de Pinterest.",
+	"instance.still": "Sigues usando {name}.",
 	"instance.notNeeded": "No necesitas esto para usar Pinfold.",
 	"instance.text": "Una instancia es un sitio web que obtiene las imágenes por ti. Le oculta tu dirección IP a Pinterest, pero los tableros, las personas y los videos no funcionan con ella.",
 	"instance.list": "Instancias",

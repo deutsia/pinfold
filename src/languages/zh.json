@@ -598,6 +598,10 @@
 
 	"instance.failed": "无法读取这项设置。请关闭 Pinfold 后重新打开。",
 	"instance.ask": "选择一个实例，或者选择“不使用”。",
+	"instance.through": "图片来自 {name}",
+	"instance.isOn": "已启用。搜索和图片经由 {name}，而不是直接来自 Pinterest。",
+	"instance.isOff": "已停用。搜索和图片直接来自 Pinterest。",
+	"instance.still": "仍在使用 {name}。",
 	"instance.notNeeded": "不设置这一项也能使用 Pinfold。",
 	"instance.text": "实例是替你获取图片的网站。它能对 Pinterest 隐藏你的 IP 地址，但使用时不能查看图板、用户和视频。",
 	"instance.list": "实例",

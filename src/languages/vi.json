@@ -598,6 +598,10 @@
 
 	"instance.failed": "Không đọc được cài đặt này. Hãy đóng Pinfold rồi mở lại.",
 	"instance.ask": "Chọn một máy chủ, hoặc chọn Tắt.",
+	"instance.through": "Ảnh từ {name}",
+	"instance.isOn": "Đang bật. Tìm kiếm và ảnh đi qua {name}, không lấy thẳng từ Pinterest.",
+	"instance.isOff": "Đang tắt. Tìm kiếm và ảnh lấy thẳng từ Pinterest.",
+	"instance.still": "Vẫn đang dùng {name}.",
 	"instance.notNeeded": "Bạn không cần mục này để dùng Pinfold.",
 	"instance.text": "Máy chủ Binternet là trang web lấy ảnh giúp bạn. Máy chủ giấu địa chỉ IP của bạn với Pinterest, nhưng bạn không xem được bảng, người dùng và video.",
 	"instance.list": "Máy chủ",

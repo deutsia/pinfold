@@ -598,6 +598,10 @@
 
 	"instance.failed": "این تنظیم خوانده نشد. Pinfold را ببندید و دوباره باز کنید.",
 	"instance.ask": "یک سرور انتخاب کنید یا «خاموش» را بزنید.",
+	"instance.through": "عکس‌ها از {name}",
+	"instance.isOn": "روشن. جستجوها و عکس‌ها از راه {name} می‌آیند، نه مستقیم از Pinterest.",
+	"instance.isOff": "خاموش. جستجوها و عکس‌ها مستقیم از Pinterest می‌آیند.",
+	"instance.still": "هنوز از {name} استفاده می‌شود.",
 	"instance.notNeeded": "برای استفاده از Pinfold به این نیازی ندارید.",
 	"instance.text": "سرور Binternet سایتی است که عکس‌ها را به‌جای شما می‌گیرد. نشانی IP شما را از Pinterest پنهان می‌کند، ولی بوردها، افراد و ویدیوها با آن کار نمی‌کنند.",
 	"instance.list": "سرورها",

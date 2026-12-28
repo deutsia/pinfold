@@ -259,9 +259,10 @@ final class RouterCore {
             }
             Reply r = exchange(t, new Flight(), Kind.INSTANCE_SEARCH, HttpUrl.get(route.base + "/search.php?q=flowers"), null);
             // Bot checks and login pages also answer with 200.
-            boolean known = r.body.contains("img-container") || r.body.contains("img-result");
+            // Some instances have pages of their own. Pinterest's pictures by way of the instance are proof enough.
+            Boolean byPath = r.status == 200 ? RouteConfig.picturesByPath(r.body) : null;
+            boolean known = byPath != null || r.body.contains("img-container") || r.body.contains("img-result");
             if (r.status != 200 || !known) code = "BAD_CONTENT";
-            Boolean byPath = code == null ? RouteConfig.picturesByPath(r.body) : null;
             if (byPath != null) images = byPath ? "path" : "query";
         } catch (RouteException e) {
             code = e.code;

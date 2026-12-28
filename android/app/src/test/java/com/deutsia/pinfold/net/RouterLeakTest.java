@@ -735,7 +735,12 @@ public class RouterLeakTest {
         assertEquals("/search.php?q=flowers", net.plain.takeRequest().getPath());
         net.plain.enqueue(new MockResponse().setBody("<a class=\"img-result\"><img src=\"/i.pinimg.com/236x/a.jpg\">"));
         assertEquals("path", net.core().test(onion, false).images);
-        net.plain.enqueue(new MockResponse().setBody("<html>checking your browser</html>"));
+        // An instance with a page of its own.
+        net.plain.enqueue(new MockResponse().setBody("<figure><img src=\"/image_proxy.php?url=https%3A%2F%2Fi.pinimg.com%2F474x%2Fa.jpg\" alt=\"\">"));
+        RouterCore.TestResult other = net.core().test(onion, false);
+        assertNull(other.code);
+        assertEquals("query", other.images);
+        net.plain.enqueue(new MockResponse().setBody("<html>checking your browser<img src=\"/logo.png\"></html>"));
         assertEquals("BAD_CONTENT", net.core().test(onion, false).code);
         net.plain.enqueue(html(403));
         assertEquals("BAD_CONTENT", net.core().test(onion, false).code);

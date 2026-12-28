@@ -1,5 +1,5 @@
 import { refused, type Reply } from './request.ts';
-import { ApiError, type Page, type PersonRef, type Pin } from './types.ts';
+import { ApiError, type ImageRef, type Page, type PersonRef, type Pin } from './types.ts';
 import { canonicalImageUrl, parsePinterestLink, safeColor } from './urls.ts';
 
 /** Marks our own cursors, so one from Pinterest is never sent to an instance or the other way round. */
@@ -58,8 +58,37 @@ function parseResult(result: string): Pin | null {
 	};
 }
 
-function nextCursor(html: string): string | null {
+/** Versions of Binternet with pages of their own: every picture on them that is Pinterest's is a result. */
+function anyPictures(html: string): Pin[] {
+	const pins = new Map<string, Pin>();
+	for (const [tag] of html.matchAll(/<img\b[^<>]{0,8000}>/gi)) {
+		const pin = parseResult(tag);
+		if (!pin || pins.has(pin.id)) continue;
+		// The measures are those of the original. The shape is the same for every size.
+		const [w, h] = ['width', 'height'].map((name) => Number(attribute(tag, name)) || 0);
+		const known = w > 0 && h > 0 && w <= 30_000 && h <= 30_000;
+		const sized = (url: string): ImageRef => {
+			const width = url.includes('/originals/') ? w : Number(/^https:\/\/i\.pinimg\.com\/(\d{2,4})x\//.exec(url)?.[1] ?? 0);
+			return known && width > 0 ? { url, w: width, h: Math.round((width * h) / w) } : { url, w: 0, h: 0 };
+		};
+		const file = pin.id.slice('img_'.length);
+		const urls = [pin.image.sizes[0].url, ...attribute(tag, 'srcset').split(/,\s+/).slice(0, 10).map((s) => canonicalImageUrl(s.trim().split(/\s/)[0]))]
+			.filter((url) => url !== null && url.toLowerCase().includes(file)) as string[];
+		const refs = [...new Set(urls)].map(sized);
+		const alt = attribute(tag, 'alt').trim().slice(0, 500);
+		pins.set(pin.id, {
+			...pin,
+			alt: /^pinterest image$/i.test(alt) ? '' : alt,
+			image: { sizes: refs, original: refs.find((r) => r.url.includes('/originals/')) ?? null }
+		});
+	}
+	return [...pins.values()];
+}
+
+function nextCursor(html: string, marked: boolean): string | null {
 	for (const [tag] of html.matchAll(/<a\b[^<>]{0,8000}>/gi)) {
+		// There, other links lead to the page that is open.
+		if (marked && attribute(tag, 'rel').toLowerCase() !== 'next') continue;
 		const query = /search\.php\?([^#]*)/.exec(attribute(tag, 'href'))?.[1];
 		const params = new URLSearchParams(query ?? '');
 		const bookmark = params.get('bookmark');
@@ -73,10 +102,14 @@ function nextCursor(html: string): string | null {
 	return null;
 }
 
-/** Binternet's search.php. A page without its result markup is a check page or another site, whatever its size. */
+/** Binternet's search.php. A page with neither results nor a search of its own is a check page or another site, whatever its size. */
 export function readInstancePage({ status, body }: Reply): Page<Pin> {
 	if (status !== 200) throw refused(status);
-	if (!/\bclass\s{0,9}=\s{0,9}["']?[^"'<>]{0,200}\bimg-(?:container|result)\b/i.test(body)) throw refused(status);
+	if (!/\bclass\s{0,9}=\s{0,9}["']?[^"'<>]{0,200}\bimg-(?:container|result)\b/i.test(body)) {
+		const items = anyPictures(body);
+		if (items.length === 0 && !/<form\b[^<>]{0,1000}\bsearch\.php\b/i.test(body)) throw refused(status);
+		return { items, next: items.length > 0 ? nextCursor(body, true) : null };
+	}
 	const results = body.split(/<[a-z]{1,10}\b[^<>]{0,200}\bimg-result\b[^<>]{0,200}>/i).slice(1);
 	const pins = new Map<string, Pin>();
 	for (const result of results) {
@@ -84,5 +117,5 @@ export function readInstancePage({ status, body }: Reply): Page<Pin> {
 		if (pin && !pins.has(pin.id)) pins.set(pin.id, pin);
 	}
 	if (results.length > 0 && pins.size === 0) throw new ApiError('unreadable', status);
-	return { items: [...pins.values()], next: nextCursor(body) };
+	return { items: [...pins.values()], next: nextCursor(body, false) };
 }

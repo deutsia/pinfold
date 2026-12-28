@@ -598,6 +598,10 @@
 
 	"instance.failed": "この設定を読み取れませんでした。Pinfoldを閉じて、もう一度開いてください。",
 	"instance.ask": "インスタンスを選ぶか、「オフ」を選んでください。",
+	"instance.through": "画像の取得元: {name}",
+	"instance.isOn": "オン。検索と画像は、Pinterestから直接ではなく{name}を経由します。",
+	"instance.isOff": "オフ。検索結果と画像はPinterestから直接届きます。",
+	"instance.still": "引き続き{name}を使用しています。",
 	"instance.notNeeded": "Pinfoldを使うのに、この設定は必要ありません。",
 	"instance.text": "インスタンスは、代わりに画像を取得してくれるウェブサイトです。PinterestにIPアドレスを知られずに済みますが、ボード、ユーザー、動画は使えません。",
 	"instance.list": "インスタンス",
