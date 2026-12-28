@@ -2,9 +2,15 @@ import groovy.json.JsonSlurper
 
 apply plugin: 'com.android.application'
 
-// package.json is the single source of the version. 0.2.0 -> code 200, 1.4.12 -> 10412.
+// package.json holds the version, and version.properties repeats its code for F-Droid. 0.2.0 -> 200, 1.4.12 -> 10412.
 def appVersion = new JsonSlurper().parse(rootProject.file('../package.json')).version
 def (vMajor, vMinor, vPatch) = appVersion.tokenize('.')*.toInteger()
+def appVersionCode = vMajor * 10000 + vMinor * 100 + vPatch
+def versionFile = new Properties()
+rootProject.file('version.properties').withInputStream { versionFile.load(it) }
+if (versionFile.versionCode != "$appVersionCode".toString()) {
+    throw new GradleException("android/version.properties must say versionCode=$appVersionCode for $appVersion")
+}
 
 // Signing stays outside the repo. Without it the APK is built unsigned.
 //   release: -PpinfoldKeystore=/path/to/signing.properties
@@ -32,7 +38,7 @@ android {
         applicationId = "com.deutsia.pinfold"
         minSdk = rootProject.ext.minSdkVersion
         targetSdk = rootProject.ext.targetSdkVersion
-        versionCode = vMajor * 10000 + vMinor * 100 + vPatch
+        versionCode = appVersionCode
         versionName = appVersion
         linkScheme(it, 'pinfold')
     }
