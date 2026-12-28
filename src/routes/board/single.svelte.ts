@@ -1,4 +1,4 @@
-import { toApiError } from '$lib/api/index.ts';
+import { newTry, toApiError } from '$lib/api/index.ts';
 import { ApiError } from '$lib/api/types.ts';
 
 /** One thing that is loaded by itself, so that its failure touches nothing else. */
@@ -24,10 +24,11 @@ export class Single<T> {
 	async load(): Promise<void> {
 		this.#stop();
 		const mine = (this.#running = new AbortController());
+		const again = this.error !== null;
 		this.loading = true;
 		this.error = null;
 		try {
-			const value = await this.#ask(mine.signal);
+			const value = await newTry(again, this.#ask(mine.signal));
 			if (this.#running !== mine) return;
 			this.value = value;
 		} catch (e) {

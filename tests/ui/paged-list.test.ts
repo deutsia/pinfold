@@ -137,6 +137,27 @@ test('the first load can fail and be retried; anything that is not an ApiError c
 	expect([ids(l), l.error, l.phase]).toEqual(['a', null, 'end']);
 });
 
+test('a new try that fails at once is seen for a moment; one that works does not wait', async () => {
+	let broken = true;
+	const l = pagedList({
+		load: async () => {
+			if (broken) throw new ApiError('offline');
+			return page('a', null);
+		}
+	});
+	await l.start();
+	expect(l.error?.kind).toBe('offline');
+	const p = l.retry();
+	await vi.advanceTimersByTimeAsync(590);
+	expect([l.error, l.phase]).toEqual([null, 'first']);
+	await vi.advanceTimersByTimeAsync(20);
+	await p;
+	expect([l.error?.kind, l.phase]).toEqual(['offline', 'idle']);
+	broken = false;
+	await l.retry();
+	expect([ids(l), l.phase]).toEqual(['a', 'end']);
+});
+
 test('refresh keeps the old items until the new ones are there, and keeps them when it fails', async () => {
 	let answer: () => Promise<Page<Item>> = async () => page('ab', '2');
 	const l = pagedList({ load: () => answer() });

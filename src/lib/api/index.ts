@@ -9,6 +9,7 @@ import { ApiError, type Board, type BoardSection, type Page, type Pin, type PinI
 
 export * from './types.ts';
 export { isFromInstance, isNumericId } from './ids.ts';
+export { newTry } from './new-try.ts';
 export { toApiError } from './request.ts';
 export type { Opts } from './request.ts';
 

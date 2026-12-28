@@ -1,4 +1,4 @@
-import { getBoardPins, toApiError } from '$lib/api/index.ts';
+import { getBoardPins, newTry, toApiError } from '$lib/api/index.ts';
 import type { ApiError, Pin } from '$lib/api/types.ts';
 
 const GAP_MS = 500;
@@ -25,11 +25,12 @@ export class BoardFetch {
 	async start(): Promise<void> {
 		if (this.running || this.finished) return;
 		const mine = (this.#abort = new AbortController());
+		const again = this.error !== null;
 		this.running = true;
 		this.error = null;
 		while (!this.finished && !mine.signal.aborted) {
 			try {
-				const { items, next } = await getBoardPins(this.#id, { cursor: this.#cursor, signal: mine.signal });
+				const { items, next } = await newTry(again, getBoardPins(this.#id, { cursor: this.#cursor, signal: mine.signal }));
 				if (mine.signal.aborted) break;
 				this.found = [...this.found, ...items.filter((p) => !this.#seen.has(p.id) && this.#seen.add(p.id))];
 				this.#cursor = next;

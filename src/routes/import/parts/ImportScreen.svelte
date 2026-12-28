@@ -2,6 +2,7 @@
 	import { number, pieces, t } from '$lib/i18n/index.svelte.ts';
 	import { onDestroy, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { newTry } from '$lib/api/index.ts';
 	import { ApiError } from '$lib/api/types.ts';
 	import { applyBackup, type BackupPreview } from '$lib/data/backup.ts';
 	import { parseImportField, type LegacyShare } from '$lib/data/legacy.ts';
@@ -112,11 +113,12 @@
 	}
 
 	async function getLink(key: string) {
+		const again = failure !== null;
 		show({ at: 'shared', key });
 		const mine = (running = new AbortController());
 		busy = true;
 		try {
-			const preview = await getShared(key, mine.signal);
+			const preview = await newTry(again, getShared(key, mine.signal));
 			if (mine.signal.aborted) return;
 			busy = false;
 			open({ kind: 'file', preview });
@@ -130,10 +132,11 @@
 
 	async function getCode(url: string) {
 		const mine = (running = new AbortController());
+		const again = failure !== null;
 		busy = true;
 		problem = failure = null;
 		try {
-			const share = await getOldShare(url, mine.signal);
+			const share = await newTry(again, getOldShare(url, mine.signal));
 			if (mine.signal.aborted) return;
 			busy = false;
 			getPins(share);

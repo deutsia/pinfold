@@ -1,3 +1,4 @@
+import { newTry } from '../api/new-try.ts';
 import { ApiError, type Page } from '../api/types.ts';
 import type { LeftOut } from './allow.ts';
 import type { Snapshot } from './screens.ts';
@@ -71,6 +72,7 @@ export function pagedList<T extends { id: string }>(o: {
 		const mine = (current = new AbortController());
 		const live = () => current === mine;
 		const more = kind === 'more';
+		const again = (more ? moreError : error) !== null;
 
 		if (more) moreError = null;
 		else error = null;
@@ -94,7 +96,7 @@ export function pagedList<T extends { id: string }>(o: {
 				}
 				wait = true;
 				lastLoad = performance.now();
-				const answer = await load(at, mine.signal);
+				const answer = await newTry(again, load(at, mine.signal));
 				if (!live()) return;
 				if (at !== null) usedNow.add(at);
 				for (const item of answer.items) {

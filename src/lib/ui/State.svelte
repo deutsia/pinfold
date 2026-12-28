@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '../i18n/index.svelte.ts';
+	import { TRY_MS } from '../api/new-try.ts';
 	import type { ApiError } from '../api/types.ts';
 	import { Device, Router, type RouteConfig } from '../native/index.ts';
 	import { ART } from './art.ts';
@@ -25,8 +26,6 @@
 	let { error = null, empty = null, loading = false, onmore, onretry, oncancel, compact = false }: Props = $props();
 
 	const SLOW_MS = 8000;
-	/** Without a connection a new try fails at once. It has to be seen all the same. */
-	const TRY_MS = 600;
 	const COLUMNS = [[1.32, 0.95, 1.5, 1.1], [1.02, 1.55, 1.2, 0.9]];
 
 	/** Undefined until it is known who was asked. */

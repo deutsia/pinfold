@@ -50,7 +50,17 @@ test('choosing topics turns Explore into Home; removing one can be undone', asyn
 	await field.press('Enter');
 	await field.fill('https://www.pinterest.com/pin/1234/');
 	await field.press('Enter');
-	await sheet.getByRole('alert').getByText('This only works with the link of a board or person.').waitFor();
+	const refused = sheet.getByRole('alert').getByText('This only works with the link of a board or person.');
+	await refused.waitFor();
+	await sheet.getByRole('button', { name: 'Add travel' }).click();
+	await refused.waitFor({ state: 'detached' });
+	await field.press('Enter');
+	await refused.waitFor();
+	await sheet.getByRole('button', { name: 'Close' }).click();
+	await sheet.waitFor({ state: 'detached' });
+	await page.getByRole('button', { name: 'Edit' }).click();
+	expect([await field.inputValue(), await refused.count()]).toEqual(['', 0]);
+	await sheet.getByRole('button', { name: 'Remove travel' }).click();
 	await field.fill('https://www.pinterest.com/willow/spring-table/');
 	await field.press('Enter');
 	await sheet.getByText('Board by @willow').waitFor();
@@ -112,6 +122,55 @@ test('old pictures stay until the user asks for the new ones, also when the conn
 	await expect.poll(() => page.locator('main li a').first().getAttribute('href')).not.toBe(before);
 	expect(problems).toEqual([]);
 	await close();
+});
+
+test('without a connection and without old pictures, Try again shows that it is working', async () => {
+	const { page, close } = await app.open('/search', { seed: seed({ follows: [topic('ceramics')] }) });
+	await page.evaluate(() => (window.__pinfold.router.failWith = 'OFFLINE'));
+	await visit(page, '/');
+	await page.getByRole('button', { name: 'Try again' }).waitFor();
+	const working = await page.evaluate(async () => {
+		const failed = () => document.querySelector('main [role=alert]') !== null;
+		const frame = () => new Promise(requestAnimationFrame);
+		const start = performance.now();
+		document.querySelector<HTMLElement>('main [role=alert] button')!.click();
+		while (failed()) await frame();
+		while (!failed()) await frame();
+		return performance.now() - start;
+	});
+	expect(working).toBeGreaterThan(500);
+	await close();
+});
+
+test('new pictures after Try again show at once, but take nobody away from another tab or page', async () => {
+	for (const go of ['stay', 'tab', 'page']) {
+		const { page, close } = await app.open('/search', { seed: seed({ follows: [topic('ceramics'), topic('linen')], pins: pins(30) }) });
+		await page.route(/\/_pf\//, (r) => r.fulfill({ status: 504, body: '' }));
+		await page.evaluate(() => (window.__pinfold.router.failWith = 'OFFLINE'));
+		await visit(page, '/');
+		await page.locator('main [role=alert]').waitFor();
+		await page.evaluate(() => Object.assign(window.__pinfold.router, { failWith: null, delayMs: 1500 }));
+		await page.getByRole('button', { name: 'Try again' }).click();
+		const news = page.getByRole('button', { name: /^\d+ new$/ });
+		if (go === 'stay') {
+			await page.locator('main li').first().waitFor();
+			expect(await page.locator('main [data-pin="700000"]').count()).toBe(0);
+			expect(await news.count()).toBe(0);
+		} else if (go === 'tab') {
+			await page.getByRole('tab', { name: 'ceramics' }).click();
+			await page.waitForTimeout(3500);
+			expect(await page.getByRole('tab', { name: 'ceramics' }).getAttribute('aria-selected')).toBe('true');
+			await page.getByRole('tab', { name: 'All' }).click();
+			await news.waitFor();
+		} else {
+			await visit(page, '/settings/privacy');
+			await page.getByRole('heading', { name: 'Privacy' }).first().waitFor();
+			await page.evaluate(() => scrollTo(0, 200));
+			await page.waitForTimeout(3500);
+			expect(await page.evaluate(() => scrollY)).toBe(200);
+		}
+		await close();
+	}
 });
 
 test('one source that fails is named, and the others are shown', async () => {

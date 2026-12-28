@@ -12,10 +12,17 @@
 	let error = $state<string | null>(null);
 	const ideas = $derived(TOPICS.filter(({ name }) => !follows.isFollowed(topicKey(name))));
 
+	$effect(() => {
+		if (open) return;
+		text = '';
+		error = null;
+	});
+
 	const kindOf = (f: Follow) =>
 		f.kind === 'topic' ? null : f.kind === 'board' ? t('home.boardBy', { name: `@${f.board.username}` }) : t('home.person', { name: `@${f.person.username}` });
 
 	async function add(follow: Follow): Promise<boolean> {
+		error = null;
 		if (follows.isFollowed(follow.key)) return true;
 		const r = await follows.toggle(follow);
 		if (!r.ok) toast(notSaved(r));

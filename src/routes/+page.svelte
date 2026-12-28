@@ -21,6 +21,7 @@
 
 	const short = (name: string) => (name.length > 26 ? `${name.slice(0, 24).trimEnd()}…` : name);
 
+	let here = true;
 	onMount(() => {
 		void feed.open();
 		// Nothing is taken away from under a finger. From then on the button says that there is something new.
@@ -30,6 +31,7 @@
 		const late = setTimeout(touch, 4000);
 		for (const kind of kinds) addEventListener(kind, touch, { passive: true, capture: true });
 		return () => {
+			here = false;
 			clearTimeout(late);
 			for (const kind of kinds) removeEventListener(kind, touch, { capture: true });
 			touch();
@@ -55,11 +57,11 @@
 		feed.showNew();
 		scrollTo(0, 0);
 	}
-	/** Nothing is on the screen, so what was found does not wait behind a button. */
+	/** While nothing is on the screen, what was found does not wait behind a button. */
 	async function retryAll() {
 		if (!feed.quietError) return view?.list.retry();
 		await feed.retryQuietly();
-		if (feed.newCount > 0) showNew();
+		if (here && active === ALL && pictureTrouble.none && feed.newCount > 0) showNew();
 	}
 	function doneEditing() {
 		editing = false;

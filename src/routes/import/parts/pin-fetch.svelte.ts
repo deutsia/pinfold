@@ -1,4 +1,4 @@
-import { getPin, toApiError } from '$lib/api/index.ts';
+import { getPin, newTry, toApiError } from '$lib/api/index.ts';
 import { ApiError, type Pin, type PinId } from '$lib/api/types.ts';
 import { hasPicture, library } from '$lib/data/library.svelte.ts';
 import { pause } from './pause.ts';
@@ -35,6 +35,7 @@ export class PinFetch {
 	async start(): Promise<void> {
 		if (this.running) return;
 		const mine = (this.#abort = new AbortController());
+		const again = this.error !== null;
 		this.running = true;
 		this.error = null;
 		this.#row = 0;
@@ -48,7 +49,7 @@ export class PinFetch {
 				if (mine.signal.aborted) break;
 				asked = true;
 				try {
-					const pin = await getPin(id, { signal: mine.signal });
+					const pin = await newTry(again, getPin(id, { signal: mine.signal }));
 					if (mine.signal.aborted) break;
 					// Pinterest may answer with the number of the pin that took its place.
 					if (!this.found.some((p) => p.id === pin.id)) this.found = [...this.found, pin];

@@ -1,4 +1,4 @@
-import { getPin, getRelated, isNumericId, toApiError } from '../api/index.ts';
+import { getPin, getRelated, isNumericId, newTry, toApiError } from '../api/index.ts';
 import type { ApiError, Page, Pin, PinId } from '../api/types.ts';
 import { history } from '../data/history.svelte.ts';
 import { library } from '../data/library.svelte.ts';
@@ -34,10 +34,11 @@ export function pinDetails(id: PinId, first: Pin | null) {
 	async function load(): Promise<void> {
 		if (running || answer) return;
 		const mine = (running = new AbortController());
+		const again = error !== null;
 		error = null;
 		loading = true;
 		try {
-			answer = { pin: await getPin(id, { signal: mine.signal }), gone: false };
+			answer = { pin: await newTry(again, getPin(id, { signal: mine.signal })), gone: false };
 			remember(id, answer);
 		} catch (e) {
 			if (running !== mine) return;
