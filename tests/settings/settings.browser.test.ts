@@ -487,7 +487,7 @@ test('erase lists what goes and asks once; a failure is told', async () => {
 	const { page, click, says, calls, close } = await open('/settings/privacy', {}, FULL);
 	await click('Erase everything');
 	const sheet = page.getByRole('alertdialog');
-	expect(await sheet.innerText()).toMatch(/collections[\s\S]*Recently viewed[\s\S]*instance[\s\S]*gallery/);
+	expect(await sheet.innerText()).toMatch(/collections[\s\S]*Recently viewed[\s\S]*instance[\s\S]*downloaded/);
 	expect(await calls('eraseAll')).toEqual([]);
 	await page.evaluate(() => (window.__pinfold.device.failWith = 'IO'));
 	await sheet.getByRole('button', { name: 'Erase everything' }).click();

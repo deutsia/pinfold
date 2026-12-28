@@ -2,6 +2,7 @@ package com.deutsia.pinfold.device;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -9,9 +10,12 @@ import android.content.ContentProvider;
 import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
 import android.os.ParcelFileDescriptor;
 
 import com.deutsia.pinfold.net.Fetched;
@@ -25,6 +29,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowEnvironment;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -60,6 +65,7 @@ public class GalleryTest {
 
         @Override
         public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
+            if (mode.equals("r")) return ParcelFileDescriptor.open(target, ParcelFileDescriptor.MODE_READ_ONLY);
             assertEquals(1, (int) ROWS.get(ContentUris.parseId(uri)).getAsInteger("is_pending"));
             // /dev/full cannot be truncated, only written to.
             boolean file = target.isFile();
@@ -82,7 +88,10 @@ public class GalleryTest {
         @Override
         public Cursor query(Uri uri, String[] columns, String selection, String[] args, String order) {
             MatrixCursor c = new MatrixCursor(columns);
-            c.addRow(new Object[] {"renamed.jpg"});
+            ContentValues row = ROWS.get(ContentUris.parseId(uri));
+            if (row == null) return c;
+            MatrixCursor.RowBuilder cells = c.newRow();
+            for (String column : columns) cells.add(column.equals("_display_name") ? "renamed.jpg" : row.get(column));
             return c;
         }
 
@@ -120,6 +129,7 @@ public class GalleryTest {
         Gallery.Saved saved = save("baseline.jpg");
         assertEquals("renamed.jpg", saved.name());
         assertEquals(Media.target.length(), saved.bytes());
+        assertEquals("Pictures/Pinfold", saved.folder());
         ContentValues row = Media.ROWS.get(1L);
         assertEquals(0, (int) row.getAsInteger("is_pending"));
         assertEquals("Pictures/Pinfold", row.getAsString("relative_path"));
@@ -127,6 +137,46 @@ public class GalleryTest {
         assertTrue(row.getAsString("collection").contains("/images/"));
         assertTrue(row.getAsString("_display_name").matches("picture-\\d{8}-\\d{6}(-\\d+)?\\.jpg"));
         assertFalse(new String(Files.readAllBytes(Media.target.toPath()), StandardCharsets.ISO_8859_1).contains("SECRET"));
+    }
+
+    @Test
+    public void onlyADownloadThatIsStillThereCanBeOpened() throws Exception {
+        Uri uri = save("baseline.jpg").uri();
+        Intent view = Gallery.view(context.getContentResolver(), uri);
+        assertEquals(Intent.ACTION_VIEW, view.getAction());
+        assertEquals(uri, view.getData());
+        assertEquals("image/jpeg", view.getType());
+        assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, view.getFlags());
+
+        for (String other : List.of("file:///sdcard/a.jpg", "https://media/1", "content://com.android.contacts/1", "content://media.evil/1", "x")) {
+            assertEquals(other, "NOT_ALLOWED", refusal(Uri.parse(other)));
+        }
+        Media.ROWS.get(1L).put("mime_type", "application/pdf");
+        assertEquals("NOT_ALLOWED", refusal(uri));
+        Media.ROWS.get(1L).put("mime_type", "image/jpeg");
+        if (Build.VERSION.SDK_INT >= 30) {
+            Media.ROWS.get(1L).put("is_trashed", 1);
+            assertEquals("GONE", refusal(uri));
+            Media.ROWS.get(1L).remove("is_trashed");
+        }
+        assertTrue(Media.target.delete());
+        assertEquals("the file went, the row stayed", "GONE", refusal(uri));
+        Media.ROWS.clear();
+        assertEquals("GONE", refusal(uri));
+    }
+
+    private String refusal(Uri uri) {
+        return assertThrows(DeviceException.class, () -> Gallery.view(context.getContentResolver(), uri)).code;
+    }
+
+    @Test
+    @Config(sdk = 28)
+    public void anOldPhoneSavesAlsoWhenItDoesNotTellTheAddress() throws Exception {
+        ShadowEnvironment.setExternalStorageState(Environment.MEDIA_MOUNTED);
+        Gallery.Saved saved = save("baseline.jpg");
+        assertEquals("Pictures/Pinfold", saved.folder());
+        assertNull(saved.uri());
+        assertTrue(new File(Environment.getExternalStoragePublicDirectory(saved.folder()), saved.name()).isFile());
     }
 
     @Test

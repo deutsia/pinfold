@@ -173,6 +173,28 @@ public class PluginsTest {
         assertEquals("STORAGE_FULL", wait(full).code);
     }
 
+    @Test
+    public void aDownloadOpensInTheAppOfThePhone() throws Exception {
+        GalleryTest.Media.ROWS.clear();
+        GalleryTest.Media.target = tmp.newFile();
+        Robolectric.buildContentProvider(GalleryTest.Media.class).create("media");
+        android.content.ContentValues row = new android.content.ContentValues();
+        row.put("mime_type", "video/mp4");
+        Uri uri = activity.getContentResolver().insert(Uri.parse("content://media/external_primary/video/media"), row);
+
+        assertNull(ask("Device", "openMedia", "{'uri':'" + uri + "'}").code);
+        Intent view = shadowOf(activity).getNextStartedActivity();
+        assertEquals(uri, view.getData());
+        assertEquals("video/mp4", view.getType());
+
+        shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true);
+        assertEquals("NO_APP", ask("Device", "openMedia", "{'uri':'" + uri + "'}").code);
+        GalleryTest.Media.ROWS.clear();
+        assertEquals("GONE", ask("Device", "openMedia", "{'uri':'" + uri + "'}").code);
+        assertEquals("NOT_ALLOWED", ask("Device", "openMedia", "{'uri':'file:///data/x'}").code);
+        assertEquals("BAD_CONTENT", ask("Device", "openMedia", "{}").code);
+    }
+
     private Intent answerDialog(int result, Uri uri) {
         ShadowActivity.IntentForResult dialog = shadowOf(activity).getNextStartedActivityForResult();
         assertNotNull(dialog);

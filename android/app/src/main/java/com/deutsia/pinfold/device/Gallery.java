@@ -3,6 +3,7 @@ package com.deutsia.pinfold.device;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
 import android.database.Cursor;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
@@ -14,15 +15,23 @@ import android.provider.MediaStore;
 import androidx.annotation.RequiresApi;
 
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /** Puts a file into Pictures/Pinfold or Movies/Pinfold. Other apps never see an unfinished one. */
 final class Gallery {
     private static final String ALBUM = "Pinfold";
 
-    record Saved(String name, long bytes) {}
+    private static final int SCAN_SECONDS = 2;
+
+    /** `folder` is as people see it on the phone. `uri` opens the file, and is null when Android does not tell it in time. */
+    record Saved(String name, long bytes, String folder, Uri uri) {}
 
     private Gallery() {}
 
@@ -38,8 +47,36 @@ final class Gallery {
         }
     }
 
+    /** For the phone's own app for pictures or videos. The page can only open what MediaStore has, and nothing else. */
+    static Intent view(ContentResolver resolver, Uri uri) throws IOException {
+        if (!ContentResolver.SCHEME_CONTENT.equals(uri.getScheme()) || !MediaStore.AUTHORITY.equals(uri.getAuthority())) {
+            throw new DeviceException("NOT_ALLOWED");
+        }
+        String type = typeOf(resolver, uri);
+        if (!type.startsWith("image/") && !type.startsWith("video/")) throw new DeviceException("NOT_ALLOWED");
+        // MediaStore can still list a file that was deleted.
+        try (ParcelFileDescriptor file = resolver.openFileDescriptor(uri, "r")) {
+            if (file == null) throw new DeviceException("GONE");
+        } catch (FileNotFoundException e) {
+            throw new DeviceException("GONE");
+        }
+        return new Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    }
+
+    private static String typeOf(ContentResolver resolver, Uri uri) throws DeviceException {
+        // Since Android 11 a deleted file can lie in the trash for a while.
+        String[] columns = Build.VERSION.SDK_INT >= 30
+            ? new String[] {MediaStore.MediaColumns.MIME_TYPE, MediaStore.MediaColumns.IS_TRASHED}
+            : new String[] {MediaStore.MediaColumns.MIME_TYPE};
+        try (Cursor c = resolver.query(uri, columns, null, null, null)) {
+            if (c == null || !c.moveToFirst() || c.getString(0) == null) throw new DeviceException("GONE");
+            if (columns.length > 1 && c.getInt(1) == 1) throw new DeviceException("GONE");
+            return c.getString(0);
+        }
+    }
+
     private static String folder(FileType type) {
-        return type.video ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES;
+        return (type.video ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES) + "/" + ALBUM;
     }
 
     @RequiresApi(29)
@@ -50,7 +87,7 @@ final class Gallery {
         ContentValues values = new ContentValues();
         values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
         values.put(MediaStore.MediaColumns.MIME_TYPE, media.type().mime);
-        values.put(MediaStore.MediaColumns.RELATIVE_PATH, folder(media.type()) + "/" + ALBUM);
+        values.put(MediaStore.MediaColumns.RELATIVE_PATH, folder(media.type()));
         values.put(MediaStore.MediaColumns.IS_PENDING, 1);
         Uri row = resolver.insert(collection, values);
         if (row == null) throw new IOException("no row");
@@ -69,7 +106,7 @@ final class Gallery {
             finished.put(MediaStore.MediaColumns.IS_PENDING, 0);
             if (resolver.update(row, finished, null, null) != 1) throw new IOException("not published");
             done = true;
-            return new Saved(nameOf(resolver, row, name), bytes);
+            return new Saved(nameOf(resolver, row, name), bytes, folder(media.type()), row);
         } finally {
             if (!done) {
                 try {
@@ -94,11 +131,23 @@ final class Gallery {
     @SuppressWarnings("deprecation")
     private static Saved writeFile(Context context, Downloads.Media media, String name) throws IOException {
         if (!Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState())) throw new IOException("no storage");
-        File dir = new File(Environment.getExternalStoragePublicDirectory(folder(media.type())), ALBUM);
+        File dir = Environment.getExternalStoragePublicDirectory(folder(media.type()));
         if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) throw new IOException("no folder");
         File file = write(dir, media, name);
-        MediaScannerConnection.scanFile(context, new String[] {file.getPath()}, new String[] {media.type().mime}, null);
-        return new Saved(file.getName(), file.length());
+        return new Saved(file.getName(), file.length(), folder(media.type()), scan(context, file, media.type().mime));
+    }
+
+    /** Tells the galleries about the file. Not on the main thread, where the answer would never come. */
+    private static Uri scan(Context context, File file, String mime) {
+        CompletableFuture<Uri> found = new CompletableFuture<>();
+        MediaScannerConnection.scanFile(
+            context, new String[] {file.getPath()}, new String[] {mime}, (path, uri) -> found.complete(uri));
+        try {
+            return found.get(SCAN_SECONDS, TimeUnit.SECONDS);
+        } catch (InterruptedException | ExecutionException | TimeoutException e) {
+            // The file is saved, it only can't be opened from here.
+            return null;
+        }
     }
 
     static File write(File dir, Downloads.Media media, String name) throws IOException {

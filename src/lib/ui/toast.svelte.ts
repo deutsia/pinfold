@@ -53,7 +53,7 @@ function show(message: Message | null) {
 	current = message;
 	since = performance.now();
 	if (waits(message)) timer = setTimeout(() => (overAt = scrollY), 10_000);
-	else if (message) timer = setTimeout(messages.dismiss, 5_000);
+	else if (message) timer = setTimeout(messages.dismiss, message.action && message.sub ? 8_000 : 5_000);
 }
 
 export const messages = {
@@ -83,7 +83,7 @@ export const messages = {
 };
 
 /**
- * One message at a time, above the bottom bar. A short one stays 5 s. One that waits for an answer stays at least 10 s,
+ * One message at a time, above the bottom bar. A short one stays 5 s, or 8 s with a second line and a button. One that waits for an answer stays at least 10 s,
  * and then until the user goes on. The result is its number.
  */
 export function toast(text: string, action?: ToastAction, details: Details = {}): number {

@@ -11,7 +11,7 @@ import {
 import { readFile } from '../../src/routes/import/parts/read.ts';
 import { collectionKey, idOf, range, samplePin, seedOf } from './seed.ts';
 
-interface Said { id: number; text: string; action?: ToastAction; pins?: { id: string }[]; still?: () => unknown }
+interface Said { id: number; text: string; sub?: string; action?: ToastAction; pins?: { id: string }[]; still?: () => unknown }
 const said: Said[] = [];
 vi.mock('../../src/lib/ui/toast.svelte.ts', () => ({
 	messages: { holds: (id: number) => said.at(-1)?.id === id },
@@ -192,7 +192,7 @@ test('moving to a new collection makes it, and undo takes it away again unless s
 test('downloads count what was really saved', async () => {
 	const pins = range(0, 4).map((n) => samplePin(n));
 	expect(await downloadAll(pins)).toEqual([]);
-	expect(last().text).toBe('Downloaded all 4 to your gallery.');
+	expect(last()).toMatchObject({ text: 'Downloaded all 4.', sub: 'In the folder Pictures/Pinfold', action: { label: 'Open last one', offer: true } });
 
 	const device = fakes.device;
 	const left = await downloadAll(pins, (n) => {
@@ -201,10 +201,18 @@ test('downloads count what was really saved', async () => {
 	});
 	expect(left.map((p) => p.id)).toEqual([1, 2].map(idOf));
 	expect(last().text).toBe("Downloaded 2 of 4. The others didn't load. They are still selected.");
+	expect(last()).toMatchObject({ sub: 'In the folder Pictures/Pinfold', action: { label: 'Open last one' } });
+	device.failWith = null;
+	await downloadAll(pins, (n) => {
+		device.failWith = n === 3 ? 'BAD_CONTENT' : null;
+		return true;
+	}, () => {});
+	expect(last()).toMatchObject({ sub: 'In the folder Pictures/Pinfold', action: { label: 'Try again' } });
 
 	device.failWith = 'BAD_CONTENT';
 	expect(await downloadAll(pins)).toHaveLength(4);
 	expect(last().text).toMatch(/^Nothing was downloaded\./);
+	expect(last().sub ?? last().action).toBeUndefined();
 
 	device.calls.length = 0;
 	device.failWith = 'STORAGE_FULL';
@@ -225,17 +233,20 @@ test('a video that has no file is saved as a picture, and the message says so', 
 	const video = (type: 'mp4' | 'hls') => ({ url: `https://v1.pinimg.com/a.${type}`, type, durationMs: 1000, w: 1, h: 1 });
 	const stream = { ...video('hls'), url: 'https://v1.pinimg.com/videos/iht/hls/a/b.m3u8' };
 	await downloadAll([samplePin(1, { video: stream })]);
-	expect(last().text).toBe('Downloaded to your gallery');
+	expect(last()).toMatchObject({ text: 'Downloaded', sub: 'In the folder Movies/Pinfold', action: { label: 'Open' } });
 	fakes.device.noVideoFile = true;
 	await downloadAll([samplePin(1, { video: stream })]);
 	expect(fakes.device.calls.map((c) => (c.args as { type: string }).type)).toEqual(['video', 'video', 'image']);
-	expect(last().text).toBe('Downloaded to your gallery. One video was downloaded as a picture.');
+	expect(last()).toMatchObject({ text: 'Only the picture was downloaded, not the video', sub: 'In the folder Pictures/Pinfold' });
 
 	fakes.device.noVideoFile = false;
 	fakes.device.calls.length = 0;
 	await downloadAll([samplePin(1, { video: video('mp4') }), samplePin(2, { video: video('hls') })]);
 	expect(fakes.device.calls.map((c) => (c.args as { type: string }).type)).toEqual(['video', 'image']);
-	expect(last().text).toBe('Downloaded all 2 to your gallery. One video was downloaded as a picture.');
+	expect(last()).toMatchObject({
+		text: 'Downloaded all 2. One video was downloaded as a picture.',
+		sub: 'In the folders Movies/Pinfold and Pictures/Pinfold'
+	});
 });
 
 test('a shared file can be read back with every pin in order', async () => {

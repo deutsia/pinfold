@@ -8,7 +8,9 @@ import { send } from '$lib/api/request.ts';
 import { ApiError } from '$lib/api/types.ts';
 import type { Collection, SaveResult } from '$lib/data/model.ts';
 import { codeOf, Device, Router, type NativeCode } from '$lib/native/index.ts';
-import { nativeReason, nativeText, notSaved, offerUndo, toast, toGallery, untried } from '$lib/ui/index.ts';
+import {
+	downloadedOne, inFolder, nativeReason, nativeText, notSaved, offerUndo, sayDownloaded, toast, toPhone, untried, type Downloaded
+} from '$lib/ui/index.ts';
 
 /** Called before each step. False stops the work there. */
 export type Step = (done: number) => boolean;
@@ -90,12 +92,12 @@ const HOPELESS = new Set<NativeCode | null>([
 	'BLOCKED', 'ROUTE_DOWN', 'OFFLINE', 'NOT_ON_ROUTE', 'STORAGE_FULL', 'STORAGE_ERROR', 'PERMISSION_DENIED', 'NOT_SUPPORTED'
 ]);
 
-/** Saves to the gallery one after another. Returns the pins that are not there; `again` is offered for those. */
+/** Downloads one after another. Returns the pins that are not there; `again` is offered for those. */
 export async function downloadAll(pins: Pin[], step: Step = () => true, again?: (left: Pin[]) => unknown): Promise<Pin[]> {
 	const left: Pin[] = [];
 	let reason: unknown = null;
 	let stopped = false;
-	let stills = 0;
+	const files: Downloaded[] = [];
 	for (const [i, pin] of pins.entries()) {
 		stopped ||= !step(i);
 		if (stopped || HOPELESS.has(codeOf(reason) ?? 'IO')) {
@@ -103,15 +105,20 @@ export async function downloadAll(pins: Pin[], step: Step = () => true, again?: 
 			continue;
 		}
 		try {
-			if ((await toGallery(pin)) === 'still') stills++;
+			files.push(await toPhone(pin));
 		} catch (e) {
 			reason = e;
 			left.push(pin);
 		}
 	}
-	const saved = pins.length - left.length;
+	if (pins.length === 1 && files.length === 1) {
+		sayDownloaded(downloadedOne(files[0]), files);
+		return left;
+	}
+	const saved = files.length;
+	const stills = files.filter((f) => f.still).length;
 	const parts: string[] = [];
-	if (left.length === 0) parts.push(saved === 1 && stills === 0 ? t('pin.downloaded') : t('job.savedAll', { count: saved }));
+	if (left.length === 0) parts.push(t('pin.downloadDoneAll', { count: saved }));
 	else parts.push(saved > 0 ? t('job.savedSome', { done: saved, total: pins.length }) : t('job.savedNone'));
 	if (stills > 0) parts.push(t('job.stills', { count: stills }));
 	if (stopped) parts.push(t('job.stopped'));
@@ -120,7 +127,11 @@ export async function downloadAll(pins: Pin[], step: Step = () => true, again?: 
 		parts.push(nativeReason(reason, state?.config));
 	} else if (left.length > 0) parts.push(t('job.othersFailed'));
 	const retry = again && left.length > 0 && !stopped ? { label: t('all.tryAgain'), run: () => again(left), retry: true } : undefined;
-	toast(sentences(...parts), retry, retry ? { pins: left, still: untried('download', left) } : { fresh: left.length === 0 });
+	const text = sentences(...parts);
+	const sub = saved > 0 ? inFolder(files) : undefined;
+	if (retry) toast(text, retry, { sub, pins: left, still: untried('download', left) });
+	else if (saved > 0) sayDownloaded(text, files, left.length === 0);
+	else toast(text);
 	return left;
 }
 

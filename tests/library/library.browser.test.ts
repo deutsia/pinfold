@@ -148,7 +148,7 @@ test('downloads report failures truthfully and leave the failed pins selected', 
 	await page.getByRole('heading', { name: '3 selected' }).waitFor();
 	await page.evaluate(() => (window.__pinfold.device.failWith = null));
 	await button(page, 'Download selected pictures').click();
-	await message(page).getByText('Downloaded all 3 to your gallery.').waitFor();
+	await message(page).getByText('Downloaded all 3.', { exact: true }).waitFor();
 	await page.getByRole('heading', { name: 'Kitchen' }).waitFor();
 	await close();
 });
@@ -171,7 +171,7 @@ test('a download that is tried again shows how far it is, and leaves other ticks
 	for (const n of [1, 2]) await page.getByRole('checkbox').nth(n).click();
 	await device(null);
 	await button(page, 'Try again').click();
-	await message(page).getByText('Downloaded to your gallery').waitFor();
+	await message(page).getByText('Downloaded', { exact: true }).waitFor();
 	await page.getByRole('heading', { name: '2 selected' }).waitFor();
 
 	await fail();

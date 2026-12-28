@@ -5,7 +5,7 @@ import { originalGuess, videoFiles } from '../api/urls.ts';
 import { hidden } from '../data/hidden.svelte.ts';
 import { library } from '../data/library.svelte.ts';
 import type { SaveResult } from '../data/model.ts';
-import { codeOf, Device, Router, type RouteConfig } from '../native/index.ts';
+import { codeOf, Device, Router, type RouteConfig, type SavedMedia } from '../native/index.ts';
 import { onlyPicture, picturesOf } from '../pin/merge.ts';
 import { describe } from './failure.ts';
 import { haptic } from './haptic.ts';
@@ -124,24 +124,50 @@ export function untried(what: Try, pins: Pin[]): () => boolean {
 	return () => pins.some((pin) => (tries.get(`${what} ${pin.id}`) ?? 0) <= failedAt);
 }
 
-/** Puts one pin into the gallery. `still` means that a video had no file, so its picture was saved. */
-export async function toGallery(pin: Pin): Promise<'picture' | 'video' | 'still'> {
+/** What is on the phone now. `still` means that a video had no file, so its picture was saved. */
+export interface Downloaded extends Pick<SavedMedia, 'folder' | 'uri'> { still: boolean }
+
+/** Puts one pin on the phone, where its gallery finds it. */
+export async function toPhone(pin: Pin): Promise<Downloaded> {
 	trying('download', pin);
 	const files = videoFiles(pin.video);
 	if (files.length > 0) {
 		try {
-			await Device.saveMedia({ urls: files, type: 'video' });
-			return 'video';
+			return { ...(await Device.saveMedia({ urls: files, type: 'video' })), still: false };
 		} catch (e) {
 			// Not there, or something else. Other failures would hit the picture too, or are worth a new try.
 			if (codeOf(e) !== 'BAD_CONTENT') throw e;
 		}
 	}
-	await Device.saveMedia({ urls: pictureUrls(pin), type: 'image' });
-	return pin.video ? 'still' : 'picture';
+	return { ...(await Device.saveMedia({ urls: pictureUrls(pin), type: 'image' })), still: !!pin.video };
 }
 
-const SAVED_AS = { picture: 'pin.downloaded', video: 'pin.downloaded', still: 'pin.downloadedStill' } as const;
+/** The folders by their names on the phone. Not every phone has a gallery, and each calls its albums something else. */
+export function inFolder(files: Downloaded[]): string {
+	const [first, second] = new Set(files.map((f) => f.folder));
+	return second ? t('pin.inFolders', { first, second }) : t('pin.inFolder', { folder: first });
+}
+
+async function openDownloaded(file: Downloaded, uri: string): Promise<void> {
+	try {
+		await Device.openMedia({ uri });
+	} catch (e) {
+		if (codeOf(e) === 'GONE') toast(t('pin.fileGone'));
+		else toast(nativeReason(e), undefined, { sub: inFolder([file]) });
+	}
+}
+
+/** Says what was downloaded and where it is, and offers to open it. Of several it is the last one: Android can't open a folder. */
+export function sayDownloaded(text: string, files: Downloaded[], fresh = true): void {
+	const last = files[files.length - 1];
+	const { uri } = last;
+	const label = t(files.length > 1 ? 'pin.openLast' : 'all.open');
+	const open = uri ? { label, run: () => openDownloaded(last, uri), offer: true } : undefined;
+	toast(text, open, { sub: inFolder(files), fresh });
+}
+
+/** For one that is on the phone. */
+export const downloadedOne = (file: Downloaded) => t(file.still ? 'pin.onlyStill' : 'pin.downloadDone');
 
 /** What the download button gets. */
 export const downloadLabel = (pin: Pin) => t(videoFiles(pin.video).length > 0 ? 'pin.downloadVideo' : 'pin.downloadPicture');
@@ -150,20 +176,21 @@ export const downloadLabel = (pin: Pin) => t(videoFiles(pin.video).length > 0 ? 
 const NO_USE = new Set(['NO_APP', 'NOT_SUPPORTED', 'NOT_ON_ROUTE', 'TOO_LARGE']);
 
 /** Says what did not work with which picture, and why. */
-async function failed(what: string, pin: Pin, e: unknown, kind: Try, again: () => unknown) {
+async function failed(what: string, pin: Pin, e: unknown, kind: Try, again: () => unknown, sub = pinTitle(pin)) {
 	const still = untried(kind, [pin]);
 	const code = codeOf(e);
 	const state = code === 'ROUTE_DOWN' ? await Router.getRoute().catch(() => null) : null;
 	const reason = code === 'TIMEOUT' ? t('fail.slow') : nativeReason(e, state?.config);
 	const retry = NO_USE.has(code ?? '') ? undefined : { label: t('all.tryAgain'), run: again, retry: true };
 	// The button says "Try again" already.
-	toast(retry && reason === t('fail.other') ? what : sentences(what, reason), retry, { sub: pinTitle(pin), pins: [pin], still });
+	toast(retry && reason === t('fail.other') ? what : sentences(what, reason), retry, { sub, pins: [pin], still });
 }
 
 export async function downloadPin(pin: Pin): Promise<boolean> {
 	toast(t('pin.downloading'));
 	try {
-		toast(t(SAVED_AS[await toGallery(pin)]), undefined, { fresh: true });
+		const file = await toPhone(pin);
+		sayDownloaded(downloadedOne(file), [file]);
 		return true;
 	} catch (e) {
 		await failed(t('pin.notDownloaded'), pin, e, 'download', () => downloadPin(pin));
@@ -171,20 +198,21 @@ export async function downloadPin(pin: Pin): Promise<boolean> {
 	}
 }
 
-/** Every picture of a pin that has several. `from` is the first one that is not there yet. */
-export async function downloadEach(pin: Pin, from = 0): Promise<void> {
+/** Every picture of a pin that has several. `files` are those that are there already, from the first one on. */
+export async function downloadEach(pin: Pin, files: Downloaded[] = []): Promise<void> {
 	trying('download-all', pin);
 	const total = picturesOf(pin).length;
-	for (let i = from; i < total; i++) {
+	for (let i = files.length; i < total; i++) {
 		toast(t('pin.downloadingOf', { number: i + 1, total }));
 		try {
-			await Device.saveMedia({ urls: pictureUrls(onlyPicture(pin, i)), type: 'image' });
+			const file = await Device.saveMedia({ urls: pictureUrls(onlyPicture(pin, i)), type: 'image' });
+			files = [...files, { ...file, still: false }];
 		} catch (e) {
 			const what = i > 0 ? t('pin.downloadedSome', { done: i, total }) : t('pin.notDownloaded');
-			return failed(what, onlyPicture(pin, i), e, 'download-all', () => downloadEach(pin, i));
+			return failed(what, onlyPicture(pin, i), e, 'download-all', () => downloadEach(pin, files), i > 0 ? inFolder(files) : undefined);
 		}
 	}
-	toast(t('pin.downloadedAll', { count: total }), undefined, { fresh: true });
+	sayDownloaded(t('pin.downloadDoneAll', { count: total }), files);
 }
 
 async function attempt(run: () => Promise<unknown>, done?: string): Promise<boolean> {

@@ -168,9 +168,12 @@ test('more actions: copy, hide, and all pictures of a pin with the true number t
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 	await fireEvent.click(button('More actions'));
 	await fireEvent.click(button('Download all 3 pictures'));
-	await waitFor(() => expect(said()).toBe('Downloaded 3 pictures to your gallery'));
+	await waitFor(() => expect(said()).toBe('Downloaded all 3.'));
 	const saved = fakes.device.calls.filter((c) => c.method === 'saveMedia').map((c) => (c.args as { urls: string[] }).urls);
 	expect(saved.map((u) => u.at(-1))).toEqual([cover.sizes[0].url, other(1).sizes[0].url, other(2).sizes[0].url]);
+
+	messages.current!.action!.run();
+	expect(fakes.device.calls.at(-1)).toEqual({ method: 'openMedia', args: { uri: 'content://media/external_primary/images/media/4' } });
 
 	fakes.device.failWith = 'STORAGE_FULL';
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -180,7 +183,7 @@ test('more actions: copy, hide, and all pictures of a pin with the true number t
 	expect(messages.current?.pins).toHaveLength(1);
 	fakes.device.failWith = null;
 	messages.current!.action!.run();
-	await waitFor(() => expect(said()).toBe('Downloaded 3 pictures to your gallery'));
+	await waitFor(() => expect(said()).toBe('Downloaded all 3.'));
 });
 
 test('a pin without a usable picture says so and keeps its text', () => {

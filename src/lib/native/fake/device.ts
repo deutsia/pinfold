@@ -47,8 +47,16 @@ function createFakeDevice() {
 			called('saveMedia', o);
 			if (o.urls.length === 0) throw nativeError('NOT_ALLOWED');
 			if (o.type === 'video' && control.noVideoFile) throw nativeError('BAD_CONTENT');
-			return { name: o.type === 'video' ? 'video-20261223-141502.mp4' : 'picture-20261223-141502.jpg', bytes: 120_000, usedIndex: 0 };
+			const video = o.type === 'video';
+			return {
+				name: video ? 'video-20261223-141502.mp4' : 'picture-20261223-141502.jpg',
+				bytes: 120_000,
+				usedIndex: 0,
+				folder: video ? 'Movies/Pinfold' : 'Pictures/Pinfold',
+				uri: `content://media/external_primary/${video ? 'video' : 'images'}/media/${control.calls.length}`
+			};
 		},
+		openMedia: async (o) => called('openMedia', o),
 		copyText: async (o) => called('copyText', o),
 		copyImage: async (o) => called('copyImage', o),
 		shareText: async (o) => called('shareText', o),

@@ -193,9 +193,13 @@ export interface Places {
 	'pin.downloading': never;
 	'pin.notDownloaded': never;
 	'pin.downloadingOf': 'number' | 'total';
-	'pin.downloaded': never;
-	'pin.downloadedStill': never;
-	'pin.downloadedAll': 'count';
+	'pin.downloadDone': never;
+	'pin.onlyStill': never;
+	'pin.downloadDoneAll': 'count';
+	'pin.inFolder': 'folder';
+	'pin.inFolders': 'first' | 'second';
+	'pin.openLast': never;
+	'pin.fileGone': never;
 	'pin.downloadedSome': 'done' | 'total';
 	'pin.hide': never;
 	'pin.hidden': 'count';
@@ -392,7 +396,6 @@ export interface Places {
 	'job.alreadyIn': 'count' | 'name';
 	'job.added': 'count' | 'name';
 	'job.moved': 'count' | 'name';
-	'job.savedAll': 'count';
 	'job.savedSome': 'done' | 'total';
 	'job.savedNone': never;
 	'job.stills': 'count';

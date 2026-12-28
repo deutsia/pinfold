@@ -8,8 +8,9 @@ import { hidden } from '../../src/lib/data/hidden.svelte.ts';
 import { library } from '../../src/lib/data/library.svelte.ts';
 import { settings } from '../../src/lib/data/settings.svelte.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
+import { Device } from '../../src/lib/native/index.ts';
 import {
-	CollectionPicker, Field, hidePin, LinkSheet, messages, overlay, Picture, pictureTrouble, PinActions, PinTile, offerUndo, savePin, sharePin, downloadPin, unhide, unsave, pinterestLink, Sheet, State, Switch, toast
+	CollectionPicker, Field, hidePin, LinkSheet, messages, overlay, Picture, pictureTrouble, PinActions, PinTile, offerUndo, savePin, sharePin, downloadEach, downloadPin, unhide, unsave, pinterestLink, Sheet, State, Switch, toast
 } from '../../src/lib/ui/index.ts';
 import { samplePin } from './kit/data.ts';
 
@@ -153,6 +154,12 @@ test('one message at a time for 5 s, one that waits for an answer until the user
 		expect(document.querySelector('[role=status]')?.textContent).toBe('Second');
 		await vi.advanceTimersByTimeAsync(200);
 		expect(document.querySelector('.toast')).toBeNull();
+		// Two lines and a button take longer to read.
+		toast('Downloaded', { label: 'Open', run() {}, offer: true }, { sub: 'Folder' });
+		await vi.advanceTimersByTimeAsync(7900);
+		expect(messages.current?.text).toBe('Downloaded');
+		await vi.advanceTimersByTimeAsync(200);
+		expect(messages.current).toBeNull();
 		const run = vi.fn();
 		toast('Third', { label: 'Undo', run });
 		await vi.advanceTimersByTimeAsync(9900);
@@ -436,7 +443,7 @@ test('a message goes once something else has settled it', async () => {
 	expect(text()).toBe('Not downloaded. No connection.');
 	fakes.device.failWith = null;
 	await downloadPin(a);
-	expect(text()).toBe('Downloaded to your gallery');
+	expect(text()).toBe('Downloaded');
 	await tick();
 	messages.dismiss();
 	expect(text()).toBeUndefined();
@@ -469,6 +476,43 @@ test('a failure does not take away the Undo from before', async () => {
 	expect(messages.current?.text).toBe('Unsaved');
 	messages.current!.action!.run();
 	await waitFor(() => expect(library.isSaved(a.id)).toBe(true));
+});
+
+test('a download says where it is and opens the file; what goes wrong then is told', async () => {
+	const pin = samplePin(1);
+	await downloadPin(pin);
+	const open = messages.current!.action!;
+	expect(messages.current).toMatchObject({ text: 'Downloaded', sub: 'In the folder Pictures/Pinfold', action: { label: 'Open', offer: true } });
+	open.run();
+	expect(fakes.device.calls.at(-1)).toEqual({ method: 'openMedia', args: { uri: 'content://media/external_primary/images/media/1' } });
+	for (const [code, text, sub] of [
+		['NO_APP', 'No app on this phone can do that.', 'In the folder Pictures/Pinfold'],
+		['GONE', 'This file is no longer on your phone.', undefined]
+	] as const) {
+		fakes.device.failWith = code;
+		open.run();
+		await waitFor(() => expect(messages.current?.text).toBe(text));
+		expect(messages.current?.sub).toBe(sub);
+	}
+	fakes.device.failWith = null;
+
+	// Android 8 and 9 may not say where the file is in time.
+	vi.spyOn(Device, 'saveMedia').mockResolvedValue({ name: 'a.jpg', bytes: 1, usedIndex: 0, folder: 'Pictures/Pinfold' });
+	await downloadPin(pin);
+	expect(messages.current).toMatchObject({ text: 'Downloaded', sub: 'In the folder Pictures/Pinfold', action: null });
+});
+
+test('several pictures that failed in the middle go on from there, and the message names the folder', async () => {
+	const pin = samplePin(1);
+	const three = { ...pin, slides: [pin.image, pin.image, pin.image] };
+	const save = Device.saveMedia.bind(Device);
+	let calls = 0;
+	vi.spyOn(Device, 'saveMedia').mockImplementation((o) => (++calls === 3 ? Promise.reject(Object.assign(new Error(), { code: 'OFFLINE' })) : save(o)));
+	await downloadEach(three);
+	expect(messages.current).toMatchObject({ text: 'Downloaded 2 of 3. No connection.', sub: 'In the folder Pictures/Pinfold', action: { label: 'Try again' } });
+	messages.current!.action!.run();
+	await waitFor(() => expect(messages.current?.text).toBe('Downloaded all 3.'));
+	expect(calls).toBe(4);
 });
 
 test('an Undo does not come back after another picture was saved or downloaded', async () => {
@@ -632,5 +676,5 @@ test('sharing: the picture, with a link if there is one, and the link alone if t
 	fakes.device.failWith = 'PERMISSION_DENIED';
 	expect(await downloadPin(opaque)).toBe(false);
 	await tick();
-	expect(document.querySelector('.toast')?.textContent).toContain("isn't allowed to write");
+	expect(document.querySelector('.toast')?.textContent).toContain("isn't allowed to save files");
 });

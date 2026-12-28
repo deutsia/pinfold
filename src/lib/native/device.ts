@@ -6,9 +6,20 @@ export interface PhoneLanguage {
 	language: string;
 	locales: string[];
 }
+export interface SavedMedia {
+	name: string;
+	bytes: number;
+	usedIndex: number;
+	/** Where it is on the phone, such as Pictures/Pinfold. */
+	folder: string;
+	/** For openMedia. Missing when Android 8 or 9 did not tell it in time. */
+	uri?: string;
+}
 export interface DevicePlugin {
 	/** Fetches through the router. First url that works wins. Asks for storage permission on API 26-28. */
-	saveMedia(o: { urls: string[]; type: 'image' | 'video' }): Promise<{ name: string; bytes: number; usedIndex: number }>;
+	saveMedia(o: { urls: string[]; type: 'image' | 'video' }): Promise<SavedMedia>;
+	/** Shows a file from saveMedia in the phone's app for it. GONE when it was deleted. */
+	openMedia(o: { uri: string }): Promise<void>;
 	/** The page's own clipboard is refused in many WebViews. */
 	copyText(o: { text: string }): Promise<void>;
 	copyImage(o: { urls: string[] }): Promise<void>;
@@ -33,4 +44,4 @@ export interface DevicePlugin {
 	addListener(e: 'language', cb: (l: PhoneLanguage) => void): Promise<{ remove(): Promise<void> }>;
 }
 
-export type DeviceCode = 'PERMISSION_DENIED' | 'STORAGE_FULL' | 'NOT_SUPPORTED' | 'NO_APP' | RouterCode;
+export type DeviceCode = 'PERMISSION_DENIED' | 'STORAGE_FULL' | 'NOT_SUPPORTED' | 'NO_APP' | 'GONE' | RouterCode;

@@ -164,8 +164,26 @@ public class DevicePlugin extends Plugin {
             if (!type.equals("image") && !type.equals("video")) throw new DeviceException("NOT_SUPPORTED");
             return Downloads.first(Downloads.router(app), urls(call), type.equals("video"), media -> {
                 Gallery.Saved saved = Gallery.save(app, media);
-                return new JSObject().put("name", saved.name()).put("bytes", saved.bytes()).put("usedIndex", media.index());
+                return new JSObject()
+                    .put("name", saved.name())
+                    .put("bytes", saved.bytes())
+                    .put("usedIndex", media.index())
+                    .put("folder", saved.folder())
+                    .put("uri", saved.uri() == null ? null : saved.uri().toString());
             });
+        });
+    }
+
+    @PluginMethod
+    public void openMedia(PluginCall call) {
+        work(call, () -> {
+            Intent view = Gallery.view(getContext().getContentResolver(), Uri.parse(required(call, "uri")));
+            onMain(call, () -> {
+                // In the same task, so that Back always leads to Pinfold.
+                getActivity().startActivity(view);
+                call.resolve();
+            });
+            return null;
         });
     }
 
