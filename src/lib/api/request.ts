@@ -27,9 +27,13 @@ export function toApiError(e: unknown): ApiError {
 	return new ApiError((code && KIND_OF_CODE[code]) ?? 'unreadable');
 }
 
+/** For 403 and server errors, how long "Try again" stays locked. An instance is often back after a moment. */
+const PAUSE_MS = 30_000;
+export const INSTANCE_PAUSE_MS = 5000;
+
 /** The router does not pass on Retry-After, so the pause is a fixed one. */
 export function refused(status: number): ApiError {
-	const wait = status === 429 ? 60_000 : status === 403 || status >= 500 ? 30_000 : 0;
+	const wait = status === 429 ? 60_000 : status === 403 || status >= 500 ? PAUSE_MS : 0;
 	return new ApiError('refused', status, wait);
 }
 

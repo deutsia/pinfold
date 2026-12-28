@@ -1,8 +1,9 @@
-import { beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import * as api from '../../src/lib/api/index.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
 import { Router } from '../../src/lib/native/index.ts';
-import { answer, kindOf, sent, text } from './helpers.ts';
+import { health } from '../../src/lib/instance-health.svelte.ts';
+import { answer, failureOf, kindOf, sent, text } from './helpers.ts';
 
 const HASH = '207b17b09352c73c4086bcc1c0d3a453';
 const URL_ORIGINAL = `https://i.pinimg.com/originals/20/7b/17/${HASH}.webp`;
@@ -11,8 +12,14 @@ const result = (src: string, more = '') => `<div class='img-result'><a href='/x'
 
 beforeEach(async () => {
 	fakes.reset();
+	health.forget();
+	// The pause before the second try takes no real time.
+	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+	vi.setTimerTickMode('nextTimerAsync');
 	await Router.setRoute({ config: { mode: 'instance', base: 'https://b.example/sub/', images: 'query' } });
 });
+
+afterEach(() => void vi.useRealTimers());
 
 test('the recorded pages', async () => {
 	const first = await api.searchPins('a & b');
@@ -79,14 +86,14 @@ test('nothing found is empty; anything without result markup is refused', async 
 });
 
 test('a page built to stall the parser does not', async () => {
-	const start = performance.now();
+	const start = Date.now();
 	for (const part of ['<img ', '<form ', "<img srcset='", '<a ', '<div ', "class='img-", 'class=', 'img-result ', '<a uploader ', '&#', "<a href='search.php?"]) {
 		answer(page(`<div class=img-result><img src='${URL_ORIGINAL}'>${part.repeat(200_000)}`));
 		expect((await api.searchPins('a')).items).toHaveLength(1);
 		answer(part.repeat(200_000));
 		await kindOf(api.searchPins('a'));
 	}
-	expect(performance.now() - start).toBeLessThan(4000);
+	expect(Date.now() - start).toBeLessThan(4000);
 });
 
 test('what an instance cannot do is said, without a request', async () => {
@@ -148,4 +155,59 @@ test('an instance with pages of its own, such as img.securityops.co', async () =
 	expect(await api.searchPins('a')).toEqual({ items: [], next: null });
 	answer(`<img src="https://evil.example/${HASH}.jpg">`);
 	expect(await kindOf(api.searchPins('a'))).toBe('refused');
+});
+
+const answersInTurn = (...all: ({ status: number; body: string } | 'IO' | 'TIMEOUT' | 'ROUTE_DOWN')[]) => {
+	let i = 0;
+	fakes.router.handler = () => all[Math.min(i++, all.length - 1)];
+};
+const GOOD = { status: 200, body: text('binternet_search_page1.html') };
+const BAD = { status: 502, body: '' };
+
+test('an instance that fails once is asked again by itself', async () => {
+	for (const once of [BAD, { status: 403, body: '' }, { status: 200, body: '<html>Error</html>' }, 'IO'] as const) {
+		vi.advanceTimersByTime(60_000);
+		answersInTurn(once, GOOD);
+		const before = fakes.router.requests.length;
+		expect((await api.searchPins('a')).items).toHaveLength(3);
+		const asked = fakes.router.requests.slice(before);
+		expect(asked).toHaveLength(2);
+		expect(asked[1]).toEqual(asked[0]);
+		expect(health.answers).toBe(true);
+	}
+});
+
+test('one that fails twice is left alone, and Try again is locked for 5 seconds only', async () => {
+	answersInTurn(BAD);
+	expect(await failureOf(api.searchPins('a'))).toMatchObject({ kind: 'refused', status: 502, retryAfterMs: 5000 });
+	expect(fakes.router.requests).toHaveLength(2);
+	expect(health.answers).toBe(false);
+	await failureOf(api.searchPins('b'));
+	expect(fakes.router.requests).toHaveLength(3);
+	vi.advanceTimersByTime(5100);
+	answersInTurn(BAD, GOOD);
+	expect((await api.searchPins('a')).items).toHaveLength(3);
+});
+
+test('too many requests, and nobody there: no second try, and the long wait stays', async () => {
+	answersInTurn({ status: 429, body: '' });
+	expect(await failureOf(api.searchPins('a'))).toMatchObject({ kind: 'refused', retryAfterMs: 60_000 });
+	vi.advanceTimersByTime(60_000);
+	answersInTurn('ROUTE_DOWN');
+	expect(await kindOf(api.searchPins('a'))).toBe('route-down');
+	expect(fakes.router.requests).toHaveLength(2);
+});
+
+test('nothing is asked again after the search was left', async () => {
+	answersInTurn(BAD);
+	vi.setTimerTickMode('manual');
+	const leave = new AbortController();
+	const failed = kindOf(api.searchPins('a', { signal: leave.signal }));
+	await vi.advanceTimersByTimeAsync(500);
+	expect(fakes.router.requests).toHaveLength(1);
+	leave.abort();
+	await vi.advanceTimersByTimeAsync(5000);
+	expect(await failed).toBe('cancelled');
+	expect(fakes.router.requests).toHaveLength(1);
+	expect(health.answers).toBe(null);
 });

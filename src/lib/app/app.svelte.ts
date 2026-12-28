@@ -3,6 +3,7 @@ import { migrate, type MigrationReport } from '../data/migrate.ts';
 import { settings } from '../data/settings.svelte.ts';
 import type { SaveResult } from '../data/model.ts';
 import { feed } from '../feed/feed.svelte.ts';
+import { health } from '../instance-health.svelte.ts';
 import { clearScreens } from '../list/index.ts';
 import { codeOf, Router, Store, type RouteState } from '../native/index.ts';
 import { followLanguage } from './language.ts';
@@ -48,6 +49,7 @@ async function readRoute() {
 			route = next;
 			// Lists that came from where pictures came from before.
 			clearScreens();
+			health.forget();
 			feed.startOver();
 		}).catch(() => (listening = false));
 	}

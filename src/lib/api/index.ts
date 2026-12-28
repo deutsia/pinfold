@@ -1,10 +1,11 @@
+import { health } from '../instance-health.svelte.ts';
 import { Router } from '../native/index.ts';
 import { isNumericId } from './ids.ts';
 import { instanceSearchUrl, isInstanceCursor, readInstancePage } from './instance.ts';
 import {
 	parseBoard, parsePin, parseProfile, readBoards, readOne, readPeople, readPins, readSections, readSuggestions
 } from './parse.ts';
-import { ask, path, searchPath, send, toApiError, type Opts } from './request.ts';
+import { ask, INSTANCE_PAUSE_MS, path, searchPath, send, toApiError, type Opts } from './request.ts';
 import { ApiError, type Board, type BoardSection, type Page, type Pin, type PinId, type Profile } from './types.ts';
 
 export * from './types.ts';
@@ -32,17 +33,49 @@ function searchOptions(query: string, scope: string) {
 	return { query, scope, field_set_key: 'unauth_react', bookmarks: [''] };
 }
 
+const TOO_MANY = 429;
+const AGAIN_MS = 1000;
+/** A connection that broke off sooner than this is worth a second try. After a real timeout nobody wants to wait twice. */
+const QUICK_MS = 5000;
+
+async function askInstance(url: string, signal?: AbortSignal): Promise<Page<Pin>> {
+	try {
+		return readInstancePage(await send('instance-search', url, signal));
+	} catch (e) {
+		const { kind, status } = toApiError(e);
+		// The router would lock for longer, and it cannot say so.
+		throw new ApiError(kind, status, kind !== 'refused' ? 0 : status === TOO_MANY ? toApiError(e).retryAfterMs : INSTANCE_PAUSE_MS);
+	}
+}
+
+/** Good instances fail now and then, so one that failed is asked once more. One that has just failed twice is left alone. */
+async function searchInstance(url: string, signal?: AbortSignal): Promise<Page<Pin>> {
+	const ended = health.searching();
+	const start = performance.now();
+	const mayPass = ({ kind, status }: ApiError) =>
+		!health.failedWithin(INSTANCE_PAUSE_MS) &&
+		(kind === 'refused' ? ![0, 404, TOO_MANY].includes(status) : kind === 'timeout' && performance.now() - start < QUICK_MS);
+	try {
+		const page = await askInstance(url, signal).catch(async (e: ApiError) => {
+			if (!mayPass(e)) throw e;
+			await new Promise((go) => setTimeout(go, AGAIN_MS));
+			return askInstance(url, signal);
+		});
+		ended(null);
+		return page;
+	} catch (e) {
+		const error = toApiError(e);
+		ended(error);
+		throw error;
+	}
+}
+
 export async function searchPins(q: string, o?: Opts & { videosOnly?: boolean }): Promise<Page<Pin>> {
 	const query = q.trim();
 	const cursor = o?.cursor ?? null;
 	const config = o?.videosOnly ? null : await currentConfig();
 	if (config?.mode === 'instance') {
-		const reply = await send('instance-search', instanceSearchUrl(config.base, query, cursor), o?.signal);
-		try {
-			return readInstancePage(reply);
-		} catch (e) {
-			throw toApiError(e);
-		}
+		return searchInstance(instanceSearchUrl(config.base, query, cursor), o?.signal);
 	}
 	// A cursor from an instance starts over; lists drop the repeats.
 	const own = cursor && isInstanceCursor(cursor) ? null : cursor;
