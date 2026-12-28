@@ -3,6 +3,8 @@ package com.deutsia.pinfold.net;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -96,6 +98,21 @@ final class RouteConfig {
             if (IN_PATH.matcher(m.group(1)).find()) return true;
         }
         return null;
+    }
+
+    /** The first pictures on a page of search results, as their addresses at Pinterest. */
+    List<HttpUrl> pictures(String page, int max) {
+        List<HttpUrl> found = new ArrayList<>();
+        for (Matcher m = PICTURE.matcher(page); found.size() < max && m.find(); ) {
+            HttpUrl u = baseUrl.resolve(m.group(1).replace("&amp;", "&"));
+            String proxied = u != null && u.encodedPath().endsWith("/image_proxy.php") ? u.queryParameter("url") : null;
+            if (proxied != null) u = baseUrl.resolve(proxied);
+            if (u == null) continue;
+            Matcher path = IN_PATH.matcher(u.encodedPath());
+            HttpUrl picture = HostPolicy.image(path.find() ? "https:/" + u.encodedPath().substring(path.start()) : u.toString());
+            if (picture != null && !found.contains(picture)) found.add(picture);
+        }
+        return found;
     }
 
     RouteConfig withPicturesByPath(boolean byPath) {

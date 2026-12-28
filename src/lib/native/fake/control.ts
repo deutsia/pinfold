@@ -33,6 +33,8 @@ export interface FakeControl {
 		handler: ((r: { kind: RequestKind; url: URL }) => CannedReply | RouterCode | null) | null;
 		/** Result of testRoute. */
 		testCode: RouterCode | null;
+		/** The instances that testRoute() asked. */
+		readonly tested: string[];
 		readonly requests: { kind: RequestKind; url: string }[];
 		readonly prefetched: string[];
 		cacheBytes: number;

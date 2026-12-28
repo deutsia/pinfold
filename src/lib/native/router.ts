@@ -17,8 +17,11 @@ export interface RouterPlugin {
 	/** Validates natively. Rejects INVALID_ROUTE, or NEEDS_CONFIRM when it hides less than what was used last. Then nothing changes. */
 	setRoute(o: { config: RouteConfig; confirmed?: boolean }): Promise<RouteState>;
 	block(o: { reason: BlockReason }): Promise<RouteState>;
-	/** One small search through the given instance, without switching to it. NEEDS_CONFIRM as above. */
-	testRoute(o: { config: RouteConfig; confirmed?: boolean }): Promise<{ ok: boolean; code: RouterCode | null; ms: number; images: ImageForm | null }>;
+	/**
+	 * One small search through the given instance and one of the pictures it finds, without switching to it. When three of
+	 * them do not come it is NO_PICTURES. NEEDS_CONFIRM as above. cancel() takes the id, too.
+	 */
+	testRoute(o: { id?: string; config: RouteConfig; confirmed?: boolean }): Promise<{ ok: boolean; code: RouterCode | null; ms: number; images: ImageForm | null }>;
 	/** Resolves for every HTTP status. Rejects only with a RouterCode. */
 	request(o: { id: string; kind: RequestKind; url: string; /** Only for `share`: sends this text with PUT. */ body?: string }): Promise<{
 		status: number; contentType: string; body: string; location: string | null; epoch: number;
@@ -38,4 +41,6 @@ export interface RouterPlugin {
 }
 export type RouterCode =
 	| 'BLOCKED' | 'NOT_ALLOWED' | 'NOT_ON_ROUTE' | 'ROUTE_DOWN' | 'OFFLINE' | 'TIMEOUT'
-	| 'CANCELLED' | 'TOO_LARGE' | 'BAD_CONTENT' | 'TLS' | 'INVALID_ROUTE' | 'NEEDS_CONFIRM' | 'IO';
+	| 'CANCELLED' | 'TOO_LARGE' | 'BAD_CONTENT' | 'TLS' | 'INVALID_ROUTE' | 'NEEDS_CONFIRM' | 'IO'
+	/** Only from testRoute(). */
+	| 'NO_PICTURES';

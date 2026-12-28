@@ -56,6 +56,8 @@ final class Transport {
     /** Only its form of picture address is ever replaced. */
     volatile RouteConfig route;
     final int epoch;
+    /** How long one step of a request may take. */
+    final int timeoutMs;
     private final Env env;
     private final Via via;
     private final ConnectionPool pool = new ConnectionPool(8, 2, TimeUnit.MINUTES);
@@ -71,6 +73,7 @@ final class Transport {
         this.env = env;
         this.via = route.via;
         int ms = env.timeoutMs != 0 ? env.timeoutMs : timeoutFor(via);
+        this.timeoutMs = ms;
         OkHttpClient.Builder b = new OkHttpClient.Builder()
             .connectionPool(pool)
             .cookieJar(CookieJar.NO_COOKIES)

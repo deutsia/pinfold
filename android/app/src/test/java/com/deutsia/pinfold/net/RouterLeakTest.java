@@ -728,18 +728,25 @@ public class RouterLeakTest {
         net.direct();
         String before = net.core().stateJson();
         JSONObject onion = TestNet.config(TestNet.ONION);
-        net.plain.enqueue(new MockResponse().setBody("<div class=\"img-container\">"));
+        net.plain.enqueue(new MockResponse().setBody("<a class=\"img-result\"><img src=\"/i.pinimg.com/236x/a.jpg\">"));
+        net.plain.enqueue(TestNet.picture());
         RouterCore.TestResult fine = net.core().test(onion, false);
         assertNull(fine.code);
-        assertNull(fine.images);
+        assertEquals("path", fine.images);
         assertEquals("/search.php?q=flowers", net.plain.takeRequest().getPath());
-        net.plain.enqueue(new MockResponse().setBody("<a class=\"img-result\"><img src=\"/i.pinimg.com/236x/a.jpg\">"));
-        assertEquals("path", net.core().test(onion, false).images);
+        assertEquals("/i.pinimg.com/236x/a.jpg", net.plain.takeRequest().getPath());
+        // It lets everybody in, but gets nothing from Pinterest.
+        net.plain.enqueue(new MockResponse().setBody("<div class=\"img-container\">"));
+        assertEquals("BAD_CONTENT", net.core().test(onion, false).code);
+        net.plain.takeRequest();
         // An instance with a page of its own.
         net.plain.enqueue(new MockResponse().setBody("<figure><img src=\"/image_proxy.php?url=https%3A%2F%2Fi.pinimg.com%2F474x%2Fa.jpg\" alt=\"\">"));
+        net.plain.enqueue(TestNet.picture());
         RouterCore.TestResult other = net.core().test(onion, false);
         assertNull(other.code);
         assertEquals("query", other.images);
+        net.plain.takeRequest();
+        assertEquals("https://i.pinimg.com/474x/a.jpg", net.plain.takeRequest().getRequestUrl().queryParameter("url"));
         net.plain.enqueue(new MockResponse().setBody("<html>checking your browser<img src=\"/logo.png\"></html>"));
         assertEquals("BAD_CONTENT", net.core().test(onion, false).code);
         net.plain.enqueue(html(403));
@@ -751,6 +758,86 @@ public class RouterLeakTest {
         assertEquals(before, net.core().stateJson());
         nothingOutsideSocks();
         assertEquals(0, net.web.getRequestCount());
+    }
+
+    private static MockResponse results(int count) {
+        StringBuilder page = new StringBuilder("<div class=\"img-container\"><img src=\"/logo.png\">");
+        for (int i = 0; i < count; i++) {
+            page.append("<a class=\"img-result\"><img src=\"/image_proxy.php?w=1&amp;url=https%3A%2F%2Fi.pinimg.com%2F236x%2F").append(i).append(".jpg\"></a>");
+        }
+        return new MockResponse().setBody(page.toString());
+    }
+
+    private String testedOnion() {
+        return net.core().test(TestNet.config(TestNet.ONION), false).code;
+    }
+
+    @Test
+    public void testNeedsOneOfThreePictures() throws Exception {
+        net.direct();
+        net.plain.enqueue(results(9));
+        net.plain.enqueue(html(502));
+        net.plain.enqueue(html(200));
+        net.plain.enqueue(TestNet.picture());
+        assertNull(testedOnion());
+        assertEquals("/search.php?q=flowers", net.plain.takeRequest().getPath());
+        for (int i = 0; i < 3; i++) {
+            assertEquals("https://i.pinimg.com/236x/" + i + ".jpg", net.plain.takeRequest().getRequestUrl().queryParameter("url"));
+        }
+        net.plain.enqueue(results(9));
+        for (int i = 0; i < 3; i++) net.plain.enqueue(html(502));
+        assertEquals("NO_PICTURES", testedOnion());
+        assertEquals(8, net.plain.getRequestCount());
+        // The only picture there is gets three tries as well.
+        net.plain.enqueue(results(1));
+        net.plain.enqueue(html(502));
+        net.plain.enqueue(TestNet.picture());
+        assertNull(testedOnion());
+        nothingOutsideSocks();
+        assertEquals(0, net.web.getRequestCount());
+    }
+
+    @Test
+    public void testNeverFollowsAPictureAwayFromTheInstance() throws Exception {
+        net.direct();
+        // A page that leads straight to Pinterest. The pictures are still asked for at the instance.
+        net.plain.enqueue(new MockResponse().setBody("<a class=\"img-result\"><img src=\"https://i.pinimg.com/236x/a.jpg\"><img src=\"//evil.example/b.jpg\">"));
+        for (int i = 0; i < 3; i++) net.plain.enqueue(new MockResponse().setResponseCode(302).setHeader("Location", "https://i.pinimg.com/236x/a.jpg"));
+        assertEquals("NO_PICTURES", testedOnion());
+        assertEquals(4, net.plain.getRequestCount());
+        for (String target : net.socks.targets) assertEquals(TestNet.ONION.substring(7) + ":80", target);
+        nothingOutsideSocks();
+        assertEquals(0, net.web.getRequestCount());
+    }
+
+    @Test
+    public void testDoesNotWaitThreeTimesForASilentInstance() throws Exception {
+        net.env.timeoutMs = 400;
+        net.direct();
+        net.plain.enqueue(results(9));
+        net.plain.enqueue(new MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.NO_RESPONSE));
+        assertEquals("NO_PICTURES", testedOnion());
+        assertEquals(2, net.plain.getRequestCount());
+    }
+
+    @Test
+    public void testThatIsStoppedAsksForNothingMore() throws Exception {
+        RouterCore core = net.direct();
+        net.plain.enqueue(results(9));
+        net.plain.enqueue(new MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.NO_RESPONSE));
+        Flight flight = core.begin("check");
+        Thread stop = new Thread(() -> {
+            try {
+                net.plain.takeRequest();
+                net.plain.takeRequest();
+            } catch (InterruptedException e) {
+                return;
+            }
+            core.cancel("check");
+        });
+        stop.start();
+        assertEquals("CANCELLED", core.test("check", flight, TestNet.config(TestNet.ONION), false).code);
+        assertEquals(2, net.plain.getRequestCount());
     }
 
     @Test

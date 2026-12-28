@@ -74,6 +74,8 @@ final class RouterCore {
     /** So many copies of saved pictures while the connection costs money, until it is free again or the app restarts: about 15 MB. */
     static final int KEEP_METERED = 150;
     private static final int KEEP_TRIES = 5;
+    /** Good instances fail now and then, so one lost picture says nothing. */
+    private static final int TEST_PICTURES = 3;
     private static final Set<String> NO_WAY_OUT = Set.of("BLOCKED", "OFFLINE", "ROUTE_DOWN");
     /** RouteConfig.privacy() of a setting that can no longer be read. */
     private static final int UNKNOWN = 2;
@@ -242,8 +244,20 @@ final class RouterCore {
         return t;
     }
 
-    /** One small search through the given instance, without switching to it. */
     TestResult test(JSONObject config, boolean confirmed) {
+        return test(new Flight(), config, confirmed);
+    }
+
+    TestResult test(String id, Flight flight, JSONObject config, boolean confirmed) {
+        try {
+            return test(flight, config, confirmed);
+        } finally {
+            named.remove(id, flight);
+        }
+    }
+
+    /** One small search through the given instance and one of the pictures it finds, without switching to it. */
+    private TestResult test(Flight flight, JSONObject config, boolean confirmed) {
         long start = System.nanoTime();
         String code = null;
         String images = null;
@@ -257,13 +271,19 @@ final class RouterCore {
                 t = new Transport(route, 0, env, null);
                 tests.add(t);
             }
-            Reply r = exchange(t, new Flight(), Kind.INSTANCE_SEARCH, HttpUrl.get(route.base + "/search.php?q=flowers"), null);
+            Reply r = exchange(t, flight, Kind.INSTANCE_SEARCH, HttpUrl.get(route.base + "/search.php?q=flowers"), null);
             // Bot checks and login pages also answer with 200.
             // Some instances have pages of their own. Pinterest's pictures by way of the instance are proof enough.
             Boolean byPath = r.status == 200 ? RouteConfig.picturesByPath(r.body) : null;
             boolean known = byPath != null || r.body.contains("img-container") || r.body.contains("img-result");
-            if (r.status != 200 || !known) code = "BAD_CONTENT";
-            if (byPath != null) images = byPath ? "path" : "query";
+            List<HttpUrl> pictures = known ? route.pictures(r.body, TEST_PICTURES) : List.of();
+            // Everybody has pictures of flowers. Without any the instance gets nothing from Pinterest.
+            if (r.status != 200 || pictures.isEmpty()) throw new RouteException("BAD_CONTENT");
+            if (byPath != null) {
+                images = byPath ? "path" : "query";
+                t.route = route.withPicturesByPath(byPath);
+            }
+            testPictures(t, flight, pictures);
         } catch (RouteException e) {
             code = e.code;
         } finally {
@@ -273,6 +293,24 @@ final class RouterCore {
             }
         }
         return new TestResult(code, "INVALID_ROUTE".equals(code) ? 0 : (System.nanoTime() - start) / 1_000_000, images);
+    }
+
+    /** Returns once one of them has come through the instance. */
+    private static void testPictures(Transport t, Flight flight, List<HttpUrl> pictures) throws RouteException {
+        long start = System.nanoTime();
+        for (int i = 0; i < TEST_PICTURES; i++) {
+            try (ImageReply r = openImage(t, flight, pictures.get(i % pictures.size()).toString())) {
+                if (r.status == 200) return;
+            } catch (RouteException e) {
+                if (e.code.equals("CANCELLED") || e.code.equals("OFFLINE")) throw e;
+            } catch (IOException e) {
+                // It came, and closing it failed.
+                return;
+            }
+            // Nobody wants to wait three times for one that is silent.
+            if (System.nanoTime() - start >= t.timeoutMs * 1_000_000L) break;
+        }
+        throw new RouteException("NO_PICTURES");
     }
 
     // Text

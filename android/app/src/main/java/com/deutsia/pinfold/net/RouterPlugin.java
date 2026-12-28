@@ -97,8 +97,10 @@ public class RouterPlugin extends Plugin {
 
     @PluginMethod
     public void testRoute(PluginCall call) {
+        String id = call.getString("id", "test");
+        Flight flight = core.begin(id);
         requests.execute(() -> answer(call, () -> {
-            RouterCore.TestResult r = core.test(call.getObject("config"), confirmed(call));
+            RouterCore.TestResult r = core.test(id, flight, call.getObject("config"), confirmed(call));
             return new JSObject().put("ok", r.code == null).put("code", orNull(r.code)).put("ms", r.ms).put("images", orNull(r.images));
         }));
     }

@@ -64,6 +64,7 @@ function createFakeRouter() {
 		reply: null,
 		handler: null,
 		testCode: null,
+		tested: [],
 		requests: [],
 		prefetched: [],
 		kept: [],
@@ -71,7 +72,7 @@ function createFakeRouter() {
 		reset() {
 			control.delayMs = control.cacheBytes = 0;
 			control.routeWaits = control.failWith = control.reply = control.handler = control.testCode = null;
-			control.requests.length = control.prefetched.length = control.kept.length = 0;
+			control.tested.length = control.requests.length = control.prefetched.length = control.kept.length = 0;
 			const route = readSeed().route ?? {};
 			blocked = route.blocked ?? null;
 			config = blocked ? null : (route.config ?? { mode: 'direct' });
@@ -173,12 +174,16 @@ function createFakeRouter() {
 			guard = Math.max(guard, reason === 'unset' ? 0 : reason === 'damaged' ? 2 : 1);
 			return change(null, reason);
 		},
-		async testRoute({ config: tested, confirmed }) {
+		async testRoute({ id, config: tested, confirmed }) {
 			const refused = (code: RouterCode) => ({ ok: false, code, ms: 0, images: null });
 			if (tested.mode === 'direct' || !validRoute(tested)) return refused('INVALID_ROUTE');
 			// The test itself would show the real address.
 			if (privacy(tested) < guard && confirmed !== true) return refused('NEEDS_CONFIRM');
-			await pause(control.delayMs);
+			control.tested.push(tested.base);
+			const cancelled = new Promise<RouterCode>((done) => id && running.set(id, done));
+			const stopped = await Promise.race([pause(control.delayMs), cancelled]);
+			if (id) running.delete(id);
+			if (stopped) return refused(stopped);
 			return { ok: control.testCode === null, code: control.testCode, ms: control.delayMs, images: control.testCode ? null : 'query' };
 		},
 		request({ id, kind, url, body }) {
