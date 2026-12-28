@@ -144,7 +144,8 @@ test('with an instance on, nothing goes to Pinterest, and what the instance cann
 	expect(sent.length).toBeGreaterThan(0);
 	for (const r of sent) expect(r).toEqual({ kind: 'instance-search', url: expect.stringMatching(/^https:\/\/binternet\.example\.org\//) });
 
-	await page.getByRole('tab', { name: 'Boards' }).click();
+	expect(await page.getByRole('tab', { name: 'Boards' }).count()).toBe(0);
+	await page.evaluate(() => window.__pinfold.device.emitIncoming({ kind: 'link', value: 'https://www.pinterest.com/alder/spring-table/' }));
 	await page.getByText("This doesn't work with an instance.").waitFor();
 	expect((await requests(page)).every((r, i) => i < before || r.kind === 'instance-search')).toBe(true);
 	expect(problems).toEqual([]);

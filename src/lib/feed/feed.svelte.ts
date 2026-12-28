@@ -39,6 +39,9 @@ export class Feed {
 	/** By source key, from the last time each one was asked. */
 	failures = $state.raw<ReadonlyMap<string, ApiError>>(new Map());
 
+	/** An instance is on. It can only search, so topics work, and people and boards wait until it is off. */
+	searchOnly = $state(false);
+
 	#all: View | null = null;
 	#tabs = new Map<string, { view: View; at: number }>();
 	/** Of the pictures on Home. Something that is not followed any more stays in it, and so do its pictures. */
@@ -56,11 +59,15 @@ export class Feed {
 	/** Of the pictures that are waiting or on their way. */
 	#next: Origin = { keys: [], at: 0 };
 
+	get #working() {
+		return this.searchOnly ? follows.list.filter((f) => f.kind === 'topic') : follows.list;
+	}
+	/** Nothing that is followed can be shown, so Home has the mix of the day. */
 	get exploring(): boolean {
-		return follows.list.length === 0;
+		return this.#working.length === 0;
 	}
 	get sources(): Source[] {
-		return this.exploring ? exploreSources() : follows.list.map(sourceOf);
+		return this.exploring ? exploreSources() : this.#working.map(sourceOf);
 	}
 
 	/** Call it whenever Home appears or the follows may have changed. */

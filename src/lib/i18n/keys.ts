@@ -99,6 +99,7 @@ export interface Places {
 	'topic.vintageCars': never;
 	'home.new': 'count';
 	'home.nothing': never;
+	'home.paused': never;
 	'home.followTopics': never;
 	'home.refresh': never;
 	'home.whatToShow': never;

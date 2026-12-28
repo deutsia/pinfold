@@ -369,13 +369,14 @@ test.each(FAILURES)('%s is named on Home and for every kind of result, never as 
 	await close();
 });
 
-test('an instance searches pictures and says plainly that it cannot search boards', async () => {
-	const { page, close } = await app.open('/search/results?q=cups', {
-		seed: seed({ route: { config: { mode: 'instance', base: 'https://pics.example.org', images: 'query' } } })
-	});
+test('with an instance on, a search has pictures and offers nothing else, also where boards were asked for before', async () => {
+	const { page, problems, close } = await app.open('/search/results?q=cups&type=boards', { seed: seed({ route: THROUGH }) });
 	await page.locator('main li').first().waitFor();
-	await page.getByRole('tab', { name: 'Boards' }).click();
-	await page.getByText("This doesn't work with an instance.").waitFor();
+	expect(await page.getByRole('tab').count()).toBe(0);
+	expect(await page.getByText(/work with an instance/).count()).toBe(0);
+	await page.getByRole('button', { name: /^Follow cups$/i }).waitFor();
+	expect((await requests(page)).every((u) => u.startsWith('https://pics.example.org/'))).toBe(true);
+	expect(problems).toEqual([]);
 	await close();
 });
 

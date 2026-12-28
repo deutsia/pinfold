@@ -19,8 +19,7 @@
 	const active = $derived(view?.key ?? ALL);
 	const failed = $derived(sources.flatMap((s) => {
 		const error = feed.failures.get(s.key);
-		// Paused by the instance, as was said when it was turned on. The list of what is followed says so too.
-		return error && error.kind !== 'not-on-route' ? [{ ...s, error }] : [];
+		return error ? [{ ...s, error }] : [];
 	}));
 	const tabs = $derived([{ key: ALL, label: t('all.everything') }, ...sources.map((s) => ({ key: s.key, label: short(s.name) }))]);
 	const whatFailed = $derived(failed.length > 2 ? t('home.failed') : t('home.failedNames', { names: list(failed.map((f) => short(f.name))) }));
@@ -30,9 +29,9 @@
 	const short = (name: string) => (name.length > 26 ? `${name.slice(0, 24).trimEnd()}…` : name);
 
 	let here = true;
-	// Also when Undo changes what is followed while Home is on the screen.
+	// Also when Undo changes what is followed while Home is on the screen, or the check of an instance ends and it is turned on.
 	$effect(() => {
-		void follows.list;
+		void [follows.list, app.route?.epoch];
 		untrack(() => void feed.open());
 	});
 	onMount(() => {
@@ -108,7 +107,7 @@
 		{#if view}
 			{#if exploring}
 				<div class="intro">
-					<p class="type-small">{t('home.nothing')}</p>
+					<p class="type-small">{t(follows.list.length > 0 ? 'home.paused' : 'home.nothing')}</p>
 					<Button kind="quiet" href={FOLLOWING}>{t('home.followTopics')}</Button>
 				</div>
 			{:else}
@@ -166,6 +165,7 @@
 	.intro p,
 	.failed p {
 		flex: 1 1 9rem;
+		padding-block: 4px;
 		/* A button that wraps below has the same margin inside. */
 		padding-inline-start: 8px;
 	}

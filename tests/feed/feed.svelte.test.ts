@@ -570,3 +570,21 @@ test('starting over, as when an instance is turned on or off: nothing from befor
 	expect(h.ids()).toEqual([]);
 	expect(h.feed.view!.list.phase).toBe('idle');
 });
+
+test('with an instance on, Home has only topics; without any it has the mix of the day; people and boards come back after it', async () => {
+	const h = await home({ store: put([board('1'), topic('cats')]) });
+	h.feed.searchOnly = true;
+	expect(h.feed.sources.map((s) => s.key)).toEqual(['topic:cats']);
+	expect(h.feed.exploring).toBe(false);
+	await h.follows.toggle(topic('cats'));
+	expect(h.feed.exploring).toBe(true);
+	await h.feed.open();
+	await h.feed.view!.list.start();
+	expect(h.ids().length).toBeGreaterThan(10);
+	expect(new Set(h.requests().map((r) => r.resource))).toEqual(new Set(['BaseSearchResource']));
+	// The board has no tab to open.
+	h.feed.select('board:ann/cats');
+	expect(h.feed.view!.key).toBe('all');
+	h.feed.searchOnly = false;
+	expect(h.feed.sources.map((s) => s.key)).toEqual(['board:ann/cats']);
+});

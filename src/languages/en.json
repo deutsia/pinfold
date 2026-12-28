@@ -101,6 +101,7 @@
 
 	"home.new": { "description": "Button over the pictures.", "one": "Show {count} new picture", "other": "Show {count} new pictures" },
 	"home.nothing": { "description": "Beside the button Follow topics. The pictures are a mix that changes every day.", "other": "You don't follow anything, so here is a mix for today." },
+	"home.paused": { "description": "In place of home.nothing, for somebody who follows only people and boards. Beside the button Follow topics.", "other": "People and boards are paused while an instance is on, so here is a mix for today." },
 	"home.followTopics": { "description": "Button that opens the list of what is followed.", "other": "Follow topics" },
 	"home.refresh": "Refresh pictures",
 	"home.whatToShow": "What to show",

@@ -4,6 +4,7 @@ import { settings } from '../data/settings.svelte.ts';
 import type { SaveResult } from '../data/model.ts';
 import { feed } from '../feed/feed.svelte.ts';
 import { health } from '../instance-health.svelte.ts';
+import { instanceOf } from '../instance.ts';
 import { clearScreens } from '../list/index.ts';
 import { codeOf, Router, Store, type RouteState } from '../native/index.ts';
 import { followLanguage } from './language.ts';
@@ -42,18 +43,23 @@ export const app = {
 
 export const mayShow = (path: string): boolean => !firstRun || path === '/welcome';
 
+function take(next: RouteState | null) {
+	route = next;
+	feed.searchOnly = instanceOf(next?.config) !== null;
+}
+
 async function readRoute() {
 	if (!listening) {
 		listening = true;
 		await Router.addListener('route', (next) => {
-			route = next;
+			take(next);
 			// Lists that came from where pictures came from before.
 			clearScreens();
 			health.forget();
 			feed.startOver();
 		}).catch(() => (listening = false));
 	}
-	route = await Router.getRoute().catch(() => null);
+	take(await Router.getRoute().catch(() => null));
 }
 
 /**

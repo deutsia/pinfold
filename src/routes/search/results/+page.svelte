@@ -5,11 +5,12 @@
 	import { page } from '$app/state';
 	import { followName, followTopic, follows } from '$lib/data/follows.svelte.ts';
 	import { topicFrom } from '$lib/data/topics.ts';
-	import { screenKey } from '$lib/app/index.ts';
+	import { app, screenKey } from '$lib/app/index.ts';
 	import Through from '$lib/app/Through.svelte';
 	import { searchTypes } from '$lib/feed/links.ts';
 	import Results from '$lib/feed/Results.svelte';
 	import { comesBack } from '$lib/feed/comes-back.ts';
+	import { instanceOf } from '$lib/instance.ts';
 	import { startSearch } from '$lib/feed/search.ts';
 	import SearchPanel from '$lib/feed/SearchPanel.svelte';
 	import SearchTop from '$lib/feed/SearchTop.svelte';
@@ -17,14 +18,17 @@
 	import { FollowButton, overlay, State, TabRow } from '$lib/ui/index.ts';
 
 	const q = $derived((page.url.searchParams.get('q') ?? '').trim());
+	/** An instance finds pictures and nothing else. */
+	const types = $derived(instanceOf(app.route?.config) ? searchTypes().slice(0, 1) : searchTypes());
+	/** The address keeps what was asked for, so that it is back when the instance is off. */
 	const type = $derived.by<SearchType>(() => {
 		const asked = page.url.searchParams.get('type');
-		return searchTypes().find((t) => t.key === asked)?.key ?? 'pins';
+		return types.find((t) => t.key === asked)?.key ?? 'pins';
 	});
 	// Another search or another kind of results replaces the list without making this screen anew.
 	const key = $derived.by(() => {
 		const { search } = page.url;
-		return `${untrack(screenKey)} ${search}`;
+		return `${untrack(screenKey)} ${search} ${type}`;
 	});
 	const follow = $derived(followTopic(topicFrom(q.slice(0, 100))));
 
@@ -58,9 +62,9 @@
 <main data-screen="results">
 	<div class="top" {@attach comesBack}>
 		<SearchTop bind:text onsubmit={search} oninput={() => (editing = true)} onback={() => (editing ? overlay.pop() : history.back())} />
-		{#if q !== '' && !editing}
+		{#if q !== '' && !editing && types.length > 1}
 			<div class="tabs">
-				<TabRow label={t('search.kinds')} tabs={searchTypes()} active={type} onselect={select} />
+				<TabRow label={t('search.kinds')} tabs={types} active={type} onselect={select} />
 			</div>
 		{/if}
 	</div>
