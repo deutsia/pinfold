@@ -274,7 +274,6 @@
 	"board.stoppedWith": "",
 	"board.savedAll": "",
 	"board.notComplete": "",
-	"board.leaveIt": "",
 	"board.leftOut": { "one": "Se omite {count} imagen por tus ajustes o porque la ocultaste.", "many": "Se omiten {count} de imágenes por tus ajustes o porque las ocultaste.", "other": "Se omiten {count} imágenes por tus ajustes o porque las ocultaste." },
 	"board.gone": "Este tablero se eliminó o no es público.",
 	"board.needsAccount": "Pinterest solo muestra este tablero a personas con cuenta.",

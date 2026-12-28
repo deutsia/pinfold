@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { startHarness, type Harness, type OpenOptions } from '../harness/browser.ts';
+import { nativeBack, startHarness, type Harness, type OpenOptions } from '../harness/browser.ts';
 import { backupFile, collectionFile, SCREENS } from './screens.ts';
 import { collectionKey, idOf, mockLibrary, range, seedOf, type SeedPlan } from './seed.ts';
 
@@ -202,6 +202,15 @@ test('an empty collection is filled by ticking pictures, and leaving with ticks 
 
 	await button(page, 'Add pictures').click();
 	await page.getByRole('checkbox').nth(0).click();
+	// The back button of the phone closes the question, and the next time it asks again.
+	const question = page.getByRole('dialog', { name: 'Leave without adding 1 picture?' });
+	for (let i = 0; i < 2; i++) {
+		await nativeBack(page);
+		await question.waitFor();
+		await nativeBack(page);
+		await closed(page);
+		await button(page, 'Add 1 picture').waitFor();
+	}
 	await button(page, 'Close').click();
 	await button(page, 'Leave').click();
 	await page.getByRole('heading', { name: 'Nothing yet', exact: true }).waitFor();
@@ -225,6 +234,24 @@ test('pictures in no collection have a tab, which stays for the way back', async
 	await page.getByRole('dialog').getByRole('button', { name: 'Kitchen' }).click();
 	await message(page).getByText('Added 3 pictures to Kitchen').waitFor();
 	await page.getByText('Every saved picture is in a collection.').waitFor();
+	await close();
+});
+
+test('what is ticked under All is not unsaved from the other tab', async () => {
+	const { page, close } = await open('/library/all', { pins: 12, collections: [['Kitchen', range(0, 9)]] });
+	const tab = (name: string) => page.getByRole('tab', { name }).click();
+	await button(page, 'Select').click();
+	for (const n of [0, 1]) await page.locator(`[data-pin="${idOf(n)}"] [role=checkbox]`).click();
+	await page.getByRole('heading', { name: '2 selected' }).waitFor();
+	await tab('Not in a collection');
+	await page.getByRole('heading', { name: 'Select pictures' }).waitFor();
+	await tab('All');
+	await page.getByRole('heading', { name: '2 selected' }).waitFor();
+	await tab('Not in a collection');
+	await button(page, 'Select all').click();
+	await button(page, 'Unsave selected pictures').click();
+	await message(page).getByText('Unsaved 3 pictures').waitFor();
+	expect(await stored(page, 'pin')).toHaveLength(9);
 	await close();
 });
 

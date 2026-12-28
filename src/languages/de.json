@@ -274,7 +274,6 @@
 	"board.stoppedWith": "",
 	"board.savedAll": "",
 	"board.notComplete": "",
-	"board.leaveIt": "",
 	"board.leftOut": { "one": "{count} Bild fehlt, weil deine Einstellungen es ausschließen oder du es ausgeblendet hast.", "other": "{count} Bilder fehlen, weil deine Einstellungen sie ausschließen oder du sie ausgeblendet hast." },
 	"board.gone": "Diese Pinnwand wurde gelöscht oder ist nicht öffentlich.",
 	"board.needsAccount": "Pinterest zeigt diese Pinnwand nur, wenn man ein Konto hat.",

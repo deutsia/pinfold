@@ -397,7 +397,7 @@ const SCREENS: { name: string; path: string; fails?: Record<string, unknown>; th
 			await fail(p, { BoardFeedResource: 'OFFLINE' });
 			await saveAll(p);
 			await p.getByRole('link', { name: /^Stopped / }).click();
-			await p.getByRole('button', { name: 'Leave it as it is' }).waitFor();
+			await p.getByRole('main').getByRole('button', { name: 'Go on' }).waitFor();
 		}
 	},
 	{ name: 'board-loading', path: BOARD, delay: 5000 },

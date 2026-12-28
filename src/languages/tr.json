@@ -274,7 +274,6 @@
 	"board.stoppedWith": "",
 	"board.savedAll": "",
 	"board.notComplete": "",
-	"board.leaveIt": "",
 	"board.leftOut": { "one": "{count} resim, ayarlarınız nedeniyle veya siz gizlediğiniz için dışarıda bırakıldı.", "other": "{count} resim, ayarlarınız nedeniyle veya siz gizlediğiniz için dışarıda bırakıldı." },
 	"board.gone": "Bu pano kaldırılmış ya da herkese açık değil.",
 	"board.needsAccount": "Pinterest bu panoyu yalnızca hesabı olanlara gösteriyor.",

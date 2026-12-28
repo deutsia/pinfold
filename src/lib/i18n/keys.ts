@@ -267,7 +267,6 @@ export interface Places {
 	'board.stoppedWith': 'count' | 'name';
 	'board.savedAll': 'count' | 'name';
 	'board.notComplete': 'name';
-	'board.leaveIt': never;
 	'board.leftOut': 'count';
 	'board.gone': never;
 	'board.needsAccount': never;

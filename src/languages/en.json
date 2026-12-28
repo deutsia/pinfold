@@ -274,7 +274,6 @@
 	"board.stoppedWith": { "description": "{name} is a collection.", "one": "Stopped. {count} picture is in {name}.", "other": "Stopped. {count} pictures are in {name}." },
 	"board.savedAll": { "description": "{name} is a collection.", "one": "Saved {count} picture in {name}", "other": "Saved {count} pictures in {name}" },
 	"board.notComplete": { "description": "{name} is a collection that was being filled from a board. The reason comes after this sentence.", "other": "{name} isn't complete yet." },
-	"board.leaveIt": { "description": "Button beside Go on, when the saving of a board was stopped: be content with the pictures that are there.", "other": "Leave it as it is" },
 	"board.leftOut": { "one": "{count} picture is left out, because of your settings or because you hid it.", "other": "{count} pictures are left out, because of your settings or because you hid them." },
 	"board.gone": "This board was removed, or it isn't public.",
 	"board.needsAccount": "Pinterest shows this board only to people with an account.",

@@ -274,7 +274,6 @@
 	"board.stoppedWith": "",
 	"board.savedAll": "",
 	"board.notComplete": "",
-	"board.leaveIt": "",
 	"board.leftOut": "有 {count} 张图片未包含在内，因为你的设置不显示它们，或者你隐藏了它们。",
 	"board.gone": "这个图板已被删除，或者没有公开。",
 	"board.needsAccount": "Pinterest 只向有账号的用户显示这个图板。",

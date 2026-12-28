@@ -40,10 +40,9 @@
 	let loose = $state(looseOnly.has(key));
 	const looseOnes = $derived(all ? looseIds() : new Set<PinId>());
 	const tabs = $derived(all && library.collections.length > 0 && (loose || looseOnes.size > 0));
-	const pins = $derived.by(() => {
-		const some = tabs && loose ? saved.filter((p) => looseOnes.has(p.id)) : saved;
-		return oldest ? some.toReversed() : some;
-	});
+	/** What the open tab has, newest first. */
+	const shown = $derived(tabs && loose ? saved.filter((p) => looseOnes.has(p.id)) : saved);
+	const pins = $derived(oldest ? shown.toReversed() : shown);
 	const progress = $derived(collection && progressOf(collection));
 
 	let menuPin = $state.raw<Pin | null>(null);
@@ -60,7 +59,8 @@
 	let leaving = $state(false);
 
 	let selected = $state.raw<ReadonlySet<PinId> | null>(null);
-	const chosen = $derived(selected ? saved.filter((p) => selected?.has(p.id)) : []);
+	/** Only what can be seen here: ticks of the other tab wait there. */
+	const chosen = $derived(selected ? shown.filter((p) => selected?.has(p.id)) : []);
 	const every = $derived(!!selected && pins.every((p) => selected?.has(p.id)));
 	let job = $state.raw<Job | null>(null);
 	let stopped = false;

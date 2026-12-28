@@ -163,3 +163,10 @@ export async function startHarness(): Promise<Harness> {
 
 /** The new screen is there a moment after its address, once the move to it has ended. */
 export const settled = (page: Page) => page.waitForFunction(() => !document.documentElement.matches(':active-view-transition'));
+
+/** What Android sends for the back button and the back gesture. */
+export const nativeBack = (page: Page) =>
+	page.evaluate(() => {
+		const { App } = (window as unknown as { Capacitor: { Plugins: Record<string, { notifyListeners(e: string, d: object): void }> } }).Capacitor.Plugins;
+		App.notifyListeners('backButton', { canGoBack: true });
+	});

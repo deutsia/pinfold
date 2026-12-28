@@ -274,7 +274,6 @@
 	"board.stoppedWith": "",
 	"board.savedAll": "",
 	"board.notComplete": "",
-	"board.leaveIt": "",
 	"board.leftOut": { "one": "{count} عکس کنار گذاشته شد، چون پنهانش کرده‌اید یا با تنظیمات شما جور نیست.", "other": "{count} عکس کنار گذاشته شد، چون پنهانشان کرده‌اید یا با تنظیمات شما جور نیستند." },
 	"board.gone": "این بورد حذف شده یا عمومی نیست.",
 	"board.needsAccount": "Pinterest این بورد را فقط به کسانی نشان می‌دهد که حساب دارند.",

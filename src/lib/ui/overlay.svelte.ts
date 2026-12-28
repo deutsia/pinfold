@@ -1,8 +1,12 @@
-import { untrack } from 'svelte';
-
 type Close = () => void;
 
-let layers = $state.raw<{ close: Close; covers: boolean }[]>([]);
+interface Layer { close: Close; covers: boolean }
+
+/** The real stack. The cleanup of an effect would read the state below as it was before the update, and lose a new layer. */
+let stack: Layer[] = [];
+/** The same for the screens to follow. */
+let layers = $state.raw(stack);
+const set = (now: Layer[]) => (layers = stack = now);
 
 /** What the back button ends first, innermost last: layers (sheet, viewer) and modes such as selecting. The back button closes the last one. */
 export const overlay = {
@@ -16,17 +20,14 @@ export const overlay = {
 	/** The returned function takes the layer off without calling `close`, for when it closed by itself. */
 	push(close: Close, covers = false): () => void {
 		const layer = { close, covers };
-		// Called from effects, which must not depend on the stack they change.
-		layers = [...untrack(() => layers), layer];
-		return () => {
-			layers = untrack(() => layers).filter((l) => l !== layer);
-		};
+		set([...stack, layer]);
+		return () => void set(stack.filter((l) => l !== layer));
 	},
 	/** Closes the innermost layer. False when none is open. */
 	pop(): boolean {
-		const top = layers[layers.length - 1];
+		const top = stack.at(-1);
 		if (!top) return false;
-		layers = layers.slice(0, -1);
+		set(stack.slice(0, -1));
 		top.close();
 		return true;
 	}

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { t } from '$lib/i18n/index.svelte.ts';
 	import type { Collection } from '$lib/data/model.ts';
-	import { Button, IconButton } from '$lib/ui/index.ts';
-	import { endSaving, goOn, progressText, stopSaving, type Progress } from '../../board/save-board.svelte.ts';
+	import { Button } from '$lib/ui/index.ts';
+	import { goOn, progressText, stopSaving, type Progress } from '../../board/save-board.svelte.ts';
 
 	/** Above a collection that is still being filled from a board, or was stopped on the way. */
 	let { collection, progress }: { collection: Collection; progress: Progress } = $props();
@@ -16,7 +16,6 @@
 			<Button kind="quiet" onclick={() => stopSaving(id)}>{t('all.stop')}</Button>
 		{:else}
 			<Button kind="quiet" onclick={() => void goOn(id, true)}>{t('import.goOn')}</Button>
-			<IconButton name="close" label={t('board.leaveIt')} onclick={() => void endSaving(id)} />
 		{/if}
 	</div>
 	<span class="track"><span style:transform="scaleX({progress.total > 0 ? progress.number / progress.total : 0})"></span></span>

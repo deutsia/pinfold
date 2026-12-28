@@ -274,7 +274,6 @@
 	"board.stoppedWith": "",
 	"board.savedAll": "",
 	"board.notComplete": "",
-	"board.leaveIt": "",
 	"board.leftOut": { "one": "{count} immagine è esclusa, per le tue impostazioni o perché l'hai nascosta.", "many": "{count} di immagini sono escluse, per le tue impostazioni o perché le hai nascoste.", "other": "{count} immagini sono escluse, per le tue impostazioni o perché le hai nascoste." },
 	"board.gone": "Questa bacheca è stata rimossa o non è pubblica.",
 	"board.needsAccount": "Pinterest mostra questa bacheca solo a chi ha un account.",

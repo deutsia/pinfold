@@ -12,7 +12,7 @@ vi.mock('../../src/lib/ui/index.ts', async () => ({
 	...(await import('../../src/lib/ui/failure.ts')),
 	toast: (text: string) => said.push(text)
 }));
-const { collectionOf, endSaving, goOn, progressOf, saveBoard, stopSaving } = await import('../../src/routes/board/save-board.svelte.ts');
+const { collectionOf, goOn, progressOf, saveBoard, stopSaving } = await import('../../src/routes/board/save-board.svelte.ts');
 
 const PAGES = [[1, 2, 3], [3, 4], [5]];
 /** What the request for a page gets instead of its pictures. */
@@ -62,15 +62,14 @@ test('goes on after a failure where it stopped, without bringing back what was r
 	expect([numbers(), progressOf(made()), asked]).toEqual([[2, 3, 4, 5], null, [0, 1, 1, 2]]);
 });
 
-test('stops when told to, keeps what is there, and can be left like that', async () => {
+test('stops when told to, and keeps what is there', async () => {
 	await saveBoard('901', 'Kitchen', 6);
 	await vi.waitFor(() => expect(numbers()).toHaveLength(3), 5000);
 	stopSaving(made().id);
 	expect(said.at(-1)).toBe('Stopped. 3 pictures are in Kitchen.');
 	await new Promise((done) => setTimeout(done, 700));
 	expect([numbers(), asked]).toEqual([[1, 2, 3], [0]]);
-	await endSaving(made().id);
-	expect(progressOf(made())).toBeNull();
+	expect(progressOf(made())).toEqual({ number: 3, total: 6, running: false });
 });
 
 test('a full phone and a deleted collection end it', async () => {

@@ -274,7 +274,6 @@
 	"board.stoppedWith": "",
 	"board.savedAll": "",
 	"board.notComplete": "",
-	"board.leaveIt": "",
 	"board.leftOut": { "one": "{count} imagem fica de fora, por causa das suas configurações ou porque você a ocultou.", "many": "{count} de imagens ficam de fora, por causa das suas configurações ou porque você as ocultou.", "other": "{count} imagens ficam de fora, por causa das suas configurações ou porque você as ocultou." },
 	"board.gone": "Esta pasta foi removida ou não é pública.",
 	"board.needsAccount": "O Pinterest só mostra esta pasta a quem tem conta.",

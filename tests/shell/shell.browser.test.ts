@@ -6,7 +6,7 @@ import type { FakeSeed } from '../../src/lib/native/fake/control.ts';
 import type { Incoming, Op } from '../../src/lib/native/index.ts';
 import { drawnPictures } from '../ui/art.ts';
 import { seedOf } from '../library/seed.ts';
-import { startHarness, type Harness, type OpenOptions } from '../harness/browser.ts';
+import { nativeBack, startHarness, type Harness, type OpenOptions } from '../harness/browser.ts';
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const FRESH: FakeSeed = { route: { config: null, blocked: 'unset' } };
@@ -35,12 +35,6 @@ async function follow(page: Page, href: string) {
 	}, href);
 	await arrive(page, href);
 }
-/** What Android sends for the back button and the back gesture. */
-const nativeBack = (page: Page) =>
-	page.evaluate(() => {
-		const { App } = (window as unknown as { Capacitor: { Plugins: Record<string, { notifyListeners(e: string, d: object): void }> } }).Capacitor.Plugins;
-		App.notifyListeners('backButton', { canGoBack: true });
-	});
 const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name }).click();
 const active = (page: Page) => page.locator('nav [aria-current]').innerText();
 const send = (page: Page, i: Incoming) => page.evaluate((i) => window.__pinfold.device.emitIncoming(i), i);

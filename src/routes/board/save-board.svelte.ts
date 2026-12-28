@@ -63,14 +63,6 @@ function halt(id: string): boolean {
 	return running.delete(id);
 }
 
-/** The user is content with what is there. */
-export async function endSaving(id: string): Promise<void> {
-	const board = unfinished(id);
-	if (!board || running.has(id)) return;
-	const r = await library.fillFromBoard(id, [], { ...board, done: true });
-	if (!r.ok) toast(notSaved(r));
-}
-
 /** Goes on from the page where it stopped. */
 export async function goOn(id: string, again = false): Promise<void> {
 	if (running.has(id)) return;

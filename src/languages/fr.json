@@ -274,7 +274,6 @@
 	"board.stoppedWith": "",
 	"board.savedAll": "",
 	"board.notComplete": "",
-	"board.leaveIt": "",
 	"board.leftOut": { "one": "{count} image est laissée de côté, à cause de vos paramètres ou parce que vous l’avez masquée.", "many": "{count} d’images sont laissées de côté, à cause de vos paramètres ou parce que vous les avez masquées.", "other": "{count} images sont laissées de côté, à cause de vos paramètres ou parce que vous les avez masquées." },
 	"board.gone": "Ce tableau a été supprimé ou n’est pas public.",
 	"board.needsAccount": "Pinterest ne montre ce tableau qu’aux personnes qui ont un compte.",
