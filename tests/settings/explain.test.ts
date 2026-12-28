@@ -112,6 +112,7 @@ test('the row in Settings is short', () => {
 	expect(row(null, 'unset')).toBe('Off');
 	expect(row(null, 'damaged')).toBe('Needs your choice');
 	expect(row(instance(WEB))).toBe('bn.opnxng.com');
+	expect(row(instance(KNOWN_INSTANCES[2].base))).toBe('I2P instance');
 	expect(shortHost(ONION)).toHaveLength(21);
 	expect(hostOf('nonsense')).toBe('');
 });

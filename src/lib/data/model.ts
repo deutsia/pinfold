@@ -34,9 +34,9 @@ export interface Settings {
 	onlineSuggestions: boolean; suggestionsDeclined: boolean; hideAi: boolean; hideShopping: boolean;
 	hideInRecents: boolean; blockScreenshots: boolean; appLock: boolean;
 	askBeforeOpening: boolean; clearCacheOnStart: boolean;
-	/** The instance that was used last, for turning it on again. The router alone knows whether one is on. */
+	/** Older versions kept only the instance that was used last. Now all are in `instances`. The router alone knows whether one is on. */
 	instance: string;
-	/** Addresses the user typed that worked, to pick from. The newest is first. */
+	/** Addresses the user typed, to pick from. */
 	instances: string[];
 	/** When a backup was last saved from this phone. 0 before the first one. */
 	lastBackup: number;

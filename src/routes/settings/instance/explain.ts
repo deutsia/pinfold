@@ -1,20 +1,27 @@
 // Every sentence here describes what android/.../net/ does. tests/settings/explain.test.ts compares both.
 import { t } from '$lib/i18n/index.svelte.ts';
-import { hostOf, netOf, type InstanceNet } from '$lib/instance.ts';
+import { hostOf, I2P_INSTANCE, netOf, type InstanceNet } from '$lib/instance.ts';
 import type { ImageForm, RouterCode } from '$lib/native/index.ts';
 
 /** The first two work on every phone, the last one only with an I2P app. It could not be tried; the others were found working in December 2026. */
 export const KNOWN_INSTANCES: { base: string; images: ImageForm }[] = [
 	{ base: 'https://bn.opnxng.com', images: 'query' },
 	{ base: 'https://binternet.ducks.party', images: 'query' },
-	{ base: 'http://proxyrr4qmb46amdiufytunrs6joupqzedxgakcgddmbwbawjk7a.b32.i2p', images: 'path' }
+	{ base: I2P_INSTANCE, images: 'path' }
 ];
+export const isKnown = (base: string) => KNOWN_INSTANCES.some((k) => k.base === base);
 
 export const needs = (net: InstanceNet): string | null =>
 	net === 'web' ? null : t(net === 'onion' ? 'instance.needsTor' : 'instance.needsI2p');
 
 export const operatorSees = (base: string) =>
 	t(netOf(base) === 'web' ? 'instance.sees' : 'instance.seesLess');
+
+/** Under an instance in the list. Those that work like any website need no words. */
+export const about = (base: string): string | null => {
+	const net = netOf(base);
+	return net === 'web' ? null : t(net === 'onion' ? 'instance.onTor' : 'instance.onI2p');
+};
 
 /** What people type: without the start, or with a slash at the end. */
 export function wholeAddress(typed: string): string {
@@ -52,6 +59,9 @@ export function whyNot(base: string, code: RouterCode | null): string {
 			return t('instance.notAllowed');
 		case 'CANCELLED':
 			return t('instance.stopped');
+		// It looked right, but the router knows better.
+		case 'INVALID_ROUTE':
+			return addressProblem(base);
 		default:
 			return t('instance.notFinished');
 	}

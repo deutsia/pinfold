@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { t } from '../i18n/index.svelte.ts';
 	import Button from './Button.svelte';
 	import Sheet from './Sheet.svelte';
@@ -13,8 +14,10 @@
 		cancel?: string;
 		onconfirm: () => unknown;
 		onclose: () => void;
+		/** More below the text. */
+		children?: Snippet;
 	}
-	let { open, title, text, action, danger = false, cancel = t('all.cancel'), onconfirm, onclose }: Props = $props();
+	let { open, title, text, action, danger = false, cancel = t('all.cancel'), onconfirm, onclose, children }: Props = $props();
 
 	const uid = $props.id();
 	let busy = $state(false);
@@ -31,7 +34,10 @@
 </script>
 
 <Sheet {open} {title} {onclose} role="alertdialog" describedby={uid}>
-	<p id={uid}>{text}</p>
+	<div id={uid}>
+		<p>{text}</p>
+		{@render children?.()}
+	</div>
 	<div class="buttons">
 		<Button kind={danger ? 'danger' : 'main'} wide {busy} onclick={confirm}>{action}</Button>
 		<Button kind="plain" wide onclick={onclose}>{cancel}</Button>

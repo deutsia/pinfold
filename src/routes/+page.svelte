@@ -15,12 +15,13 @@
 	const active = $derived(view?.key ?? ALL);
 	const failed = $derived(sources.flatMap((s) => {
 		const error = feed.failures.get(s.key);
-		return error ? [{ ...s, error }] : [];
+		// Paused by the instance, as was said when it was turned on. The list of what is followed says so too.
+		return error && error.kind !== 'not-on-route' ? [{ ...s, error }] : [];
 	}));
 	const tabs = $derived([{ key: ALL, label: t('all.everything') }, ...sources.map((s) => ({ key: s.key, label: short(s.name) }))]);
 	const whatFailed = $derived(failed.length > 2 ? t('home.failed') : t('home.failedNames', { names: list(failed.map((f) => short(f.name))) }));
 	/** Asking again does not bring back what is gone. The list says so beside its name. */
-	const mayWork = $derived(failed.some((f) => f.error.kind !== 'not-found' && f.error.kind !== 'not-on-route'));
+	const mayWork = $derived(failed.some((f) => f.error.kind !== 'not-found'));
 
 	const short = (name: string) => (name.length > 26 ? `${name.slice(0, 24).trimEnd()}…` : name);
 

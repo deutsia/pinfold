@@ -68,172 +68,255 @@ async function open(path: string, route: Route = {}, store: Op[] = [], options: 
 const note = (page: Page) => page.locator('.sees').innerText();
 const I2P = { config: { mode: 'instance', base: 'http://name.i2p' } } satisfies Route;
 const INSTANCE = '/settings/instance';
-/** The rows with a check. */
-const inUse = (page: Page) => page.locator('.known [aria-pressed="true"] .title').allInnerTexts();
-const isOn = (page: Page) => page.getByRole('switch', { name: 'Use an instance' }).getAttribute('aria-checked');
+/** The rows with a check. There is always one, unless the user has to choose. */
+const inUse = (page: Page) => page.locator('[data-screen="settings-instance"] [aria-pressed="true"] .title').allInnerTexts();
+const router = (page: Page, now: object) => page.evaluate((now) => Object.assign(window.__pinfold.router, now), now);
+const sheetOf = (page: Page) => page.locator('[role=dialog], [role=alertdialog]');
+const answer = (page: Page, name: string) => sheetOf(page).getByRole('button', { name, exact: true }).click();
+const closed = (page: Page) => sheetOf(page).waitFor({ state: 'detached' });
+/** Types an address of the user's own and uses it. */
+async function typeIn(page: Page, address: string) {
+	await page.getByRole('button', { name: 'Another instance' }).click();
+	await page.getByRole('textbox', { name: 'Address' }).fill(address);
+	await answer(page, 'Use this instance');
+}
 
-test('turning a hidden instance off asks once; Cancel changes nothing; the address is still there afterwards', async () => {
-	const { page, click, says, stored, problems, close } = await open('/settings/privacy', I2P);
+test('the list starts with Off; turning an instance off asks, and it stays in the list', async () => {
+	const { page, click, says, problems, close } = await open('/settings/privacy', I2P);
 	await expect.poll(() => note(page)).toMatch(/through name\.i2p\..*not your internet address/);
 	await page.goto(app.origin + INSTANCE);
-	await click('Use an instance', 'switch');
-	const sheet = page.getByRole('alertdialog');
-	expect(await sheet.innerText()).toMatch(/Pinterest will then see your internet address/);
-	await sheet.getByRole('button', { name: 'Cancel' }).click();
-	await sheet.waitFor({ state: 'detached' });
-	expect(await isOn(page)).toBe('true');
-	await click('Use an instance', 'switch');
-	await sheet.getByRole('button', { name: 'Turn off' }).click();
+	await page.getByText("You don't need this to use Pinfold.").waitFor();
+	expect((await page.locator('main .row .title').allInnerTexts())[0]).toBe('Off');
+	expect(await inUse(page)).toEqual(['name.i2p']);
+	await click('Off');
+	expect(await sheetOf(page).innerText()).toMatch(/Pinterest will then see your searches and your internet address/);
+	await answer(page, 'Cancel');
+	await closed(page);
+	expect(await inUse(page)).toEqual(['name.i2p']);
+	await click('Off');
+	await answer(page, 'Turn off');
 	await says('Instance turned off');
-	expect(await isOn(page)).toBe('false');
-	await expect.poll(() => stored('instance')).toBe('http://name.i2p');
-	await click('Use an instance', 'switch');
+	expect(await inUse(page)).toEqual(['Off']);
+	await closed(page);
+	await click(/^name\.i2p/);
+	expect(await sheetOf(page).innerText()).toMatch(/not your internet address\. Needs an I2P app/);
+	await answer(page, 'Use it');
 	await says('Now using name.i2p');
+	expect(await inUse(page)).toEqual(['name.i2p']);
 	expect(problems).toEqual([]);
 	await close();
 });
 
-test('the last instance has no check while it is off, and the switch turns it on again', async () => {
-	const { page, click, says, close } = await open(INSTANCE, {}, [setting('instance', 'https://pics.example.org')]);
-	expect(await page.getByRole('button', { name: /^pics\.example\.org/ }).getAttribute('aria-pressed')).toBe('false');
-	expect(await isOn(page)).toBe('false');
-	await click('Use an instance', 'switch');
-	await says('Now using pics.example.org');
-	expect(await inUse(page)).toEqual(['pics.example.org']);
+test('before the first instance is asked anything, it is said who sees what and what stops working', async () => {
+	const { page, click, says, close } = await open(INSTANCE, {}, [...FULL, setting('hideShopping', true)]);
+	await router(page, { testCode: 'ROUTE_DOWN' });
+	await click('bn.opnxng.com');
+	const text = await sheetOf(page).innerText();
+	expect(text).toMatch(/can see your searches and your internet address[\s\S]*Until you turn it off:/);
+	for (const cost of ["Boards, people and videos don't work", 'the 2 people and boards you follow', 'AI pictures can show up', 'Products can show up']) expect(text).toContain(cost);
+	await answer(page, 'Cancel');
+	await closed(page);
+	// Not asked: the reason would be there.
+	expect([await inUse(page), await page.getByText('No answer').count()]).toEqual([['Off'], 0]);
+	await router(page, { testCode: null });
+	await click('bn.opnxng.com');
+	await answer(page, 'Use it');
+	await says('Now using bn.opnxng.com');
+	await closed(page);
+	// Nothing more stops working when another one is used.
+	await click('binternet.ducks.party');
+	expect(await sheetOf(page).innerText()).not.toMatch(/Until you turn it off/);
 	await close();
 });
 
-test('several addresses can be added without turning one on, then picked and removed', async () => {
-	const { page, click, says, stored, problems, close } = await open(INSTANCE);
-	const field = page.getByLabel('Or type another address');
-	for (const name of ['one', 'two', 'three']) {
-		await field.fill(`${name}.example.org`);
-		await click('Add to list');
-		await page.getByRole('button', { name: `Remove ${name}.example.org` }).waitFor();
-		expect(await field.inputValue()).toBe('');
-		await says('Added. Tap it to use it.');
-		expect(await inUse(page)).toEqual([]);
-	}
-	expect(await isOn(page)).toBe('false');
-	expect(await stored('instances')).toEqual(['three', 'two', 'one'].map((n) => `https://${n}.example.org`));
-	await field.fill('http://nowhere.example.org');
-	await click('Add to list');
-	await page.getByRole('alert').getByText(/must start with https/).waitFor();
-	await click(/^two\.example\.org/);
-	await says('Now using two.example.org');
-	expect([await isOn(page), await inUse(page)]).toEqual(['true', ['two.example.org']]);
-	await field.fill('four.example.org');
-	await click('Add to list');
-	await page.getByRole('button', { name: 'Remove four.example.org' }).waitFor();
-	expect(await inUse(page)).toEqual(['two.example.org']);
-	await click('Remove four.example.org');
-	expect(await page.getByRole('button', { name: 'Remove two.example.org' }).count()).toBe(0);
-	await click('Remove one.example.org');
-	await expect.poll(() => stored('instances')).toEqual(['https://three.example.org', 'https://two.example.org']);
+test('only what the user follows and hides is named as a loss', async () => {
+	const { page, click, close } = await open(INSTANCE, {}, [setting('hideAi', false), FULL.find((op) => op.k === 'person:birch')!]);
+	await click('bn.opnxng.com');
+	expect(await sheetOf(page).innerText()).toMatch(/You get nothing new from Birch(?![\s\S]*(AI pictures|Products))/);
+	await close();
+});
+
+test('addresses kept by older versions are in the list, and none is lost', async () => {
+	const urls = ['two', 'one'].map((n) => `https://${n}.example.org`);
+	const { page, says, stored, close } = await open(INSTANCE, {}, [setting('instance', 'https://last.example.org'), setting('instances', urls)]);
+	for (const name of ['one', 'two', 'last']) await page.getByRole('button', { name: `Remove ${name}.example.org` }).waitFor();
+	expect(await inUse(page)).toEqual(['Off']);
+	await typeIn(page, 'new.example.org');
+	await says('Now using new.example.org');
+	expect(await stored('instances')).toEqual([...urls, 'https://last.example.org', 'https://new.example.org']);
+	await page.reload();
+	for (const name of ['one', 'two', 'last']) await page.getByRole('button', { name: `Remove ${name}.example.org` }).waitFor();
+	await close();
+});
+
+test('removing an address works at once and can be undone; the one in use has no Remove', async () => {
+	const urls = ['one', 'two', 'three'].map((n) => `https://${n}.example.org`);
+	const { page, click, says, stored, problems, close } = await open(INSTANCE, { config: { mode: 'instance', base: urls[0] } }, [setting('instances', urls)]);
+	expect(await page.getByRole('button', { name: 'Remove one.example.org' }).count()).toBe(0);
+	await click('Remove two.example.org');
+	await says('Removed two.example.org');
+	expect(await stored('instances')).toEqual([urls[0], urls[2]]);
+	await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
+	await expect.poll(() => stored('instances')).toEqual(urls);
+	expect(await inUse(page)).toEqual(['one.example.org']);
 	expect(problems).toEqual([]);
 	await close();
 });
 
 test('from I2P an open instance is neither asked nor used without one question', async () => {
 	const { page, click, says, close } = await open(INSTANCE, I2P);
-	await click(/bn\.opnxng\.com/);
-	const sheet = page.getByRole('alertdialog');
-	expect(await sheet.innerText()).toMatch(/Use bn\.opnxng\.com\?[\s\S]*will then see your internet address/);
-	await sheet.getByRole('button', { name: 'Cancel' }).click();
-	await sheet.waitFor({ state: 'detached' });
+	await click('bn.opnxng.com');
+	expect(await sheetOf(page).innerText()).toMatch(/Use bn\.opnxng\.com\?[\s\S]*can see your searches and your internet address/);
+	await answer(page, 'Cancel');
+	await closed(page);
 	expect(await page.locator('.toast').count()).toBe(0);
 	expect(await inUse(page)).toEqual(['name.i2p']);
-	await click(/bn\.opnxng\.com/);
-	await sheet.getByRole('button', { name: 'Use it' }).click();
+	await click('bn.opnxng.com');
+	await answer(page, 'Use it');
 	await says('Now using bn.opnxng.com');
 	expect(await inUse(page)).toEqual(['bn.opnxng.com']);
 	await close();
 });
 
-test('what an address needs is said only for I2P and Tor', async () => {
-	const { page, close } = await open(INSTANCE);
-	const field = page.getByLabel('Or type another address');
-	expect(await field.inputValue()).toBe('');
+test('while an address is typed, the sheet says who will see what', async () => {
+	const { page, click, close } = await open(INSTANCE);
+	await click('Another instance');
+	const field = page.getByRole('textbox', { name: 'Address' });
+	expect(await field.evaluate((f) => f === document.activeElement)).toBe(true);
 	await field.fill('name.i2p');
-	await page.getByText('Needs an I2P app running on this phone.').waitFor();
+	await page.getByText('but not your internet address. Needs an I2P app running on this phone.').waitFor();
 	await field.fill('https://pics.example.org');
 	await page.getByText('can see your searches and your internet address.').waitFor();
-	expect(await page.getByText(/^Needs .* running/).count()).toBe(0);
+	expect(await page.getByText(/Needs an? .* running/).count()).toBe(0);
 	await field.fill(`http://${'a'.repeat(56)}.onion`);
 	await page.getByText(/Needs a Tor app/).waitFor();
 	await close();
 });
 
 test('a bad address stays in the field with a reason, and nothing changes', async () => {
-	const { page, click, close } = await open(INSTANCE);
-	const field = page.getByLabel('Or type another address');
-	await field.fill('http://toolittle.onion');
-	await click('Use an instance', 'switch');
+	const { page, says, stored, close } = await open(INSTANCE);
+	const field = page.getByRole('textbox', { name: 'Address' });
+	await typeIn(page, 'http://toolittle.onion');
 	await page.getByRole('alert').getByText(/56 letters/).waitFor();
 	expect(await field.inputValue()).toBe('http://toolittle.onion');
 	expect(await field.evaluate((f) => f === document.activeElement)).toBe(true);
-	expect(await isOn(page)).toBe('false');
+	expect(await stored('instances')).toBeUndefined();
 	await field.fill('pics.example.org');
 	expect(await page.getByRole('alert').count()).toBe(0);
-	await click('Use an instance', 'switch');
-	await expect.poll(() => isOn(page)).toBe('true');
-	expect(await field.inputValue()).toBe('');
-	expect(await page.getByRole('button', { name: /^pics\.example\.org/ }).getAttribute('aria-pressed')).toBe('true');
+	await field.press('Enter');
+	await says('Now using pics.example.org');
+	expect(await inUse(page)).toEqual(['pics.example.org']);
 	await close();
 });
 
-test('an instance that does not answer stays off, with the reason; what comes too late changes nothing', async () => {
+test('an address that does not answer can be tried again, corrected or removed', async () => {
+	const { page, click, says, stored, close } = await open(INSTANCE);
+	await router(page, { testCode: 'ROUTE_DOWN' });
+	await typeIn(page, 'pcis.example.org');
+	const row = page.getByRole('button', { name: /^pcis\.example\.org/ });
+	await row.getByText('No answer. The instance may be down.').waitFor();
+	expect(await inUse(page)).toEqual(['Off']);
+	await closed(page);
+	await router(page, { delayMs: 400 });
+	await click('Try again');
+	await row.getByText(/^Checking/).waitFor();
+	await row.getByText('No answer. The instance may be down.').waitFor();
+	await router(page, { testCode: null, delayMs: 0 });
+	await click('Change address');
+	expect(await page.getByRole('textbox', { name: 'Address' }).inputValue()).toBe('https://pcis.example.org');
+	await page.getByRole('textbox', { name: 'Address' }).fill('pics.example.org');
+	await answer(page, 'Use this instance');
+	await says('Now using pics.example.org');
+	expect(await stored('instances')).toEqual(['https://pics.example.org']);
+	expect(await row.count()).toBe(0);
+	await close();
+});
+
+test('Stop ends a check, and an answer that comes later changes nothing', async () => {
 	const { page, click, close } = await open(INSTANCE);
-	await page.evaluate(() => (window.__pinfold.router.testCode = 'ROUTE_DOWN'));
-	await click('Use an instance', 'switch');
-	await page.getByText('No answer. The instance may be down.').waitFor();
-	expect(await isOn(page)).toBe('false');
-	await page.evaluate(() => Object.assign(window.__pinfold.router, { testCode: null, delayMs: 400 }));
-	await click('Use an instance', 'switch');
-	await page.getByText(/^Checking/).waitFor();
-	await page.getByLabel('Or type another address').fill('http://other.i2p');
+	await router(page, { delayMs: 400 });
+	await click('bn.opnxng.com');
+	await answer(page, 'Use it');
+	await closed(page);
+	await click('Stop');
 	await page.waitForTimeout(600);
-	expect([await isOn(page), await page.locator('.toast').count()]).toEqual(['false', 0]);
-	await click('Use an instance', 'switch');
-	await page.getByRole('button', { name: 'Go back' }).click();
-	await page.waitForTimeout(600);
-	expect(await page.locator('.toast').count()).toBe(0);
+	expect([await inUse(page), await page.locator('.toast').count(), await page.getByText(/^Checking/).count()]).toEqual([['Off'], 0, 0]);
 	await close();
 });
 
-test('the check stays on the instance in use while another is tried, and when that one does not answer', async () => {
+test('a check goes on when the page is left, and says how it ended', async () => {
+	const { page, click, says, close } = await open('/settings');
+	const back = () => click('Go back');
+	const start = async () => {
+		await click(/^Binternet instance/, 'link');
+		await click('bn.opnxng.com');
+		await answer(page, 'Use it');
+		await closed(page);
+		await back();
+	};
+	await router(page, { testCode: 'ROUTE_DOWN', delayMs: 1200 });
+	await start();
+	await page.getByRole('link', { name: /^Binternet instance Checking/ }).waitFor();
+	await says("That instance couldn't be used. Nothing was changed.");
+	await page.getByRole('link', { name: /^Binternet instance Off/ }).waitFor();
+	await page.locator('.toast').getByRole('button', { name: 'Show' }).click();
+	await page.getByText('No answer. The instance may be down.').waitFor();
+	expect(await inUse(page)).toEqual(['Off']);
+	await back();
+	await router(page, { testCode: null });
+	await start();
+	await says('Now using bn.opnxng.com');
+	await page.getByRole('link', { name: /^Binternet instance bn\.opnxng\.com/ }).waitFor();
+	await close();
+});
+
+test('the check mark stays on the instance in use while another is tried, and when that one does not answer', async () => {
 	const { page, click, says, close } = await open(INSTANCE, { config: { mode: 'instance', base: 'https://bn.opnxng.com' } });
 	const other = page.getByRole('button', { name: /^binternet\.ducks\.party/ });
-	await page.evaluate(() => Object.assign(window.__pinfold.router, { testCode: 'ROUTE_DOWN', delayMs: 400 }));
+	await router(page, { testCode: 'ROUTE_DOWN', delayMs: 400 });
 	await other.click();
+	await answer(page, 'Use it');
 	await other.getByText(/^Checking/).waitFor();
 	expect(await inUse(page)).toEqual(['bn.opnxng.com']);
 	await other.getByText('No answer. The instance may be down.').waitFor();
-	expect([await isOn(page), await inUse(page)]).toEqual(['true', ['bn.opnxng.com']]);
-	await page.evaluate(() => Object.assign(window.__pinfold.router, { testCode: null, delayMs: 0 }));
-	await click(/^binternet\.ducks\.party/);
+	expect(await inUse(page)).toEqual(['bn.opnxng.com']);
+	await router(page, { testCode: null, delayMs: 0 });
+	await click('Try again');
 	await says('Now using binternet.ducks.party');
 	expect(await inUse(page)).toEqual(['binternet.ducks.party']);
 	await close();
 });
 
-test('a setting that no longer works: the screens say so, and either way out is one tap', async () => {
+test('a setting that no longer works: the screens say so, nothing is ticked, and both ways out say who sees what', async () => {
 	const lost = { config: null, blocked: 'damaged' } as const;
 	const { page, close } = await open('/settings/privacy', lost);
 	await expect.poll(() => note(page)).toMatch(/no longer works\. Pictures are paused until you choose/);
 	await close();
 	const without = await open(INSTANCE, lost);
-	expect(await without.page.getByRole('switch').count()).toBe(0);
-	await without.click('Use Pinterest');
+	await without.page.getByText('The way you used before no longer works. Pick an instance, or choose Off.').waitFor();
+	expect(await inUse(without.page)).toEqual([]);
+	await without.click('Off');
+	await answer(without.page, 'Turn off');
 	await without.says('Instance turned off');
-	expect(await isOn(without.page)).toBe('false');
+	expect(await inUse(without.page)).toEqual(['Off']);
 	await without.close();
 	const other = await open(INSTANCE, lost);
-	await other.click(/bn\.opnxng\.com/);
-	await other.click('Use it');
+	await other.click('bn.opnxng.com');
+	await answer(other.page, 'Use it');
 	await other.says(/^Now using/);
-	expect(await isOn(other.page)).toBe('true');
+	expect(await inUse(other.page)).toEqual(['bn.opnxng.com']);
 	await other.close();
+});
+
+test('with an instance on, people and boards that are followed are paused, not broken', async () => {
+	const { page, problems, close } = await open('/', { config: { mode: 'instance', base: 'https://pics.example.org' } }, [setting('onboarded', true), ...FULL]);
+	await page.locator('[data-pin]').first().waitFor();
+	expect(await page.getByText(/didn't load/).count()).toBe(0);
+	await page.getByRole('link', { name: 'Edit', exact: true }).click();
+	await expect.poll(() => page.getByText('Paused while an instance is on').count()).toBe(2);
+	expect(await page.locator('main .problem').count()).toBe(0);
+	expect(problems).toEqual([]);
+	await close();
 });
 
 test('radio groups work with the arrow keys', async () => {
@@ -505,16 +588,25 @@ const VIEWS: View[] = [
 	{ name: 'privacy-instance', path: '/settings/privacy', route: I2P, store: FULL },
 	{ name: 'erase', path: '/settings/privacy', act: button(/^Erase/) },
 	{ name: 'instance-off', path: INSTANCE },
+	{ name: 'instance-ask', path: INSTANCE, store: FULL, act: button(/^bn\.opnxng/) },
+	{
+		name: 'instance-checking', path: INSTANCE, act: async (p) => {
+			await router(p, { delayMs: 60_000 });
+			await button(/^I2P instance/)(p);
+			await answer(p, 'Use it');
+		}
+	},
 	{
 		name: 'instance-down', path: INSTANCE, act: async (p) => {
-			await p.evaluate(() => void (window.__pinfold.router.testCode = 'ROUTE_DOWN'));
-			await p.getByRole('switch').click();
+			await router(p, { testCode: 'ROUTE_DOWN' });
+			await typeIn(p, 'pics.example.org');
 		}
 	},
 	{ name: 'instance-on', path: INSTANCE, route: { config: { mode: 'instance', base: 'https://bn.opnxng.com' } } },
-	{ name: 'instance-other', path: INSTANCE, route: I2P, act: button(/opnxng/) },
-	{ name: 'instance-question', path: INSTANCE, route: I2P, act: (p) => p.getByRole('switch').click() },
-	{ name: 'instance-bad', path: INSTANCE, act: async (p) => { await p.getByLabel('Or type another address').fill('http://a.onion'); await p.getByRole('switch').click(); } },
+	{ name: 'instance-other', path: INSTANCE, route: I2P, act: button(/^bn\.opnxng/) },
+	{ name: 'instance-question', path: INSTANCE, route: I2P, act: button(/^Off$/) },
+	{ name: 'instance-type', path: INSTANCE, store: FULL, act: button(/^Another instance/) },
+	{ name: 'instance-bad', path: INSTANCE, act: (p) => typeIn(p, 'http://a.onion') },
 	{ name: 'instance-lost', path: INSTANCE, route: { config: null, blocked: 'retired-instance' } },
 	{ name: 'following', path: '/settings/following', store: FULL },
 	{ name: 'hidden', path: '/settings/hidden', store: FULL },

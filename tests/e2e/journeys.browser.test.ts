@@ -127,9 +127,10 @@ test('with an instance on, nothing goes to Pinterest, and what the instance cann
 	await place(page, 'Library');
 	await link(page, 'Open settings').click();
 	await link(page, /^Binternet instance Off/).click();
-	await page.getByLabel('Or type another address').fill('https://binternet.example.org');
+	await button(page, 'Another instance').click();
+	await page.getByRole('textbox', { name: 'Address' }).fill('https://binternet.example.org');
 	const before = (await requests(page)).length;
-	await page.getByRole('switch', { name: 'Use an instance' }).click();
+	await button(page, 'Use this instance').click();
 	await says(page, 'Now using binternet.example.org');
 	await button(page, 'Go back').click();
 	await link(page, /^Binternet instance binternet\.example\.org/).waitFor();

@@ -379,7 +379,7 @@ test('one tap goes on without an instance, or leads to picking another', async (
 	await sheet.getByRole('button', { name: 'A Binternet instance' }).click();
 	await arrive(page, '/settings/instance');
 	await page.reload();
-	await page.getByRole('button', { name: 'Use Pinterest' }).waitFor();
+	await page.getByRole('button', { name: 'Off', exact: true }).waitFor();
 	await page.goBack();
 	await sheet.getByRole('button', { name: 'Pinterest', exact: true }).click();
 	await sheet.waitFor({ state: 'detached' });

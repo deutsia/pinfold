@@ -13,6 +13,7 @@
 	import { change } from './change.ts';
 	import Choice from './Choice.svelte';
 	import { lastBackup, saveDamaged } from './files.ts';
+	import { instances } from './instance/instances.svelte.ts';
 	import { sizes, themes } from './looks.ts';
 	import { watchRoute } from './route.svelte.ts';
 
@@ -55,7 +56,7 @@
 		<Row title={t('settings.oldData')} sub={t('settings.oldDataText')} onclick={saveOld} />
 	{/if}
 	<Row title={t('place.privacy')} sub={t('settings.privacyText')} href="/settings/privacy" />
-	<Row title={t('place.instance')} sub={route.state && instanceState(route.state)} href="/settings/instance" />
+	<Row title={t('place.instance')} sub={instances.checking ? t('instance.checking') : route.state && instanceState(route.state)} href="/settings/instance" />
 
 	<h2>{t('settings.see')}</h2>
 	<Row title={t('place.following')} sub={follows.list.length > 0 ? t('count.follows', { count: follows.list.length }) : null} href="/settings/following" />

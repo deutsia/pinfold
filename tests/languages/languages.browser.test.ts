@@ -70,8 +70,12 @@ const PLACES: [name: string, path: string, then?: (p: Page) => Promise<unknown>,
 	['instance', '/settings/instance'],
 	['instance-down', '/settings/instance', async (p) => {
 		await p.evaluate(() => void (window.__pinfold.router.testCode = 'ROUTE_DOWN'));
-		await sw(p, 'Use an instance');
+		await press(p, 'Another instance');
+		await p.getByRole('textbox').fill('pics.example.org');
+		await press(p, 'Use this instance');
 	}],
+	['instance-ask', '/settings/instance', (p) => press(p, 'I2P instance')],
+	['instance-type', '/settings/instance', (p) => press(p, 'Another instance')],
 	['following', '/settings/following'],
 	['hidden', '/settings/hidden'],
 	['hidden-empty', '/settings/hidden', undefined, seed()],

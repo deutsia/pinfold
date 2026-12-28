@@ -24,6 +24,10 @@ export function shortHost(base: string): string {
 	return host.length <= 32 ? host : `${host.slice(0, 10)}…${host.slice(-10)}`;
 }
 
+/** The one that comes with Pinfold. Its address says nothing to a reader either. */
+export const I2P_INSTANCE = 'http://proxyrr4qmb46amdiufytunrs6joupqzedxgakcgddmbwbawjk7a.b32.i2p';
+export const nameOf = (base: string): string => (base === I2P_INSTANCE ? t('instance.i2pName') : shortHost(base));
+
 /** The address while an instance is on, or null. */
 export const instanceOf = (config: RouteConfig | null | undefined): string | null => (config?.mode === 'instance' ? config.base : null);
 
@@ -34,6 +38,6 @@ export const whyAsk = (reason: BlockReason): string => t(WHY_ASK[reason]);
 /** For the row in Settings. */
 export function instanceState({ config, blocked }: Pick<RouteState, 'config' | 'blocked'>): string {
 	const base = instanceOf(config);
-	if (base) return shortHost(base);
+	if (base) return nameOf(base);
 	return t(config || blocked === 'unset' ? 'instance.stateOff' : 'instance.stateChoice');
 }

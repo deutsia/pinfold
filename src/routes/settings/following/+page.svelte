@@ -66,12 +66,13 @@
 	function about(f: Follow): string {
 		if (!follows.isFollowed(f.key)) return t('follow.notNow');
 		const error = feed.failures.get(f.key);
+		if (error?.kind === 'not-on-route') return t('follow.paused');
 		if (error) return describe(error.kind).short;
 		if (f.kind === 'topic') return t('home.topic');
 		return f.kind === 'board' ? t('home.boardBy', { name: `@${f.board.username}` }) : t('home.person', { name: `@${f.person.username}` });
 	}
 	const artOf = (f: Follow) => (f.kind === 'topic' ? ART[f.topic.name.toLowerCase()] : undefined);
-	const problemOf = (f: Follow) => follows.isFollowed(f.key) && feed.failures.has(f.key);
+	const problemOf = (f: Follow) => follows.isFollowed(f.key) && feed.failures.has(f.key) && feed.failures.get(f.key)?.kind !== 'not-on-route';
 </script>
 
 {#snippet picture(f: Follow, art?: Drawing, pin?: Pin)}
