@@ -24,12 +24,18 @@
 		return () => clearTimeout(wait);
 	});
 	$effect(() => messages.check());
-	/** A text that would be cut, or break a word, takes the room beside it, and the buttons go below. */
+	/** A text that would be cut, or break a word, takes the room beside it, and the buttons go below. Then it is shown whole. */
 	function uncut(text: HTMLElement) {
 		text.style.overflowWrap = 'normal';
 		const broken = text.scrollWidth > text.clientWidth;
 		text.style.overflowWrap = '';
-		if (broken || text.scrollHeight > text.clientHeight + 1) text.parentElement!.style.flexBasis = '12rem';
+		if (!broken && text.scrollHeight <= text.clientHeight + 1) return;
+		const all = text.parentElement!;
+		all.style.flexBasis = '12rem';
+		for (const name of ['-webkit-line-clamp', 'line-clamp']) text.style.setProperty(name, 'none');
+		// The pictures can be left alone in a row above it.
+		const pins = all.previousElementSibling as HTMLElement | null;
+		if (pins && pins.offsetTop + pins.offsetHeight <= all.offsetTop) pins.style.marginTop = '12px';
 	}
 	$effect(() => {
 		if (overlay.depth > 0) untrack(messages.pass);

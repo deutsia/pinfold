@@ -9,7 +9,7 @@ import { ApiError } from '$lib/api/types.ts';
 import type { Collection, SaveResult } from '$lib/data/model.ts';
 import { codeOf, Device, Router, type NativeCode } from '$lib/native/index.ts';
 import {
-	downloadedOne, inFolder, nativeReason, nativeText, notSaved, offerUndo, sayDownloaded, toast, toPhone, untried, type Downloaded
+	downloadedOne, nativeReason, nativeText, notSaved, offerUndo, sayDownloaded, toast, toPhone, untried, type Downloaded
 } from '$lib/ui/index.ts';
 
 /** Called before each step. False stops the work there. */
@@ -125,11 +125,11 @@ export async function downloadAll(pins: Pin[], step: Step = () => true, again?: 
 	else if (HOPELESS.has(codeOf(reason) ?? 'IO')) {
 		const state = codeOf(reason) === 'ROUTE_DOWN' ? await Router.getRoute().catch(() => null) : null;
 		parts.push(nativeReason(reason, state?.config));
-	} else if (left.length > 0) parts.push(t('job.othersFailed'));
+	} else if (left.length > 0 && saved > 0) parts.push(t('job.othersFailed', { count: left.length }));
 	const retry = again && left.length > 0 && !stopped ? { label: t('all.tryAgain'), run: () => again(left), retry: true } : undefined;
 	const text = sentences(...parts);
-	const sub = saved > 0 ? inFolder(files) : undefined;
-	if (retry) toast(text, retry, { sub, pins: left, still: untried('download', left) });
+	// It shows what is missing, so a folder would seem to be about that.
+	if (retry) toast(text, retry, { pins: left, still: untried('download', left) });
 	else if (saved > 0) sayDownloaded(text, files, left.length === 0);
 	else toast(text);
 	return left;

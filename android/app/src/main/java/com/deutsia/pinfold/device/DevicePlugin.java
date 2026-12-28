@@ -179,7 +179,6 @@ public class DevicePlugin extends Plugin {
         work(call, () -> {
             Intent view = Gallery.view(getContext().getContentResolver(), Uri.parse(required(call, "uri")));
             onMain(call, () -> {
-                // In the same task, so that Back always leads to Pinfold.
                 getActivity().startActivity(view);
                 call.resolve();
             });

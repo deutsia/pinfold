@@ -207,11 +207,13 @@ test('downloads count what was really saved', async () => {
 		device.failWith = n === 3 ? 'BAD_CONTENT' : null;
 		return true;
 	}, () => {});
-	expect(last()).toMatchObject({ sub: 'In the folder Pictures/Pinfold', action: { label: 'Try again' } });
+	expect(last()).toMatchObject({ text: "Downloaded 3 of 4. The other one didn't load. It is still selected.", action: { label: 'Try again' } });
+	// It shows the one that failed, and that one is in no folder.
+	expect(last().sub).toBeUndefined();
 
 	device.failWith = 'BAD_CONTENT';
 	expect(await downloadAll(pins)).toHaveLength(4);
-	expect(last().text).toMatch(/^Nothing was downloaded\./);
+	expect(last().text).toBe('Nothing was downloaded.');
 	expect(last().sub ?? last().action).toBeUndefined();
 
 	device.calls.length = 0;

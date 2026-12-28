@@ -78,7 +78,7 @@
 <div class="head" bind:offsetHeight={head}>
 	<Header title={t('place.recent')} back />
 </div>
-<main data-screen="recent" style:--head="{head}px">
+<main data-screen="recent" style:--head="{head}px" style:--heading="3rem">
 	{#if days.length > 0}
 		<div class="tools">
 			<p class="type-small">{span}</p>

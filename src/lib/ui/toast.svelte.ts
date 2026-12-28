@@ -18,6 +18,8 @@ export interface Details {
 	pins?: Pin[];
 	/** Something new was done. An Undo from before would seem to be about this, so it does not come back. */
 	fresh?: boolean;
+	/** Something is still going on. It stays until `still` is false, and comes back after others. See working(). */
+	stays?: boolean;
 	/** Asked whenever something changes: false once it is not true any more, or new words when it is only partly true. */
 	still?: () => boolean | (Details & { text: string });
 }
@@ -29,7 +31,7 @@ const YOUNG_MS = 700;
 const FAR = 0.8;
 
 let current = $state.raw<Message | null>(null);
-/** Those that wait for an answer behind the current one: at most one to try again and one Undo. */
+/** Behind the current one: what waits for an answer, at most one to try again and one Undo, and then what is still going on. */
 let behind: Message[] = [];
 let timer: ReturnType<typeof setTimeout> | undefined;
 let nextId = 1;
@@ -52,6 +54,7 @@ function show(message: Message | null) {
 	overAt = null;
 	current = message;
 	since = performance.now();
+	if (message?.stays) return;
 	if (waits(message)) timer = setTimeout(() => (overAt = scrollY), 10_000);
 	else if (message) timer = setTimeout(messages.dismiss, message.action && message.sub ? 8_000 : 5_000);
 }
@@ -74,7 +77,7 @@ export const messages = {
 	},
 	/** The user went on to something else. What can be taken back can still be taken back for its time. */
 	pass() {
-		if (!current) return;
+		if (!current || current.stays) return;
 		if (waits(current) ? overAt !== null : performance.now() - since > YOUNG_MS) messages.dismiss();
 	},
 	scrolled() {
@@ -83,8 +86,8 @@ export const messages = {
 };
 
 /**
- * One message at a time, above the bottom bar. A short one stays 5 s, or 8 s with a second line and a button. One that waits for an answer stays at least 10 s,
- * and then until the user goes on. The result is its number.
+ * One message at a time, above the bottom bar. A short one stays 5 s, or 8 s with a second line and a button. One that
+ * waits for an answer stays at least 10 s, and then until the user goes on. The result is its number.
  */
 export function toast(text: string, action?: ToastAction, details: Details = {}): number {
 	if (!host?.isConnected) {
@@ -94,10 +97,22 @@ export function toast(text: string, action?: ToastAction, details: Details = {})
 		mount(Toast, { target: host });
 	}
 	const message: Message = { ...details, id: nextId++, text, action: action ?? null };
-	const waiting = [current, ...behind].filter((m) => m !== null && waits(m)) as Message[];
+	const before = [current, ...behind].filter((m) => m !== null);
+	const waiting = before.filter(waits);
 	if (details.fresh) behind = waiting.filter((m) => m.action?.retry);
-	else if (!waits(message)) behind = waiting;
+	else if (!waits(message)) behind = [...waiting];
 	else behind = action?.retry ? waiting.filter((m) => !m.action?.retry) : [];
+	behind.push(...before.filter((m) => m.stays));
 	show(message);
 	return message.id;
+}
+
+/** Says what is being done, for as long as it takes. Call the result when it is over, then say how it went. */
+export function working(text: string): () => void {
+	let busy = true;
+	toast(text, undefined, { stays: true, still: () => busy });
+	return () => {
+		busy = false;
+		messages.check();
+	};
 }

@@ -146,7 +146,10 @@ public class GalleryTest {
         assertEquals(Intent.ACTION_VIEW, view.getAction());
         assertEquals(uri, view.getData());
         assertEquals("image/jpeg", view.getType());
-        assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, view.getFlags());
+        // Never in Pinfold's own task: its card in recent apps would show the picture.
+        assertEquals(
+            Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK,
+            view.getFlags());
 
         for (String other : List.of("file:///sdcard/a.jpg", "https://media/1", "content://com.android.contacts/1", "content://media.evil/1", "x")) {
             assertEquals(other, "NOT_ALLOWED", refusal(Uri.parse(other)));

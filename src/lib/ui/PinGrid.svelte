@@ -46,7 +46,7 @@
 		/** Set while choosing several pictures. */
 		selected?: ReadonlySet<PinId> | null;
 		onselect?: (pin: Pin) => void;
-		/** Headings for the pictures, in list order. The counts add up to the whole list. They stay below --head. */
+		/** Headings for the pictures, in list order. The counts add up to the whole list. They stay below --head. Without groups, --heading can say how tall one is that stands there. */
 		groups?: Group[];
 		/** Name of the list for screen readers. */
 		label?: string;
@@ -230,7 +230,7 @@
 	});
 
 	$effect(() => {
-		void scale;
+		void [scale, language.code];
 		if (probe) headHeight = probe.offsetHeight;
 	});
 	$effect(() => {
@@ -337,7 +337,7 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="grid" bind:this={box} style:height="{items.length > 0 ? placed.height : 0}px" {onfocusin}>
+<div class="grid" bind:this={box} style:--heading={groups.length > 0 ? `${headHeight}px` : undefined} style:height="{items.length > 0 ? placed.height : 0}px" {onfocusin}>
 	{#if groups.length > 0}
 		<!-- All names are one line, so one of them says how tall each is before any is laid out. -->
 		<div class="name type-section probe" aria-hidden="true" bind:this={probe}>0</div>

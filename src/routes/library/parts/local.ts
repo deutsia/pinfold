@@ -25,8 +25,12 @@ export function looseIds(): Set<PinId> {
 	return new Set(library.pins.map((s) => s.pin.id).filter((id) => !inside.has(id)));
 }
 
-/** The months these pictures were saved in, in the same order. */
+/** So few are looked through faster without headings, which would leave half of the rows empty. */
+const FEW = 20;
+
+/** The months these pictures were saved in, in the same order. None for a few pictures. */
 export function monthsOf(pins: Pin[]): Group[] {
+	if (pins.length < FEW) return [];
 	const ranks = new Map(library.pins.map((s) => [s.pin.id, s.rank]));
 	return groupByMonth(pins.map((p) => savedAt(ranks.get(p.id) ?? 0)));
 }

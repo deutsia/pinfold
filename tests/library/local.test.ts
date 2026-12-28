@@ -4,8 +4,8 @@ import { loadData } from '../../src/lib/data/load.ts';
 import { loadLanguage, useLanguage } from '../../src/lib/i18n/index.svelte.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
 import { groupByDay, groupByMonth } from '../../src/routes/library/parts/days.ts';
-import { collectionHref, collectionId, freeName, nameProblem, pinCount, searchLibrary } from '../../src/routes/library/parts/local.ts';
-import { idOf, samplePin, seedOf } from './seed.ts';
+import { collectionHref, collectionId, freeName, monthsOf, nameProblem, pinCount, searchLibrary } from '../../src/routes/library/parts/local.ts';
+import { idOf, range, samplePin, seedOf } from './seed.ts';
 
 beforeAll(async () => {
 	(globalThis as { __pinfoldSeed?: unknown }).__pinfoldSeed = seedOf({
@@ -78,7 +78,7 @@ test('saved pictures are split into months, from either end, with one group for 
 	const at = (...d: [number, number, number, number?]) => new Date(...d).getTime();
 	const dates = [at(2026, 11, 31, 23), at(2026, 11, 1), at(2026, 10, 30, 23), at(2026, 1, 3), null, null];
 	const seen = (list: (number | null)[]) => groupByMonth(list).map((g) => [g.name, g.count]);
-	const months = [['December 2026', 2], ['November 2026', 1], ['February 2026', 1], ['Earlier', 2]];
+	const months = [['December 2026', 2], ['November 2026', 1], ['February 2026', 1], ['Date not known', 2]];
 	expect(seen(dates)).toEqual(months);
 	expect(seen(dates.toReversed())).toEqual(months.toReversed());
 	expect(seen([])).toEqual([]);
@@ -86,7 +86,7 @@ test('saved pictures are split into months, from either end, with one group for 
 	expect(seen([null, null])).toEqual([]);
 	// Older pictures from a backup, below those without a date.
 	const twice = groupByMonth([at(2026, 11, 1), null, at(2026, 4, 1), null]);
-	expect(twice.map((g) => g.name)).toEqual(['December 2026', 'Earlier', 'May 2026', 'Earlier']);
+	expect(twice.map((g) => g.name)).toEqual(['December 2026', 'Date not known', 'May 2026', 'Date not known']);
 	expect(new Set(twice.map((g) => g.key)).size).toBe(4);
 });
 
@@ -100,6 +100,15 @@ test('months of saved pictures follow the calendar of the language, and start wi
 	useLanguage(await loadLanguage('en', ['en-US']));
 	expect(persian.map((g) => g.count)).toEqual([2, 1]);
 	expect(spanish.name).toBe('Diciembre de 2026');
+});
+
+test('a few pictures have no months', () => {
+	expect(monthsOf(range(0, 19).map((n) => samplePin(n)))).toEqual([]);
+	fakes.reset();
+	const some = library.pins.map((s) => s.pin);
+	expect(some).toHaveLength(10);
+	expect(monthsOf(some)).toEqual([]);
+	expect(monthsOf([...some, ...some])).not.toEqual([]);
 });
 
 test('a rank is only a date where it can be one', () => {

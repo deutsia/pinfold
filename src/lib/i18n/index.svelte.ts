@@ -89,8 +89,26 @@ function kept<T>(kind: string, options: object, make: (locale: string) => T, loc
 
 export const number = (n: number, options: Intl.NumberFormatOptions = {}): string =>
 	kept('number', options, (l) => new Intl.NumberFormat(l, options)).format(n);
-export const date = (d: Date | number, options: Intl.DateTimeFormatOptions): string =>
-	kept('date', options, (l) => new Intl.DateTimeFormat(l, options)).format(d);
+/** Chromium has no dates in Burmese and would write "2026 M12". These are the words of Unicode, in its order. */
+const DATES: Partial<Record<string, { months: string[]; days: string[] }>> = {
+	my: {
+		months: ['ဇန်နဝါရီ', 'ဖေဖော်ဝါရီ', 'မတ်', 'ဧပြီ', 'မေ', 'ဇွန်', 'ဇူလိုင်', 'ဩဂုတ်', 'စက်တင်ဘာ', 'အောက်တိုဘာ', 'နိုဝင်ဘာ', 'ဒီဇင်ဘာ'],
+		days: ['တနင်္ဂနွေ', 'တနင်္လာ', 'အင်္ဂါ', 'ဗုဒ္ဓဟူး', 'ကြာသပတေး', 'သောကြာ', 'စနေ']
+	}
+};
+export interface DateParts { weekday?: 'long'; day?: 'numeric'; month: 'long'; year?: 'numeric' }
+export function date(d: Date | number, options: DateParts): string {
+	const words = DATES[primary(current.locale)];
+	if (!words || Intl.DateTimeFormat.supportedLocalesOf(current.locale).length > 0)
+		return kept('date', options, (l) => new Intl.DateTimeFormat(l, options)).format(d);
+	const at = new Date(d);
+	return [
+		options.year && number(at.getFullYear(), { useGrouping: false }),
+		words.months[at.getMonth()],
+		options.day && number(at.getDate()),
+		options.weekday && words.days[at.getDay()]
+	].filter(Boolean).join(' ');
+}
 /** "a, b and c" */
 export const list = (items: readonly string[], options: Intl.ListFormatOptions = {}): string =>
 	kept('list', options, (l) => new Intl.ListFormat(l, options)).format(items.map(isolated));

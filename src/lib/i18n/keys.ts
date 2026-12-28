@@ -400,7 +400,7 @@ export interface Places {
 	'job.savedNone': never;
 	'job.stills': 'count';
 	'job.stopped': never;
-	'job.othersFailed': never;
+	'job.othersFailed': 'count';
 	'job.tooMany': 'count' | 'limit';
 	'job.tooLarge': never;
 	'job.unreadable': never;

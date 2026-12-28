@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { join } from 'node:path';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { checkCatalog, checkTexts, checkUse, withoutNotes } from '../../scripts/texts.mjs';
 import { hardCoded } from '../../scripts/hard-coded.mjs';
 import { topicFrom, topicTitle, topicWords } from '../../src/lib/data/topics.ts';
@@ -57,6 +57,21 @@ describe('texts', () => {
 		useLanguage(await loadLanguage('tlh', ['tlh']));
 		expect([language.code, document.documentElement.lang, document.documentElement.dir]).toEqual(['en', 'en', 'ltr']);
 		expect(number(1234.5)).toBe('1,234.5');
+	});
+
+	test('dates have words also where the browser lacks the language', () => {
+		speak('my', {});
+		const day = new Date(2026, 11, 28, 12);
+		const all = () => [
+			date(day, { month: 'long', year: 'numeric' }), date(day, { day: 'numeric', month: 'long' }),
+			date(day, { weekday: 'long', day: 'numeric', month: 'long' }), date(day, { day: 'numeric', month: 'long', year: 'numeric' })
+		];
+		// Node knows Burmese, so it can tell what is right.
+		const right = all();
+		const lacks = vi.spyOn(Intl.DateTimeFormat, 'supportedLocalesOf').mockReturnValue([]);
+		expect(all()).toEqual(right);
+		expect(lacks).toHaveBeenCalled();
+		lacks.mockRestore();
 	});
 });
 

@@ -60,7 +60,10 @@ final class Gallery {
         } catch (FileNotFoundException e) {
             throw new DeviceException("GONE");
         }
-        return new Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        // In a task of its own: in Pinfold's, recent apps would show the picture on Pinfold's card, and open it past the app
+        // lock. Always a new one, so that Back leads to Pinfold also when the gallery is open already.
+        return new Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(
+            Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
     }
 
     private static String typeOf(ContentResolver resolver, Uri uri) throws DeviceException {

@@ -302,17 +302,26 @@ async function matches(ops: Op[], old: OldData): Promise<boolean> {
 	);
 }
 
-const markerOp = (at: number, verified: boolean): Op => ({ ns: 'meta', k: MARKER, v: JSON.stringify({ at, verified }) });
+interface Marker {
+	at: number;
+	verified: boolean;
+	/** The rank of the first moved picture. Not the time of the move when something was saved before it. */
+	top: number;
+}
+const markerOp = (marker: Marker): Op => ({ ns: 'meta', k: MARKER, v: JSON.stringify(marker) });
 
-function readMarker(text: string | undefined): { at: number; verified: boolean } | null {
+function readMarker(text: string | undefined): Marker | null {
 	if (text === undefined) return null;
 	try {
 		const m: unknown = JSON.parse(text);
-		if (isObject(m)) return { at: timeOf(m.at, Infinity), verified: m.verified !== false };
+		if (isObject(m)) {
+			const at = timeOf(m.at, Infinity);
+			return { at, verified: m.verified !== false, top: typeof m.top === 'number' ? m.top : at };
+		}
 	} catch {
 		// Any marker means the move happened.
 	}
-	return { at: Infinity, verified: true };
+	return { at: Infinity, verified: true, top: Infinity };
 }
 
 const damagedKeys = (keys: Iterable<string>) =>
@@ -329,7 +338,7 @@ async function run(): Promise<MigrationReport> {
 		const meta = new Map((await readAll('meta')).map((r) => [r.k, r.v]));
 		const marker = readMarker(meta.get(MARKER));
 		if (marker?.verified) {
-			movedOldPins(marker.at);
+			movedOldPins(marker.top);
 			removeOld(DELETED_AT_ONCE);
 			if (Date.now() - marker.at > KEEP_OLD_MS) removeOld(SAFETY_COPIES);
 			return { ...report, status: 'already', damaged: damagedKeys(meta.keys()), routeNeedsChoice: await routeBlocked() };
@@ -353,7 +362,9 @@ async function run(): Promise<MigrationReport> {
 
 		const present = await readRows();
 		const at = marker?.at ?? now;
-		const ops = [...rowsOf(old, present, now), markerOp(at, false)];
+		const rows = rowsOf(old, present, now);
+		const top = marker?.top ?? Math.max(...ordersIn(new Map(rows.filter((r) => r.ns === 'pin').map((r) => [r.k, r.v!]))), 0);
+		const ops = [...rows, markerOp({ at, verified: false, top })];
 		await Store.write({ ops });
 		if (!(await matches(ops, old).catch(() => false))) {
 			// If this fails as well, the unverified marker makes the next start fill in what is missing.
@@ -361,8 +372,8 @@ async function run(): Promise<MigrationReport> {
 			return { ...report, reason: 'error' };
 		}
 		report.status = 'done';
-		movedOldPins(at);
-		await Store.write({ ops: [markerOp(at, true)] })
+		movedOldPins(top);
+		await Store.write({ ops: [markerOp({ at, verified: true, top })] })
 			.then(() => removeOld(DELETED_AT_ONCE))
 			.catch(() => {});
 		await Promise.all([settingsTable, ...allTables].map((t) => (t.loaded ? t.reload() : null))).catch(() => {});

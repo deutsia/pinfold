@@ -493,7 +493,11 @@ test('a download says where it is and opens the file; what goes wrong then is to
 		open.run();
 		await waitFor(() => expect(messages.current?.text).toBe(text));
 		expect(messages.current?.sub).toBe(sub);
+		expect(messages.current?.action).toBeNull();
 	}
+	fakes.device.failWith = 'IO';
+	open.run();
+	await waitFor(() => expect(messages.current).toMatchObject({ text: "That didn't work. Try again.", action: { label: 'Open', offer: true } }));
 	fakes.device.failWith = null;
 
 	// Android 8 and 9 may not say where the file is in time.
@@ -502,16 +506,45 @@ test('a download says where it is and opens the file; what goes wrong then is to
 	expect(messages.current).toMatchObject({ text: 'Downloaded', sub: 'In the folder Pictures/Pinfold', action: null });
 });
 
-test('several pictures that failed in the middle go on from there, and the message names the folder', async () => {
+test('a slow download is there until it is done, also after other messages and on other screens', async () => {
+	vi.useFakeTimers();
+	const text = () => messages.current?.text;
+	try {
+		fakes.device.slowMs = 60_000;
+		void downloadPin(samplePin(1));
+		await vi.advanceTimersByTimeAsync(20_000);
+		messages.pass();
+		expect(text()).toBe('Downloading');
+		void downloadPin(samplePin(2));
+		toast('Copied');
+		await vi.advanceTimersByTimeAsync(5100);
+		expect(text()).toBe('Downloading');
+		await vi.advanceTimersByTimeAsync(35_000);
+		expect(text()).toBe('Downloaded');
+		// The second one goes on.
+		await vi.advanceTimersByTimeAsync(9000);
+		expect(text()).toBe('Downloading');
+		await vi.advanceTimersByTimeAsync(11_000);
+		expect(text()).toBe('Downloaded');
+		await vi.advanceTimersByTimeAsync(9000);
+		expect(text()).toBeUndefined();
+	} finally {
+		fakes.device.slowMs = 0;
+		vi.useRealTimers();
+	}
+});
+
+test('several pictures that failed in the middle go on from there, and the message names the one that failed', async () => {
 	const pin = samplePin(1);
 	const three = { ...pin, slides: [pin.image, pin.image, pin.image] };
 	const save = Device.saveMedia.bind(Device);
 	let calls = 0;
 	vi.spyOn(Device, 'saveMedia').mockImplementation((o) => (++calls === 3 ? Promise.reject(Object.assign(new Error(), { code: 'OFFLINE' })) : save(o)));
 	await downloadEach(three);
-	expect(messages.current).toMatchObject({ text: 'Downloaded 2 of 3. No connection.', sub: 'In the folder Pictures/Pinfold', action: { label: 'Try again' } });
+	expect(messages.current).toMatchObject({ text: 'Downloaded 2 of 3. No connection.', sub: pin.title, action: { label: 'Try again' } });
 	messages.current!.action!.run();
 	await waitFor(() => expect(messages.current?.text).toBe('Downloaded all 3.'));
+	expect(messages.current?.sub).toBe('In the folder Pictures/Pinfold');
 	expect(calls).toBe(4);
 });
 

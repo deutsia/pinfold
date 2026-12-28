@@ -22,13 +22,13 @@ const nothingToUndo = async () => OK;
 const FIRST_SAVE = Date.UTC(2026, 0, 1);
 /** More time than the ranks of the largest library of version 0.1 take up. */
 const MOVED_SPAN = 60_000;
-let movedAt = 0;
-/** Version 0.1 kept no dates. Its pictures got the ranks right before the moment they were moved, a millisecond apart. */
-export const movedOldPins = (at: number) => void (movedAt = at);
+let movedTop = 0;
+/** Version 0.1 kept no dates. Its pictures got the ranks from this one down, a millisecond apart. */
+export const movedOldPins = (top: number) => void (movedTop = top);
 
 /** When a picture with this rank was saved, or null where nobody knows. */
 export function savedAt(rank: number): number | null {
-	if (rank < FIRST_SAVE || (rank <= movedAt && rank > movedAt - MOVED_SPAN)) return null;
+	if (rank < FIRST_SAVE || (rank <= movedTop && rank > movedTop - MOVED_SPAN)) return null;
 	// The pictures of a board get ranks a few seconds ahead, and a wrong clock can be years ahead.
 	return Math.min(rank, Date.now());
 }

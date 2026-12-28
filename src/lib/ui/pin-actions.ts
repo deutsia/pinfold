@@ -11,7 +11,7 @@ import { describe } from './failure.ts';
 import { haptic } from './haptic.ts';
 import { chooseCollection } from './picker.svelte.ts';
 import { pinTitle } from './pin-info.ts';
-import { toast } from './toast.svelte.ts';
+import { toast, working, type ToastAction } from './toast.svelte.ts';
 import { offerUndo } from './undo.ts';
 import { SvelteMap } from 'svelte/reactivity';
 
@@ -148,12 +148,14 @@ export function inFolder(files: Downloaded[]): string {
 	return second ? t('pin.inFolders', { first, second }) : t('pin.inFolder', { folder: first });
 }
 
+const opening = (label: string, file: Downloaded, uri: string): ToastAction => ({ label, run: () => openDownloaded(file, uri), offer: true });
+
 async function openDownloaded(file: Downloaded, uri: string): Promise<void> {
 	try {
 		await Device.openMedia({ uri });
 	} catch (e) {
 		if (codeOf(e) === 'GONE') toast(t('pin.fileGone'));
-		else toast(nativeReason(e), undefined, { sub: inFolder([file]) });
+		else toast(nativeReason(e), NO_USE.has(codeOf(e) ?? '') ? undefined : opening(t('all.open'), file, uri), { sub: inFolder([file]) });
 	}
 }
 
@@ -162,8 +164,7 @@ export function sayDownloaded(text: string, files: Downloaded[], fresh = true): 
 	const last = files[files.length - 1];
 	const { uri } = last;
 	const label = t(files.length > 1 ? 'pin.openLast' : 'all.open');
-	const open = uri ? { label, run: () => openDownloaded(last, uri), offer: true } : undefined;
-	toast(text, open, { sub: inFolder(files), fresh });
+	toast(text, uri ? opening(label, last, uri) : undefined, { sub: inFolder(files), fresh });
 }
 
 /** For one that is on the phone. */
@@ -176,23 +177,25 @@ export const downloadLabel = (pin: Pin) => t(videoFiles(pin.video).length > 0 ? 
 const NO_USE = new Set(['NO_APP', 'NOT_SUPPORTED', 'NOT_ON_ROUTE', 'TOO_LARGE']);
 
 /** Says what did not work with which picture, and why. */
-async function failed(what: string, pin: Pin, e: unknown, kind: Try, again: () => unknown, sub = pinTitle(pin)) {
+async function failed(what: string, pin: Pin, e: unknown, kind: Try, again: () => unknown) {
 	const still = untried(kind, [pin]);
 	const code = codeOf(e);
 	const state = code === 'ROUTE_DOWN' ? await Router.getRoute().catch(() => null) : null;
 	const reason = code === 'TIMEOUT' ? t('fail.slow') : nativeReason(e, state?.config);
 	const retry = NO_USE.has(code ?? '') ? undefined : { label: t('all.tryAgain'), run: again, retry: true };
 	// The button says "Try again" already.
-	toast(retry && reason === t('fail.other') ? what : sentences(what, reason), retry, { sub, pins: [pin], still });
+	toast(retry && reason === t('fail.other') ? what : sentences(what, reason), retry, { sub: pinTitle(pin), pins: [pin], still });
 }
 
 export async function downloadPin(pin: Pin): Promise<boolean> {
-	toast(t('pin.downloading'));
+	const over = working(t('pin.downloading'));
 	try {
 		const file = await toPhone(pin);
+		over();
 		sayDownloaded(downloadedOne(file), [file]);
 		return true;
 	} catch (e) {
+		over();
 		await failed(t('pin.notDownloaded'), pin, e, 'download', () => downloadPin(pin));
 		return false;
 	}
@@ -203,13 +206,15 @@ export async function downloadEach(pin: Pin, files: Downloaded[] = []): Promise<
 	trying('download-all', pin);
 	const total = picturesOf(pin).length;
 	for (let i = files.length; i < total; i++) {
-		toast(t('pin.downloadingOf', { number: i + 1, total }));
+		const over = working(t('pin.downloadingOf', { number: i + 1, total }));
 		try {
 			const file = await Device.saveMedia({ urls: pictureUrls(onlyPicture(pin, i)), type: 'image' });
+			over();
 			files = [...files, { ...file, still: false }];
 		} catch (e) {
+			over();
 			const what = i > 0 ? t('pin.downloadedSome', { done: i, total }) : t('pin.notDownloaded');
-			return failed(what, onlyPicture(pin, i), e, 'download-all', () => downloadEach(pin, files), i > 0 ? inFolder(files) : undefined);
+			return failed(what, onlyPicture(pin, i), e, 'download-all', () => downloadEach(pin, files));
 		}
 	}
 	sayDownloaded(t('pin.downloadDoneAll', { count: total }), files);

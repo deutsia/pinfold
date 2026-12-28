@@ -144,7 +144,7 @@ test('downloads report failures truthfully and leave the failed pins selected', 
 	for (const n of [0, 1, 2]) await page.getByRole('checkbox').nth(n).click();
 	await page.evaluate(() => (window.__pinfold.device.failWith = 'BAD_CONTENT'));
 	await button(page, 'Download selected pictures').click();
-	await message(page).getByText("Nothing was downloaded. The others didn't load.", { exact: false }).waitFor();
+	await message(page).getByText('Nothing was downloaded.', { exact: true }).waitFor();
 	await page.getByRole('heading', { name: '3 selected' }).waitFor();
 	await page.evaluate(() => (window.__pinfold.device.failWith = null));
 	await button(page, 'Download selected pictures').click();
@@ -375,7 +375,7 @@ test('all saved has months, in both orders, for thousands of pictures, and going
 	await page.getByRole('heading', { name: 'November 2026' }).waitFor();
 	const newest = await names();
 	expect(newest.slice(0, 2)).toEqual(['November 2026', 'October 2026']);
-	expect(newest.at(-1)).toBe('Earlier');
+	expect(newest.at(-1)).toBe('Date not known');
 	expect(newest).toHaveLength(10);
 	expect(await page.locator('main li').count()).toBeLessThanOrEqual(41);
 
@@ -430,6 +430,33 @@ test('unsaving a whole month takes its heading along, moves nothing on the scree
 	await button(page, 'Select').click();
 	await button(page, 'Select all').click();
 	await page.getByRole('heading', { name: '63 selected' }).waitFor();
+	await close();
+});
+
+test('a month never hides what the keyboard is on, and keeps its room when the language changes', async () => {
+	const { page, close } = await open('/library/all', years, { textScale: 2 });
+	await page.locator('main li').first().waitFor();
+	await page.evaluate(() => scrollTo(0, 2500));
+	await page.waitForTimeout(250);
+	await page.locator('main li a').evaluateAll((all) => (all.find((a) => a.getBoundingClientRect().top > 150) as HTMLElement).focus({ preventScroll: true }));
+	for (let i = 0; i < 16; i++) {
+		await page.keyboard.press('Shift+Tab');
+		await page.waitForTimeout(60);
+		const [top, covered] = await page.evaluate(() => {
+			const under = [...document.querySelectorAll('main section h2')].map((h) => h.getBoundingClientRect()).filter((r) => r.top < 200 && r.bottom > 0);
+			return [document.activeElement!.getBoundingClientRect().top, Math.max(...under.map((r) => r.bottom))];
+		});
+		expect(top).toBeGreaterThanOrEqual(covered - 1);
+	}
+	await page.evaluate(() => scrollTo(0, 0));
+	await page.evaluate(() => window.__pinfold.device.setLanguage('my'));
+	const room = () =>
+		page.locator('main section').first().evaluate((s) => {
+			const top = (e: Element) => e.getBoundingClientRect().top;
+			return top(s.querySelector('li')!) - s.querySelector('h2')!.getBoundingClientRect().bottom;
+		});
+	await page.locator('main section h2').getByText('နိုဝင်ဘာ').waitFor();
+	await expect.poll(room).toBeGreaterThanOrEqual(-1);
 	await close();
 });
 

@@ -124,6 +124,12 @@
 		color: #fff;
 		font-variant-numeric: tabular-nums;
 	}
+	/* With a keyboard the page scrolls only as far as it must. What stays at the top and bottom then covers none of these. */
+	.cover,
+	.actions {
+		scroll-margin-block: calc(var(--head, calc(64px + var(--safe-top))) + var(--heading, 0px))
+			max(var(--message-floor, var(--bar-height)), var(--safe-bottom));
+	}
 	.cover {
 		position: absolute;
 		inset: 0;

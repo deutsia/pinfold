@@ -395,6 +395,31 @@ test('safety copies go after 14 days, or at once with "Erase everything"', async
 
 beforeEach(() => vi.restoreAllMocks());
 
+test('pictures of version 0.1 have no date either when the move worked only an hour after something was saved', async () => {
+	vi.useFakeTimers({ toFake: ['Date'] });
+	try {
+		vi.setSystemTime(Date.UTC(2026, 11, 28, 12));
+		oldStorage({ favorites: [1, 2, 3].map((n) => oldPin(n)) });
+		const app = await boot(UNSET);
+		app.fakes.store.failWrites = 'STORAGE_FULL';
+		expect((await app.migrate.migrate()).status).toBe('failed');
+		app.fakes.store.failWrites = null;
+		await app.loadData();
+		await app.library.save(pin(50));
+		vi.setSystemTime(Date.UTC(2026, 11, 28, 13));
+		expect((await app.migrate.migrate()).status).toBe('done');
+		const dates = (a: App) => a.library.pins.map((s) => a.savedAt(s.rank));
+		const right = [Date.UTC(2026, 11, 28, 12), null, null, null];
+		expect(dates(app)).toEqual(right);
+		const next = await boot({ store: app.saved() });
+		await next.migrate.migrate();
+		await next.loadData();
+		expect(dates(next)).toEqual(right);
+	} finally {
+		vi.useRealTimers();
+	}
+});
+
 test('pictures of version 0.1 have no date, also after the next start, and later ones do', async () => {
 	const { app } = await upgrade({ favorites: [1, 2, 3].map((n) => oldPin(n)) });
 	const dates = (a: App) => a.library.pins.map((s) => a.savedAt(s.rank));

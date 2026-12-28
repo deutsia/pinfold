@@ -209,6 +209,26 @@ test('a long message is shown whole, with its buttons below', async () => {
 	await close();
 });
 
+test('with large text a message is still shown whole', async () => {
+	const kitchen = SCREENS.find((s) => s.name === 'collection')!;
+	for (const language of ['fr', 'ja', 'my']) {
+		const { page, close } = await kitchen.open(app, 'light', 2);
+		await press(page, 'Select');
+		await page.getByRole('checkbox').first().click();
+		const download = await page.getByRole('button', { name: 'Download selected pictures' }).elementHandle();
+		await page.evaluate((l) => {
+			window.__pinfold.device.setLanguage(l);
+			window.__pinfold.device.failWith = 'PERMISSION_DENIED';
+		}, language);
+		await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe(language);
+		await download!.click();
+		const text = page.locator('.toast p bdi').first();
+		await text.waitFor();
+		expect(await text.evaluate((e) => e.scrollHeight - e.clientHeight), language).toBeLessThanOrEqual(1);
+		await close();
+	}
+});
+
 test('starts in the language of the phone, and in English when there is no other', async () => {
 	for (const [locale, lang, dir] of [['ar-XB', 'ar-XB', 'rtl'], ['de-DE', 'de', 'ltr'], ['fa-IR', 'fa', 'rtl'], ['nl-NL', 'en', 'ltr']]) {
 		const { page, problems, close } = await app.open('/settings', { locale });
