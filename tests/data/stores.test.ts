@@ -26,10 +26,23 @@ test('history session stays in memory', async () => {
 	await app.history.add(pin(2));
 	await app.history.add(pin(1));
 	expect(viewed()).toEqual(['1001', '1002']);
-	await app.history.remove('1002');
+	const { undo } = await app.history.remove('1002');
 	expect(viewed()).toEqual(['1001']);
+	await undo();
+	expect(viewed()).toEqual(['1001', '1002']);
+	await app.history.remove('1002');
 	expect(app.saved()).toEqual(before);
 	expect(viewed(await app.restart())).toEqual([]);
+});
+
+test('Undo brings nothing back into a history that was turned off', async () => {
+	await app.history.setMode('keep');
+	await app.history.add(pin(1));
+	const { undo } = await app.history.remove('1001');
+	await app.history.setMode('off');
+	await undo();
+	expect(viewed()).toEqual([]);
+	expect(disk('history')).toEqual([]);
 });
 
 test('history keep survives a restart and leaves the disk when it is turned off', async () => {

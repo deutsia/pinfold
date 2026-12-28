@@ -12,7 +12,13 @@ export interface Screen {
 	scroll: number;
 }
 /** Where a move ends: the stack of `place` keeps `depth` screens and the last of them is shown. */
-export interface Step { place: Place; depth: number; screen: Screen }
+export interface Step {
+	place: Place;
+	depth: number;
+	screen: Screen;
+	/** The screens below it, when they are not in the stack any more. */
+	below?: Screen[];
+}
 
 export const ROOTS: Record<Place, string> = { home: '/', search: '/search', library: '/library' };
 const PLACES = Object.keys(ROOTS) as Place[];
@@ -30,7 +36,10 @@ export function placeOf(url: string): Place {
 
 /** Screens that show the bar at the bottom. */
 export const hasBar = (path: string) =>
-	rootOf(path) !== null || path === '/search/results' || /^\/(?:board|person)\//.test(path);
+	rootOf(path) !== null || path === '/search/results' || /^\/(?:board|person|pin|library)\//.test(path);
+
+/** Screens a picture, a board or a person is opened from: first screens, results and what is in the library. */
+const isList = (url: string) => rootOf(url) !== null || /^\/(?:search\/results$|library\/)/.test(pathOf(url));
 
 let count = 0;
 const screen = (url: string, slot: string | null): Screen => ({ id: `screen-${++count}`, url, slot, state: {}, scroll: 0 });
@@ -39,6 +48,9 @@ export class Trail {
 	#active = $state<Place>('home');
 	#stacks = $state.raw<Record<Place, Screen[]>>({ home: [], search: [], library: [] });
 	#planned: Step | null = null;
+	/** What the last tap on the active place left, for as long as nothing else was done. */
+	#left = $state.raw<Screen[]>([]);
+	#leaving: Screen[] = [];
 
 	constructor(url: string, slot: string) {
 		this.#active = placeOf(url);
@@ -59,7 +71,7 @@ export class Trail {
 	}
 	/** False on the first screen of Home, where Back leaves the app. */
 	get canGoBack() {
-		return this.depth > 1 || this.#active !== 'home';
+		return this.depth > 1 || this.#left.length > 0 || this.#active !== 'home';
 	}
 
 	/** The last screen of a place, or its first one. */
@@ -69,8 +81,31 @@ export class Trail {
 	at(place: Place, depth: number): Step {
 		return { place, depth, screen: this.#stacks[place][depth - 1] ?? screen(ROOTS[place], null) };
 	}
-	/** Back goes down the stack of this place, then to where Home was left. */
+	/** Where a tap on the active place leads: to the list everything here was opened from, then to the first screen. */
+	get list(): Step {
+		const at = this.#stacks[this.#active].findLastIndex((s) => isList(s.url)) + 1;
+		return this.at(this.#active, at > 0 && at < this.depth ? at : 1);
+	}
+	/** The screens above that one. */
+	above(step: Step): Screen[] {
+		return this.#stacks[step.place].slice(step.depth);
+	}
+	/** What the next arrival leaves, so that Back can return to it, once. */
+	leave(screens: Screen[]) {
+		this.#leaving = screens;
+	}
+	/** Somewhere else now: what the move before this one left is out of reach. */
+	#settle(slot: string) {
+		this.#left = this.#leaving.map((s) => (s.slot === slot ? { ...s, slot: null } : s));
+		this.#leaving = [];
+	}
+
+	/** Back takes a tap on the active place back. Otherwise it goes down the stack, then to where Home was left. */
 	get before(): Step | null {
+		if (this.#left.length > 0) {
+			const all = [...this.#stacks[this.#active], ...this.#left];
+			return { place: this.#active, depth: all.length, screen: all[all.length - 1], below: all.slice(0, -1) };
+		}
 		if (this.depth > 1) return this.at(this.#active, this.depth - 1);
 		return this.#active === 'home' ? null : this.last('home');
 	}
@@ -107,6 +142,10 @@ export class Trail {
 	/** The browser went to a slot that exists already. */
 	returned(url: string, slot: string) {
 		this.#planned = null;
+		const left = this.#left;
+		this.#settle(slot);
+		const at = left.findIndex((s) => s.slot === slot);
+		if (at >= 0) return this.#put(this.#active, [...this.#stacks[this.#active], ...left.slice(0, at + 1)]);
 		for (const place of [this.#active, ...PLACES]) {
 			const at = this.#stacks[place].findIndex((s) => s.slot === slot);
 			if (at < 0) continue;
@@ -120,9 +159,10 @@ export class Trail {
 	#arrived(url: string, slot: string): boolean {
 		const step = this.#planned;
 		this.#planned = null;
+		this.#settle(slot);
 		if (!step || step.screen.url !== url) return false;
 		this.#free(slot);
-		this.#put(step.place, [...this.#stacks[step.place].slice(0, step.depth - 1), { ...step.screen, slot }]);
+		this.#put(step.place, [...(step.below ?? this.#stacks[step.place].slice(0, step.depth - 1)), { ...step.screen, slot }]);
 		this.#active = step.place;
 		return true;
 	}

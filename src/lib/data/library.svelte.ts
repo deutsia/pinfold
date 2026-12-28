@@ -92,30 +92,27 @@ export const library: Library = {
 			return changes;
 		}),
 
-	remove(id) {
-		const gone = new Set([id]);
-		let pin: Entry<Pin> | undefined;
+	remove(ids) {
+		const gone = new Set(ids);
+		let pins: Entry<Pin>[] = [];
 		let members: Collection[] = [];
 		return undoable(
 			() => {
-				pin = pinTable.get(id);
-				members = collectionTable.entries.map((e) => e.value).filter((c) => c.pinIds.includes(id));
+				pins = pinTable.entries.filter((e) => gone.has(e.key));
+				members = collectionTable.entries.map((e) => e.value).filter((c) => c.pinIds.some((id) => gone.has(id)));
+				const changed = new Set(members.map((c) => c.id));
 				const left = collectionTable.entries.map((e) =>
-					e.value.pinIds.includes(id)
-						? { ...e, value: { ...e.value, pinIds: without(e.value.pinIds, gone), updatedAt: Date.now() } }
-						: e
+					changed.has(e.key) ? { ...e, value: { ...e.value, pinIds: without(e.value.pinIds, gone), updatedAt: Date.now() } } : e
 				);
-				return [pinTable.change(pinTable.entries.filter((e) => e.key !== id)), collectionTable.change(left)];
+				return [pinTable.change(pinTable.entries.filter((e) => !gone.has(e.key))), collectionTable.change(left)];
 			},
 			() => {
-				if (!pin) return [];
 				const back = collectionTable.entries.map((e) => {
 					const before = members.find((c) => c.id === e.key);
-					if (!before || e.value.pinIds.includes(id)) return e;
-					return { ...e, value: { ...e.value, pinIds: putBack(e.value.pinIds, before.pinIds, gone) } };
+					return before ? { ...e, value: { ...e.value, pinIds: putBack(e.value.pinIds, before.pinIds, gone) } } : e;
 				});
-				const restored = pinTable.get(id) ? pinTable.entries : [...pinTable.entries, pin];
-				return [pinTable.change(restored), collectionTable.change(back)];
+				const missing = pins.filter((e) => !pinTable.get(e.key));
+				return [pinTable.change([...pinTable.entries, ...missing]), collectionTable.change(back)];
 			}
 		);
 	},

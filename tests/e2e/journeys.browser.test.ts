@@ -3,7 +3,7 @@ import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import type { FakeSeed } from '../../src/lib/native/fake/control.ts';
 import type { Ns, Op } from '../../src/lib/native/store.ts';
-import { startHarness, type Harness } from '../harness/browser.ts';
+import { settled, startHarness, type Harness } from '../harness/browser.ts';
 
 let app: Harness;
 beforeAll(async () => {
@@ -47,11 +47,11 @@ test('from the first start to a collection, and all of it is there the next time
 	await pins(page).first().click();
 	await arrive(page, /^\/pin\//);
 	const pin = path(page).split('/')[2];
+	await settled(page);
 	await button(page, 'Save').click();
 	await button(page, 'Saved. Add to collection').click();
-	await button(page, 'New collection').click();
 	await page.getByLabel('Name of the collection').fill('Shelf ideas');
-	await button(page, 'Create and save').click();
+	await button(page, 'Create and add').click();
 	await page.getByRole('dialog').waitFor({ state: 'detached' });
 
 	// One pin leads to the next, and Back finds each of them again.
@@ -59,7 +59,7 @@ test('from the first start to a collection, and all of it is there the next time
 	await expect.poll(() => path(page)).not.toBe(`/pin/${pin}`);
 	await back(page);
 	await arrive(page, `/pin/${pin}`);
-	await button(page, 'Saved. Add to collection').waitFor();
+	await button(page, 'Saved in Shelf ideas. Change').waitFor();
 	await back(page);
 	await arrive(page, '/');
 

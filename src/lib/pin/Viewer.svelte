@@ -9,7 +9,7 @@
 	import { Device } from '../native/index.ts';
 	import { DEFAULT_RATIO } from '../list/layout.ts';
 	import {
-		chooseCollection, downloadLabel, downloadPin, IconButton, openLayer, pinName, pinSize, savePin, sharePin
+		chooseCollection, downloadLabel, downloadPin, IconButton, openLayer, pinName, pinSize, savedLabel, savePin, sharePin, WordButton
 	} from '../ui/index.ts';
 	import { hero } from '../ui/hero.svelte.ts';
 	import Layers from './Layers.svelte';
@@ -57,6 +57,7 @@
 
 	let layer: HTMLElement;
 	let table: HTMLElement;
+	let buttons: HTMLElement;
 	let controls = $state(true);
 	let hideTimer: ReturnType<typeof setTimeout> | undefined;
 	let states = $state.raw<Record<number, 'loading' | 'ready' | 'failed'>>({});
@@ -93,8 +94,7 @@
 		end = openLayer(layer, () => onclose(zoom.at));
 		const root = document.documentElement;
 		// Messages sit above the buttons at the bottom.
-		const bar = root.style.getPropertyValue('--bar-height');
-		root.style.setProperty('--bar-height', 'calc(72px + var(--safe-bottom))');
+		root.style.setProperty('--message-floor', `${buttons.offsetHeight + 12}px`);
 		if (Capacitor.isNativePlatform()) void SystemBars.hide().catch(() => {});
 		void Device.setGround({ black: true }).catch(() => {});
 		hideTimer = setTimeout(() => (controls = false), SHOW_MS);
@@ -113,8 +113,7 @@
 			if (left) return;
 			left = true;
 			leave();
-			if (bar) root.style.setProperty('--bar-height', bar);
-			else root.style.removeProperty('--bar-height');
+			root.style.removeProperty('--message-floor');
 			if (Capacitor.isNativePlatform()) void SystemBars.show().catch(() => {});
 			void Device.setGround({ black: false }).catch(() => {});
 		};
@@ -232,20 +231,22 @@
 			</div>
 		</div>
 		{#if note}<p class="note type-small" role="status">{note}</p>{/if}
-		<div class="bottom">
-			{#if sets.length > 1}
+		{#if sets.length > 1}
+			<div class="bottom">
 				<span class="turn"><IconButton name="next" label={t('pin.previous')} over disabled={zoom.at === 0} onclick={() => zoom.go(-1)} /></span>
 				<IconButton name="next" label={t('pin.next')} over disabled={zoom.at === sets.length - 1} onclick={() => zoom.go(1)} />
-				<span class="push"></span>
-			{/if}
-			<IconButton
-				name={saved ? 'saved' : 'save'}
-				label={t(saved ? 'pin.savedAdd' : 'pin.save')}
-				over
+			</div>
+		{/if}
+		<div class="bottom" bind:this={buttons}>
+			<WordButton
+				kind="over"
+				icon={saved ? 'saved' : 'save'}
+				word={t(saved ? 'pin.saved' : 'pin.save')}
+				label={saved ? savedLabel(pin) : undefined}
 				onclick={() => (saved ? chooseCollection(pin) : void savePin(pin))}
 			/>
-			<IconButton name="download" label={downloadLabel(current)} over onclick={() => void downloadPin(current)} />
-			<IconButton name="share" label={t('pin.share')} over onclick={() => void sharePin(current)} />
+			<WordButton kind="over" icon="download" word={t('pin.download')} label={downloadLabel(current)} onclick={() => void downloadPin(current)} />
+			<WordButton kind="over" icon="share" word={t('pin.share')} onclick={() => void sharePin(current)} />
 		</div>
 	</div>
 </div>
@@ -323,10 +324,9 @@
 		margin-bottom: auto;
 	}
 	.bottom {
+		flex-wrap: wrap;
 		justify-content: center;
-	}
-	.push {
-		flex: 1;
+		margin-top: 8px;
 	}
 	.turn {
 		transform: rotate(180deg);

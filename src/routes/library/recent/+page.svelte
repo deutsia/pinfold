@@ -16,7 +16,7 @@
 	import { history as viewed } from '$lib/data/history.svelte.ts';
 	import { HISTORY_LIMIT } from '$lib/data/tables.svelte.ts';
 	import { settings } from '$lib/data/settings.svelte.ts';
-	import { Button, Confirm, Header, IconButton, notSaved, PinActions, Row, State, toast } from '$lib/ui/index.ts';
+	import { Button, Confirm, Header, IconButton, notSaved, offerUndo, PinActions, Row, State, toast } from '$lib/ui/index.ts';
 	import DayGrid from '../parts/DayGrid.svelte';
 	import { groupByDay } from '../parts/days.ts';
 
@@ -62,8 +62,9 @@
 	}
 	async function forget(pin: Pin) {
 		menuPin = null;
-		const r = await viewed.remove(pin.id);
-		toast(t(r.ok ? 'recent.removed' : 'fail.notRemoved'));
+		const { result, undo } = await viewed.remove(pin.id);
+		if (!result.ok) return toast(t('fail.notRemoved'));
+		offerUndo('forget', [pin], (p) => p.id, undo, (all) => ({ text: t('recent.removed', { count: all.length }), pins: all }));
 	}
 	async function clear() {
 		const r = await viewed.clear();

@@ -90,11 +90,11 @@ test('removing from a collection by the menu keeps the pin, and undo puts it bac
 	await close();
 });
 
-test('selecting: back ends it, all can be chosen, removal asks first and can be undone', async () => {
+test('selecting: back ends it, all can be chosen, unsaving all asks first, and it can be undone', async () => {
 	const { page, problems, close } = await open('/library/all', { ...mockLibrary, pins: 60, collections: [['Kitchen', range(0, 20)]] });
 	await button(page, 'Select').click();
 	await page.getByRole('heading', { name: 'Select pictures' }).waitFor();
-	expect(await button(page, 'Remove selected pictures').isDisabled()).toBe(true);
+	expect(await button(page, 'Unsave selected pictures').isDisabled()).toBe(true);
 	await page.getByRole('checkbox').nth(1).click();
 	await page.getByRole('heading', { name: '1 selected' }).waitFor();
 	await button(page, 'Go back').click();
@@ -104,15 +104,14 @@ test('selecting: back ends it, all can be chosen, removal asks first and can be 
 	await button(page, 'Select').click();
 	await button(page, 'Select all').click();
 	await page.getByRole('heading', { name: '60 selected' }).waitFor();
-	await page.getByRole('checkbox').nth(0).click();
-	await button(page, 'Remove selected pictures').click();
+	await button(page, 'Unsave selected pictures').click();
 	await button(page, 'Cancel').click();
 	await closed(page);
 	expect(await stored(page, 'pin')).toHaveLength(60);
 	const before = await page.evaluate(() => window.__pinfold.store.dump());
-	await button(page, 'Remove selected pictures').click();
-	await button(page, 'Remove 59 pictures').click();
-	await message(page).getByText('Removed 59 pictures from Library').waitFor();
+	await page.getByRole('checkbox').nth(0).click();
+	await button(page, 'Unsave selected pictures').click();
+	await message(page).getByText('Unsaved 59 pictures, also from Kitchen').waitFor();
 	expect(await stored(page, 'pin')).toEqual([idOf(0)]);
 	expect(await members(page, collectionKey(0))).toEqual([idOf(0)]);
 	await button(page, 'Undo').click();
@@ -122,14 +121,13 @@ test('selecting: back ends it, all can be chosen, removal asks first and can be 
 	expect(await members(page, collectionKey(0))).toEqual(range(0, 20).map(idOf));
 
 	// The message from before does not cover the question that comes after it.
-	for (const n of [2, 1]) {
-		await button(page, 'Select').click();
-		for (let i = 0; i < n; i++) await page.getByRole('checkbox').nth(i).click();
-		await button(page, 'Remove selected pictures').click();
-		await button(page, n === 2 ? 'Remove 2 pictures' : 'Cancel').waitFor();
-		if (n === 2) await button(page, 'Remove 2 pictures').click();
-		await message(page).getByText('Removed 2 pictures from Library').waitFor();
-	}
+	await button(page, 'Select').click();
+	for (const n of [0, 1]) await page.getByRole('checkbox').nth(n).click();
+	await button(page, 'Unsave selected pictures').click();
+	await message(page).getByText('Unsaved 2 pictures').waitFor();
+	await button(page, 'Select').click();
+	await button(page, 'Select all').click();
+	await button(page, 'Unsave selected pictures').click();
 	await page.waitForTimeout(400);
 	const cancel = (await button(page, 'Cancel').boundingBox())!;
 	expect(cancel.y + cancel.height).toBeLessThanOrEqual((await page.locator('.toast').boundingBox())!.y);

@@ -178,10 +178,11 @@ test('turning the phone keeps the first picture on the screen', async () => {
 	await close();
 });
 
-test('holding a tile opens the actions above the bar; hiding leaves a note with Undo and moves nothing', async () => {
+test('holding a tile opens the actions above the bar; hiding closes the gap, and Undo brings everything back', async () => {
 	const { page, context, problems, close } = await kit('view=home');
 	await page.locator('li a').first().waitFor();
 	const before = await tops(page);
+	const id = await page.locator('li').nth(1).locator('[data-pin]').getAttribute('data-pin');
 	const box = (await page.locator('li').nth(1).boundingBox())!;
 	const touch = await context.newCDPSession(page);
 	const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -195,11 +196,11 @@ test('holding a tile opens the actions above the bar; hiding leaves a note with 
 	expect(await page.evaluate(() => !!document.elementFromPoint(180, innerHeight - 30)?.closest('[role=dialog]'))).toBe(true);
 
 	await sheet.getByRole('button', { name: 'Hide this picture' }).click();
-	await page.locator('li').nth(1).getByText('Hidden.').waitFor();
 	await sheet.waitFor({ state: 'detached' });
-	expect(await tops(page)).toEqual(before);
-	await page.locator('li').nth(1).getByRole('button', { name: 'Undo' }).click();
-	expect(await page.getByText('Hidden.').count()).toBe(0);
+	await expect.poll(() => page.locator(`[data-pin="${id}"]`).count()).toBe(0);
+	await page.locator('.toast').getByText('Picture hidden').waitFor();
+	await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
+	await expect.poll(() => tops(page)).toEqual(before);
 	expect(problems).toEqual([]);
 	await close();
 });

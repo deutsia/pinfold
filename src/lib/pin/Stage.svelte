@@ -25,20 +25,19 @@
 	}
 	let { pin, index = $bindable(), moving = $bindable(), onopen, held = true }: Props = $props();
 
-	/** Up to this part of the screen a picture is as wide as the screen. Longer ones get 78% of the height. */
-	const WHOLE = 0.86;
-	const MOST = 0.78;
-
 	// Not window.innerWidth: while the phone is turned a WebView can still give the old size there, and nothing follows.
 	let stage: HTMLElement;
 	let width = $state(document.documentElement.clientWidth || 360);
-	let screen = $state(document.documentElement.clientHeight || 780);
+	/** What the style below leaves of the wanted height. */
+	let room = $state(Infinity);
 	onMount(() => {
-		if (typeof ResizeObserver === 'undefined') return;
-		const sizes = new ResizeObserver(() => {
+		const measure = () => {
 			width = stage.clientWidth || width;
-			screen = document.documentElement.clientHeight || screen;
-		});
+			room = stage.clientHeight || room;
+		};
+		measure();
+		if (typeof ResizeObserver === 'undefined') return;
+		const sizes = new ResizeObserver(measure);
 		sizes.observe(stage);
 		return () => sizes.disconnect();
 	});
@@ -62,13 +61,10 @@
 	}
 
 	const missing = $derived(sets.length === 1 && !usable(sets[0]) && !pin.gif);
-	const height = $derived.by(() => {
-		if (missing) return 220;
-		const full = width * ratioOf(0);
-		return Math.round(Math.max(160, full <= screen * WHOLE ? full : screen * MOST));
-	});
+	/** As wide as the screen. The style cuts it, so that the buttons below stay on the screen. */
+	const height = $derived(missing ? 220 : Math.round(Math.max(160, width * ratioOf(0))));
 
-	const boxes = $derived(sets.map((_, i) => fitInside(ratioOf(i), { w: width, h: height })));
+	const boxes = $derived(sets.map((_, i) => fitInside(ratioOf(i), { w: width, h: Math.min(height, room) })));
 
 	let row = $state<HTMLElement>();
 	function onscroll() {
@@ -108,7 +104,7 @@
 	}
 </script>
 
-<div bind:this={stage} class={['stage', { missing }]} style:height="{height}px">
+<div bind:this={stage} class={['stage', { missing }]} style:--height="{height}px">
 	{#if missing}
 		<p class="type-small">{t('pin.missing')}</p>
 	{:else}
@@ -172,6 +168,7 @@
 <style>
 	.stage {
 		position: relative;
+		height: max(160px, min(var(--height), 100dvh - var(--bar-height) - 4.75rem));
 		overflow: hidden;
 	}
 	.missing {

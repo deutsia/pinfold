@@ -12,9 +12,9 @@
 	import { library } from '$lib/data/library.svelte.ts';
 	import type { Collection } from '$lib/data/model.ts';
 	import {
-		Button, Confirm, Header, IconButton, notSaved, overlay, PinActions, PinGrid, Row, Sheet, State, toast
+		Button, CollectionRows, Confirm, Header, IconButton, notSaved, overlay, PinActions, PinGrid, Row, Sheet, State, toast, unsave
 	} from '$lib/ui/index.ts';
-	import { addToCollection, deleteCollection, downloadAll, removeFromCollection, removeFromLibrary, type Step } from './jobs.ts';
+	import { addToCollection, deleteCollection, downloadAll, removeFromCollection, type Step } from './jobs.ts';
 	import { pinCount, pinsOf, savedList } from './local.ts';
 	import CollectionMenu from './CollectionMenu.svelte';
 	import NameSheet from './NameSheet.svelte';
@@ -28,10 +28,8 @@
 	// svelte-ignore state_referenced_locally
 	const sortKey = all ? '' : id;
 	let oldest = $state(oldestFirst.has(sortKey));
-	/** While pins are removed one by one the list stands still. */
-	let frozen = $state.raw<Pin[] | null>(null);
 	const saved = $derived(all ? library.pins.map((s) => s.pin) : collection ? pinsOf(collection) : []);
-	const pins = $derived(frozen ?? (oldest ? saved.toReversed() : saved));
+	const pins = $derived(oldest ? saved.toReversed() : saved);
 	const list = savedList(() => pins);
 	const key = screenKey();
 
@@ -88,25 +86,24 @@
 		}
 	}
 
-	async function download() {
-		const left = await work('job.downloading', chosen.length, (step) => downloadAll(chosen, step));
+	async function download(wanted = chosen) {
+		if (job) return;
+		const left = await work('job.downloading', wanted.length, (step) => downloadAll(wanted, step, download));
 		if (selected) selected = left.length > 0 ? new Set(left.map((p) => p.id)) : null;
 	}
 
 	function remove() {
-		if (all) confirming = true;
-		else if (collection) void removeHere(collection, chosen.map((p) => p.id));
+		if (collection) void removeHere(collection, chosen);
+		// The whole library at once is asked about, everything else can be undone.
+		else if (every && chosen.length > 1) confirming = true;
+		else void removeEverywhere();
 	}
-	async function removeHere(c: Collection, ids: PinId[]) {
-		if (await removeFromCollection(c, ids)) selected = null;
+	async function removeHere(c: Collection, wanted: Pin[]) {
+		if (await removeFromCollection(c, wanted)) selected = null;
 	}
 	async function removeEverywhere() {
-		const ids = chosen.map((p) => p.id);
 		confirming = false;
-		frozen = pins;
-		await work('job.removing', ids.length, (step) => removeFromLibrary(ids, step));
-		frozen = null;
-		if (selected && chosen.length === 0) selected = null;
+		if (await unsave(chosen)) selected = null;
 	}
 
 	async function addTo(c: Collection) {
@@ -200,13 +197,13 @@
 </main>
 
 {#if selected}
-	<SelectBar count={chosen.length} {job} onadd={() => (adding = true)} ondownload={download} onremove={remove} onstop={() => (stopped = true)} />
+	<SelectBar count={chosen.length} {job} {all} onadd={() => (adding = true)} ondownload={() => void download()} onremove={remove} onstop={() => (stopped = true)} />
 {/if}
 
 <PinActions pin={menuPin} onclose={() => (menuPin = null)} canHide={false}>
 	{#snippet extra(pin)}
 		{#if collection}
-			<Row title={t('library.removeFrom', { name: collection.name })} icon="close" onclick={() => fromMenu(() => collection && removeHere(collection, [pin.id]))} />
+			<Row title={t('library.removeFrom', { name: collection.name })} icon="close" onclick={() => fromMenu(() => collection && removeHere(collection, [pin]))} />
 		{/if}
 		<Row title={t('select.start')} icon="check" onclick={() => fromMenu(() => (selected = new Set([pin.id])))} />
 	{/snippet}
@@ -217,13 +214,10 @@
 <NameSheet open={renaming} title={t('library.rename')} action={t('library.saveName')} {name} own={id} onsave={rename} onclose={() => (renaming = false)} />
 
 <Sheet open={adding} title={t('select.addTitle', { count: chosen.length })} onclose={() => (adding = false)}>
-	{#each library.collections.filter((c) => c.id !== collection?.id) as c (c.id)}
-		<Row title={c.name} sub={pinCount(c.pinIds.length)} onclick={() => addTo(c)} />
-	{/each}
-	<Row
-		title={t('library.new')}
-		icon="plus"
-		onclick={() => {
+	<CollectionRows
+		except={collection?.id}
+		onpick={addTo}
+		onnew={() => {
 			adding = false;
 			creating = true;
 		}}
@@ -233,9 +227,9 @@
 
 <Confirm
 	open={confirming}
-	title={t('select.removeTitle', { count: chosen.length })}
-	text={t('select.removeText')}
-	action={t('select.removeAction', { count: chosen.length })}
+	title={t('select.unsaveTitle', { count: chosen.length })}
+	text={t('select.unsaveText')}
+	action={t('select.unsaveAction', { count: chosen.length })}
 	danger
 	onconfirm={() => void removeEverywhere()}
 	onclose={() => (confirming = false)}

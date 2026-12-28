@@ -65,7 +65,8 @@
 	let news = $state('');
 
 	const cols = $derived(columnCount(width, settings.current.tileSize, scale));
-	const items = $derived(list.items);
+	/** What was hidden goes at once, and comes back with Undo. */
+	const items = $derived(filtered ? list.items.filter(hidden.allows) : list.items);
 
 	// Not reactive: the layout before this one, which a longer list can go on from.
 	let before: { items: Pin[]; width: number; cols: number; layout: Layout } | null = null;
@@ -122,7 +123,7 @@
 		const next = mounted(placed, top, height);
 		if (next.length !== indices.length || next.some((n, i) => n !== indices[i])) indices = next;
 		if (speed < FAST) prefetch(top < was ? -1 : 1);
-		if (items.length > 0 && top + (1 + AHEAD) * height > placed.height) void list.more();
+		if (list.items.length > 0 && top + (1 + AHEAD) * height > placed.height) void list.more();
 	}
 	function plan() {
 		planned ||= requestAnimationFrame(look);
@@ -214,6 +215,26 @@
 		void placed;
 		untrack(look);
 	});
+	// Taking pictures out further up must not move the ones on the screen.
+	let anchor: { id: PinId; y: number } | null = null;
+	$effect.pre(() => {
+		void hidden.pins;
+		void hidden.people;
+		untrack(() => {
+			const now = before;
+			if (!filtered || !now || !box || top <= 0) return;
+			const at = now.layout.boxes.findIndex((b, i) => b.y + b.h > top && hidden.allows(now.items[i]));
+			anchor = at < 0 ? null : { id: now.items[at].id, y: now.layout.boxes[at].y };
+		});
+	});
+	$effect(() => {
+		void items;
+		untrack(() => {
+			const at = anchor ? items.findIndex((p) => p.id === anchor?.id) : -1;
+			if (anchor && at >= 0) scroller().scrollTop += placed.boxes[at].y - anchor.y;
+			anchor = null;
+		});
+	});
 	$effect(() => {
 		// Ready for the next page: look again whether the end is still near.
 		void list.phase;
@@ -222,7 +243,7 @@
 
 	let counted = 0;
 	$effect(() => {
-		const n = items.length;
+		const n = list.items.length;
 		if (counted > 0 && n > counted) news = t('list.morePictures', { count: n - counted });
 		counted = n;
 	});
@@ -252,7 +273,7 @@
 		});
 		if (ai > 0) return off(t('list.ai', { count: ai }), t('list.showAi'), { hideAi: false });
 		if (products > 0) return off(t('list.products', { count: products }), t('list.showProducts'), { hideShopping: false });
-		return hidden > 0 ? { text: t('list.allHidden'), action: t('list.seeHidden'), href: '/settings/hidden' } : null;
+		return hidden + list.items.length > 0 ? { text: t('list.allHidden'), action: t('list.seeHidden'), href: '/settings/hidden' } : null;
 	});
 	async function showLeftOut(patch: { hideAi: false } | { hideShopping: false }) {
 		const r = await settings.set(patch);
@@ -263,11 +284,6 @@
 
 	/** The first column is where reading starts. */
 	const left = (b: { x: number; w: number }) => (language.rtl ? width - b.x - b.w : b.x);
-	const allowed = (pin: Pin) => !filtered || hidden.allows(pin);
-	function undoHide(pin: Pin) {
-		if (hidden.pins.some((p) => p.id === pin.id)) void hidden.unhide('pin', pin.id);
-		else if (pin.author) void hidden.unhide('person', pin.author.username);
-	}
 </script>
 
 {#if list.error && items.length > 0}
@@ -285,14 +301,7 @@
 					aria-posinset={i + 1}
 					aria-setsize={list.phase === 'end' ? items.length : -1}
 				>
-					{#if allowed(pin)}
-						<PinTile {pin} width={b.w} onopen={open} onmenu={menu} {folds} selected={selected && selected.has(pin.id)} {onselect} />
-					{:else}
-						<div class="hidden type-small" data-pin={pin.id}>
-							<span>{t('pin.hiddenHere')}</span>
-							<Button kind="quiet" onclick={() => undoHide(pin)}>{t('all.undo')}</Button>
-						</div>
-					{/if}
+					<PinTile {pin} width={b.w} onopen={open} onmenu={menu} {folds} selected={selected && selected.has(pin.id)} {onselect} />
 				</li>
 			{/each}
 		</ul>
@@ -330,7 +339,7 @@
 <div class="only-spoken" role="status" aria-live="polite">{news}</div>
 
 {#if !onmenu}
-	<PinActions pin={menuPin} onclose={() => (menuPin = null)} canHide={filtered} inGrid extra={menuExtra} />
+	<PinActions pin={menuPin} onclose={() => (menuPin = null)} canHide={filtered} extra={menuExtra} />
 {/if}
 
 <style>
@@ -348,17 +357,6 @@
 		top: 0;
 		left: 0;
 		contain: layout style;
-	}
-	.hidden {
-		height: 100%;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		overflow: hidden;
-		border-radius: 6px;
-		background: var(--sunk);
-		color: var(--ink-2);
 	}
 	.refreshing {
 		margin: 0 8px 6px;

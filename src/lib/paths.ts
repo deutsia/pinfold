@@ -25,6 +25,9 @@ export function targetPath(target: Exclude<PinterestTarget, { kind: 'short' }>):
 	}
 }
 
+/** Looks up where a short link leads, and goes there. */
+export const linkPath = (url: string) => `/link?to=${encodeURIComponent(url)}`;
+
 /** The import screen shows what was found and asks before it fetches or saves anything. */
 export function importPath(found: { kind: 'shared'; key: string } | { kind: 'legacy-code'; code: string } | { kind: 'legacy-share' }, text: string): string {
 	if (found.kind === 'shared') return `/import?link=${encodeURIComponent(shareLink(found.key))}`;

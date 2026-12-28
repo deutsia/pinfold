@@ -1,6 +1,6 @@
 // What can be done to several pins at once. Each one says truthfully how far it got.
 import { sentences, t } from '$lib/i18n/index.svelte.ts';
-import type { Pin, PinId } from '$lib/api/types.ts';
+import type { Pin } from '$lib/api/types.ts';
 import { BackupError, exportCollection, FILE_MIME, fileName, LIMITS } from '$lib/data/backup.ts';
 import { library } from '$lib/data/library.svelte.ts';
 import { MAX_PACKED, pack, shareAddress, shareLink } from '$lib/data/share-link.ts';
@@ -8,60 +8,21 @@ import { send } from '$lib/api/request.ts';
 import { ApiError } from '$lib/api/types.ts';
 import type { Collection, SaveResult } from '$lib/data/model.ts';
 import { codeOf, Device, Router, type NativeCode } from '$lib/native/index.ts';
-import { nativeReason, nativeText, notSaved, toast, toGallery } from '$lib/ui/index.ts';
+import { nativeReason, nativeText, notSaved, offerUndo, toast, toGallery } from '$lib/ui/index.ts';
 
-type Undo = () => Promise<SaveResult>;
 /** Called before each step. False stops the work there. */
 export type Step = (done: number) => boolean;
 
 const why = (r: SaveResult) => t(!r.ok && r.reason === 'full' ? 'job.storageFull' : 'job.retry');
 
-/** Takes back removals, the last one first. What could not be put back can be tried again. */
-async function putBack(undos: Undo[], done: string): Promise<void> {
-	const left: Undo[] = [];
-	let problem: SaveResult | null = null;
-	for (const undo of undos.toReversed()) {
-		const r: SaveResult = problem ?? (await undo());
-		if (r.ok) continue;
-		problem = r;
-		left.unshift(undo);
-	}
-	if (problem) toast(sentences(t('job.notPutBack'), why(problem)), { label: t('all.tryAgain'), run: () => putBack(left, done) });
-	else toast(done);
-}
-
-function offerUndo(text: string, undos: Undo[], done = t('job.putBack')) {
-	toast(text, undos.length > 0 ? { label: t('all.undo'), run: () => putBack(undos, done) } : undefined);
-}
-
-export async function removeFromCollection(c: Collection, ids: PinId[]): Promise<boolean> {
-	const { result, undo } = await library.removeFromCollection(c.id, ids);
+export async function removeFromCollection(c: Collection, pins: Pin[]): Promise<boolean> {
+	const { result, undo } = await library.removeFromCollection(c.id, pins.map((p) => p.id));
 	if (!result.ok) {
 		toast(sentences(t('job.notRemoved'), why(result)));
 		return false;
 	}
-	offerUndo(t('job.removedFrom', { count: ids.length, name: c.name }), [undo]);
+	offerUndo(`remove-${c.id}`, pins, (p) => p.id, undo, (all) => ({ text: t('job.removedFrom', { count: all.length, name: c.name }), pins: all }));
 	return true;
-}
-
-/** Removes from everywhere. Returns how many are gone. */
-export async function removeFromLibrary(ids: PinId[], step: Step = () => true): Promise<number> {
-	const undos: Undo[] = [];
-	let problem: SaveResult | null = null;
-	for (const id of ids) {
-		if (!step(undos.length)) break;
-		const { result, undo } = await library.remove(id);
-		if (!result.ok) {
-			problem = result;
-			break;
-		}
-		undos.push(undo);
-	}
-	const n = undos.length;
-	if (n === ids.length) offerUndo(t('job.removedAll', { count: n }), undos);
-	else if (n > 0) offerUndo(sentences(t('job.removedSome', { done: n, total: ids.length }), problem ? why(problem) : ''), undos);
-	else toast(problem ? sentences(t('job.notRemoved'), why(problem)) : t('job.nothingRemoved'));
-	return n;
 }
 
 export async function deleteCollection(c: Collection): Promise<boolean> {
@@ -71,11 +32,8 @@ export async function deleteCollection(c: Collection): Promise<boolean> {
 		return false;
 	}
 	const { name } = c;
-	offerUndo(
-		sentences(t('job.deleted', { name }), c.pinIds.length > 0 ? t('job.pinsStay') : ''),
-		[undo],
-		t('job.collectionBack', { name })
-	);
+	const text = sentences(t('job.deleted', { name }), c.pinIds.length > 0 ? t('job.pinsStay') : '');
+	offerUndo(`delete-${c.id}`, [c], () => c.id, undo, () => ({ text }), t('job.collectionBack', { name }));
 	return true;
 }
 
@@ -108,8 +66,8 @@ const HOPELESS = new Set<NativeCode | null>([
 	'BLOCKED', 'ROUTE_DOWN', 'OFFLINE', 'NOT_ON_ROUTE', 'STORAGE_FULL', 'STORAGE_ERROR', 'PERMISSION_DENIED', 'NOT_SUPPORTED'
 ]);
 
-/** Saves to the gallery one after another. Returns the pins that are not there. */
-export async function downloadAll(pins: Pin[], step: Step = () => true): Promise<Pin[]> {
+/** Saves to the gallery one after another. Returns the pins that are not there; `again` is offered for those. */
+export async function downloadAll(pins: Pin[], step: Step = () => true, again?: (left: Pin[]) => unknown): Promise<Pin[]> {
 	const left: Pin[] = [];
 	let reason: unknown = null;
 	let stopped = false;
@@ -137,7 +95,8 @@ export async function downloadAll(pins: Pin[], step: Step = () => true): Promise
 		const state = codeOf(reason) === 'ROUTE_DOWN' ? await Router.getRoute().catch(() => null) : null;
 		parts.push(nativeReason(reason, state?.config));
 	} else if (left.length > 0) parts.push(t('job.othersFailed'));
-	toast(sentences(...parts));
+	const retry = again && left.length > 0 && !stopped ? { label: t('all.tryAgain'), run: () => again(left) } : undefined;
+	toast(sentences(...parts), retry, retry && { pins: left });
 	return left;
 }
 
@@ -163,7 +122,7 @@ export async function shareAsLink(c: Collection): Promise<void> {
 	const asFile = { label: t('library.shareFile'), run: () => shareAsFile(c) };
 	try {
 		const { key, body } = await pack(exportCollection(c.id));
-		if (body.length > MAX_PACKED) return toast(t('job.linkTooLarge'), asFile);
+		if (body.length > MAX_PACKED) return void toast(t('job.linkTooLarge'), asFile);
 		toast(t('job.linkMaking'));
 		const { status } = await send('share', await shareAddress(key), undefined, body);
 		if (status !== 200 && status !== 201) throw new ApiError('refused', status);

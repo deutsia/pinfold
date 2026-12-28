@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	export interface Job { text: 'job.downloading' | 'job.removing' | 'job.adding'; done: number; total: number }
+	export interface Job { text: 'job.downloading' | 'job.adding'; done: number; total: number }
 </script>
 
 <script lang="ts">
@@ -8,6 +8,8 @@
 
 	interface Props {
 		count: number;
+		/** Every saved picture: taking one away from here unsaves it. */
+		all: boolean;
 		/** Work that is going on. It takes the place of the buttons. */
 		job: Job | null;
 		onadd: () => void;
@@ -15,12 +17,12 @@
 		onremove: () => void;
 		onstop: () => void;
 	}
-	let { count, job, onadd, ondownload, onremove, onstop }: Props = $props();
+	let { count, all, job, onadd, ondownload, onremove, onstop }: Props = $props();
 
 	const actions: { icon: IconName; word: string; name: string; run: () => void }[] = $derived([
 		{ icon: 'plus', word: t('select.add'), name: t('select.addLabel'), run: () => onadd() },
-		{ icon: 'download', word: t('select.download'), name: t('select.downloadLabel'), run: () => ondownload() },
-		{ icon: 'delete', word: t('select.remove'), name: t('select.removeLabel'), run: () => onremove() }
+		{ icon: 'download', word: t('pin.download'), name: t('select.downloadLabel'), run: () => ondownload() },
+		{ icon: 'delete', word: t(all ? 'pin.unsave' : 'select.remove'), name: t(all ? 'select.unsaveLabel' : 'select.removeLabel'), run: () => onremove() }
 	]);
 	let height = $state(0);
 
@@ -32,7 +34,7 @@
 </script>
 
 <div class="space" style:height="{height}px"></div>
-<div class="bar" role="toolbar" aria-label={t('select.bar')} bind:offsetHeight={height}>
+<div class="bar selecting" role="toolbar" aria-label={t('select.bar')} bind:offsetHeight={height}>
 	{#if job}
 		<div class="job">
 			<p role="status">{t(job.text, { number: Math.min(job.done + 1, job.total), total: job.total })}</p>
@@ -50,6 +52,10 @@
 </div>
 
 <style>
+	/* This bar lies over the main one, which must not be reached behind it. */
+	:global(body:has(.selecting) nav) {
+		visibility: hidden;
+	}
 	.bar {
 		position: fixed;
 		inset: auto 0 0;

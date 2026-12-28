@@ -58,6 +58,8 @@ function cut(text: string, max: number): string {
 }
 
 export const pinName = (pin: Pin) => cut(pin.alt.trim() || pin.title.trim() || t('pin.picture'), 120);
+/** As written by who posted it, for eyes. */
+export const pinTitle = (pin: Pin) => pin.title.trim() || pinName(pin);
 
 /** What a screen reader says for a tile. */
 export function pinLabel(pin: Pin, saved: boolean): string {

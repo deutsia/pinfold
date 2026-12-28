@@ -1,9 +1,8 @@
 // Links and texts from other apps. Links to Pinterest open; nothing is saved without a yes.
 import { t } from '../i18n/index.svelte.ts';
 import { parseIncoming } from '../data/legacy.ts';
-import { openLink } from '../feed/search.ts';
 import { Device, type Incoming } from '../native/index.ts';
-import { importPath, resultsPath, targetPath } from '../paths.ts';
+import { importPath, linkPath, resultsPath, targetPath } from '../paths.ts';
 import { toast } from '../ui/index.ts';
 import { openScreen } from './moves.svelte.ts';
 
@@ -50,7 +49,7 @@ export function receive(i: Incoming): void {
 	asked = h.kind === 'words' ? h : null;
 	if (h.kind === 'unknown') toast(t('link.unknown'));
 	else if (h.kind === 'open') void openScreen(h.path);
-	else if (h.kind === 'short') void openLink({ ...h, title: '', sub: '' }, openScreen);
+	else if (h.kind === 'short') void openScreen(linkPath(h.url));
 }
 
 /** Android keeps what arrives until this is called, so call it when the screens are there. */

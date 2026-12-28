@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import type { CDPSession, Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { settled, startHarness, type Harness } from '../harness/browser.ts';
+import { seedOf } from '../library/seed.ts';
 import { follow, idOf, openFromTile, rawPin, script, slides, START, video } from './raw.ts';
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -297,13 +298,99 @@ test('viewer: when the original fails the smaller picture stays and a note says 
 	await viewer.getByRole('button', { name: 'Save', exact: true }).evaluate((b) => (b as HTMLElement).focus());
 	await page.keyboard.press('Enter');
 	await viewer.getByRole('button', { name: 'Saved. Add to collection' }).click();
-	const sheet = page.getByRole('dialog', { name: 'Add to collection' });
+	const sheet = page.getByRole('dialog', { name: 'New collection' });
 	await sheet.waitFor();
 	await page.waitForTimeout(300);
 	expect(await sheet.evaluate((s) => {
 		const r = s.querySelector('h2')!.getBoundingClientRect();
 		return s.contains(document.elementFromPoint(r.x + 5, r.y + 5));
 	})).toBe(true);
+	await close();
+});
+
+/** Whether the message covers the title, and whether it covers the buttons above it. */
+const covered = async (page: Page) => {
+	await page.locator('.toast').waitFor();
+	await page.waitForTimeout(250);
+	return page.evaluate(() => {
+		const at = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+		const message = at('.toast');
+		return ['main .title', 'main .act'].filter((s) => at(s).top < message.bottom && at(s).bottom > message.top);
+	});
+};
+
+test.each([[1, 1], [1.5, 1], [2, 1], [1.5, 0], [2, 0]])('at %s x text no message covers the title', async (textScale, tall) => {
+	// The second kind of picture is much wider than high, so that there is little room above the buttons.
+	const wide = { images: { '736x': { url: 'https://i.pinimg.com/736x/aa/bb/cc/sample1.jpg', width: 736, height: 368 } } };
+	const { page, problems, close } = await openFromTile(app, rawPin(1, tall ? {} : wide), {}, { textScale });
+	const act = page.locator('main .act .save button');
+	const found: string[] = [];
+	const look = async (when: string) => found.push(...(await covered(page)).filter((s) => tall || s.includes('title')).map((s) => `${when}: ${s}`));
+	await act.click();
+	await look('saved');
+	await act.click();
+	await page.getByLabel('Name of the collection').fill('Ideas for the kitchen');
+	await page.getByRole('button', { name: 'Create and add' }).click();
+	await look('added');
+	await act.click();
+	await page.getByRole('button', { name: /^Unsave/ }).click();
+	await look('unsaved');
+	await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
+	await page.locator('.toast').getByText('Put back').waitFor();
+	await look('put back');
+	await page.evaluate(() => (window.__pinfold.device.failWith = 'OFFLINE'));
+	await page.getByRole('button', { name: 'Download picture' }).click();
+	await page.locator('.toast').getByText('Not downloaded.').waitFor();
+	await look('not downloaded');
+	expect(found).toEqual([]);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('the bar at the top says which picture this is, saves it, and leads back up', async () => {
+	const { page, problems, close } = await openFromTile(app, rawPin(1));
+	const save = page.locator('.top').getByRole('button', { name: 'Save', exact: true });
+	expect(await save.count()).toBe(0);
+	await page.evaluate(() => scrollTo(0, 800));
+	await save.click();
+	await page.locator('.toast').getByText('Saved to your Library').waitFor();
+	await page.locator('.top').getByRole('button', { name: 'Saved. Add to collection' }).waitFor();
+	await page.getByRole('button', { name: 'Scroll up to Tulips in a stoneware jug' }).click();
+	await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+	await expect.poll(() => save.count()).toBe(0);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('hiding a picture on its page goes back to the list, without the picture and with Undo', async () => {
+	const tile = rawPin(1);
+	const { page, problems, close } = await openFromTile(app, tile);
+	await page.getByRole('button', { name: 'More actions' }).click();
+	await page.getByRole('button', { name: 'Hide this picture' }).click();
+	await page.waitForURL(`**/pin/${START}`);
+	await page.locator('.toast').getByText('Picture hidden').waitFor();
+	const inList = page.locator(`[data-pin="${tile.id as string}"]`);
+	await expect.poll(() => inList.count()).toBe(0);
+	await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
+	await inList.waitFor();
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('hiding a picture that was opened from the library stays on it', async () => {
+	const { page, problems, close } = await app.open('/library/all', { seed: seedOf({ pins: 3 }) });
+	await page.locator('main li .cover').first().click();
+	await page.waitForURL('**/pin/**');
+	await settled(page);
+	const url = page.url();
+	await page.getByRole('button', { name: 'More actions' }).click();
+	await page.getByRole('button', { name: 'Hide this picture' }).click();
+	await page.locator('.toast').getByText('What you saved stays in your Library').waitFor();
+	await page.waitForTimeout(300);
+	expect(page.url()).toBe(url);
+	await page.getByRole('button', { name: 'More actions' }).click();
+	await page.getByRole('button', { name: 'Show this again in lists' }).waitFor();
+	expect(problems).toEqual([]);
 	await close();
 });
 

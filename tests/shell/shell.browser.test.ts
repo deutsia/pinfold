@@ -194,12 +194,18 @@ test('a screen comes back at the place it was left, with and without its own his
 	await close();
 });
 
-test('the active place goes to its first screen; settings and pins have no bar', async () => {
+test('the active place goes to its first screen, and Back takes that back once; settings have no bar', async () => {
 	const { page, close } = await open('/', USED);
 	await heading(page, HOME);
 	await follow(page, '/pin/1');
-	await expect.poll(() => page.getByRole('navigation').count()).toBe(0);
+	await page.getByRole('navigation').waitFor();
 	await follow(page, '/person/anna');
+	await tab(page, 'Home');
+	await arrive(page, '/');
+	await nativeBack(page);
+	await arrive(page, '/person/anna');
+	await nativeBack(page);
+	await arrive(page, '/pin/1');
 	await tab(page, 'Home');
 	await arrive(page, '/');
 	await follow(page, '/settings');
@@ -303,10 +309,10 @@ test('links from other apps open, words are asked about first, and Back closes t
 
 	await page.evaluate(() => (window.__pinfold.router.failWith = 'ROUTE_DOWN'));
 	await send(page, { kind: 'text', value: 'https://pin.it/abc123' });
-	await page.locator('.toast').getByText("Pinterest can't be reached right now.").waitFor();
-	expect(await at(page)).toBe('/');
+	await page.getByText("pin.it/abc123 couldn't be opened.").waitFor();
+	expect(await at(page)).toMatch(/^\/link\?to=/);
 	await page.evaluate(() => (window.__pinfold.router.failWith = null));
-	await send(page, { kind: 'text', value: 'https://pin.it/abc123' });
+	await page.getByRole('button', { name: 'Try again' }).click();
 	await arrive(page, '/pin/23292123068924021');
 	await nativeBack(page);
 	await arrive(page, '/');

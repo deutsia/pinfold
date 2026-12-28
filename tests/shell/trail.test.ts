@@ -33,9 +33,9 @@ describe('where an address belongs', () => {
 		['/library', 'library'], ['/library/recent', 'library'], ['/import?code=a', 'library']
 	])('%s: %s', (url, place) => expect(placeOf(url)).toBe(place));
 
-	test('the bar is on first screens, results, boards and profiles only', () => {
+	test('the bar is on first screens, in the library, on results, boards, profiles and pictures', () => {
 		const paths = ['/', '/search', '/search/results', '/library', '/board/a/b', '/person/a', '/pin/1', '/settings', '/library/x', '/welcome', '/import'];
-		expect(paths.filter(hasBar)).toEqual(['/', '/search', '/search/results', '/library', '/board/a/b', '/person/a']);
+		expect(paths.filter(hasBar)).toEqual(['/', '/search', '/search/results', '/library', '/board/a/b', '/person/a', '/pin/1', '/library/x']);
 	});
 });
 
@@ -125,4 +125,41 @@ test('after the first run nothing is behind Home', () => {
 	expect(trail.before?.screen.url).toBe('/welcome');
 	replace('/');
 	expect(trail.canGoBack).toBe(false);
+});
+
+test('a tap on the active place goes to the list, then to the first screen, and Back takes the last tap back', () => {
+	const { trail, push, replace } = browser();
+	push('/search');
+	push('/search/results?q=a');
+	push('/pin/1');
+	push('/pin/2');
+	trail.keep(300, {});
+	const deep = trail.current.id;
+	const step = trail.list;
+	expect(step.screen.url).toBe('/search/results?q=a');
+	trail.leave(trail.above(step));
+	trail.plan(step);
+	replace('/search/results?q=a');
+	expect(shown(trail)).toBe('search 2 /search/results?q=a');
+	expect(trail.list.screen.url).toBe('/search');
+
+	const back = trail.before!;
+	expect(back).toMatchObject({ place: 'search', depth: 4, screen: { url: '/pin/2', scroll: 300 } });
+	trail.plan(back);
+	replace('/pin/2');
+	expect(trail.current.id).toBe(deep);
+	expect(shown(trail)).toBe('search 4 /pin/2');
+	expect(trail.before?.screen.url).toBe('/pin/1');
+});
+
+test('after going on from there Back no longer returns to what the tap left', () => {
+	const { trail, push, replace } = browser();
+	push('/pin/1');
+	const step = trail.list;
+	trail.leave(trail.above(step));
+	trail.plan(step);
+	replace('/');
+	expect(trail.canGoBack).toBe(true);
+	push('/pin/2');
+	expect(trail.before?.screen.url).toBe('/');
 });

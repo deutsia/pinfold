@@ -38,7 +38,7 @@ test('a failing store never shows a pin as saved', async () => {
 		expect((await app.library.createCollection('B', [pin(3)])).result).toEqual(no);
 		expect(await app.library.renameCollection(id, 'C')).toEqual(no);
 		for (const failed of [
-			await app.library.remove('1001'),
+			await app.library.remove(['1001']),
 			await app.library.deleteCollection(id),
 			await app.library.removeFromCollection(id, ['1001'])
 		]) {
@@ -91,7 +91,7 @@ test('saving a pin again repairs a lost picture', async () => {
 test('undo puts a removed pin back in its place and keeps later changes', async () => {
 	const { id: a } = await app.library.createCollection('A', [1, 2, 3, 4].map((n) => pin(n)));
 	const { id: b } = await app.library.createCollection('B', [pin(2)]);
-	const { undo, result } = await app.library.remove('1002');
+	const { undo, result } = await app.library.remove(['1002']);
 	expect(result).toEqual({ ok: true });
 	expect(app.library.isSaved('1002')).toBe(false);
 	expect(group(a).pinIds).toEqual(['1001', '1003', '1004']);
@@ -107,7 +107,7 @@ test('undo puts a removed pin back in its place and keeps later changes', async 
 
 test('undo of a failed undo reports it and changes nothing', async () => {
 	await app.library.save(pin(1));
-	const { undo } = await app.library.remove('1001');
+	const { undo } = await app.library.remove(['1001']);
 	app.fakes.store.failWrites = 'STORAGE_FULL';
 	expect(await undo()).toEqual(FULL);
 	expect(app.library.isSaved('1001')).toBe(false);
@@ -132,7 +132,7 @@ test('removing from a collection keeps the pins saved; undo restores the order',
 	const { undo } = await app.library.removeFromCollection(id, ['1001', '1002', '1004']);
 	expect(group(id).pinIds).toEqual(['1003', '1005']);
 	expect(app.library.pins).toHaveLength(5);
-	await app.library.remove('1004');
+	await app.library.remove(['1004']);
 	await undo();
 	expect(group(id).pinIds).toEqual(['1001', '1002', '1003', '1005']);
 });

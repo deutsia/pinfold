@@ -17,6 +17,8 @@
 		danger?: boolean;
 		/** Marks the row as chosen and shows a check. Turns the button into a toggle. */
 		checked?: boolean;
+		/** Draws a box for the check, so that an empty one can be seen too. */
+		box?: boolean;
 		/** Replaces the title, for text with marked parts. The title stays the name. */
 		words?: Snippet;
 		/** Before the text, such as a picture. */
@@ -24,7 +26,7 @@
 		/** A control of its own after the row, such as a remove button. */
 		end?: Snippet;
 	}
-	let { title, sub, problem = false, icon, href, onclick, arrow = !!href, danger = false, checked, words, lead, end }: Props = $props();
+	let { title, sub, problem = false, icon, href, onclick, arrow = !!href, danger = false, checked, box = false, words, lead, end }: Props = $props();
 </script>
 
 {#snippet inside()}
@@ -33,7 +35,8 @@
 		<span class="title type-body">{#if words}{@render words()}{:else}<bdi>{title}</bdi>{/if}</span>
 		{#if sub}<span class={['sub type-small', { problem }]}><bdi>{sub}</bdi></span>{/if}
 	</span>
-	{#if checked}<span class="tick"><Icon name="check" /></span>{/if}
+	{#if box}<span class={['box', { on: checked }]}>{#if checked}<Icon name="check" size={18} />{/if}</span>
+	{:else if checked}<span class="tick"><Icon name="check" /></span>{/if}
 	{#if arrow}<span class="icon"><Icon name="next" size={20} /></span>{/if}
 {/snippet}
 
@@ -100,6 +103,20 @@
 	}
 	.tick {
 		color: var(--accent);
+	}
+	.box {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 26px;
+		height: 26px;
+		border: 2px solid var(--edge);
+		border-radius: 5px;
+	}
+	.on {
+		border-color: var(--accent);
+		background: var(--accent);
+		color: var(--on-accent);
 	}
 	.problem,
 	.danger .main,

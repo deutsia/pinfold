@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '../i18n/index.svelte.ts';
+	import { sentences, t } from '../i18n/index.svelte.ts';
 	import { TRY_MS } from '../api/new-try.ts';
 	import type { ApiError } from '../api/types.ts';
 	import { Device, Router, type RouteConfig } from '../native/index.ts';
@@ -20,10 +20,12 @@
 		onretry?: () => unknown;
 		/** Offered after 8 seconds of loading. */
 		oncancel?: () => void;
+		/** Names what the error is about, in a sentence of its own. */
+		about?: string;
 		/** One row, for a list whose items stay. */
 		compact?: boolean;
 	}
-	let { error = null, empty = null, loading = false, onmore, onretry, oncancel, compact = false }: Props = $props();
+	let { error = null, empty = null, loading = false, onmore, onretry, oncancel, about, compact = false }: Props = $props();
 
 	const SLOW_MS = 8000;
 	const COLUMNS = [[1.32, 0.95, 1.5, 1.1], [1.02, 1.55, 1.2, 0.9]];
@@ -122,7 +124,7 @@
 {:else if text}
 	<div class="state" role="alert">
 		<p class="type-heading">{text.title}</p>
-		<p class="more">{text.text}</p>
+		<p class="more">{sentences(about ?? '', text.text)}</p>
 		{#if text.remedies.length > 0}
 			<div class="actions">
 				{#if onretry && text.remedies.includes('retry')}

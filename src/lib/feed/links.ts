@@ -47,7 +47,7 @@ export function pastedLink(text: string): PastedLink | null {
 export const looksLikeAddress = (text: string) => /:\/\/|^\s*www\.|^\s*\S+\.\S+\/\S*/i.test(text);
 
 /** One request to pin.it. Null when it leads somewhere Pinfold cannot open. */
-export async function lookUpShortLink(url: string): Promise<string | null> {
-	const target = await resolveShortLink(url);
+export async function lookUpShortLink(url: string, signal?: AbortSignal): Promise<string | null> {
+	const target = await resolveShortLink(url, signal);
 	return target && targetPath(target);
 }

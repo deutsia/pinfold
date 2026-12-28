@@ -31,6 +31,10 @@ export const place = {
 	get canGoBack() {
 		return trail?.canGoBack ?? false;
 	},
+	/** The address of the screen behind this one, or nothing. */
+	get behind() {
+		return trail?.before?.screen.url ?? '';
+	},
 	/** The bar at the bottom is taking the user to another place. */
 	get switching() {
 		return switching;
@@ -117,7 +121,7 @@ export async function goBack(): Promise<void> {
 	else await App.minimizeApp().catch(() => {});
 }
 
-/** A tap in the bar. The active place goes to its first screen, then to the top; Search also takes the cursor. */
+/** A tap in the bar. The active place goes to its list, then to its first screen, then to the top; Search also takes the cursor. */
 export async function goToPlace(wanted: Place): Promise<void> {
 	if (!trail || trail.active !== wanted) {
 		return move((t) => {
@@ -128,7 +132,16 @@ export async function goToPlace(wanted: Place): Promise<void> {
 	const toTop = () => scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
 	// Far down in results the field is wanted first, not an empty search.
 	if (page.url.pathname === '/search/results' && scrollY > 0) return toTop();
-	if (trail.depth > 1) return move((t) => ({ step: t.at(wanted, 1), replace: true }));
+	if (trail.depth > 1) {
+		const t = trail;
+		return inTurn(async () => {
+			t.keep(scrollY, page.state);
+			const step = t.list;
+			t.leave(t.above(step));
+			await show(step, true);
+			t.leave([]);
+		});
+	}
 	toTop();
 	if (wanted === 'search') document.querySelector<HTMLInputElement>('main input')?.focus({ preventScroll: true });
 }

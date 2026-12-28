@@ -12,7 +12,8 @@ export interface Library {
 	get(id: PinId): Pin | null;
 	inCollections(id: PinId): Collection[];
 	save(pin: Pin, collectionId?: string): Promise<SaveResult>;
-	remove(id: PinId): Promise<Undoable>;
+	/** Out of the library and of every collection, all at once or not at all. */
+	remove(ids: PinId[]): Promise<Undoable>;
 	createCollection(name: string, pins?: Pin[]): Promise<{ result: SaveResult; id: string }>;
 	renameCollection(id: string, name: string): Promise<SaveResult>;
 	deleteCollection(id: string): Promise<Undoable>;
@@ -37,7 +38,7 @@ export interface HistoryEntry { pin: Pin; at: number }
 export interface History {
 	readonly entries: HistoryEntry[];
 	add(pin: Pin): Promise<SaveResult>;
-	remove(id: PinId): Promise<SaveResult>;
+	remove(id: PinId): Promise<Undoable>;
 	clear(): Promise<SaveResult>;
 	setMode(mode: HistoryMode): Promise<SaveResult>;
 }

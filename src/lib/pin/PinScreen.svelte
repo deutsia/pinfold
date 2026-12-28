@@ -4,21 +4,20 @@
 	import type { Page, Pin, PinId } from '../api/types.ts';
 	import { canFindRelated, isFromInstance, isNumericId } from '../api/index.ts';
 	import { cleanLink } from '../api/urls.ts';
-	import { screenKey } from '../app/index.ts';
+	import { leaveScreen, place, screenKey } from '../app/index.ts';
 	import { history } from '../data/history.svelte.ts';
 	import { settings } from '../data/settings.svelte.ts';
 	import { passPerson } from '../passed.ts';
 	import { boardPath, personPath } from '../paths.ts';
 	import { leftOut, loadScreen, pagedList } from '../list/index.ts';
 	import {
-		Button, downloadLabel, downloadPin, Header, IconButton, LinkSheet, openAddress, PinGrid, pinName, reducedMotion, sharePin,
-		State
+		Button, downloadLabel, downloadPin, Header, IconButton, LinkSheet, openAddress, PinActions, PinGrid, pinName, pinTitle, reducedMotion, sharePin,
+		State, Thumb, WordButton
 	} from '../ui/index.ts';
 	import { transition } from '../ui/hero.svelte.ts';
 	import Clamped from './Clamped.svelte';
 	import { knownPin, loadRelated, pinDetails } from './details.svelte.ts';
 	import { onlyPicture, picturesOf, usable } from './merge.ts';
-	import PinMenu from './PinMenu.svelte';
 	import SaveButton from './SaveButton.svelte';
 	import Stage from './Stage.svelte';
 	import Viewer from './Viewer.svelte';
@@ -55,9 +54,13 @@
 	let menu = $state(false);
 	let viewing = $state(false);
 	let website = $state<string | null>(null);
-	/** The big picture is scrolled away, so the clock stands over words and small pictures. */
+	/** The big picture is scrolled away, so the buttons at the top get a bar behind them. */
 	let past = $state(false);
-	let hero = $state<HTMLElement>();
+	/** So is the button for saving, and the bar has one. */
+	let saveGone = $state(false);
+	/** Hiding changes nothing on the library screen this was opened from. */
+	const stays = $derived(place.behind.startsWith('/library'));
+	let bar = $state<HTMLElement>();
 	let stage = $state<ReturnType<typeof Stage>>();
 
 	const title = $derived(pin?.title.trim() ?? '');
@@ -84,12 +87,15 @@
 		};
 	});
 
-	$effect(() => {
-		if (!hero || typeof IntersectionObserver === 'undefined') return;
-		const seen = new IntersectionObserver(([e]) => (past = !e.isIntersecting && e.boundingClientRect.top < 0));
-		seen.observe(hero);
+	/** Tells whether an element has gone under the bar at the top. */
+	const under = (tell: (gone: boolean) => void) => (node: HTMLElement) => {
+		if (!bar || typeof IntersectionObserver === 'undefined') return;
+		const edge = bar.offsetHeight;
+		// Measured again, because the page can still be where the screen before this one was scrolled to.
+		const seen = new IntersectionObserver(() => tell(node.getBoundingClientRect().bottom <= edge), { rootMargin: `-${edge}px 0px 0px` });
+		seen.observe(node);
 		return () => seen.disconnect();
-	});
+	};
 
 	let noted = returned !== null;
 	$effect(() => {
@@ -117,36 +123,48 @@
 
 {#if pin}
 	<main data-screen="pin" data-past={past || undefined}>
-		<div class="hero" bind:this={hero}>
-			<div class="float back"><IconButton name="back" label={t('all.goBack')} over onclick={() => window.history.back()} /></div>
+		<div class={['top', { past }]} bind:this={bar}>
+			<IconButton name="back" label={t('all.goBack')} over={!past} onclick={() => window.history.back()} />
+			{#if past}
+				<button type="button" class="who" aria-label={t('pin.scrollUp', { name: pinTitle(pin) })} onclick={() => scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })}>
+					<Thumb {pin} size={36} />
+					<span class="name" dir="auto">{pinTitle(pin)}</span>
+				</button>
+				{#if saveGone}<SaveButton {pin} small />{/if}
+			{/if}
+			<IconButton name="more" label={t('all.moreActions')} over={!past} aria-haspopup="dialog" onclick={() => (menu = true)} />
+		</div>
+		<div class="hero" {@attach under((gone) => (past = gone))}>
 			<Stage bind:this={stage} {pin} bind:index bind:moving onopen={() => morph(() => (viewing = true))} held={!viewing} />
-			<div class="float more"><IconButton name="more" label={t('all.moreActions')} over aria-haspopup="dialog" onclick={() => (menu = true)} /></div>
 		</div>
 
 		<div class="page">
-			<div class="act">
-				<SaveButton {pin} />
-				<div class="side">
-					{#if has}
-						<IconButton
-							name="download"
-							label={downloadLabel(onlyPicture(pin, index))}
-							onclick={() => void downloadPin(onlyPicture(pin, index))}
-						/>
-					{/if}
-					<IconButton name="share" label={t('pin.share')} onclick={share} />
+			<div data-keep-clear>
+				<div class="act" {@attach under((gone) => (saveGone = gone))}>
+					<SaveButton {pin} />
+					<div class="side">
+						{#if has}
+							<WordButton
+								icon="download"
+								word={t('pin.download')}
+								label={downloadLabel(onlyPicture(pin, index))}
+								onclick={() => void downloadPin(onlyPicture(pin, index))}
+							/>
+						{/if}
+						<WordButton icon="share" word={t('pin.share')} onclick={share} />
+					</div>
 				</div>
-			</div>
-			{#if link}
-				<div class="site"><Button wide icon="open-out" aria-haspopup="dialog" onclick={openSite}>{t('pin.openSite', { site })}</Button></div>
-			{/if}
+				{#if link}
+					<div class="site"><Button wide icon="open-out" aria-haspopup="dialog" onclick={openSite}>{t('pin.openSite', { site })}</Button></div>
+				{/if}
 
-			{#if title && title.length <= LONG_TITLE}
-				<div class="title"><Clamped lines={3}><h1 class="type-heading" dir="auto">{title}</h1></Clamped></div>
-			{:else}
-				<h1 class="only-spoken" dir="auto">{pinName(pin)}</h1>
-				{#if title}<div class="title"><Clamped lines={4}><p dir="auto">{title}</p></Clamped></div>{/if}
-			{/if}
+				{#if title && title.length <= LONG_TITLE}
+					<div class="title" data-keep-clear><Clamped lines={3}><h1 class="type-heading" dir="auto">{title}</h1></Clamped></div>
+				{:else}
+					<h1 class="only-spoken" dir="auto">{pinName(pin)}</h1>
+					{#if title}<div class="title" data-keep-clear><Clamped lines={4}><p dir="auto">{title}</p></Clamped></div>{/if}
+				{/if}
+			</div>
 
 			{#if pin.author || pin.board}
 				<p class={['by', { first: !title }]}>
@@ -179,7 +197,7 @@
 		{/if}
 	</main>
 
-	<PinMenu {pin} {index} open={menu} onclose={() => (menu = false)} />
+	<PinActions pin={menu ? pin : null} {index} {stays} onclose={() => (menu = false)} onhidden={() => void (stays || leaveScreen())} />
 	<LinkSheet url={website} onclose={() => (website = null)} />
 	{#if viewing}
 		<Viewer
@@ -214,22 +232,51 @@
 	main {
 		padding-bottom: var(--safe-bottom);
 	}
-	.hero {
-		position: relative;
-	}
-	.float {
-		position: absolute;
-		z-index: 3;
-		top: calc(8px + var(--safe-top));
-	}
-	/* Stays while the pictures below scroll. */
-	.back {
+	.top {
 		position: fixed;
+		inset: 0 0 auto;
 		z-index: var(--layer-bar);
-		inset-inline-start: calc(8px + var(--safe-start));
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: calc(64px + var(--safe-top));
+		padding: var(--safe-top) calc(8px + var(--safe-right)) 0 calc(8px + var(--safe-left));
+		pointer-events: none;
 	}
-	.more {
-		inset-inline-end: calc(8px + var(--safe-end));
+	.top > :global(*) {
+		pointer-events: auto;
+	}
+	.past {
+		padding-inline: calc(4px + var(--safe-start)) calc(4px + var(--safe-end));
+		border-bottom: 1px solid var(--line);
+		background: var(--ground);
+		pointer-events: auto;
+		container-type: inline-size;
+	}
+	.who {
+		flex: 1;
+		min-width: 48px;
+		min-height: 48px;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding-inline: 4px 8px;
+		border-radius: 10px;
+		text-align: start;
+		cursor: pointer;
+	}
+	.name {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		font-size: min(1.125rem, 30px);
+		font-weight: 650;
+	}
+	/* The large words leave no room for a name. */
+	@container (max-width: 15rem) {
+		.name {
+			display: none;
+		}
 	}
 	.page,
 	h2 {
@@ -241,12 +288,11 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 4px 8px;
+		gap: 4px;
 		padding-top: 12px;
 	}
 	.side {
 		display: flex;
-		gap: 8px;
 		margin-inline-end: -8px;
 	}
 	/* With large text the two stand under the button, in line with the words. */
@@ -255,7 +301,7 @@
 	}
 	@container (max-width: 17rem) {
 		.side {
-			margin-inline: -12px;
+			margin-inline: -8px;
 		}
 	}
 	.title {

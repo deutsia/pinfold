@@ -370,7 +370,7 @@ test('runs once; two calls at the same time are one move', async () => {
 	const reports = await Promise.all([app.migrate.migrate(), app.migrate.migrate()]);
 	expect(reports.map((r) => r.status)).toEqual(['done', 'already']);
 	await app.loadData();
-	await app.library.remove('1001');
+	await app.library.remove(['1001']);
 	const next = await app.restart();
 	expect((await next.migrate.migrate()).status).toBe('already');
 	expect(ids(next)).toEqual(['1002', '1003']);

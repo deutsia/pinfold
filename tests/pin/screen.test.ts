@@ -30,7 +30,7 @@ beforeEach(() => {
 afterEach(async () => {
 	while (overlay.pop());
 	messages.dismiss();
-	for (const s of [...library.pins]) await library.remove(s.pin.id);
+	for (const s of [...library.pins]) await library.remove([s.pin.id]);
 	await viewed.clear();
 	await settings.set({ history: 'off', askBeforeOpening: true, lessData: false, loopShort: true, reduceMotion: false });
 	delete document.documentElement.dataset.motion;
@@ -53,7 +53,7 @@ test('save, then choose a collection; a failed save says so and is not shown as 
 	await fireEvent.click(button('Save'));
 	await waitFor(() => expect(library.isSaved(pin.id)).toBe(true));
 	await fireEvent.click(button('Saved. Add to collection'));
-	expect(await screen.findByRole('dialog', { name: 'Add to collection' })).toBeTruthy();
+	expect(await screen.findByRole('dialog', { name: 'New collection' })).toBeTruthy();
 });
 
 test('person, board and website: names lead on, the website asks first and shows no tracking parts', async () => {
@@ -76,7 +76,7 @@ test('without the question a website opens at once', async () => {
 	expect(fakes.device.calls.map((c) => c.method)).toEqual(['openExternal']);
 });
 
-test('share gives the picture, with its title and the link of a number, else of the source', async () => {
+test('share gives the picture, with its title and the link of a number only', async () => {
 	const args = async (change: object) => {
 		fakes.device.calls.length = 0;
 		const view = open(change);
@@ -86,17 +86,22 @@ test('share gives the picture, with its title and the link of a number, else of 
 		return fakes.device.calls[0];
 	};
 	expect(await args({ id: NUMBER })).toMatchObject({ method: 'shareImage', args: { text: expect.stringMatching(`^[^\n]+\nhttps://www.pinterest.com/pin/${NUMBER}/$`) } });
-	expect(await args({ title: '' })).toMatchObject({ method: 'shareImage', args: { text: 'https://www.example.com/tulips?id=7' } });
-	expect(await args({ link: null })).toMatchObject({ method: 'shareImage', args: { text: undefined } });
+	expect(await args({ title: '' })).toMatchObject({ method: 'shareImage', args: { text: undefined } });
+	expect(await args({ id: NUMBER, title: '' })).toMatchObject({ method: 'shareImage', args: { text: `https://www.pinterest.com/pin/${NUMBER}/` } });
 });
 
-test('Copy link goes through the phone, not through the clipboard of the page', async () => {
+test('links are copied through the phone, not through the clipboard of the page, and without tracking parts', async () => {
 	open({ id: NUMBER });
-	await fireEvent.click(button('More actions'));
-	await fireEvent.click(await screen.findByRole('button', { name: 'Copy link' }));
-	await waitFor(() =>
-		expect(fakes.device.calls).toEqual([{ method: 'copyText', args: { text: `https://www.pinterest.com/pin/${NUMBER}/` } }])
-	);
+	const copied = async (name: RegExp) => {
+		fakes.device.calls.length = 0;
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+		await fireEvent.click(button('More actions'));
+		await fireEvent.click(await screen.findByRole('button', { name }));
+		await waitFor(() => expect(fakes.device.calls).toHaveLength(1));
+		return fakes.device.calls[0];
+	};
+	expect(await copied(/^Copy Pinterest link/)).toEqual({ method: 'copyText', args: { text: `https://www.pinterest.com/pin/${NUMBER}/` } });
+	expect(await copied(/^Copy website link/)).toEqual({ method: 'copyText', args: { text: 'https://www.example.com/tulips?id=7' } });
 });
 
 test('a very long title is text, not a heading; every page has one h1', () => {
@@ -168,7 +173,11 @@ test('more actions: copy, hide, and all pictures of a pin with the true number t
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 	await fireEvent.click(button('More actions'));
 	await fireEvent.click(button('Download all 3 pictures'));
-	await waitFor(() => expect(said()).toBe("Not saved. The phone's storage is full."));
+	await waitFor(() => expect(said()).toBe("Not downloaded. The phone's storage is full."));
+	expect(messages.current?.pins).toHaveLength(1);
+	fakes.device.failWith = null;
+	messages.current!.action!.run();
+	await waitFor(() => expect(said()).toBe('Downloaded 3 pictures to your gallery'));
 });
 
 test('a pin without a usable picture says so and keeps its text', () => {

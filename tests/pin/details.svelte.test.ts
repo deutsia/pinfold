@@ -12,7 +12,7 @@ beforeEach(() => {
 	forgetAnswers();
 });
 afterEach(async () => {
-	for (const s of [...library.pins]) await library.remove(s.pin.id);
+	for (const s of [...library.pins]) await library.remove([s.pin.id]);
 });
 const signal = new AbortController().signal;
 const resources = () => fakes.router.requests.map((r) => /\/resource\/(\w+)|search\.php/.exec(r.url)?.[1] ?? 'instance');

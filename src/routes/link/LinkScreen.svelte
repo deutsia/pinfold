@@ -1,0 +1,62 @@
+<script lang="ts">
+	import { onMount, untrack } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { newTry, toApiError } from '$lib/api/index.ts';
+	import type { ApiError } from '$lib/api/types.ts';
+	import { lookUpShortLink, pastedLink } from '$lib/feed/links.ts';
+	import { t } from '$lib/i18n/index.svelte.ts';
+	import { Header, State } from '$lib/ui/index.ts';
+
+	/** Asks pin.it where a short link leads and goes there. When that fails the link stays, to try again. */
+	let { url }: { url: string } = $props();
+
+	const link = untrack(() => pastedLink(url));
+	const short = link?.kind === 'short' ? link.url : null;
+	const name = short?.replace(/^https?:\/\//, '') ?? '';
+
+	let problem = $state<ApiError | null>(null);
+	let nowhere = $state(short === null);
+	const leaving = new AbortController();
+
+	async function open() {
+		if (!short) return;
+		const again = problem !== null;
+		try {
+			const href = await newTry(again, lookUpShortLink(short, leaving.signal));
+			if (leaving.signal.aborted) return;
+			if (href) await goto(href, { replaceState: true });
+			else [nowhere, problem] = [true, null];
+		} catch (e) {
+			if (!leaving.signal.aborted) problem = toApiError(e);
+		}
+	}
+
+	onMount(() => {
+		void open();
+		return () => leaving.abort();
+	});
+</script>
+
+<Header title={t('place.link')} back />
+<main data-screen="link">
+	{#if nowhere}
+		<State empty={{ text: t(short ? 'link.leadsNowhere' : 'link.unknown') }} />
+	{:else if problem?.kind === 'not-on-route'}
+		<State empty={{ text: t('link.notWithInstance'), action: t('fail.instanceSettings'), href: '/settings/instance' }} />
+	{:else if problem}
+		<State error={problem} about={t('link.notOpened', { link: name })} onretry={open} />
+	{:else}
+		<p>{t('link.lookingUp')}<br /><bdi class="type-small">{name}</bdi></p>
+		<State loading="line" oncancel={() => history.back()} />
+	{/if}
+</main>
+
+<style>
+	p {
+		padding: 16px 16px 20px;
+		overflow-wrap: anywhere;
+	}
+	bdi {
+		color: var(--ink-2);
+	}
+</style>

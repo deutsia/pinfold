@@ -28,7 +28,7 @@ export function openLayer(node: HTMLElement, close: () => void): () => void {
 	// Opened again while it was still sliding out.
 	node.removeAttribute('inert');
 	document.body.append(node);
-	const release = overlay.push(close);
+	const release = overlay.push(close, true);
 	open.push(node);
 	sync();
 	(node.querySelector<HTMLElement>('[data-autofocus]') ?? node).focus({ preventScroll: true });

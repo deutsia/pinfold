@@ -24,7 +24,14 @@ export const history: History = {
 			const rest = historyTable.entries.filter((e) => e.key !== pin.id);
 			return withinLimits([{ key: pin.id, order: historyTable.nextOrder, value: pin }, ...rest], historyDays);
 		}),
-	remove: (id) => change(() => historyTable.entries.filter((e) => e.key !== id)),
+	async remove(id) {
+		const old = historyTable.get(id);
+		const result = await change(() => historyTable.entries.filter((e) => e.key !== id));
+		// Turned off or looked at again since then: nothing comes back.
+		const undo = () =>
+			change(() => (old && settings.current.history !== 'off' && !historyTable.get(id) ? [...historyTable.entries, old] : historyTable.entries));
+		return { result, undo };
+	},
 	clear: () => change(() => []),
 	setMode: (mode) => settings.set({ history: mode })
 };

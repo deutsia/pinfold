@@ -71,9 +71,14 @@ export const SCREENS: ScreenShot[] = [
 		await select(p);
 		await button(p, 'Add to a collection').click();
 	}),
-	screen('select-remove', '/library/all', mockLibrary, async (p) => {
+	screen('select-unsave', '/library/all', mockLibrary, async (p) => {
+		await button(p, 'Select').click();
+		await button(p, 'Select all').click();
+		await button(p, 'Unsave selected pictures').click();
+	}),
+	screen('unsaved', '/library/all', mockLibrary, async (p) => {
 		await select(p);
-		await button(p, 'Remove selected pictures').click();
+		await button(p, 'Unsave selected pictures').click();
 	}),
 	screen('removed', kitchen, mockLibrary, async (p) => {
 		await select(p);

@@ -19,7 +19,7 @@ test('copies: all at the start, then only what is new, and everything again when
 	keepPictures();
 	expect(asked()).toEqual([[['3'], false]]);
 	// The copy of a removed picture stays until the next start, for Undo.
-	await library.remove(samplePin(1).id);
+	await library.remove([samplePin(1).id]);
 	keepPictures();
 	expect(asked()).toEqual([]);
 	keepAgain();

@@ -2,12 +2,12 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { createRawSnippet, tick } from 'svelte';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { ApiError } from '../../src/lib/api/types.ts';
+import { ApiError, type Pin } from '../../src/lib/api/types.ts';
 import { hidden } from '../../src/lib/data/hidden.svelte.ts';
 import { library } from '../../src/lib/data/library.svelte.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
 import {
-	CollectionPicker, Field, LinkSheet, messages, overlay, Picture, pictureTrouble, PinActions, PinTile, savePin, sharePin, downloadPin, shareLink, Sheet, State, Switch, toast
+	CollectionPicker, Field, hidePin, LinkSheet, messages, overlay, Picture, pictureTrouble, PinActions, PinTile, savePin, sharePin, downloadPin, pinterestLink, Sheet, State, Switch, toast
 } from '../../src/lib/ui/index.ts';
 import { samplePin } from './kit/data.ts';
 
@@ -22,7 +22,7 @@ beforeEach(() => fakes.reset());
 afterEach(async () => {
 	vi.restoreAllMocks();
 	while (overlay.pop());
-	for (const s of [...library.pins]) await library.remove(s.pin.id);
+	for (const s of [...library.pins]) await library.remove([s.pin.id]);
 	for (const c of [...library.collections]) await library.deleteCollection(c.id);
 	for (const p of [...hidden.pins]) await hidden.unhide('pin', p.id);
 	document.body.replaceChildren();
@@ -138,7 +138,7 @@ test('with two sheets, back closes the inner one first and only the inner one is
 	expect(document.documentElement.style.overflow).toBe('');
 });
 
-test('one message at a time, 5 s or 10 s with an action', async () => {
+test('one message at a time for 5 s, one that waits for an answer until the user goes on', async () => {
 	vi.useFakeTimers();
 	try {
 		toast('First');
@@ -153,7 +153,20 @@ test('one message at a time, 5 s or 10 s with an action', async () => {
 		const run = vi.fn();
 		toast('Third', { label: 'Undo', run });
 		await vi.advanceTimersByTimeAsync(9900);
+		messages.pass();
+		await vi.advanceTimersByTimeAsync(60_000);
+		// A short one in between does not take the way back away.
+		toast('Fourth');
+		await vi.advanceTimersByTimeAsync(5100);
+		expect(messages.current?.text).toBe('Third');
 		(document.querySelector('.toast button') as HTMLElement).click();
+		await tick();
+		expect(run).toHaveBeenCalledOnce();
+		expect(document.querySelector('.toast')).toBeNull();
+
+		toast('Fifth', { label: 'Undo', run });
+		await tick();
+		(document.querySelector('.toast [aria-label="Close message"]') as HTMLElement).click();
 		await tick();
 		expect(run).toHaveBeenCalledOnce();
 		expect(document.querySelector('.toast')).toBeNull();
@@ -179,19 +192,25 @@ test('a message goes when the user goes on, but not when it came with the move o
 		await vi.advanceTimersByTimeAsync(5100);
 		messages.pass();
 		expect(text()).toBe('Picture hidden');
+		await vi.advanceTimersByTimeAsync(5100);
+		expect(text()).toBe('Picture hidden');
+		messages.pass();
+		expect(text()).toBeUndefined();
 	} finally {
 		messages.dismiss();
 		vi.useRealTimers();
 	}
 });
 
-test('saving from the page of a picture says nothing, but tells the first time how to save from a list', async () => {
+test('saving from the page of a picture offers nothing, but tells the first time how to save from a list', async () => {
 	messages.dismiss();
-	await savePin(samplePin(1), true);
-	expect(messages.current?.text).toMatch(/touch and hold/);
-	messages.dismiss();
-	await savePin(samplePin(2), true);
-	expect(messages.current).toBe(null);
+	await savePin(samplePin(1), false);
+	expect(messages.current).toMatchObject({ text: 'Saved to your Library', action: null });
+	expect(messages.current?.sub).toMatch(/touch and hold/);
+	await savePin(samplePin(2), false);
+	expect(messages.current?.sub).toBeUndefined();
+	await savePin(samplePin(3));
+	expect(messages.current?.action?.label).toBe('Add to collection');
 });
 
 test('several pictures in a row that fail are noticed, one that loads ends it', () => {
@@ -387,7 +406,8 @@ test('the actions sheet saves, hides and offers Undo; the row changes with the s
 	await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 	await waitFor(() => expect(library.isSaved(pin.id)).toBe(true));
 	expect(onclose).toHaveBeenCalled();
-	expect(screen.getByRole('button', { name: 'Remove from Library' })).toBeTruthy();
+	expect(screen.getByRole('button', { name: 'Add to collection or unsave' })).toBeTruthy();
+	expect(screen.getByRole('button', { name: 'Saved. Add to collection' })).toBeTruthy();
 	await fireEvent.click(screen.getByRole('button', { name: 'Hide this picture' }));
 	await waitFor(() => expect(hidden.allows(pin)).toBe(false));
 	await fireEvent.click(await screen.findByText('Undo'));
@@ -396,23 +416,90 @@ test('the actions sheet saves, hides and offers Undo; the row changes with the s
 	expect(screen.queryByText('Hide this picture')).toBeNull();
 });
 
-test('the collection sheet adds, removes and creates, and refuses an empty or repeated name', async () => {
+test('hiding several is one message, and Undo shows all of them again', async () => {
+	const pins = [samplePin(1), samplePin(2)];
+	for (const pin of pins) expect(await hidePin(pin)).toBe(true);
+	expect(messages.current).toMatchObject({ text: '2 pictures hidden', sub: 'Listed in Settings, Hidden' });
+	expect(messages.current?.pins).toBeUndefined();
+	messages.current!.action!.run();
+	await waitFor(() => expect(pins.every(hidden.allows)).toBe(true));
+});
+
+const picker = async (pin: Pin) => {
+	const onclose = vi.fn();
+	const view = render(CollectionPicker, { pin, onclose });
+	await tick();
+	return { onclose, view };
+};
+const row = (name: RegExp) => within(screen.getByRole('dialog')).getByRole('button', { name });
+
+test('one tap adds a picture to a collection and saves it, and Undo takes both back', async () => {
 	const pin = samplePin(1);
 	await library.createCollection('Kitchen');
-	const onclose = vi.fn();
-	render(CollectionPicker, { pin, onclose });
-	await tick();
-	const kitchen = () => screen.getByRole('button', { name: /Kitchen/ });
-	await fireEvent.click(kitchen());
-	await waitFor(() => expect(kitchen().getAttribute('aria-pressed')).toBe('true'));
-	expect(library.isSaved(pin.id)).toBe(true);
-	await fireEvent.click(kitchen());
-	await waitFor(() => expect(kitchen().getAttribute('aria-pressed')).toBe('false'));
-	expect(library.isSaved(pin.id)).toBe(true);
+	const { onclose } = await picker(pin);
+	expect(screen.queryByRole('button', { name: 'Unsave' })).toBeNull();
+	await fireEvent.click(row(/^Kitchen/));
+	await waitFor(() => expect(onclose).toHaveBeenCalled());
+	expect(library.inCollections(pin.id).map((c) => c.name)).toEqual(['Kitchen']);
+	expect(messages.current?.text).toBe('Added to Kitchen');
+	messages.current!.action!.run();
+	await waitFor(() => expect(library.isSaved(pin.id)).toBe(false));
+	expect(library.collections[0].pinIds).toEqual([]);
+});
 
-	await fireEvent.click(screen.getByRole('button', { name: 'New collection' }));
+test('Undo of adding keeps what was done since then', async () => {
+	const pin = samplePin(1);
+	const { view } = await picker(pin);
+	await fireEvent.input(screen.getByRole('textbox', { name: 'Name of the collection' }), { target: { value: 'Kitchen' } });
+	await fireEvent.click(row(/^Create and add/));
+	await waitFor(() => expect(messages.current?.text).toBe('Added to Kitchen'));
+	view.unmount();
+	const kitchen = library.collections[0].id;
+	await library.save(samplePin(2), kitchen);
+	await library.createCollection('Balcony', [pin]);
+	messages.current!.action!.run();
+	await waitFor(() => expect(messages.current?.text).toBe('Put back'));
+	expect(library.collections.find((c) => c.id === kitchen)?.pinIds).toEqual([samplePin(2).id]);
+	expect(library.inCollections(pin.id).map((c) => c.name)).toEqual(['Balcony']);
+});
+
+test('a picture in a collection gets boxes to check, the one used last first, and the title follows', async () => {
+	const pin = samplePin(1);
+	await library.createCollection('Balcony');
+	await library.createCollection('Kitchen', [pin]);
+	const { onclose } = await picker(pin);
+	const boxes = () => within(screen.getByRole('dialog')).getAllByRole('button', { name: /Balcony|Kitchen/ }).filter((b) => b.hasAttribute('aria-pressed'));
+	expect(boxes().map((b) => [b.textContent?.includes('Kitchen'), b.getAttribute('aria-pressed')])).toEqual([[true, 'true'], [false, 'false']]);
+	const title = () => screen.getByRole('dialog').getAttribute('aria-label') ?? screen.getByRole('heading').textContent;
+	expect(title()).toBe('Saved in Kitchen');
+	await fireEvent.click(boxes()[1]);
+	await waitFor(() => expect(title()).toBe('Saved in 2 collections'));
+	await fireEvent.click(boxes()[0]);
+	await waitFor(() => expect(title()).toBe('Saved in Balcony'));
+	await fireEvent.click(boxes()[1]);
+	await waitFor(() => expect(title()).toBe('Saved, in no collection'));
+	expect(library.isSaved(pin.id)).toBe(true);
+	expect(onclose).not.toHaveBeenCalled();
+	await fireEvent.click(row(/^Unsave/));
+	await waitFor(() => expect(onclose).toHaveBeenCalled());
+	expect(library.isSaved(pin.id)).toBe(false);
+});
+
+test('without collections the sheet asks for a name, and refuses an empty or repeated one', async () => {
+	const pin = samplePin(1);
+	await library.save(pin);
+	const first = await picker(pin);
+	expect(screen.getByRole('textbox', { name: 'Name of the collection' })).toBeTruthy();
+	// Also here is a way to unsave.
+	await fireEvent.click(row(/^Unsave/));
+	await waitFor(() => expect(library.isSaved(pin.id)).toBe(false));
+	first.view.unmount();
+
+	await library.createCollection('Kitchen');
+	const { onclose } = await picker(pin);
+	await fireEvent.click(row(/^New collection/));
 	const name = screen.getByRole('textbox', { name: 'Name of the collection' });
-	const create = screen.getByRole('button', { name: 'Create and save' });
+	const create = row(/^Create and add/);
 	await fireEvent.click(create);
 	expect(screen.getByRole('alert').textContent).toMatch(/Give the collection a name/);
 	await fireEvent.input(name, { target: { value: ' kitchen ' } });
@@ -443,9 +530,8 @@ test('an unsafe address cannot be opened', async () => {
 
 test('sharing: the picture, with a link if there is one, and the link alone if there is no picture; downloads report failures', async () => {
 	const opaque = samplePin(1, { id: 'e1_abcdefghijkl', link: null });
-	expect(shareLink(samplePin(1))).toBe('https://www.pinterest.com/pin/700000000001/');
-	expect(shareLink({ ...opaque, link: 'https://example.com/a?utm_source=x' })).toBe('https://example.com/a');
-	expect(shareLink(opaque)).toBeNull();
+	expect(pinterestLink(samplePin(1))).toBe('https://www.pinterest.com/pin/700000000001/');
+	expect(pinterestLink({ ...opaque, link: 'https://example.com/a' })).toBeNull();
 	await sharePin(opaque);
 	expect(fakes.device.calls).toEqual([{ method: 'shareImage', args: { urls: expect.any(Array), text: undefined } }]);
 	fakes.device.calls.length = 0;

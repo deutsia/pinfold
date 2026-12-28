@@ -3,21 +3,29 @@ import { library } from '../../src/lib/data/library.svelte.ts';
 import { loadData } from '../../src/lib/data/load.ts';
 import { collectionTable, pinTable } from '../../src/lib/data/tables.svelte.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
+import { unsave } from '../../src/lib/ui/pin-actions.ts';
 import type { ToastAction } from '../../src/lib/ui/toast.svelte.ts';
 import {
-	addToCollection, deleteCollection, downloadAll, removeFromCollection, removeFromLibrary, saveAsFile, shareAsFile
+	addToCollection, deleteCollection, downloadAll, removeFromCollection, saveAsFile, shareAsFile
 } from '../../src/routes/library/parts/jobs.ts';
 import { readFile } from '../../src/routes/import/parts/read.ts';
 import { collectionKey, idOf, range, samplePin, seedOf } from './seed.ts';
 
-const said: { text: string; action?: ToastAction }[] = [];
+interface Said { id: number; text: string; action?: ToastAction; pins?: { id: string }[] }
+const said: Said[] = [];
+vi.mock('../../src/lib/ui/toast.svelte.ts', () => ({
+	messages: { get waiting() { return said.at(-1)?.action && !said.at(-1)?.action?.offer ? said.at(-1) : null; } },
+	toast: (text: string, action?: ToastAction, more = {}) => said.push({ id: said.length + 1, text, action, ...more })
+}));
 vi.mock('../../src/lib/ui/index.ts', async () => ({
 	...(await import('../../src/lib/ui/pin-actions.ts')),
-	toast: (text: string, action?: ToastAction) => said.push({ text, action })
+	...(await import('../../src/lib/ui/undo.ts')),
+	...(await import('../../src/lib/ui/toast.svelte.ts'))
 }));
 
 const last = () => said.at(-1)!;
 const press = () => last().action!.run();
+const samples = (...ns: number[]) => ns.map((n) => samplePin(n));
 const state = () => ({ pins: library.pins.map((s) => s.pin.id), collections: library.collections.map((c) => [c.name, c.pinIds]) });
 const collection = (i: number) => library.collections.find((c) => c.id === collectionKey(i))!;
 
@@ -35,10 +43,8 @@ beforeEach(async () => {
 
 test('removing several from everywhere can be undone, with every place as it was, also on disk', async () => {
 	const before = state();
-	const steps: number[] = [];
-	expect(await removeFromLibrary([1, 2, 3].map(idOf), (n) => !!steps.push(n))).toBe(3);
-	expect(steps).toEqual([0, 1, 2]);
-	expect(last().text).toBe('Removed 3 pictures from Library');
+	expect(await unsave(samples(1, 2, 3))).toBe(true);
+	expect(last().text).toBe('Unsaved 3 pictures, also from their collections');
 	expect(collection(0).pinIds).toEqual([idOf(5)]);
 	await press();
 	expect(state()).toEqual(before);
@@ -49,7 +55,7 @@ test('removing several from everywhere can be undone, with every place as it was
 
 test('an undo that cannot be stored says so and can be tried again', async () => {
 	const before = state();
-	await removeFromLibrary([1, 2, 3].map(idOf));
+	await unsave(samples(1, 2, 3));
 	fakes.store.failWrites = 'STORAGE_FULL';
 	await press();
 	expect(last().text).toBe("Not put back. The phone's storage is full.");
@@ -58,37 +64,62 @@ test('an undo that cannot be stored says so and can be tried again', async () =>
 	expect(state()).toEqual(before);
 });
 
-test('removal that stops half way tells how far it got and takes back only that', async () => {
+test('unsaving is all or nothing', async () => {
 	const before = state();
-	expect(await removeFromLibrary(range(0, 5).map(idOf), (n) => n < 2)).toBe(2);
-	expect(last().text).toBe('Removed 2 of 5 from Library.');
-	await press();
-	expect(state()).toEqual(before);
-
-	await removeFromLibrary(range(0, 5).map(idOf), (n) => {
-		if (n === 3) fakes.store.failWrites = 'STORAGE_ERROR';
-		return true;
-	});
-	expect(last().text).toBe('Removed 3 of 5 from Library. Try again.');
-	fakes.store.failWrites = null;
-	await press();
-	expect(state()).toEqual(before);
-
 	fakes.store.failWrites = 'STORAGE_ERROR';
-	expect(await removeFromLibrary([idOf(1)])).toBe(0);
-	expect(last()).toEqual({ text: 'Not removed. Try again.', action: undefined });
+	expect(await unsave(samples(0, 1, 2))).toBe(false);
+	expect(last()).toMatchObject({ text: 'Not changed. Try again.', action: undefined });
 	expect(state()).toEqual(before);
+});
+
+test('several in a row are one message, and Undo brings all of them back', async () => {
+	const before = state();
+	await unsave(samples(0));
+	expect(last().text).toBe('Unsaved');
+	await unsave(samples(3));
+	expect(last().text).toBe('Unsaved 2 pictures, also from Kitchen');
+	expect(last().pins?.map((p) => p.id)).toEqual([0, 3].map(idOf));
+	await unsave(samples(2));
+	expect(last().text).toBe('Unsaved 3 pictures, also from their collections');
+	await press();
+	expect(state()).toEqual(before);
+
+	await unsave(samples(4));
+	expect(last().text).toBe('Unsaved');
+	await removeFromCollection(collection(0), samples(1));
+	expect(last().text).toBe('Removed from Kitchen. Still in All saved.');
+});
+
+test('the same picture unsaved twice in a row counts once, and Undo brings back where it was at first', async () => {
+	const before = state();
+	await unsave(samples(3));
+	await library.save(samplePin(3));
+	await unsave(samples(3));
+	expect(last().text).toMatch(/^Unsaved(, also|$)/);
+	expect(last().pins).toHaveLength(1);
+	await press();
+	expect(new Set(state().pins)).toEqual(new Set(before.pins));
+	expect(state().collections).toEqual(before.collections);
+});
+
+test('downloads that failed can be tried again, those that are there are left alone', async () => {
+	fakes.device.failWith = 'BAD_CONTENT';
+	const again = vi.fn();
+	const left = await downloadAll(samples(0, 1), (n) => (n === 1 && (fakes.device.failWith = null), true), again);
+	expect(left.map((p) => p.id)).toEqual([idOf(0)]);
+	await press();
+	expect(again).toHaveBeenCalledWith(left);
 });
 
 test('leaving a collection keeps the pin in the library, and undo restores the order', async () => {
 	const before = state();
-	expect(await removeFromCollection(collection(0), [1, 5].map(idOf))).toBe(true);
+	expect(await removeFromCollection(collection(0), samples(1, 5))).toBe(true);
 	expect(last().text).toBe('Removed 2 pictures from Kitchen. Still in All saved.');
 	expect(library.isSaved(idOf(1))).toBe(true);
 	await press();
 	expect(state()).toEqual(before);
 	fakes.store.failWrites = 'STORAGE_FULL';
-	expect(await removeFromCollection(collection(0), [idOf(1)])).toBe(false);
+	expect(await removeFromCollection(collection(0), samples(1))).toBe(false);
 	expect(last().text).toBe("Not removed. The phone's storage is full.");
 	expect(state()).toEqual(before);
 });

@@ -2,16 +2,20 @@ import { untrack } from 'svelte';
 
 type Close = () => void;
 
-let layers = $state.raw<{ close: Close }[]>([]);
+let layers = $state.raw<{ close: Close; covers: boolean }[]>([]);
 
-/** Open layers (sheet, viewer), innermost last. The back button closes the last one. */
+/** What the back button ends first, innermost last: layers (sheet, viewer) and modes such as selecting. The back button closes the last one. */
 export const overlay = {
 	get depth() {
 		return layers.length;
 	},
+	/** A sheet or the viewer lies over the page and its bar at the bottom. */
+	get covered() {
+		return layers.some((l) => l.covers);
+	},
 	/** The returned function takes the layer off without calling `close`, for when it closed by itself. */
-	push(close: Close): () => void {
-		const layer = { close };
+	push(close: Close, covers = false): () => void {
+		const layer = { close, covers };
 		// Called from effects, which must not depend on the stack they change.
 		layers = [...untrack(() => layers), layer];
 		return () => {

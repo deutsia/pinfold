@@ -11,13 +11,17 @@
 		title: string;
 		onclose: () => void;
 		children: Snippet;
+		/** Before the title, such as a small picture. */
+		lead?: Snippet;
+		/** False where a button at the bottom ends it. */
+		canClose?: boolean;
 		/** Stays at the bottom while the content scrolls. */
 		footer?: Snippet;
 		role?: 'dialog' | 'alertdialog';
 		/** Id of the text that explains an alertdialog. */
 		describedby?: string;
 	}
-	let { open, title, onclose, children, footer, role = 'dialog', describedby }: Props = $props();
+	let { open, title, onclose, children, lead, canClose = true, footer, role = 'dialog', describedby }: Props = $props();
 
 	const uid = $props.id();
 	let layer = $state<HTMLElement>();
@@ -39,8 +43,9 @@
 		<div class="veil" onclick={onclose} in:dim|global={{ duration: 240 }} out:dim|global={{ duration: 180 }}></div>
 		<div class="sheet" {@attach pullDown(() => content, () => onclose())} in:rise|global={{ duration: 240 }} out:rise|global={{ duration: 180, leaving: true }}>
 			<div class="top">
+				{@render lead?.()}
 				<h2 class="type-section" id="{uid}-title"><bdi>{title}</bdi></h2>
-				<IconButton name="close" label={t('all.close')} onclick={onclose} />
+				{#if canClose}<IconButton name="close" label={t('all.close')} onclick={onclose} />{/if}
 			</div>
 			<div class="content" bind:this={content}>{@render children()}</div>
 			{#if footer}<div class="footer">{@render footer()}</div>{/if}
@@ -82,6 +87,7 @@
 		flex: none;
 		display: flex;
 		align-items: center;
+		gap: 12px;
 		min-height: 64px;
 		padding-block: 8px 0;
 		padding-inline: 16px 4px;
@@ -116,5 +122,6 @@
 	.footer {
 		flex: none;
 		padding: 12px 16px;
+		border-top: 1px solid var(--line);
 	}
 </style>

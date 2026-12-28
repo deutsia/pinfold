@@ -3,7 +3,6 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { goto } from '$app/navigation';
 import { handle, incoming, receive } from '../../src/lib/app/incoming.svelte.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
-import { messages } from '../../src/lib/ui/index.ts';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), afterNavigate() {}, beforeNavigate() {} }));
 
@@ -52,31 +51,16 @@ test('reading a link never makes a request', () => {
 	expect(fakes.router.requests).toEqual([]);
 });
 
-test('a link opens at once, a short one after one request, and only words are asked about', async () => {
+test('a link opens at once, a short one on the screen that asks about it, and only words are asked about', async () => {
 	const go = vi.mocked(goto);
 	receive({ kind: 'text', value: 'https://www.pinterest.com/someone/' });
 	await vi.waitFor(() => expect(go).toHaveBeenLastCalledWith('/person/someone'));
 	receive({ kind: 'text', value: 'https://pin.it/abc123' });
-	await vi.waitFor(() => expect(go).toHaveBeenLastCalledWith('/pin/23292123068924021'));
-	expect(fakes.router.requests).toEqual([{ kind: 'short-link', url: 'https://pin.it/abc123' }]);
+	await vi.waitFor(() => expect(go).toHaveBeenLastCalledWith('/link?to=https%3A%2F%2Fpin.it%2Fabc123'));
 	expect(incoming.asked).toBe(null);
 	go.mockClear();
 	receive({ kind: 'text', value: 'small garden' });
 	expect(incoming.asked?.words).toBe('small garden');
 	incoming.close();
 	expect(go).not.toHaveBeenCalled();
-});
-
-test.each([
-	['leads elsewhere', () => (fakes.router.reply = { status: 302, location: 'https://api.example.org/x' }), "Pinfold can't open where this link leads."],
-	['leads to another short one', () => (fakes.router.reply = { status: 302, location: 'https://pin.it/again' }), "Pinfold can't open where this link leads."],
-	['is refused', () => (fakes.router.reply = { status: 429 }), "Pinterest isn't answering right now."],
-	['fails', () => (fakes.router.failWith = 'ROUTE_DOWN'), "Pinterest can't be reached right now."],
-	['is asked beside an instance', () => (fakes.router.failWith = 'NOT_ON_ROUTE'), "Short links don't work with an instance."]
-])('a short link that %s says so and opens nothing', async (_, prepare, words) => {
-	vi.mocked(goto).mockClear();
-	prepare();
-	receive({ kind: 'text', value: 'https://pin.it/abc123' });
-	await vi.waitFor(() => expect(messages.current?.text).toBe(words));
-	expect(goto).not.toHaveBeenCalled();
 });
