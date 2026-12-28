@@ -600,6 +600,8 @@
 	"instance.ask": "Pick an instance, or tap Use Pinterest.",
 	"instance.use": "Use an instance",
 	"instance.through": { "description": "A small line at the top of Home and of search results, while an instance is on. {name} is its address.", "other": "Pictures from {name}" },
+	"instance.notLoading": { "description": "In place of Pictures from {name}, when none of the pictures came. Beside the button Try again.", "other": "Pictures from {name} aren't loading" },
+	"instance.slowNow": { "description": "In place of Pictures from {name}, when no picture has come for 8 seconds.", "other": "Pictures from {name} are slow" },
 	"instance.isOn": "On. Searches and pictures come through {name}, not straight from Pinterest.",
 	"instance.isOff": "Off. Searches and pictures come straight from Pinterest.",
 	"instance.still": { "description": "After the reason why an instance could not be used. {name} is the instance that stays on.", "other": "Still using {name}." },

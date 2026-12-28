@@ -555,6 +555,71 @@ test('an instance that is down: Home says why the pictures stay empty', async ()
 	await close();
 });
 
+const THROUGH = { config: { mode: 'instance', base: 'https://pics.example.org', images: 'query' } } as const;
+const line = (page: Page) => page.locator('main a[href="/settings/instance"]').first();
+
+test('an instance that sends no pictures: one line says it and tries all of them again', async () => {
+	const { page, problems, close } = await app.open('/search', { seed: seed({ follows: [topic('ceramics')], pins: pins(24), route: THROUGH }) });
+	let broken = true;
+	await drawnPictures(page);
+	await page.route('**/_pf/**', (r) => (broken ? r.fulfill({ status: 502, body: '' }) : r.fallback()));
+	await visit(page, '/');
+	expect(await line(page).innerText()).toBe('Pictures from pics.example.org');
+	await expect.poll(() => line(page).innerText(), { timeout: 10_000 }).toBe("Pictures from pics.example.org aren't loading");
+	await expect.poll(() => page.getByText('Tap to retry').count()).toBe(0);
+	const again = page.getByRole('button', { name: 'Try again' });
+	expect(await again.count()).toBe(1);
+	// Further down the boxes are just as empty.
+	await page.mouse.move(180, 400);
+	await page.mouse.wheel(0, 700);
+	await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+	const box = (await line(page).boundingBox())!;
+	expect(box.y).toBeGreaterThanOrEqual(0);
+	expect(box.y).toBeLessThan(20);
+	await expect.poll(() => again.getAttribute('aria-busy'), { timeout: 10_000 }).toBeNull();
+	broken = false;
+	await again.click();
+	await page.locator('main li img.shown').nth(3).waitFor();
+	await expect.poll(() => line(page).innerText()).toBe('Pictures from pics.example.org');
+	expect(await again.count()).toBe(0);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('with an instance, boxes are pale while they wait, and after 8 seconds it is said that it is slow', async () => {
+	const { page, close } = await app.open('/search', { seed: seed({ route: THROUGH }) });
+	let go = () => {};
+	const held = new Promise<void>((done) => (go = done));
+	await page.route('**/_pf/**', async (r) => {
+		await held;
+		await r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"/>' }).catch(() => {});
+	});
+	await visit(page, '/search/results?q=cups');
+	const waiting = page.locator('main li .picture.pf-pulse');
+	await waiting.first().waitFor();
+	expect(await waiting.first().evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(232, 236, 230)');
+	await page.waitForTimeout(5000);
+	expect(await line(page).innerText()).toBe('Pictures from pics.example.org');
+	await page.getByText('Pictures from pics.example.org are slow').waitFor({ timeout: 6000 });
+	expect(await page.getByRole('button', { name: 'Try again' }).count()).toBe(0);
+	go();
+	await expect.poll(() => line(page).innerText()).toBe('Pictures from pics.example.org');
+	await expect.poll(() => waiting.count()).toBe(0);
+	await close();
+});
+
+test('an instance that answers with an error: Try again works after a few seconds', async () => {
+	const { page, close } = await app.open('/search', { seed: seed({ route: THROUGH }) });
+	await page.evaluate(() => (window.__pinfold.router.reply = { status: 502, body: '' }));
+	await visit(page, '/search/results?q=cups');
+	await page.getByRole('button', { name: /^Try again in [1-5] s$/ }).waitFor();
+	expect(await requests(page)).toEqual(Array(2).fill('https://pics.example.org/search.php?q=cups'));
+	await page.evaluate(() => (window.__pinfold.router.reply = null));
+	await page.getByRole('button', { name: 'Try again', exact: true }).click({ timeout: 8000 });
+	await page.locator('main li').first().waitFor();
+	await close();
+});
+
 test('changing the words in the results shows suggestions, and Go back returns to the results', async () => {
 	const { page, close } = await app.open('/search/results?q=cups', { seed: seed() });
 	await page.locator('main li').first().waitFor();

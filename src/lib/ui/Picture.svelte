@@ -2,8 +2,9 @@
 	import { t } from '../i18n/index.svelte.ts';
 	import { untrack } from 'svelte';
 	import type { ImageSet } from '../api/types.ts';
-	import { mediaUrl, originalGuess, pickImage, type ImageUse } from '../api/urls.ts';
+	import { mediaUrl, NO_COLOR, originalGuess, pickImage, type ImageUse } from '../api/urls.ts';
 	import { settings } from '../data/settings.svelte.ts';
+	import { health } from '../instance-health.svelte.ts';
 	import { markSeen, seenBefore, takeTurn, watchNear } from './image-queue.ts';
 	import { pictureTrouble } from './picture-trouble.svelte.ts';
 	import Retry from './Retry.svelte';
@@ -56,6 +57,10 @@
 	const possible = $derived(set.sizes.some((s) => mediaUrl(s.url) !== ''));
 	const identity = $derived(set.sizes.map((s) => s.url).join(' ') + (set.original?.url ?? ''));
 
+	/** Without a colour of its own it is as pale as everything else that loads. */
+	const pale = $derived(color === NO_COLOR);
+	const waiting = $derived(pale && near && possible && !shown && !failed);
+
 	$effect(() => watchNear(node, (now) => (near = now)));
 
 	$effect(() => {
@@ -74,12 +79,15 @@
 		const urls = addresses(width ?? node.clientWidth);
 		let attempt = 0;
 		let release: (() => void) | undefined;
+		let asked = 0;
+		const end = untrack(health.loading);
 		let timer: ReturnType<typeof setTimeout>;
 
 		const go = () => {
 			release = takeTurn(node, () => {
 				fade = !seenBefore(urls[attempt]);
 				src = urls[attempt];
+				asked = performance.now();
 			});
 		};
 		settle = (ok) => {
@@ -87,6 +95,8 @@
 			if (ok || attempt === 0) pictureTrouble.report(ok);
 			if (ok) {
 				markSeen(urls[attempt]);
+				health.came(performance.now() - asked, attempt > 0 || round > 0);
+				end();
 				shown = true;
 				settle = null;
 				return;
@@ -95,6 +105,7 @@
 			attempt++;
 			if (attempt < urls.length) timer = setTimeout(go, WAIT_MS[attempt]);
 			else {
+				end();
 				failed = true;
 				settle = null;
 			}
@@ -103,12 +114,17 @@
 		return () => {
 			clearTimeout(timer);
 			release?.();
+			end();
 			// A finished picture stays; one that was still loading is dropped.
 			if (settle) {
 				settle = null;
 				src = null;
 			}
 		};
+	});
+
+	$effect(() => {
+		if (failed) return untrack(() => health.gaveUp(identity, retry));
 	});
 
 	/** An <img> that was taken away goes on loading, and its late event must not count for the one after it. */
@@ -129,7 +145,7 @@
 	}}
 />
 
-<div class={['picture', { fill: !ratio }]} bind:this={node} style:background-color={color} style:aspect-ratio={ratio ? `1 / ${ratio}` : undefined}>
+<div class={['picture', { fill: !ratio, 'pf-pulse': waiting }]} bind:this={node} style:background-color={pale ? 'var(--wait, var(--sunk))' : color} style:aspect-ratio={ratio ? `1 / ${ratio}` : undefined}>
 	{#if src}
 		<img {src} {alt} draggable="false" decoding="async" class={{ shown, fade }} {onload} onerror={(e) => current(e) && settle?.(false)} />
 	{:else if alt}

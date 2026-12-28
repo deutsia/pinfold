@@ -584,6 +584,8 @@ export interface Places {
 	'instance.ask': never;
 	'instance.use': never;
 	'instance.through': 'name';
+	'instance.notLoading': 'name';
+	'instance.slowNow': 'name';
 	'instance.isOn': 'name';
 	'instance.isOff': never;
 	'instance.still': 'name';

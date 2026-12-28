@@ -2,6 +2,7 @@
 	import { t } from '../i18n/index.svelte.ts';
 	import type { Pin } from '../api/types.ts';
 	import { library } from '../data/library.svelte.ts';
+	import { health } from '../instance-health.svelte.ts';
 	import { hero } from './hero.svelte.ts';
 	import Icon from './Icon.svelte';
 	import { longPress } from './long-press.ts';
@@ -65,7 +66,7 @@
 		<button type="button" class="actions" aria-label={t('pin.actionsFor', { name: pinName(pin) })} aria-haspopup="dialog" onclick={() => onmenu(pin)}>
 			<Icon name="more" />
 		</button>
-		{#if failed}<div class="retry"><Retry onclick={() => picture.retry()} /></div>{/if}
+		{#if failed && !health.failing}<div class="retry"><Retry onclick={() => picture.retry()} /></div>{/if}
 	{/if}
 </div>
 

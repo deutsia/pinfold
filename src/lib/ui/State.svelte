@@ -105,7 +105,7 @@
 			<div class="blocks" aria-hidden="true">
 				{#each COLUMNS as column, c (c)}
 					<div>
-						{#each column as ratio, i (i)}<span style:aspect-ratio="1 / {ratio}"></span>{/each}
+						{#each column as ratio, i (i)}<span class="pf-pulse" style:aspect-ratio="1 / {ratio}"></span>{/each}
 					</div>
 				{/each}
 			</div>

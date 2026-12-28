@@ -3,6 +3,9 @@
 	import { onMount, untrack } from 'svelte';
 	import Through from '$lib/app/Through.svelte';
 	import { ALL, feed } from '$lib/feed/feed.svelte.ts';
+	import { instanceOf } from '$lib/instance.ts';
+	import { health } from '$lib/instance-health.svelte.ts';
+	import { app } from '$lib/app/index.ts';
 	import { follows } from '$lib/data/follows.svelte.ts';
 	import { Button, Header, IconButton, PinGrid, PullRefresh, pictureTrouble, State, TabRow } from '$lib/ui/index.ts';
 
@@ -51,11 +54,23 @@
 	});
 	// Pictures from the last time are shown at once, and nothing else would say why they stay empty.
 	const pale = $derived(pictureTrouble.many);
+	/** One in nine pictures from an instance fails once, so there only those count that failed on every try. */
+	const empty = $derived(instanceOf(app.route?.config) ? health.failing : pale);
 	$effect(() => {
-		if (pale) void untrack(feed.retryQuietly);
+		if (empty) void untrack(feed.retryQuietly);
 	});
 	const error = $derived(feed.quietError ?? view?.list.error ?? null);
 	const nothingToSee = $derived(error !== null && pale && pictureTrouble.none);
+
+	/** The line above the pictures leaves it to this message then. */
+	const says = $derived(active === ALL && feed.quietError !== null && !nothingToSee);
+	let lineStays = $state(0);
+	let messageHeight = $state(0);
+	const top = $derived(says && health.failing ? messageHeight : lineStays);
+	function retryQuiet() {
+		health.retryPictures();
+		return feed.retryQuietly();
+	}
 
 	function select(key: string) {
 		// The grid of the other source then goes to its own place.
@@ -88,8 +103,8 @@
 			<IconButton name="settings" label={t('all.openSettings')} href="/settings" />
 		{/snippet}
 	</Header>
-	<main data-screen="home">
-		<Through />
+	<main data-screen="home" style:--said="{top}px">
+		<Through quiet={says} bind:stays={lineStays} />
 		{#if view}
 			{#if exploring}
 				<div class="intro">
@@ -102,7 +117,9 @@
 				</TabRow>
 			{/if}
 			{#if active === ALL}
-				{#if feed.quietError && !nothingToSee}<State error={feed.quietError} compact onretry={feed.retryQuietly} />{/if}
+				{#if says}
+					<div class={{ stays: health.failing }} bind:clientHeight={messageHeight}><State error={feed.quietError} compact onretry={retryQuiet} /></div>
+				{/if}
 				{#if failed.length > 0 && view.list.items.length > 0 && !view.list.error}
 					<div class="failed" role="status">
 						<p class="type-small">{whatFailed}</p>
@@ -152,10 +169,17 @@
 		/* A button that wraps below has the same margin inside. */
 		padding-inline-start: 8px;
 	}
+	/* The boxes further down are just as empty and leave the words to this. */
+	.stays {
+		position: sticky;
+		top: var(--safe-top);
+		z-index: calc(var(--layer-bar) - 1);
+		background: var(--ground);
+	}
 	/* Over the pictures, so that they stay where they are, and there wherever somebody has scrolled to. */
 	.new {
 		position: sticky;
-		top: calc(8px + var(--safe-top));
+		top: calc(8px + var(--safe-top) + var(--said));
 		z-index: var(--layer-bar);
 		display: flex;
 		justify-content: center;

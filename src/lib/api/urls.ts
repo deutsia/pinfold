@@ -87,8 +87,10 @@ export function videoFiles(video: VideoRef | null): string[] {
 	return m ? [`${m[1]}/expMp4/${m[2]}_720w.mp4`, `${m[1]}/720p/${m[2]}.mp4`] : [];
 }
 
+/** Stands for a colour that nobody told. Instances never tell one. */
+export const NO_COLOR = '#808080';
 export function safeColor(raw: unknown): string {
-	return typeof raw === 'string' && /^#[0-9a-f]{6}$/i.test(raw) ? raw.toLowerCase() : '#808080';
+	return typeof raw === 'string' && /^#[0-9a-f]{6}$/i.test(raw) ? raw.toLowerCase() : NO_COLOR;
 }
 
 const PRIVATE_NAME = /\.(?:localhost|localdomain|local|internal|intranet|private|lan|home|corp|home\.arpa|invalid|test)$/;

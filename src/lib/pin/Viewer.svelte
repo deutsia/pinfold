@@ -261,6 +261,7 @@
 		outline: none;
 		color: #fff;
 		--accent: var(--accent-dark);
+		--wait: #2e2624;
 	}
 	.black {
 		position: absolute;
