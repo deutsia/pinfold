@@ -80,7 +80,8 @@ android {
         preview {
             initWith release
             applicationIdSuffix = '.preview'
-            versionNameSuffix = '-preview'
+            // -PpreviewName=redesign-2 tells test builds of the same version apart.
+            versionNameSuffix = '-preview' + (providers.gradleProperty('previewName').map { "-$it" }.getOrElse(''))
             signingConfig = signingConfigs.findByName('preview')
             matchingFallbacks = ['release']
             linkScheme(it, 'pinfold-preview')
