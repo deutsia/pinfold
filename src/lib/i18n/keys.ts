@@ -522,7 +522,8 @@ export interface Places {
 	'instance.onWeb': never;
 	'instance.address': never;
 	'instance.add': never;
-	'instance.useThis': never;
+	'instance.added': never;
+	'instance.inUse': never;
 	'instance.checking': never;
 	'instance.checkingLong': never;
 	'instance.without': never;

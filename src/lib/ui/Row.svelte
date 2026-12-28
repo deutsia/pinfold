@@ -6,6 +6,8 @@
 	interface Props {
 		title: string;
 		sub?: string | null;
+		/** The second line says what went wrong. */
+		problem?: boolean;
 		icon?: IconName;
 		/** A link, a button or, with neither, plain text. A link can run something before it is followed. */
 		href?: string;
@@ -22,14 +24,14 @@
 		/** A control of its own after the row, such as a remove button. */
 		end?: Snippet;
 	}
-	let { title, sub, icon, href, onclick, arrow = !!href, danger = false, checked, words, lead, end }: Props = $props();
+	let { title, sub, problem = false, icon, href, onclick, arrow = !!href, danger = false, checked, words, lead, end }: Props = $props();
 </script>
 
 {#snippet inside()}
 	{#if lead}{@render lead()}{:else if icon}<span class="icon"><Icon name={icon} size={22} /></span>{/if}
 	<span class="text">
 		<span class="title type-body">{#if words}{@render words()}{:else}<bdi>{title}</bdi>{/if}</span>
-		{#if sub}<span class="sub type-small"><bdi>{sub}</bdi></span>{/if}
+		{#if sub}<span class={['sub type-small', { problem }]}><bdi>{sub}</bdi></span>{/if}
 	</span>
 	{#if checked}<span class="tick"><Icon name="check" /></span>{/if}
 	{#if arrow}<span class="icon"><Icon name="next" size={20} /></span>{/if}
@@ -99,6 +101,7 @@
 	.tick {
 		color: var(--accent);
 	}
+	.problem,
 	.danger .main,
 	.danger .icon {
 		color: var(--danger);

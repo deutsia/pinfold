@@ -15,8 +15,8 @@
 	/** Nothing loads until the user has chosen. */
 	const ask = $derived(now?.blocked ?? null);
 
-	// What is being filled in. Nothing here is in use until the switch or the button is tapped.
-	/** From the list. */
+	// Only the instance in use has a check. A tap on another one switches to it, once it has answered.
+	/** What the switch turns on: the one tapped or used last. */
 	let picked = $state(settings.current.instance || KNOWN_INSTANCES[0].base);
 	let typed = $state('');
 	let filled = false;
@@ -26,8 +26,9 @@
 		if (used) picked = used;
 	});
 	const base = $derived(wholeAddress(typed) || picked);
-	const net = $derived(netOf(base));
-	const known = $derived(KNOWN_INSTANCES.some((k) => k.base === base));
+	/** What the text under the field is about. */
+	const about = $derived(wholeAddress(typed) || used || picked);
+	const known = $derived(KNOWN_INSTANCES.some((k) => k.base === about));
 
 	/** The user's own: added, or used before. Older versions kept only the last one. */
 	const own = $derived(
@@ -47,8 +48,8 @@
 			const r = await remember(wanted);
 			if (!r.ok) return toast(notSaved(r));
 		}
-		picked = wanted;
 		typed = '';
+		toast(t('instance.added'));
 	}
 	const isListed = (base: string) => own.includes(base) || KNOWN_INSTANCES.some((k) => k.base === base);
 	async function remove(base: string) {
@@ -63,6 +64,8 @@
 	/** Why the instance was not turned on. */
 	let refused = $state<RouterCode | null>(null);
 	let checking = $state(false);
+	/** The address the check or the reason is about. */
+	let tried = $state('');
 	let busy = $state(false);
 	let input = $state<HTMLInputElement>();
 	const question = questions();
@@ -77,10 +80,19 @@
 	}
 	$effect(() => () => void edition++);
 	function pick(base: string) {
-		picked = base;
-		typed = '';
+		if (busy) return;
 		edited();
+		typed = '';
+		if (base === used) return;
+		picked = base;
+		void use();
 	}
+	/** Said in the row it is about, so that it is seen in a long list too. */
+	const news = $derived(
+		checking ? t(netOf(tried) === 'web' ? 'instance.checking' : 'instance.checkingLong') : refused ? whyNot(tried, refused) : null
+	);
+	const sub = (base: string, otherwise: string) =>
+		news && tried === base ? news : base === used ? t('instance.inUse') : otherwise;
 
 	/** Turned on only once it has answered, so that nobody is left with an app that shows nothing. */
 	async function use(confirmed = false): Promise<void> {
@@ -88,6 +100,7 @@
 		edited();
 		const mine = edition;
 		const wanted = base;
+		tried = wanted;
 		checking = true;
 		let code: RouterCode | null = 'IO';
 		let images: ImageForm | null = null;
@@ -157,20 +170,27 @@
 			<Switch label={t('instance.use')} checked={used !== null} disabled={checking || busy} onchange={(on) => (on ? use() : apply({ mode: 'direct' }))} />
 		{/if}
 		<p role="status" class={['result', { bad: refused }]}>
-			{#if checking}{t(net === 'web' ? 'instance.checking' : 'instance.checkingLong')}{:else if refused}{whyNot(base, refused)}{/if}
+			{#if news && !isListed(tried)}{news}{/if}
 		</p>
 
-		<div class="known">
+		<div class="known" aria-live="polite">
 			{#each KNOWN_INSTANCES as k (k.base)}
 				<Row
 					title={netOf(k.base) === 'i2p' ? t('instance.i2pName') : shortHost(k.base)}
-					sub={t(netOf(k.base) === 'i2p' ? 'instance.onI2p' : 'instance.onWeb')}
-					checked={base === k.base}
+					sub={sub(k.base, t(netOf(k.base) === 'i2p' ? 'instance.onI2p' : 'instance.onWeb'))}
+					problem={refused !== null && tried === k.base}
+					checked={used === k.base}
 					onclick={() => pick(k.base)}
 				/>
 			{/each}
 			{#each own as b (b)}
-				<Row title={shortHost(b)} sub={needs(netOf(b)) ?? t('instance.onWeb')} checked={base === b} onclick={() => pick(b)}>
+				<Row
+					title={shortHost(b)}
+					sub={sub(b, needs(netOf(b)) ?? t('instance.onWeb'))}
+					problem={refused !== null && tried === b}
+					checked={used === b}
+					onclick={() => pick(b)}
+				>
 					{#snippet end()}
 						{#if b !== used}<IconButton name="close" size={18} label={t('home.remove', { name: shortHost(b) })} onclick={() => remove(b)} />{/if}
 					{/snippet}
@@ -179,15 +199,12 @@
 		</div>
 		<Field label={t('instance.address')} dir="ltr" type="url" bind:value={typed} bind:input maxlength={400} error={wrong ? addressProblem(base) : null} oninput={edited} />
 		{#if typed.trim() !== ''}<div class="add"><Button onclick={add}>{t('instance.add')}</Button></div>{/if}
-		{#if hostOf(base)}
-			<p class="about">{#if !known && needs(net)}<b>{needs(net)}</b>{' '}{/if}{operatorSees(base)}</p>
+		{#if hostOf(about)}
+			<p class="about">{#if !known && needs(netOf(about))}<b>{needs(netOf(about))}</b>{' '}{/if}{operatorSees(about)}</p>
 		{/if}
 
-		{#if ask || (used !== null && used !== base)}
-			<div class="buttons">
-				<Button kind="main" busy={checking || busy} onclick={() => use()}>{t('instance.useThis')}</Button>
-				{#if ask}<Button onclick={() => apply({ mode: 'direct' }, true)}>{t('instance.without')}</Button>{/if}
-			</div>
+		{#if ask}
+			<div class="buttons"><Button onclick={() => apply({ mode: 'direct' }, true)}>{t('instance.without')}</Button></div>
 		{/if}
 	{/if}
 </main>
@@ -217,13 +234,7 @@
 		font-weight: 550;
 	}
 	.buttons {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
 		margin-top: 20px;
-	}
-	.buttons :global(.main) {
-		flex: 1 1 auto;
 	}
 	.result:not(:empty) {
 		padding-block: 4px 12px;

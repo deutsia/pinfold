@@ -68,6 +68,8 @@ async function open(path: string, route: Route = {}, store: Op[] = [], options: 
 const note = (page: Page) => page.locator('.note').last().innerText();
 const I2P = { config: { mode: 'instance', base: 'http://name.i2p' } } satisfies Route;
 const INSTANCE = '/settings/instance';
+/** The rows with a check. */
+const inUse = (page: Page) => page.locator('.known [aria-pressed="true"] .title').allInnerTexts();
 const isOn = (page: Page) => page.getByRole('switch', { name: 'Use an instance' }).getAttribute('aria-checked');
 
 test('turning a hidden instance off asks once; Cancel changes nothing; the address is still there afterwards', async () => {
@@ -91,10 +93,13 @@ test('turning a hidden instance off asks once; Cancel changes nothing; the addre
 	await close();
 });
 
-test('the last instance is offered again on the next visit', async () => {
-	const { page, close } = await open(INSTANCE, {}, [setting('instance', 'https://pics.example.org')]);
-	expect(await page.getByRole('button', { name: /^pics\.example\.org/ }).getAttribute('aria-pressed')).toBe('true');
+test('the last instance has no check while it is off, and the switch turns it on again', async () => {
+	const { page, click, says, close } = await open(INSTANCE, {}, [setting('instance', 'https://pics.example.org')]);
+	expect(await page.getByRole('button', { name: /^pics\.example\.org/ }).getAttribute('aria-pressed')).toBe('false');
 	expect(await isOn(page)).toBe('false');
+	await click('Use an instance', 'switch');
+	await says('Now using pics.example.org');
+	expect(await inUse(page)).toEqual(['pics.example.org']);
 	await close();
 });
 
@@ -106,6 +111,8 @@ test('several addresses can be added without turning one on, then picked and rem
 		await click('Add to list');
 		await page.getByRole('button', { name: `Remove ${name}.example.org` }).waitFor();
 		expect(await field.inputValue()).toBe('');
+		await says('Added. Tap it to use it.');
+		expect(await inUse(page)).toEqual([]);
 	}
 	expect(await isOn(page)).toBe('false');
 	expect(await stored('instances')).toEqual(['three', 'two', 'one'].map((n) => `https://${n}.example.org`));
@@ -113,8 +120,13 @@ test('several addresses can be added without turning one on, then picked and rem
 	await click('Add to list');
 	await page.getByRole('alert').getByText(/must start with https/).waitFor();
 	await click(/^two\.example\.org/);
-	await click('Use an instance', 'switch');
 	await says('Now using two.example.org');
+	expect([await isOn(page), await inUse(page)]).toEqual(['true', ['two.example.org']]);
+	await field.fill('four.example.org');
+	await click('Add to list');
+	await page.getByRole('button', { name: 'Remove four.example.org' }).waitFor();
+	expect(await inUse(page)).toEqual(['two.example.org']);
+	await click('Remove four.example.org');
 	expect(await page.getByRole('button', { name: 'Remove two.example.org' }).count()).toBe(0);
 	await click('Remove one.example.org');
 	await expect.poll(() => stored('instances')).toEqual(['https://three.example.org', 'https://two.example.org']);
@@ -125,16 +137,16 @@ test('several addresses can be added without turning one on, then picked and rem
 test('from I2P an open instance is neither asked nor used without one question', async () => {
 	const { page, click, says, close } = await open(INSTANCE, I2P);
 	await click(/bn\.opnxng\.com/);
-	await click('Use this instance');
 	const sheet = page.getByRole('alertdialog');
 	expect(await sheet.innerText()).toMatch(/Use bn\.opnxng\.com\?[\s\S]*will then see your internet address/);
 	await sheet.getByRole('button', { name: 'Cancel' }).click();
 	await sheet.waitFor({ state: 'detached' });
 	expect(await page.locator('.toast').count()).toBe(0);
-	await click('Use this instance');
+	expect(await inUse(page)).toEqual(['name.i2p']);
+	await click(/bn\.opnxng\.com/);
 	await sheet.getByRole('button', { name: 'Use it' }).click();
 	await says('Now using bn.opnxng.com');
-	expect(await page.getByRole('button', { name: 'Use this instance' }).count()).toBe(0);
+	expect(await inUse(page)).toEqual(['bn.opnxng.com']);
 	await close();
 });
 
@@ -189,6 +201,22 @@ test('an instance that does not answer stays off, with the reason; what comes to
 	await close();
 });
 
+test('the check stays on the instance in use while another is tried, and when that one does not answer', async () => {
+	const { page, click, says, close } = await open(INSTANCE, { config: { mode: 'instance', base: 'https://bn.opnxng.com' } });
+	const other = page.getByRole('button', { name: /^binternet\.ducks\.party/ });
+	await page.evaluate(() => Object.assign(window.__pinfold.router, { testCode: 'ROUTE_DOWN', delayMs: 400 }));
+	await other.click();
+	await other.getByText(/^Checking/).waitFor();
+	expect(await inUse(page)).toEqual(['bn.opnxng.com']);
+	await other.getByText('No answer. The instance may be down.').waitFor();
+	expect([await isOn(page), await inUse(page)]).toEqual(['true', ['bn.opnxng.com']]);
+	await page.evaluate(() => Object.assign(window.__pinfold.router, { testCode: null, delayMs: 0 }));
+	await click(/^binternet\.ducks\.party/);
+	await says('Now using binternet.ducks.party');
+	expect(await inUse(page)).toEqual(['binternet.ducks.party']);
+	await close();
+});
+
 test('a setting that no longer works: the screens say so, and either way out is one tap', async () => {
 	const lost = { config: null, blocked: 'damaged' } as const;
 	const { page, close } = await open('/settings/privacy', lost);
@@ -201,7 +229,7 @@ test('a setting that no longer works: the screens say so, and either way out is 
 	expect(await isOn(without.page)).toBe('false');
 	await without.close();
 	const other = await open(INSTANCE, lost);
-	await other.click('Use this instance');
+	await other.click(/bn\.opnxng\.com/);
 	await other.click('Use it');
 	await other.says(/^Now using/);
 	expect(await isOn(other.page)).toBe('true');
