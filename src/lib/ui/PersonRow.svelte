@@ -9,18 +9,20 @@
 		person: PersonRef;
 		/** Default: @name. */
 		sub?: string;
+		/** The second line says what went wrong. */
+		problem?: boolean;
 		href?: string;
 		onclick?: () => void;
 		/** A control after the row, such as "Follow". */
 		end?: Snippet;
 	}
-	let { person, sub = `@${person.username}`, href, onclick, end }: Props = $props();
+	let { person, sub = `@${person.username}`, problem, href, onclick, end }: Props = $props();
 
 	const name = $derived(person.name || person.username);
 	const link = $derived(href ?? (onclick ? undefined : personPath(person.username)));
 </script>
 
-<Row title={name} {sub} href={link} {onclick} arrow={!!link && !end} {end}>
+<Row title={name} {sub} {problem} href={link} {onclick} arrow={!!link && !end} {end}>
 	{#snippet lead()}
 		<span class="face type-label" aria-hidden="true">
 			{Array.from(name)[0]?.toUpperCase() ?? ''}

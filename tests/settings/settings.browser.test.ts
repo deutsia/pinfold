@@ -399,14 +399,30 @@ test('following: topics and links are added, stopped, and Undo puts them back in
 	const { page, click, says, problems, close } = await open('/settings/following', {}, FULL);
 	const names = () => page.locator('main .title').allInnerTexts();
 	expect(await names()).toEqual(['Ceramics', 'Film posters', 'Spring table', 'Birch']);
-	await click('Stop following Ceramics');
-	await expect.poll(names).toEqual(['Film posters', 'Spring table', 'Birch']);
+	await click('Unfollow Ceramics');
+	await click('Unfollow Spring table');
+	// The rows stay, and one message counts them.
+	await says('2 unfollowed');
+	expect(await names()).toEqual(['Ceramics', 'Film posters', 'Spring table', 'Birch']);
+	expect(await page.getByText('Not followed any more').count()).toBe(2);
+	const kept = () => page.evaluate(() => Object.values(window.__pinfold.store.dump().follow)
+		.map((v) => JSON.parse(v)).sort((a, b) => b.order - a.order).map(({ value }) => value.key));
+	expect(await kept()).toEqual(['topic:film posters', 'person:birch']);
 	await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
-	await expect.poll(names).toEqual(['Ceramics', 'Film posters', 'Spring table', 'Birch']);
-	const field = page.getByLabel(/Topic or Pinterest link/);
-	await field.fill('https://www.pinterest.com/willow/small-gardens/');
+	const all = ['topic:ceramics', 'topic:film posters', 'board:alder/spring-table', 'person:birch'];
+	await expect.poll(kept).toEqual(all);
+	await click('Unfollow Film posters');
+	await click('Follow Film posters');
+	await expect.poll(kept).toEqual(all);
+	const field = page.getByLabel('Topic, @name or Pinterest link');
+	await field.fill('https://www.pinterest.com/someone/their-board/');
 	await click('Follow');
-	await says('New pictures from small gardens will show up on Home');
+	await says('New pictures from Example name will show up on Home');
+	expect((await names())[0]).toBe('Example name');
+	await page.evaluate(() => (window.__pinfold.router.reply = { status: 404, body: '{"resource_response":{"error":{"code":40}}}' }));
+	await field.fill('@nobody');
+	await click('Follow');
+	await page.getByRole('alert').getByText('There is no @nobody on Pinterest.').waitFor();
 	await field.fill('Ceramics ');
 	await click('Follow');
 	await page.getByRole('alert').getByText('You follow this already.').waitFor();

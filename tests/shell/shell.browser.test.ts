@@ -12,7 +12,7 @@ const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.mi
 const FRESH: FakeSeed = { route: { config: null, blocked: 'unset' } };
 const setting = (k: string, v: unknown): Op => ({ ns: 'setting', k, v: JSON.stringify(v) });
 /** The name of the first screen while nothing is followed. */
-const HOME = 'Explore';
+const HOME = 'Home';
 const USED: FakeSeed = { store: [setting('onboarded', true)] };
 const CLIP = { url: 'https://v1.pinimg.com/videos/mc/720p/aa/bb/cc/clip.mp4', type: 'mp4' as const, durationMs: 17_000, w: 720, h: 1280 };
 
@@ -80,7 +80,7 @@ test('first run: every address leads to the welcome screen, no request is made, 
 	await page.getByRole('button', { name: 'tattoos' }).click();
 	await page.getByRole('button', { name: 'tattoos' }).click();
 	expect(await page.getByRole('button', { name: 'recipes' }).getAttribute('aria-pressed')).toBe('true');
-	await page.getByRole('button', { name: 'Continue with 1' }).click();
+	await page.getByRole('button', { name: 'Follow 1 topic' }).click();
 	// What another app sent meanwhile was kept until now.
 	await arrive(page, '/pin/55');
 	const { setting: kept, follow: followed } = await page.evaluate(() => window.__pinfold.store.dump());

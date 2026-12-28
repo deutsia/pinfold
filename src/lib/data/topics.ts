@@ -55,7 +55,7 @@ const DAYS: readonly (readonly string[])[] = [
 	['hiking', 'baking', 'photography']
 ];
 
-/** What Explore shows on a given day: the same all day, all groups in turn. No request is involved. */
+/** What Home shows on a given day: the same all day, all groups in turn. No request is involved. */
 export function topicsOfDay(day: Date = new Date()): Topic[] {
 	const n = Math.floor(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) / 86_400_000);
 	return DAYS[n % DAYS.length].map((name) => TOPICS.find((topic) => topic.name === name)!);

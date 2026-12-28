@@ -61,7 +61,6 @@
 		</ul>
 	{/if}
 	<div class="rows">
-		<Row title={t('place.following')} href="/settings/following" />
 		{#if !empty || history.entries.length > 0}<Row title={t('place.recent')} href="/library/recent" />{/if}
 		<Row title={t('place.import')} href="/import" />
 	</div>

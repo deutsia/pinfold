@@ -5,6 +5,7 @@
 	import { leftOut, loadScreen, pagedList, type LeftOut } from '../list/index.ts';
 	import { BoardTile, Button, PersonRow, PinGrid } from '../ui/index.ts';
 	import ItemList from './ItemList.svelte';
+	import { boardKey, follows, personKey } from '../data/follows.svelte.ts';
 	import { passBoard, passPerson } from '../passed.ts';
 	import { boardPath, personPath, type SearchType } from '../paths.ts';
 	import { fewerWords } from './words.ts';
@@ -36,8 +37,9 @@
 	const NOTHING = { pins: 'search.noPictures', videos: 'search.noVideos', boards: 'search.noBoards', people: 'search.noPeople' } as const;
 	const empty = $derived(t(NOTHING[type], { words: q }));
 	const inOne = (...parts: string[]) => joined(parts.filter(Boolean), { type: 'unit' });
-	const boardSub = (b: Board) => inOne(b.pinCount > 0 ? t('count.pins', { count: b.pinCount }) : '', b.owner?.name || b.username);
-	const personSub = (p: Profile) => inOne(`@${p.username}`, p.followers > 0 ? t('count.followers', { count: p.followers }) : '');
+	const isOn = (key: string) => (follows.isFollowed(key) ? t('board.following') : '');
+	const boardSub = (b: Board) => inOne(isOn(boardKey(b.username, b.slug)), b.pinCount > 0 ? t('count.pins', { count: b.pinCount }) : '', b.owner?.name || b.username);
+	const personSub = (p: Profile) => inOne(isOn(personKey(p.username)), `@${p.username}`, p.followers > 0 ? t('count.followers', { count: p.followers }) : '');
 </script>
 
 {#if pins}

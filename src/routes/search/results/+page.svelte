@@ -3,7 +3,7 @@
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { followTopic, follows, topicKey } from '$lib/data/follows.svelte.ts';
+	import { followTopic, follows } from '$lib/data/follows.svelte.ts';
 	import { topicFrom } from '$lib/data/topics.ts';
 	import { screenKey } from '$lib/app/index.ts';
 	import { searchTypes } from '$lib/feed/links.ts';
@@ -13,7 +13,7 @@
 	import SearchPanel from '$lib/feed/SearchPanel.svelte';
 	import SearchTop from '$lib/feed/SearchTop.svelte';
 	import { resultsPath, type SearchType } from '$lib/paths.ts';
-	import { IconButton, notSaved, overlay, State, TabRow, toast } from '$lib/ui/index.ts';
+	import { FollowButton, overlay, State, TabRow } from '$lib/ui/index.ts';
 
 	const q = $derived((page.url.searchParams.get('q') ?? '').trim());
 	const type = $derived.by<SearchType>(() => {
@@ -25,7 +25,7 @@
 		const { search } = page.url;
 		return `${untrack(screenKey)} ${search}`;
 	});
-	const followed = $derived(follows.isFollowed(topicKey(topicFrom(q).name)));
+	const follow = $derived(followTopic(topicFrom(q.slice(0, 100))));
 
 	let text = $state('');
 	let editing = $state(false);
@@ -50,13 +50,6 @@
 		else void startSearch(words, type);
 	}
 	const select = (key: string) => goto(resultsPath(q, key as SearchType), { replaceState: true, noScroll: true, keepFocus: true });
-
-	async function follow() {
-		const was = followed;
-		const r = await follows.toggle(followTopic(topicFrom(q.slice(0, 100))));
-		if (!r.ok) return toast(notSaved(r));
-		toast(t(was ? 'follow.stopped' : 'follow.startedSearch', { name: q }));
-	}
 </script>
 
 <svelte:head><title>{q || t('place.search')}</title></svelte:head>
@@ -66,13 +59,7 @@
 		<SearchTop bind:text onsubmit={search} oninput={() => (editing = true)} onback={() => (editing ? overlay.pop() : history.back())} />
 		{#if q !== '' && !editing}
 			<div class="tabs">
-				<TabRow label={t('search.kinds')} tabs={searchTypes()} active={type} onselect={select}>
-					{#snippet end()}
-						{#if type === 'pins' || type === 'videos'}
-							<IconButton name={followed ? 'check' : 'plus'} label={t(followed ? 'follow.stop' : 'follow.start', { name: q })} onclick={follow} />
-						{/if}
-					{/snippet}
-				</TabRow>
+				<TabRow label={t('search.kinds')} tabs={searchTypes()} active={type} onselect={select} />
 			</div>
 		{/if}
 	</div>
@@ -84,6 +71,12 @@
 		<div class="panel"><SearchPanel {text} onsearch={search} /></div>
 	{:else}
 		<h1 class="only-spoken"><bdi>{q}</bdi></h1>
+		{#if type === 'pins' || type === 'videos'}
+			<div class="follow">
+				<p class="type-small">{t(follows.isFollowed(follow.key) ? 'follow.onHome' : 'follow.offer', { name: q })}</p>
+				<FollowButton {follow} kind="line" />
+			</div>
+		{/if}
 		{#key key}<Results {q} {type} screenKey={key} onsearch={(w) => void startSearch(w, type)} />{/key}
 	{/if}
 </main>
@@ -110,6 +103,21 @@
 	}
 	.tabs {
 		padding-block: 8px;
+	}
+	.follow {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 4px 12px;
+		padding-block: 0 8px;
+		padding-inline: 16px 8px;
+	}
+	.follow p {
+		flex: 1 1 8rem;
+		min-width: 0;
+		color: var(--ink-2);
+		overflow-wrap: anywhere;
 	}
 	.panel {
 		padding: 0 calc(16px + var(--safe-right)) 24px calc(16px + var(--safe-left));

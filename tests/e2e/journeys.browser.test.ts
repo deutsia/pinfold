@@ -40,8 +40,8 @@ test('from the first start to a collection, and all of it is there the next time
 	await page.waitForTimeout(300);
 	expect(await requests(page)).toEqual([]);
 	await button(page, 'Get started').click();
-	await button(page, 'Ceramics').click();
-	await button(page, /^Continue/).click();
+	await button(page, 'Follow Ceramics').click();
+	await button(page, 'Follow 1 topic').click();
 	await page.getByRole('heading', { level: 1, name: 'Home' }).waitFor();
 
 	await pins(page).first().click();
@@ -89,8 +89,8 @@ test('search, a board, its owner: follow and hide, and take both back in the set
 	await page.getByRole('tab', { name: 'Boards' }).click();
 	await page.locator('main a[href^="/board/"]').first().click();
 	await arrive(page, /^\/board\//);
-	await button(page, 'Follow').click();
-	await button(page, 'Following').waitFor();
+	await button(page, /^Follow /).click();
+	await button(page, /^Following /).waitFor();
 	expect(await rows(page, 'follow')).toHaveLength(1);
 
 	await page.locator('main a[href^="/person/"]').first().click();
@@ -106,7 +106,7 @@ test('search, a board, its owner: follow and hide, and take both back in the set
 	// Library has a link of the same name.
 	await arrive(page, '/settings');
 	await link(page, /^Following/).click();
-	await button(page, /^Stop following/).click();
+	await button(page, /^Unfollow/).click();
 	await expect.poll(async () => (await rows(page, 'follow')).length).toBe(0);
 	await button(page, 'Go back').click();
 	await link(page, /^Hidden/).click();

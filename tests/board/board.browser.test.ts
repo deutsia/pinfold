@@ -214,7 +214,7 @@ test('a hidden person: nothing is asked, a notice says so, and one tap shows the
 test('follow and unfollow, a note says what it does, and a failed write is not shown as followed', async () => {
 	const { page, close } = await begin();
 	await enter(page, BOARD);
-	const follow = page.getByRole('button', { name: 'Follow', exact: true });
+	const follow = page.getByRole('button', { name: 'Follow Spring table', exact: true });
 	await follow.waitFor();
 	await expect.poll(() => follow.isEnabled()).toBe(true);
 	await page.evaluate(() => void (window.__pinfold.store.failWrites = 'STORAGE_FULL'));
@@ -226,10 +226,11 @@ test('follow and unfollow, a note says what it does, and a failed write is not s
 	await page.getByText('New pictures from Spring table will show up on Home').waitFor();
 	const saved = await page.evaluate(() => Object.values(window.__pinfold.store.dump().follow).map((v) => JSON.parse(v).value));
 	expect(saved).toMatchObject([{ kind: 'board', board: { id: '500', name: 'Spring table', slug: 'board-0' } }]);
-	await page.getByRole('button', { name: 'Following' }).click();
+	await page.getByRole('button', { name: 'Following Spring table' }).click();
 	await follow.waitFor();
-	// It would no longer be true.
-	await page.locator('.toast').waitFor({ state: 'detached' });
+	await page.getByText('No longer following Spring table').waitFor();
+	await page.getByRole('button', { name: 'Undo' }).click();
+	await page.getByRole('button', { name: 'Following Spring table' }).waitFor();
 	await close();
 });
 
@@ -326,8 +327,8 @@ const SCREENS: { name: string; path: string; fails?: Record<string, unknown>; th
 	{
 		name: 'board-following', path: BOARD, then: async (p) => {
 			await p.locator('li').first().waitFor();
-			await p.getByRole('button', { name: 'Follow', exact: true }).click();
-			await p.getByRole('button', { name: 'Following' }).waitFor();
+			await p.getByRole('button', { name: /^Follow / }).click();
+			await p.getByRole('button', { name: /^Following / }).waitFor();
 		}
 	},
 	{ name: 'board-loading', path: BOARD, delay: 5000 },

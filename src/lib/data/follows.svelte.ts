@@ -52,15 +52,14 @@ export const follows: Follows = {
 		return list;
 	},
 	isFollowed: (key) => followTable.get(key) !== undefined,
-	toggle: (follow) =>
+	toggle: (follow, at = 0) =>
 		change(() => {
 			const now = followTable.entries;
-			const last = now[now.length - 1]?.order ?? 0;
 			return [
 				followTable.change(
 					followTable.get(follow.key)
 						? now.filter((e) => e.key !== follow.key)
-						: [...now, { key: follow.key, order: last - 1, value: follow }]
+						: followEntries(now.map((e) => e.value).toSpliced(at, 0, follow))
 				)
 			];
 		}),

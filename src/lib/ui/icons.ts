@@ -6,7 +6,7 @@ export const ICONS = {
 	back: { d: 'M19 12H5M11 6l-6 6 6 6', mirror: true },
 	close: { d: 'M6 6l12 12M18 6 6 18' },
 	more: { d: 'M12 5.5v.01M12 12v.01M12 18.5v.01', width: 2.75 },
-	settings: { d: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8v4.4M9 14.8v4.4' },
+	settings: { d: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M10.3 3.5h3.4l.5 2.4 1.6.9 2.3-.8 1.7 3-1.8 1.6v1.8l1.8 1.6-1.7 3-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-3L6 12.4v-1.8L4.2 9l1.7-3 2.3.8 1.6-.9z' },
 	/** A picture, whose corner is folded once it is saved, like the pictures in lists. */
 	save: { d: 'M4 4h16v16H4zM4 16l4.5-4.5 4 4L15 13l5 5' },
 	saved: { d: 'M4 4h10l6 6v10H4zM4 16l4.5-4.5 4 4L15 13l5 5', fold: 'M14 4v6h6z' },

@@ -22,7 +22,8 @@ export interface Library {
 export interface Follows {
 	readonly list: Follow[];
 	isFollowed(key: string): boolean;
-	toggle(follow: Follow): Promise<SaveResult>;
+	/** What is new goes to the top, or to the place `at`. */
+	toggle(follow: Follow, at?: number): Promise<SaveResult>;
 	replaceAll(list: Follow[]): Promise<SaveResult>;
 }
 export interface Hidden {

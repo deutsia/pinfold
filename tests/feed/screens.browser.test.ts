@@ -22,13 +22,14 @@ afterAll(() => app?.close());
 
 const main = (page: Page) => page.locator('main');
 const field = (page: Page) => page.getByRole('searchbox');
+const NEW = /^Show \d+ new pictures?$/;
 const requests = (page: Page) => page.evaluate(() => window.__pinfold.router.requests.map((r) => r.url));
 const pins = (n: number, from = 0) => Array.from({ length: n }, (_, i) => drawnPin(from + i));
 
 test('a new user sees pictures on Home without typing, and more when scrolling', async () => {
 	const { page, problems, close } = await app.open('/', { seed: seed() });
 	await expect.poll(() => page.locator('main li img.shown').count(), { timeout: 10_000 }).toBeGreaterThan(3);
-	expect(await page.locator('h1').innerText()).toBe('Explore');
+	expect(await page.locator('h1').innerText()).toBe('Home');
 	expect(await page.getByText(/trending/i).count()).toBe(0);
 	const first = (await requests(page)).length;
 	expect(first).toBeLessThanOrEqual(6);
@@ -40,40 +41,75 @@ test('a new user sees pictures on Home without typing, and more when scrolling',
 	await close();
 });
 
-test('choosing topics turns Explore into Home; removing one can be undone', async () => {
+test('the first topics fill Home; what is unfollowed stays in the list until it is left', async () => {
 	const { page, problems, close } = await app.open('/', { seed: seed() });
-	await page.getByRole('button', { name: 'Choose topics' }).click();
-	const sheet = page.getByRole('dialog');
-	await sheet.getByRole('button', { name: 'Add ceramics' }).click();
-	const field = sheet.getByLabel('Topic or Pinterest link');
-	await field.fill('small  garden paths');
-	await field.press('Enter');
-	await field.fill('https://www.pinterest.com/pin/1234/');
-	await field.press('Enter');
-	const refused = sheet.getByRole('alert').getByText('This only works with the link of a board or person.');
-	await refused.waitFor();
-	await sheet.getByRole('button', { name: 'Add travel' }).click();
-	await refused.waitFor({ state: 'detached' });
-	await field.press('Enter');
-	await refused.waitFor();
-	await sheet.getByRole('button', { name: 'Close' }).click();
-	await sheet.waitFor({ state: 'detached' });
-	await page.getByRole('button', { name: 'Edit' }).click();
-	expect([await field.inputValue(), await refused.count()]).toEqual(['', 0]);
-	await sheet.getByRole('button', { name: 'Remove travel' }).click();
-	await field.fill('https://www.pinterest.com/willow/spring-table/');
-	await field.press('Enter');
-	await sheet.getByText('Board by @willow').waitFor();
-	expect(await sheet.getByRole('alert').count()).toBe(0);
-	await sheet.getByRole('button', { name: 'Remove ceramics' }).click();
-	await page.getByRole('button', { name: 'Undo' }).click();
-	await sheet.getByRole('button', { name: 'Remove ceramics' }).waitFor();
-	await sheet.getByRole('button', { name: 'Close' }).click();
+	await page.getByText("You don't follow anything").waitFor();
+	await page.getByRole('link', { name: 'Follow topics' }).click();
+	await page.getByRole('heading', { name: 'Topics to follow' }).waitFor();
+	const names = () => page.locator('main .title').allInnerTexts();
+	const tile = page.getByRole('button', { name: 'Follow Ceramics', exact: true });
+	await tile.scrollIntoViewIfNeeded();
+	const top = async () => Math.round((await tile.boundingBox())!.y);
+	const before = await top();
+	await tile.click();
+	await expect.poll(names).toEqual(['Ceramics']);
+	expect(await tile.getAttribute('aria-pressed')).toBe('true');
+	expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(1);
+
+	const typed = page.getByLabel('Topic, @name or Pinterest link');
+	await typed.fill('small  garden paths');
+	await typed.press('Enter');
+	await expect.poll(names).toEqual(['Small garden paths', 'Ceramics']);
+	expect(await typed.inputValue()).toBe('');
+	await typed.fill('https://www.pinterest.com/pin/1234/');
+	await typed.press('Enter');
+	await page.getByRole('alert').getByText('This link opens a picture.').waitFor();
+	expect(await page.getByRole('link', { name: 'Open picture' }).getAttribute('href')).toBe('/pin/1234');
+	await typed.fill('travel');
+	expect(await page.getByRole('alert').count()).toBe(0);
+	await typed.press('Enter');
+	await page.getByRole('button', { name: 'Unfollow Travel' }).click();
+	await page.getByText('Not followed any more').waitFor();
+	expect(await names()).toEqual(['Travel', 'Small garden paths', 'Ceramics']);
+	await page.getByRole('button', { name: 'Go back' }).click();
+
+	await page.waitForURL((u) => u.pathname === '/');
 	await expect.poll(() => page.locator('h1').innerText()).toBe('Home');
-	expect(await page.getByRole('tab').allInnerTexts()).toEqual(['All', 'Ceramics', 'Small garden paths', 'spring table']);
+	await expect.poll(() => page.getByRole('tab').allInnerTexts()).toEqual(['All', 'Small garden paths', 'Ceramics']);
+	expect(await page.getByRole('button', { name: NEW }).count()).toBe(0);
 	await page.getByRole('tab', { name: 'ceramics' }).click();
 	await expect.poll(async () => (await requests(page)).at(-1)).toMatch(/ceramics/);
 	await page.locator('main li').first().waitFor();
+	await page.getByRole('link', { name: 'Edit' }).click();
+	await expect.poll(names).toEqual(['Small garden paths', 'Ceramics']);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('following from a picture leaves Home where it was and offers the new pictures there', async () => {
+	const { page, problems, close } = await app.open('/search', { seed: seed({ follows: [topic('ceramics')], pins: pins(40) }) });
+	await drawnAnswers(page);
+	await visit(page, '/');
+	await page.locator('main li').first().waitFor();
+	await page.evaluate(() => scrollTo(0, 1500));
+	await page.waitForTimeout(1000);
+	if (await page.getByRole('button', { name: NEW }).count()) await page.getByRole('button', { name: NEW }).click();
+	await page.evaluate(() => scrollTo(0, 1500));
+	await page.waitForTimeout(500);
+	const seen = () => page.locator('main [data-pin]').evaluateAll((all) =>
+		all.flatMap((e) => { const { top, bottom } = e.getBoundingClientRect(); return bottom > 0 && top < innerHeight ? [e.getAttribute('data-pin')] : []; }).sort());
+	const before = await seen();
+	await visit(page, '/person/birch');
+	await page.getByRole('button', { name: /^Follow / }).click();
+	await page.getByRole('button', { name: /^Following / }).waitFor();
+	await page.getByRole('button', { name: 'Go back' }).click();
+	const offered = page.getByRole('button', { name: NEW });
+	await offered.waitFor();
+	expect(await page.evaluate(() => scrollY)).toBe(1500);
+	expect(await seen()).toEqual(before);
+	expect(await offered.boundingBox()).toMatchObject({ y: 8 });
+	await offered.click();
+	await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
 	expect(problems).toEqual([]);
 	await close();
 });
@@ -85,7 +121,7 @@ test('after the app was closed new pictures take the place of the old ones, unle
 	await visit(quiet.page, '/');
 	await expect.poll(() => old(quiet.page).count()).toBe(0);
 	await quiet.page.locator('main li').first().waitFor();
-	expect(await quiet.page.getByRole('button', { name: /^\d+ new$/ }).count()).toBe(0);
+	expect(await quiet.page.getByRole('button', { name: NEW }).count()).toBe(0);
 	expect(quiet.problems).toEqual([]);
 	await quiet.close();
 
@@ -95,7 +131,7 @@ test('after the app was closed new pictures take the place of the old ones, unle
 	await old(busy.page).waitFor();
 	await busy.page.mouse.move(200, 500);
 	await busy.page.mouse.wheel(0, 200);
-	await busy.page.getByRole('button', { name: /^\d+ new$/ }).waitFor();
+	await busy.page.getByRole('button', { name: NEW }).waitFor();
 	expect(await old(busy.page).count()).toBe(1);
 	await busy.close();
 });
@@ -115,7 +151,7 @@ test('old pictures stay until the user asks for the new ones, also when the conn
 	await page.evaluate(() => (window.__pinfold.router.failWith = null));
 	const before = await page.locator('main li a').first().getAttribute('href');
 	await page.getByRole('button', { name: 'Try again' }).first().click();
-	const news = page.getByRole('button', { name: /^\d+ new$/ });
+	const news = page.getByRole('button', { name: NEW });
 	await news.waitFor();
 	expect(await page.locator('main li a').first().getAttribute('href')).toBe(before);
 	await news.click();
@@ -151,7 +187,7 @@ test('new pictures after Try again show at once, but take nobody away from anoth
 		await page.locator('main [role=alert]').waitFor();
 		await page.evaluate(() => Object.assign(window.__pinfold.router, { failWith: null, delayMs: 1500 }));
 		await page.getByRole('button', { name: 'Try again' }).click();
-		const news = page.getByRole('button', { name: /^\d+ new$/ });
+		const news = page.getByRole('button', { name: NEW });
 		if (go === 'stay') {
 			await page.locator('main li').first().waitFor();
 			expect(await page.locator('main [data-pin="700000"]').count()).toBe(0);
@@ -179,13 +215,26 @@ test('one source that fails is named, and the others are shown', async () => {
 		window.__pinfold.router.handler = ({ url }) => (decodeURIComponent(url.search).includes('"query":"linen"') ? 'TIMEOUT' : null);
 	});
 	await visit(page, '/');
-	await page.getByText("Part of Home didn't load.").waitFor();
+	const failed = page.getByText("Linen didn't load.");
+	await failed.waitFor();
 	expect(await page.locator('main li').count()).toBeGreaterThan(3);
-	await page.getByRole('button', { name: 'Show' }).click();
-	await page.getByRole('dialog').getByText('linen').waitFor();
+	await page.getByRole('link', { name: 'Edit' }).click();
+	await page.locator('.row', { hasText: 'Linen' }).getByText('This is taking too long.').waitFor();
+	await page.getByRole('button', { name: 'Go back' }).click();
+	await failed.waitFor();
 	await page.evaluate(() => (window.__pinfold.router.handler = null));
-	await page.getByRole('dialog').getByRole('button', { name: 'Try again' }).click();
-	await expect.poll(() => page.getByText("Part of Home didn't load.").count()).toBe(0);
+	await page.getByRole('button', { name: 'Try again' }).click();
+	await expect.poll(() => failed.count()).toBe(0);
+
+	// Asking again does not help here, so the list is offered, where it can be unfollowed.
+	await page.evaluate(() => {
+		window.__pinfold.router.handler = ({ url }) =>
+			decodeURIComponent(url.search).includes('"query":"linen"') ? { status: 404, body: '{"resource_response":{"error":{"code":40}}}' } : null;
+	});
+	await page.getByRole('button', { name: 'Refresh pictures' }).click();
+	await failed.waitFor();
+	await page.getByRole('link', { name: 'Show' }).click();
+	await page.getByText('This is no longer on Pinterest.').waitFor();
 	await close();
 });
 
@@ -487,16 +536,25 @@ test('a pasted link becomes one row and is not searched', async () => {
 	await close();
 });
 
-test('following a search is kept, and a failed save is told', async () => {
+test('following a search is kept, a failed save is told, and Undo takes unfollowing back', async () => {
 	const { page, close } = await app.open('/search/results?q=ceramic%20vases', { seed: seed() });
-	await page.locator('main li').first().waitFor();
+	await page.getByText('Follow ceramic vases to see it on Home').waitFor();
 	await page.evaluate(() => (window.__pinfold.store.failWrites = 'STORAGE_FULL'));
-	await page.getByRole('button', { name: 'Follow ceramic vases' }).click();
+	const follow = page.getByRole('button', { name: 'Follow Ceramic vases' });
+	const following = page.getByRole('button', { name: 'Following Ceramic vases' });
+	await follow.click();
 	await page.getByText("Not saved. The phone's storage is full.").waitFor();
-	expect(await page.getByRole('button', { name: 'Stop following ceramic vases' }).count()).toBe(0);
+	expect(await following.count()).toBe(0);
 	await page.evaluate(() => (window.__pinfold.store.failWrites = null));
-	await page.getByRole('button', { name: 'Follow ceramic vases' }).click();
-	await page.getByRole('button', { name: 'Stop following ceramic vases' }).waitFor();
+	await follow.click();
+	await following.waitFor();
+	await page.getByText('ceramic vases is on your Home').waitFor();
+	await following.click();
+	await page.getByText('No longer following Ceramic vases').waitFor();
+	await page.getByRole('button', { name: 'Undo' }).click();
+	await following.waitFor();
+	await page.getByRole('tab', { name: 'People' }).click();
+	await expect.poll(() => following.count()).toBe(0);
 	await visit(page, '/');
 	expect(await page.getByRole('tab').allInnerTexts()).toEqual(['All', 'Ceramic vases']);
 	await close();
@@ -511,8 +569,21 @@ const looks = (settings: object): Record<string, Look> => {
 		home: { path: '/', seed: s({ follows: FOLLOWS, pins: pins(24), saved: [drawnPin(1)] }) },
 		explore: { path: '/', seed: s({ pins: pins(24, 30), age: 7 * 3_600_000 }), then: ({ page }) => expect.poll(() => page.locator('main [data-pin="700030"]').count()).toBe(0) },
 		edit: {
-			path: '/', seed: s({ follows: FOLLOWS.slice(0, 2), pins: pins(12) }),
-			then: ({ page }) => page.getByRole('button', { name: 'Edit' }).click()
+			path: '/', seed: s({ follows: FOLLOWS.slice(0, 3), pins: pins(12) }),
+			then: async ({ page }) => {
+				await page.getByRole('link', { name: 'Edit' }).click();
+				await page.getByRole('button', { name: 'Unfollow Gardens' }).click();
+			}
+		},
+		waiting: {
+			path: '/search', seed: s({ follows: FOLLOWS, pins: pins(24) }),
+			then: async ({ page }) => {
+				await page.evaluate(() => (window.__pinfold.router.delayMs = 1200));
+				await visit(page, '/');
+				await page.mouse.move(200, 500);
+				await page.mouse.wheel(0, 300);
+				await page.getByRole('button', { name: NEW }).waitFor();
+			}
 		},
 		search: { path: '/search', seed: s({ recent: RECENT }) },
 		typing: { path: '/search', seed: s({ recent: ['ceramic vases', 'ceramic mugs handmade'] }), then: ({ page }) => field(page).fill('cera') },
@@ -548,7 +619,7 @@ const looks = (settings: object): Record<string, Look> => {
 					window.__pinfold.router.handler = ({ url }) => (decodeURIComponent(url.search).includes('"query":"linen"') ? 'TIMEOUT' : null);
 				});
 				await visit(page, '/');
-				await page.getByText("Part of Home didn't load.").waitFor();
+				await page.getByText("Linen didn't load.").waitFor();
 			}
 		}
 	};

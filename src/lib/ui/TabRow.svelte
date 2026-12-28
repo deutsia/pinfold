@@ -15,6 +15,18 @@
 	}
 	let { tabs, active, onselect, label, end }: Props = $props();
 	let row: HTMLDivElement;
+	/** Words are hidden past the end of the row. It fades there. */
+	let more = $state(false);
+	const look = () => (more = Math.abs(row.scrollLeft) + row.clientWidth < row.scrollWidth - 2);
+
+	$effect(() => {
+		void tabs;
+		look();
+		const sizes = new ResizeObserver(look);
+		sizes.observe(row);
+		sizes.observe(row.firstElementChild!);
+		return () => sizes.disconnect();
+	});
 
 	$effect(() => {
 		const at = row.querySelector<HTMLElement>(`[aria-selected="true"]`);
@@ -35,7 +47,7 @@
 </script>
 
 <div class={['all', { end }]}>
-<div class="row" bind:this={row}>
+<div class={['row', { more, rtl: language.rtl }]} bind:this={row} onscroll={look}>
 	<div class="tabs" role="tablist" aria-label={label}>
 		{#each tabs as tab (tab.key)}
 			<button
@@ -73,6 +85,14 @@
 		overflow-y: hidden;
 		scrollbar-width: none;
 		padding-inline: calc(4px + var(--safe-start)) calc(4px + var(--safe-end));
+	}
+	.more {
+		-webkit-mask-image: linear-gradient(to left, transparent, #000 32px);
+		mask-image: linear-gradient(to left, transparent, #000 32px);
+	}
+	.more.rtl {
+		-webkit-mask-image: linear-gradient(to right, transparent, #000 32px);
+		mask-image: linear-gradient(to right, transparent, #000 32px);
 	}
 	.row::-webkit-scrollbar {
 		display: none;

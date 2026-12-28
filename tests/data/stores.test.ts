@@ -171,10 +171,13 @@ test('follows: toggle, order, one per key', async () => {
 	const board = followBoard({ id: null, name: 'B', username: 'Ann', slug: 'my-board' }, 2);
 	const ann = followPerson({ username: 'Ann', name: 'Ann', avatar: null }, 3);
 	for (const f of [cats, board, ann]) await app.follows.toggle(f);
-	expect(app.follows.list).toEqual([cats, board, ann]);
+	expect(app.follows.list).toEqual([ann, board, cats]);
 	expect([topicKey(' cats'), boardKey('ann', 'my-board'), personKey('ANN')].map(app.follows.isFollowed)).toEqual([true, true, true]);
 	await app.follows.toggle(followTopic({ id: null, name: 'cats' }));
-	expect(app.follows.list).toEqual([board, ann]);
+	expect(app.follows.list).toEqual([ann, board]);
+	await app.follows.toggle(cats, 1);
+	expect(app.follows.list).toEqual([ann, cats, board]);
+	expect((await app.restart()).follows.list).toEqual([ann, cats, board]);
 	const order: Follow[] = [ann, cats, board, ann, { ...cats, addedAt: 7 }];
 	await app.follows.replaceAll(order);
 	expect((await app.restart()).follows.list).toEqual([ann, cats, board]);

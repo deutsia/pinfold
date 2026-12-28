@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { list, t } from '$lib/i18n/index.svelte.ts';
 	import { onMount, untrack } from 'svelte';
-	import EditSources from '$lib/feed/EditSources.svelte';
 	import { ALL, feed } from '$lib/feed/feed.svelte.ts';
-	import { Button, describe, Header, IconButton, PinGrid, PullRefresh, pictureTrouble, Row, Sheet, State, TabRow } from '$lib/ui/index.ts';
+	import { follows } from '$lib/data/follows.svelte.ts';
+	import { Button, Header, IconButton, PinGrid, PullRefresh, pictureTrouble, State, TabRow } from '$lib/ui/index.ts';
 
-	let editing = $state(false);
-	let showingFailures = $state(false);
+	/** What is followed is changed there and nowhere else. */
+	const FOLLOWING = '/settings/following';
+	let retrying = $state(false);
 
 	const view = $derived(feed.view);
 	const sources = $derived(feed.sources);
@@ -17,13 +18,19 @@
 		return error ? [{ ...s, error }] : [];
 	}));
 	const tabs = $derived([{ key: ALL, label: t('all.everything') }, ...sources.map((s) => ({ key: s.key, label: short(s.name) }))]);
-	const today = $derived(list(sources.map((s) => s.name)));
+	const whatFailed = $derived(failed.length > 2 ? t('home.failed') : t('home.failedNames', { names: list(failed.map((f) => short(f.name))) }));
+	/** Asking again does not bring back what is gone. The list says so beside its name. */
+	const mayWork = $derived(failed.some((f) => f.error.kind !== 'not-found' && f.error.kind !== 'not-on-route'));
 
 	const short = (name: string) => (name.length > 26 ? `${name.slice(0, 24).trimEnd()}…` : name);
 
 	let here = true;
+	// Also when Undo changes what is followed while Home is on the screen.
+	$effect(() => {
+		void follows.list;
+		untrack(() => void feed.open());
+	});
 	onMount(() => {
-		void feed.open();
 		// Nothing is taken away from under a finger. From then on the button says that there is something new.
 		const touch = () => (feed.untouched = false);
 		const kinds = ['pointerdown', 'keydown', 'scroll', 'focusin'] as const;
@@ -63,22 +70,19 @@
 		await feed.retryQuietly();
 		if (here && active === ALL && pictureTrouble.none && feed.newCount > 0) showNew();
 	}
-	function doneEditing() {
-		editing = false;
-		void feed.open();
+	async function retryFailed() {
+		retrying = true;
+		await feed.refresh();
+		retrying = false;
 	}
 </script>
 
-<svelte:head><title>{t(exploring ? 'place.explore' : 'place.home')}</title></svelte:head>
+<svelte:head><title>{t('place.home')}</title></svelte:head>
 
 <PullRefresh onrefresh={() => feed.refresh()}>
-	<Header title={t(exploring ? 'place.explore' : 'place.home')}>
+	<Header title={t('place.home')}>
 		{#snippet actions()}
-			{#if feed.newCount > 0 && active === ALL}
-				<Button kind="quiet" onclick={showNew}><span class="count">{t('home.new', { count: feed.newCount })}</span></Button>
-			{:else}
-				<IconButton name="refresh" label={t('home.refresh')} onclick={() => feed.refresh()} />
-			{/if}
+			<IconButton name="refresh" label={t('home.refresh')} onclick={() => feed.refresh()} />
 			<IconButton name="settings" label={t('all.openSettings')} href="/settings" />
 		{/snippet}
 	</Header>
@@ -86,21 +90,28 @@
 		{#if view}
 			{#if exploring}
 				<div class="intro">
-					<p class="type-small">{t('home.today', { topics: today })}</p>
-					<Button kind="quiet" onclick={() => (editing = true)}>{t('home.chooseTopics')}</Button>
+					<p class="type-small">{t('home.nothing')}</p>
+					<Button kind="quiet" href={FOLLOWING}>{t('home.followTopics')}</Button>
 				</div>
 			{:else}
 				<TabRow label={t('home.whatToShow')} {tabs} {active} onselect={select}>
-					{#snippet end()}<IconButton name="edit" label={t('home.edit')} onclick={() => (editing = true)} />{/snippet}
+					{#snippet end()}<Button kind="quiet" href={FOLLOWING}>{t('home.edit')}</Button>{/snippet}
 				</TabRow>
 			{/if}
 			{#if active === ALL}
 				{#if feed.quietError && !nothingToSee}<State error={feed.quietError} compact onretry={feed.retryQuietly} />{/if}
 				{#if failed.length > 0 && view.list.items.length > 0 && !view.list.error}
 					<div class="failed" role="status">
-						<p class="type-small">{t('home.failed')}</p>
-						<Button kind="quiet" onclick={() => (showingFailures = true)}>{t('home.showFailed')}</Button>
+						<p class="type-small">{whatFailed}</p>
+						{#if mayWork}
+							<Button kind="quiet" busy={retrying} onclick={retryFailed}>{t('all.tryAgain')}</Button>
+						{:else}
+							<Button kind="quiet" href={FOLLOWING}>{t('home.showFailed')}</Button>
+						{/if}
 					</div>
+				{/if}
+				{#if feed.newCount > 0}
+					<div class="new"><Button onclick={showNew}>{t('home.new', { count: feed.newCount })}</Button></div>
 				{/if}
 			{/if}
 			{#if active === ALL && nothingToSee}
@@ -120,26 +131,6 @@
 	</main>
 </PullRefresh>
 
-<EditSources open={editing} onclose={doneEditing} />
-
-<Sheet open={showingFailures} title={t('home.failedTitle')} onclose={() => (showingFailures = false)}>
-	{#each failed as f (f.key)}
-		<Row title={f.name} sub={describe(f.error.kind).short} />
-	{/each}
-	{#snippet footer()}
-		<Button
-			kind="main"
-			wide
-			onclick={() => {
-				showingFailures = false;
-				void feed.refresh();
-			}}
-		>
-			{t('all.tryAgain')}
-		</Button>
-	{/snippet}
-</Sheet>
-
 <style>
 	.intro,
 	.failed {
@@ -158,10 +149,24 @@
 		/* A button that wraps below has the same margin inside. */
 		padding-inline-start: 8px;
 	}
-	/* Fits beside the title at 200% text. */
-	.count {
-		font-size: min(1rem, 26px);
-		white-space: nowrap;
+	/* Over the pictures, so that they stay where they are, and there wherever somebody has scrolled to. */
+	.new {
+		position: sticky;
+		top: calc(8px + var(--safe-top));
+		z-index: var(--layer-bar);
+		display: flex;
+		justify-content: center;
+		height: 0;
+		margin-inline: 16px;
+	}
+	.new :global(.button) {
+		flex: none;
+		max-width: 100%;
+		height: max-content;
+		background: var(--raised);
+	}
+	.new :global(.button:active) {
+		background: var(--sunk);
 	}
 	.grid {
 		padding-top: 4px;

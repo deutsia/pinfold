@@ -3,10 +3,9 @@
 	import { onMount, untrack } from 'svelte';
 	import { followPerson } from '$lib/data/follows.svelte.ts';
 	import { hidden } from '$lib/data/hidden.svelte.ts';
-	import { PinGrid, PullRefresh, State, TabRow } from '$lib/ui/index.ts';
+	import { FollowButton, PinGrid, PullRefresh, State, TabRow } from '$lib/ui/index.ts';
 	import Clamped from '../../board/Clamped.svelte';
 	import Face from '../../board/Face.svelte';
-	import FollowButton from '../../board/FollowButton.svelte';
 	import HiddenNotice from '../../board/HiddenNotice.svelte';
 	import MoreMenu from '../../board/MoreMenu.svelte';
 	import { amount, needsAccount, shareAddress } from '../../board/shared.ts';
@@ -126,7 +125,7 @@
 		gap: 12px;
 	}
 	.who {
-		flex: 1 1 12rem;
+		flex: 1 1 11rem;
 		min-width: 0;
 		display: flex;
 		align-items: center;

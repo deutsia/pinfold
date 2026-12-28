@@ -2,7 +2,7 @@ import type { ApiError, Pin } from '../api/index.ts';
 import * as cache from '../data/feed-cache.ts';
 import { follows } from '../data/follows.svelte.ts';
 import { settings } from '../data/settings.svelte.ts';
-import { allowPin, leftOut, pagedList, type FullPagedList } from '../list/index.ts';
+import { allowPin, leftOut, loadScreen, pagedList, type FullPagedList } from '../list/index.ts';
 import { blend, FIRST_ROUND, fromTheStart, type Round } from './blend.ts';
 import { nextPages, setPages, setSources } from './places.ts';
 import { exploreSources, keysOfPin, sourceOf, type Source } from './sources.ts';
@@ -19,7 +19,8 @@ export interface View {
 	screen: string;
 }
 
-const same = (a: string[], b: string[]) => a.length === b.length && a.every((k) => b.includes(k));
+/** Someone who has scrolled no further than this is still at the top of Home. */
+const NEAR_TOP = 120;
 
 /** Home's pictures. They outlive the screen, so that coming back shows what was there. */
 export class Feed {
@@ -38,6 +39,7 @@ export class Feed {
 	#all: View | null = null;
 	#tabs = new Map<string, { view: View; at: number }>();
 	#at = 0;
+	/** What Home was last loaded from. Something that is not followed any more stays in it, and so do its pictures. */
 	#shownKeys: string[] = [];
 	#filters = '';
 	/** Which source each pin came from. */
@@ -49,6 +51,7 @@ export class Feed {
 	/** Being loaded without the user having asked. */
 	#quiet: FullPagedList<Pin> | null = null;
 	#quietDone: Promise<void> = Promise.resolve();
+	#quietKeys: string[] = [];
 
 	get exploring(): boolean {
 		return follows.list.length === 0;
@@ -86,7 +89,10 @@ export class Feed {
 		}
 
 		const { list } = this.#all;
-		const bothExplore = keys[0] === EXPLORE && this.#shownKeys[0] === EXPLORE;
+		const explored = this.#shownKeys[0] === EXPLORE;
+		const allIn = (known: string[]) => (this.exploring && explored) || keys.every((k) => known.includes(k));
+		const isNew = !allIn(this.#shownKeys);
+		const atTop = (loadScreen(this.#all.screen)?.scrollTop ?? 0) < NEAR_TOP;
 		const refiltered = filters !== this.#filters;
 		const active = this.view?.key ?? ALL;
 		const age = Date.now() - this.#at;
@@ -95,7 +101,9 @@ export class Feed {
 			if (Date.now() - at > MAX_AGE_MS || !keys.includes(key)) this.#tabs.delete(key);
 		}
 
-		if (refiltered || (!bothExplore && !same(keys, this.#shownKeys))) {
+		// The first follow fills Home, and without any the mix of the day does. Everything else that is new waits to be
+		// asked for, so that nobody loses the pictures they were looking at.
+		if (refiltered || (isNew && (this.exploring || list.items.length === 0 || (explored && atTop)))) {
 			this.#filters = filters;
 			list.dispose();
 			this.#all = this.#newView(ALL, this.#makeAll(list.items.filter(allowPin)));
@@ -107,7 +115,12 @@ export class Feed {
 			// The app was closed. What it showed last is only there until something new is.
 			this.untouched = true;
 			void this.#refreshQuietly();
-		} else if (list.items.length > 0 && (age > MAX_AGE_MS || age < 0 || !same(keys, this.#shownKeys))) {
+		} else if (isNew) {
+			if (!this.#quiet || !allIn(this.#quietKeys)) {
+				this.#dropWaiting();
+				void this.#refreshQuietly();
+			}
+		} else if (list.items.length > 0 && (age > MAX_AGE_MS || age < 0)) {
 			void this.#refreshQuietly();
 		} else if (this.quietError && this.quietError.kind !== 'refused') {
 			void this.#refreshQuietly();
@@ -162,6 +175,12 @@ export class Feed {
 		void cache.forgetPins();
 	}
 
+	/** A picture from this source that was loaded already. */
+	pictureOf(key: string): Pin | undefined {
+		const items = [this.#tabs.get(key)?.view, this.#all].flatMap((v) => v?.list.items ?? []);
+		return items.find((pin) => this.#origin.get(pin.id) === key || keysOfPin(pin).includes(key));
+	}
+
 	/** Puts the waiting pictures on the screen. */
 	showNew() {
 		const list = this.#waiting;
@@ -182,6 +201,7 @@ export class Feed {
 		const shown = this.#all;
 		if (this.#quiet || this.#waiting || !shown) return;
 		this.#refreshes++;
+		this.#quietKeys = this.#keys();
 		const next = (this.#quiet = this.#makeAll());
 		await (this.#quietDone = next.start());
 		// The user was faster.

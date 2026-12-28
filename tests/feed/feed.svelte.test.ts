@@ -313,16 +313,78 @@ test('after a new start, old pictures of a failed source are still kept', async 
 	expect(h.ids()).not.toContain('1002');
 });
 
-test('following and unfollowing changes Home on the next visit', async () => {
+test('a new follow leaves the pictures on Home and offers the new ones, also when others are waiting already', async () => {
 	const h = await home({ store: [...put([topic('cats')]), ...cached([pin(1)], ['topic:cats'], 1000)] });
 	await h.feed.open();
 	await vi.waitFor(() => expect(h.feed.newCount).toBeGreaterThan(0));
-	await h.follows.replaceAll([topic('dogs')]);
+	const { screen } = h.feed.view!;
+	await h.follows.toggle(topic('dogs'));
+	await h.feed.open();
+	expect(h.feed.newCount).toBe(0);
+	await vi.waitFor(() => expect(h.feed.newCount).toBeGreaterThan(0));
+	expect(h.queries()).toEqual(['cats', 'dogs', 'cats']);
+	expect(h.ids()).toEqual(['1001']);
+	expect(h.feed.view!.screen).toBe(screen);
+	// Coming back once more asks for nothing.
+	await h.feed.open();
+	expect(h.queries()).toHaveLength(3);
+	h.feed.showNew();
+	expect(h.ids()).not.toContain('1001');
+	expect(h.kept()?.sourceKeys).toEqual(['topic:dogs', 'topic:cats']);
+});
+
+test('coming back while the pictures of a new follow are on their way does not ask again', async () => {
+	const h = await home({ store: put([topic('cats')]) });
+	await h.feed.open();
+	await h.feed.view!.list.start();
+	h.fakes.router.delayMs = 30;
+	await h.follows.toggle(topic('dogs'));
+	await h.feed.open();
+	await h.feed.open();
+	await vi.waitFor(() => expect(h.feed.newCount).toBeGreaterThan(0));
+	expect(h.queries()).toEqual(['cats', 'dogs', 'cats']);
+});
+
+test('unfollowing leaves the pictures and offers nothing, and neither does following it again', async () => {
+	const h = await home({ store: put([topic('cats'), topic('dogs')]) });
+	await h.feed.open();
+	await h.feed.view!.list.start();
+	const [before, asked] = [h.ids(), h.queries().length];
+	await h.follows.toggle(topic('dogs'));
+	await h.feed.open();
+	expect(h.feed.sources.map((s) => s.name)).toEqual(['Cats']);
+	await h.follows.toggle(topic('dogs'));
+	await h.feed.open();
+	expect(h.ids()).toEqual(before);
+	expect(h.queries()).toHaveLength(asked);
+	expect(h.feed.newCount).toBe(0);
+});
+
+test('the first follow fills Home, but only for someone who is at the top; without any the mix comes back', async () => {
+	const h = await home();
+	const { saveScreen } = await import('../../src/lib/list/index.ts');
+	const first = async (scrollTop: number) => {
+		await h.feed.open();
+		await h.feed.view!.list.start();
+		const { screen, list } = h.feed.view!;
+		saveScreen(screen, list.snapshot(scrollTop, null)!);
+		await h.follows.toggle(topic('dogs'));
+		await h.feed.open();
+		return screen;
+	};
+	const top = await first(0);
+	await h.settled();
+	expect(h.feed.view!.screen).not.toBe(top);
+	expect(h.kept()?.sourceKeys).toEqual(['topic:dogs']);
+
+	await h.follows.toggle(topic('dogs'));
 	await h.feed.open();
 	await h.settled();
-	expect(h.queries()).toEqual(['cats', 'dogs']);
-	expect(h.ids()).not.toContain('1001');
-	expect(h.kept()?.sourceKeys).toEqual(['topic:dogs']);
+	expect(h.kept()?.sourceKeys[0]).toBe('explore');
+
+	const place = await first(900);
+	await vi.waitFor(() => expect(h.kept()?.sourceKeys).toEqual(['topic:dogs']));
+	expect(h.feed.view!.screen).toBe(place);
 });
 
 test('with many follows a new one comes first and refreshes take turns', async () => {
@@ -333,7 +395,7 @@ test('with many follows a new one comes first and refreshes take turns', async (
 	const before = h.queries().length;
 	await h.follows.replaceAll([...many, topic('new')]);
 	await h.feed.open();
-	await h.settled();
+	await vi.waitFor(() => expect(h.feed.newCount).toBeGreaterThan(0));
 	expect(h.queries()).toHaveLength(before + 8);
 	expect(h.queries().slice(before)).toContain('new');
 	await h.feed.refresh();

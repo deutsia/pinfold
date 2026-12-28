@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { t } from '$lib/i18n/index.svelte.ts';
+	import { list as inOne, t } from '$lib/i18n/index.svelte.ts';
 	import { onMount } from 'svelte';
 	import type { Board } from '$lib/api/types.ts';
 	import type { FullPagedList } from '$lib/list/index.ts';
 	import { BoardTile, Button, State } from '$lib/ui/index.ts';
+	import { boardKey, follows } from '$lib/data/follows.svelte.ts';
 	import { passBoard } from '$lib/passed.ts';
 	import { boardPath } from '$lib/paths.ts';
 	import { amount, needsAccount } from '../../board/shared.ts';
@@ -16,6 +17,11 @@
 		onpins: () => void;
 	}
 	let { list, focus, onopen, onpins }: Props = $props();
+
+	function about(b: Board): string {
+		const count = t('count.pins', { count: amount(b.pinCount) });
+		return follows.isFollowed(boardKey(b.username, b.slug)) ? inOne([t('board.following'), count], { type: 'unit' }) : count;
+	}
 
 	let grid = $state<HTMLElement>();
 	let end = $state<HTMLElement>();
@@ -50,7 +56,7 @@
 			<li data-board={board.id}>
 				<BoardTile
 					name={board.name}
-					sub={t('count.pins', { count: amount(board.pinCount) })}
+					sub={about(board)}
 					covers={board.covers.map((image) => ({ image }))}
 					href={boardPath(board)}
 					onclick={() => {

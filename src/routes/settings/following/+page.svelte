@@ -1,49 +1,75 @@
 <script lang="ts">
+	import { onMount, tick } from 'svelte';
 	import { t } from '$lib/i18n/index.svelte.ts';
-	import { followName, follows } from '$lib/data/follows.svelte.ts';
+	import type { Pin } from '$lib/api/types.ts';
+	import { boardPath, personPath, resultsPath } from '$lib/paths.ts';
+	import { followName, follows, followTopic, topicKey } from '$lib/data/follows.svelte.ts';
 	import type { Follow } from '$lib/data/model.ts';
+	import { TOPICS, topicWords } from '$lib/data/topics.ts';
+	import { feed } from '$lib/feed/feed.svelte.ts';
 	import { typedFollow } from '$lib/feed/typed-follow.ts';
-	import { Button, Field, Header, IconButton, PersonRow, Row, toast } from '$lib/ui/index.ts';
-	import { topicWords } from '$lib/data/topics.ts';
+	import { ART, type Drawing } from '$lib/ui/art.ts';
+	import { Button, describe, Field, FollowButton, Header, PersonRow, Print, Row, Thumb, toggleFollow, TopicTile } from '$lib/ui/index.ts';
 
-	const topics = $derived(follows.list.filter((f) => f.kind === 'topic'));
-	const boards = $derived(follows.list.filter((f) => f.kind === 'board'));
-	const people = $derived(follows.list.filter((f) => f.kind === 'person'));
+	/** What is followed now, and what was when the page was opened. A row stays after Unfollow, to follow again. */
+	let before = $state.raw(follows.list);
+	const rows = $derived([...follows.list.filter((f) => !before.some((b) => b.key === f.key)), ...before]);
+	$effect(() => {
+		if (rows.length > before.length) before = rows;
+	});
+	/** They stay while the page is open, so that nothing moves away from under the finger. */
+	const ideas = TOPICS.filter(({ name }) => !follows.isFollowed(topicKey(name)));
 
 	let text = $state('');
-	let error = $state<string | null>(null);
+	let problem = $state<string | null>(null);
+	/** The picture that the link leads to. */
+	let pin = $state<string | null>(null);
 	let busy = $state(false);
+	const leaving = new AbortController();
+	onMount(() => () => leaving.abort());
+
+	function forget() {
+		problem = pin = null;
+	}
 
 	async function add() {
 		if (busy) return;
-		const follow = typedFollow(text);
-		if (typeof follow === 'string') return void (error = follow);
 		busy = true;
-		const r = await follows.toggle(follow);
+		forget();
+		const asked = text;
+		const found = await typedFollow(asked, leaving.signal);
+		if (leaving.signal.aborted) return;
+		if ('problem' in found) {
+			problem = found.problem;
+			pin = found.pin ?? null;
+		} else if ((await toggleFollow(found.follow)) && text === asked) text = '';
 		busy = false;
-		if (!r.ok) return void (error = t('fail.notChanged'));
-		text = '';
-		toast(t('follow.started', { name: followName(follow) }));
 	}
 
-	async function remove(f: Follow) {
-		const at = follows.list.findIndex((x) => x.key === f.key);
-		const r = await follows.toggle(f);
-		if (!r.ok) return toast(t('fail.notChanged'));
-		toast(t('follow.stopped', { name: followName(f) }), {
-			label: t('all.undo'),
-			run: async () => {
-				if (follows.isFollowed(f.key)) return;
-				// Back to its old place, between whatever is there now.
-				const back = await follows.replaceAll(follows.list.toSpliced(at, 0, f));
-				if (!back.ok) toast(t('fail.notChanged'));
-			}
-		}, { still: () => !follows.isFollowed(f.key) });
+	/** The new row above pushes the topics down. The one that was tapped stays where it is. */
+	async function toggle(e: Event, follow: Follow) {
+		const tile = e.currentTarget as HTMLElement;
+		const top = tile.getBoundingClientRect().top;
+		await toggleFollow(follow, false);
+		await tick();
+		scrollBy({ top: tile.getBoundingClientRect().top - top, behavior: 'instant' });
 	}
+
+	function about(f: Follow): string {
+		if (!follows.isFollowed(f.key)) return t('follow.notNow');
+		const error = feed.failures.get(f.key);
+		if (error) return describe(error.kind).short;
+		if (f.kind === 'topic') return t('home.topic');
+		return f.kind === 'board' ? t('home.boardBy', { name: `@${f.board.username}` }) : t('home.person', { name: `@${f.person.username}` });
+	}
+	const artOf = (f: Follow) => (f.kind === 'topic' ? ART[f.topic.name.toLowerCase()] : undefined);
+	const problemOf = (f: Follow) => follows.isFollowed(f.key) && feed.failures.has(f.key);
 </script>
 
-{#snippet stop(f: Follow)}
-	<IconButton name="close" size={20} label={t('follow.stop', { name: followName(f) })} onclick={() => remove(f)} />
+{#snippet picture(f: Follow, art?: Drawing, pin?: Pin)}
+	<span class="picture type-label" aria-hidden="true">
+		{#if art}<Print {art} />{:else if pin}<Thumb {pin} size={44} />{:else}{Array.from(followName(f))[0]?.toUpperCase()}{/if}
+	</span>
 {/snippet}
 
 <svelte:head><title>{t('place.following')}</title></svelte:head>
@@ -58,46 +84,50 @@
 		}}
 	>
 		<div class="field">
-			<Field label={t('follow.field')} bind:value={text} {error} maxlength={500} oninput={() => (error = null)} onsubmit={add} />
+			<Field label={t('follow.field')} bind:value={text} error={problem} maxlength={500} oninput={forget} onsubmit={add} />
+			{#if pin}<div class="open"><Button href="/pin/{encodeURIComponent(pin)}">{t('follow.openPicture')}</Button></div>{/if}
 		</div>
 		<Button type="submit" {busy}>{t('board.follow')}</Button>
 	</form></div>
 
-	{#if follows.list.length === 0}
-		<p class="empty">{t('follow.empty')}</p>
-	{/if}
-	{#if topics.length > 0}
-		<h2>{t('count.topics', { count: topics.length })}</h2>
-		{#each topics as f (f.key)}
-			<Row title={followName(f)} href="/search/results?q={encodeURIComponent(topicWords(f.topic.name))}" arrow={false}>
-				{#snippet end()}{@render stop(f)}{/snippet}
-			</Row>
-		{/each}
-	{/if}
-	{#if boards.length > 0}
-		<h2>{t('count.boards', { count: boards.length })}</h2>
-		{#each boards as f (f.key)}
-			<Row
-				title={followName(f)}
-				sub={t('follow.by', { name: f.board.username })}
-				href="/board/{encodeURIComponent(f.board.username)}/{encodeURIComponent(f.board.slug)}"
-				arrow={false}
-			>
-				{#snippet end()}{@render stop(f)}{/snippet}
-			</Row>
-		{/each}
-	{/if}
-	{#if people.length > 0}
-		<h2>{t('count.people', { count: people.length })}</h2>
-		{#each people as f (f.key)}
-			<PersonRow person={f.person}>
-				{#snippet end()}{@render stop(f)}{/snippet}
-			</PersonRow>
-		{/each}
+	{#each rows as f (f.key)}
+		<div class={{ gone: !follows.isFollowed(f.key) }}>
+			{#if f.kind === 'person'}
+				<PersonRow person={f.person} sub={about(f)} problem={problemOf(f)} href={personPath(f.person.username)}>
+					{#snippet end()}<FollowButton follow={f} kind="list" />{/snippet}
+				</PersonRow>
+			{:else}
+				<Row
+					title={followName(f)}
+					sub={about(f)}
+					problem={problemOf(f)}
+					href={f.kind === 'board' ? boardPath(f.board) : resultsPath(topicWords(f.topic.name))}
+					arrow={false}
+				>
+					{#snippet lead()}
+						{@render picture(f, artOf(f), feed.pictureOf(f.key))}
+					{/snippet}
+					{#snippet end()}<FollowButton follow={f} kind="list" />{/snippet}
+				</Row>
+			{/if}
+		</div>
+	{/each}
+
+	{#if ideas.length > 0}
+		<h2>{t('follow.topics')}</h2>
+		<ul>
+			{#each ideas as topic (topic.name)}
+				<li><TopicTile name={topic.name} chosen={follows.isFollowed(topicKey(topic.name))} onclick={(e) => toggle(e, followTopic(topic))} /></li>
+			{/each}
+		</ul>
 	{/if}
 </main>
 
 <style>
+	/* The browser would move the page as well when a row is added. */
+	main {
+		overflow-anchor: none;
+	}
 	form {
 		display: flex;
 		flex-wrap: wrap;
@@ -108,6 +138,9 @@
 	.field {
 		flex: 1 1 12rem;
 		min-width: 0;
+	}
+	.open {
+		margin-top: 8px;
 	}
 	/* In line with the field, not with its label. */
 	.add {
@@ -120,5 +153,39 @@
 		form :global(button[type='submit']) {
 			margin-top: calc(1.25rem + 4px);
 		}
+	}
+	.picture {
+		flex: none;
+		display: grid;
+		width: 44px;
+		height: 44px;
+		border-radius: 6px;
+		overflow: hidden;
+		background: var(--sunk);
+		color: var(--ink-2);
+		text-align: center;
+		align-items: center;
+	}
+	/* With large text the button goes below the name instead of breaking it. */
+	main :global(.row) {
+		flex-wrap: wrap;
+	}
+	main :global(.row > .main) {
+		flex-basis: calc(74px + 4.75rem);
+	}
+	main :global(.row > .list) {
+		margin-inline-start: auto;
+	}
+	.gone :global(.title) {
+		color: var(--ink-2);
+	}
+	.gone :global(:is(.picture, .face)) {
+		opacity: 0.5;
+	}
+	ul {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(calc(50% - 4px), max(96px, 5.6rem)), 1fr));
+		gap: 12px 8px;
+		margin-top: 8px;
 	}
 </style>

@@ -2,7 +2,7 @@
 	import type { Drawing } from './art.ts';
 
 	/** A drawing on paper. Folding its corner is the sign of a picture that is kept. */
-	let { art, folded = false, check = false }: { art: Drawing; folded?: boolean; check?: boolean } = $props();
+	let { art, folded = false }: { art: Drawing; folded?: boolean } = $props();
 </script>
 
 <span class={['print', { folded }]} aria-hidden="true">
@@ -12,9 +12,7 @@
 		{/each}
 	</svg>
 	{#if folded}
-		<span class="flap">
-			{#if check}<svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{/if}
-		</span>
+		<span class="flap"></span>
 	{/if}
 </span>
 
@@ -45,13 +43,6 @@
 		clip-path: polygon(0 0, 100% 100%, 0 100%);
 		transform-origin: top right;
 		animation: fold 220ms var(--fold-wait, 0ms) var(--ease-out) backwards;
-	}
-	.flap svg {
-		position: absolute;
-		left: 7%;
-		bottom: 7%;
-		width: 48%;
-		stroke: var(--on-accent);
 	}
 	@keyframes cut {
 		from {
