@@ -35,7 +35,7 @@
 		menuExtra?: Snippet<[Pin]>;
 		/** Key of the history entry. Items and position are kept for the way back; pass loadScreen(key) to pagedList. */
 		screenKey?: string;
-		empty?: { text: string; print?: boolean; action?: string; onaction?: () => void; href?: string };
+		empty?: { text: string; more?: string; print?: boolean; action?: string; onaction?: () => void; href?: string };
 		/** False for the library and the history, which are never filtered. */
 		filtered?: boolean;
 		/** False where every picture is saved, so that marking them says nothing. */
@@ -215,15 +215,17 @@
 		void placed;
 		untrack(look);
 	});
-	// Taking pictures out further up must not move the ones on the screen.
+	// Pictures that are hidden, unsaved or added further up must not move the ones on the screen.
 	let anchor: { id: PinId; y: number } | null = null;
 	$effect.pre(() => {
-		void hidden.pins;
-		void hidden.people;
+		// A list from Pinterest that is loaded anew may start afresh.
+		if (filtered) void [hidden.pins, hidden.people];
+		else void items;
 		untrack(() => {
 			const now = before;
-			if (!filtered || !now || !box || top <= 0) return;
-			const at = now.layout.boxes.findIndex((b, i) => b.y + b.h > top && hidden.allows(now.items[i]));
+			if (!now || !box || top <= 0 || scroller().scrollTop <= 0) return;
+			const stay = new Set(items.map((p) => p.id));
+			const at = now.layout.boxes.findIndex((b, i) => b.y + b.h > top && stay.has(now.items[i].id));
 			anchor = at < 0 ? null : { id: now.items[at].id, y: now.layout.boxes[at].y };
 		});
 	});

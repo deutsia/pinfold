@@ -11,6 +11,8 @@ export const ICONS = {
 	save: { d: 'M4 4h16v16H4zM4 16l4.5-4.5 4 4L15 13l5 5' },
 	saved: { d: 'M4 4h10l6 6v10H4zM4 16l4.5-4.5 4 4L15 13l5 5', fold: 'M14 4v6h6z' },
 	download: { d: 'M12 4v11M7 10.5l5 5 5-5M5 20h14' },
+	move: { d: 'M4 5v14h9M4 5h9v4M10 12h10M16 8l4 4-4 4', mirror: true },
+	sort: { d: 'M7 5v14M4 16l3 3 3-3M13 7h7M13 12h5M13 17h3' },
 	share: { d: 'M12 15V4M8 8l4-4 4 4M5 13v7h14v-7' },
 	'open-out': { d: 'M14 4h6v6M20 4l-9 9M10 6H5v13h13v-5' },
 	play: { d: 'M7.5 4.5 19 12 7.5 19.5z' },

@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { t } from '$lib/i18n/index.svelte.ts';
+	import { goto } from '$app/navigation';
 	import { history } from '$lib/data/history.svelte.ts';
 	import { library } from '$lib/data/library.svelte.ts';
 	import type { Collection } from '$lib/data/model.ts';
 	import { BoardTile, Header, Icon, IconButton, notSaved, Row, State, toast } from '$lib/ui/index.ts';
 	import { ALL, collectionHref, covers, pinCount, pinsOf } from './parts/local.ts';
+	import { progressOf, progressText } from '../board/save-board.svelte.ts';
 	import CollectionMenu from './parts/CollectionMenu.svelte';
 	import { deleteCollection } from './parts/jobs.ts';
 	import NameSheet from './parts/NameSheet.svelte';
@@ -12,7 +14,12 @@
 	let naming = $state(false);
 	let menu = $state.raw<Collection | null>(null);
 	let renaming = $state.raw<Collection | null>(null);
-	const collections = $derived(library.collections.toSorted((a, b) => b.updatedAt - a.updatedAt));
+	/** The newest first. They stay in their places when something is added. */
+	const collections = $derived(library.collections.toSorted((a, b) => b.createdAt - a.createdAt));
+	const count = (c: Collection) => {
+		const progress = progressOf(c);
+		return progress ? progressText(progress) : pinCount(c.pinIds.length);
+	};
 	const empty = $derived(library.pins.length === 0 && collections.length === 0);
 
 	async function rename(name: string) {
@@ -22,8 +29,9 @@
 		return r.ok;
 	}
 	async function create(name: string) {
-		const { result } = await library.createCollection(name);
-		toast(result.ok ? t('library.ready', { name }) : notSaved(result));
+		const { result, id } = await library.createCollection(name);
+		if (result.ok) void goto(collectionHref(id));
+		else toast(notSaved(result));
 		return result.ok;
 	}
 </script>
@@ -56,7 +64,7 @@
 				</button>
 			</li>
 			{#each collections as c (c.id)}
-				<li><BoardTile name={c.name} sub={pinCount(c.pinIds.length)} covers={covers(pinsOf(c))} href={collectionHref(c.id)} onmenu={() => (menu = c)} /></li>
+				<li><BoardTile name={c.name} sub={count(c)} covers={covers(pinsOf(c))} href={collectionHref(c.id)} onmenu={() => (menu = c)} /></li>
 			{/each}
 		</ul>
 	{/if}

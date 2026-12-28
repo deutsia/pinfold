@@ -11,8 +11,8 @@
 
 	interface Props {
 		error?: ApiError | null;
-		/** One sentence and at most one action of its own. `print` puts a drawing above it, for a place that is still new. */
-		empty?: { text: string; print?: boolean; action?: string; onaction?: () => void; href?: string } | null;
+		/** One sentence, one more below it, and at most one action of its own. `print` puts a drawing above it, for a place that is still new. */
+		empty?: { text: string; more?: string; print?: boolean; action?: string; onaction?: () => void; href?: string } | null;
 		/** Offered with `empty` when there may be more to find. */
 		onmore?: () => void;
 		/** True draws the blocks of a picture grid, 'line' only the waiting line. */
@@ -145,6 +145,7 @@
 	<div class="state" role="status">
 		{#if empty.print}<span class="print"><Print art={ART.nature} folded /></span>{/if}
 		<p class="type-heading">{empty.text}</p>
+		{#if empty.more}<p class="more">{empty.more}</p>{/if}
 		{#if empty.action || onmore}
 			<div class="actions">
 				{#if empty.action}<Button kind="main" href={empty.href} onclick={empty.onaction}>{empty.action}</Button>{/if}

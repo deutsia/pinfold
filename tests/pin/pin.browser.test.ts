@@ -323,7 +323,7 @@ test.each([[1, 1], [1.5, 1], [2, 1], [1.5, 0], [2, 0]])('at %s x text no message
 	// The second kind of picture is much wider than high, so that there is little room above the buttons.
 	const wide = { images: { '736x': { url: 'https://i.pinimg.com/736x/aa/bb/cc/sample1.jpg', width: 736, height: 368 } } };
 	const { page, problems, close } = await openFromTile(app, rawPin(1, tall ? {} : wide), {}, { textScale });
-	const act = page.locator('main .act .save button');
+	const act = page.locator('main .act .folding button');
 	const found: string[] = [];
 	const look = async (when: string) => found.push(...(await covered(page)).filter((s) => tall || s.includes('title')).map((s) => `${when}: ${s}`));
 	await act.click();

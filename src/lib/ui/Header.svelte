@@ -7,16 +7,18 @@
 		title: string;
 		/** Shows the back arrow and the smaller title. True goes back in history. */
 		back?: boolean | (() => void);
+		/** Draws a cross instead of the arrow, where leaving gives something up. */
+		close?: boolean;
 		actions?: Snippet;
 		/** Stays at the top while the page scrolls. */
 		sticky?: boolean;
 	}
-	let { title, back = false, actions, sticky = false }: Props = $props();
+	let { title, back = false, close = false, actions, sticky = false }: Props = $props();
 </script>
 
 <header class={{ sub: back, sticky }}>
 	{#if back}
-		<IconButton name="back" label={t('all.goBack')} onclick={() => (typeof back === 'function' ? back() : window.history.back())} />
+		<IconButton name={close ? 'close' : 'back'} label={t(close ? 'all.close' : 'all.goBack')} onclick={() => (typeof back === 'function' ? back() : window.history.back())} />
 	{/if}
 	<h1 class={back ? 'type-heading' : 'type-title'}><bdi>{title}</bdi></h1>
 	{@render actions?.()}

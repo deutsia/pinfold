@@ -18,8 +18,8 @@ export const hasPicture = (pin: Pin) => pin.image.sizes.some((s) => s.url !== ''
 const change = (plan: () => Change[]) => save([pinTable, collectionTable], plan);
 const nothingToUndo = async () => OK;
 
-/** The table with these pins in it. The first pin of `added` is shown first. */
-export function withPins(added: Pin[]): Entry<Pin>[] {
+/** The table with these pins in it. The first pin of `added` is shown first, and has the rank `first` if there is one. */
+export function withPins(added: Pin[], first?: number): Entry<Pin>[] {
 	const fresh = new Map<PinId, Pin>();
 	const repaired = new Map<PinId, Entry<Pin>>();
 	for (const pin of added) {
@@ -31,7 +31,7 @@ export function withPins(added: Pin[]): Entry<Pin>[] {
 			repaired.set(pin.id, { ...old, value: pin });
 		}
 	}
-	const top = pinTable.nextOrder + fresh.size - 1;
+	const top = first ?? pinTable.nextOrder + fresh.size - 1;
 	return [
 		...[...fresh.values()].map((value, i) => ({ key: value.id, order: top - i, value })),
 		...pinTable.entries.map((e) => repaired.get(e.key) ?? e)
@@ -67,6 +67,21 @@ export function putBack(now: PinId[], before: PinId[], gone: Set<PinId>): PinId[
 async function undoable(remove: () => Change[], restore: () => Change[]): Promise<Undoable> {
 	const result = await change(remove);
 	return { result, undo: result.ok ? () => change(restore) : nothingToUndo };
+}
+
+async function create(name: string, added: Pin[], more: () => Partial<Collection> = () => ({})) {
+	const id = crypto.randomUUID();
+	const result = await change(() => {
+		const clean = cleanName(name);
+		if (clean === '') throw new Error('a collection needs a name');
+		const now = Date.now();
+		const value = { id, name: clean, pinIds: [...new Set(added.map((p) => p.id))], createdAt: now, updatedAt: now, ...more() };
+		return [
+			pinTable.change(withPins(added)),
+			collectionTable.change([{ key: id, order: collectionTable.nextOrder, value }, ...collectionTable.entries])
+		];
+	});
+	return { result, id };
 }
 
 export const library: Library = {
@@ -117,19 +132,48 @@ export const library: Library = {
 		);
 	},
 
-	async createCollection(name, added = []) {
-		const id = crypto.randomUUID();
-		const result = await change(() => {
-			const clean = cleanName(name);
-			if (clean === '') throw new Error('a collection needs a name');
-			const now = Date.now();
-			const value = { id, name: clean, pinIds: [...new Set(added.map((p) => p.id))], createdAt: now, updatedAt: now };
+	createCollection: (name, added = []) => create(name, added),
+
+	createForBoard: (name, { id, total }) =>
+		create(name, [], () => ({ board: { id, total, read: 0, out: 0, cursor: null, done: false, top: pinTable.nextOrder + total } })),
+
+	fillFromBoard: (id, added, board) =>
+		change(() => {
+			const old = collectionTable.get(id);
+			if (!old) return [];
+			const pinIds = [...new Set([...old.value.pinIds, ...added.map((p) => p.id)])];
 			return [
-				pinTable.change(withPins(added)),
-				collectionTable.change([{ key: id, order: collectionTable.nextOrder, value }, ...collectionTable.entries])
+				pinTable.change(withPins(added, board.top - (old.value.board?.read ?? 0))),
+				collectionTable.change(collectionTable.entries.map((e) => (e === old ? { ...e, value: { ...e.value, pinIds, board } } : e)))
 			];
-		});
-		return { result, id };
+		}),
+
+	addToCollection(id, added, from) {
+		const gone = new Set(added.map((p) => p.id));
+		let fresh = new Set<PinId>();
+		let before: PinId[] = [];
+		/** The collections with other pins in `id` and in `from`. */
+		const swap = (into: (ids: PinId[]) => PinId[], out: (ids: PinId[]) => PinId[]) =>
+			collectionTable.change(
+				collectionTable.entries.map((e) => {
+					const how = e.key === id ? into : e.key === from ? out : null;
+					return how ? { ...e, value: { ...e.value, pinIds: how(e.value.pinIds), updatedAt: Date.now() } } : e;
+				})
+			);
+		return undoable(
+			() => {
+				const there = collectionTable.get(id);
+				if (!there) throw new Error('no such collection');
+				fresh = new Set(without([...gone], new Set(there.value.pinIds)));
+				before = collectionTable.get(from ?? '')?.value.pinIds ?? [];
+				return [pinTable.change(withPins(added)), swap((ids) => [...fresh, ...ids], (ids) => without(ids, gone))];
+			},
+			() => {
+				// Pins removed from the library since then stay removed.
+				const back = new Set([...gone].filter((p) => pinTable.get(p)));
+				return [swap((ids) => without(ids, fresh), (ids) => putBack(ids, before, back))];
+			}
+		);
 	},
 
 	renameCollection: (id, name) =>
@@ -139,14 +183,25 @@ export const library: Library = {
 			return [collectionTable.change(edit(id, () => ({ name: clean })))];
 		}),
 
-	deleteCollection(id) {
+	deleteCollection(id, unsave = false) {
 		let old: Entry<Collection> | undefined;
+		let pins: Entry<Pin>[] = [];
 		return undoable(
 			() => {
 				old = collectionTable.get(id);
-				return [collectionTable.change(collectionTable.entries.filter((e) => e.key !== id))];
+				const left = collectionTable.entries.filter((e) => e !== old);
+				const kept = new Set(left.flatMap((e) => e.value.pinIds));
+				const gone = new Set(unsave ? old?.value.pinIds.filter((p) => !kept.has(p)) : []);
+				pins = pinTable.entries.filter((e) => gone.has(e.key));
+				return [pinTable.change(pinTable.entries.filter((e) => !gone.has(e.key))), collectionTable.change(left)];
 			},
-			() => (old && !collectionTable.get(id) ? [collectionTable.change([...collectionTable.entries, old])] : [])
+			() => {
+				const missing = pins.filter((e) => !pinTable.get(e.key));
+				return [
+					pinTable.change([...pinTable.entries, ...missing]),
+					collectionTable.change(old && !collectionTable.get(id) ? [...collectionTable.entries, old] : collectionTable.entries)
+				];
+			}
 		);
 	},
 

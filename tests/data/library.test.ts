@@ -40,6 +40,8 @@ test('a failing store never shows a pin as saved', async () => {
 		for (const failed of [
 			await app.library.remove(['1001']),
 			await app.library.deleteCollection(id),
+			await app.library.deleteCollection(id, true),
+			await app.library.addToCollection(id, [pin(2)]),
 			await app.library.removeFromCollection(id, ['1001'])
 		]) {
 			expect(failed.result).toEqual(no);
@@ -135,6 +137,28 @@ test('removing from a collection keeps the pins saved; undo restores the order',
 	await app.library.remove(['1004']);
 	await undo();
 	expect(group(id).pinIds).toEqual(['1001', '1002', '1003', '1005']);
+});
+
+test('a board fills its collection in the order of the board, below what is saved in the meantime', async () => {
+	await app.library.save(pin(2));
+	const { id } = await app.library.createForBoard('Board', { id: '9', total: 4 });
+	const step = (read: number, more = {}) => ({ ...group(id).board!, read, cursor: `p${read}`, ...more });
+	await app.library.fillFromBoard(id, [pin(1), pin(2)], step(2));
+	await app.library.save(pin(9), id);
+	await app.library.remove(['1001']);
+	await app.library.fillFromBoard(id, [pin(3), pin(4)], step(4, { done: true }));
+	expect(group(id).pinIds).toEqual(['1009', '1002', '1003', '1004']);
+	expect(ids()).toEqual(['1009', '1003', '1004', '1002']);
+	const next = await app.restart();
+	expect(group(id, next)).toEqual(group(id));
+	expect(group(id, next).board).toMatchObject({ id: '9', total: 4, read: 4, done: true });
+	// No file says where it came from.
+	expect(app.backup.exportAll()).not.toContain('"board":{"id":"9"');
+
+	const board = group(id).board!;
+	await app.library.deleteCollection(id);
+	expect(await app.library.fillFromBoard(id, [pin(5)], board)).toEqual({ ok: true });
+	expect(app.library.isSaved('1005')).toBe(false);
 });
 
 test('names and unknown collections', async () => {

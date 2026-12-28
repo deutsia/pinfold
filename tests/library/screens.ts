@@ -69,8 +69,18 @@ export const SCREENS: ScreenShot[] = [
 	screen('select-none', kitchen, mockLibrary, (p) => button(p, 'Select').click()),
 	screen('select-add', kitchen, mockLibrary, async (p) => {
 		await select(p);
-		await button(p, 'Add to a collection').click();
+		await button(p, 'Move to another collection').click();
 	}),
+	screen('add-pictures', `/library/${collectionKey(4)}`, mockLibrary, async (p) => {
+		await button(p, 'Add pictures').click();
+		await p.getByRole('checkbox').nth(1).click();
+	}),
+	screen('add-leave', `/library/${collectionKey(4)}`, mockLibrary, async (p) => {
+		await button(p, 'Add pictures').click();
+		await p.getByRole('checkbox').nth(1).click();
+		await button(p, 'Close').click();
+	}),
+	screen('not-in-a-collection', '/library/all', mockLibrary, (p) => p.getByRole('tab', { name: 'Not in a collection' }).click()),
 	screen('select-unsave', '/library/all', mockLibrary, async (p) => {
 		await button(p, 'Select').click();
 		await button(p, 'Select all').click();

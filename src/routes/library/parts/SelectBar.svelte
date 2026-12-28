@@ -1,74 +1,66 @@
 <script lang="ts" module>
-	export interface Job { text: 'job.downloading' | 'job.adding'; done: number; total: number }
+	export interface Job { done: number; total: number }
 </script>
 
 <script lang="ts">
 	import { t } from '$lib/i18n/index.svelte.ts';
-	import { Button, Icon, type IconName } from '$lib/ui/index.ts';
+	import { BarBelow, Button, Icon, type IconName } from '$lib/ui/index.ts';
 
 	interface Props {
 		count: number;
-		/** Every saved picture: taking one away from here unsaves it. */
+		/** Every saved picture: taking one away from here unsaves it, and it cannot be moved. */
 		all: boolean;
 		/** Work that is going on. It takes the place of the buttons. */
 		job: Job | null;
 		onadd: () => void;
+		onmove: () => void;
 		ondownload: () => void;
 		onremove: () => void;
 		onstop: () => void;
 	}
-	let { count, all, job, onadd, ondownload, onremove, onstop }: Props = $props();
+	let { count, all, job, onadd, onmove, ondownload, onremove, onstop }: Props = $props();
 
-	const actions: { icon: IconName; word: string; name: string; run: () => void }[] = $derived([
-		{ icon: 'plus', word: t('select.add'), name: t('select.addLabel'), run: () => onadd() },
+	interface Action { icon: IconName; word: string; name: string; run: () => void }
+	const actions: Action[] = $derived([
+		{ icon: 'plus', word: t(all ? 'select.add' : 'select.alsoAdd'), name: t(all ? 'select.addLabel' : 'select.alsoAddLabel'), run: () => onadd() },
+		...(all ? [] : [{ icon: 'move' as const, word: t('select.move'), name: t('select.moveLabel'), run: () => onmove() }]),
 		{ icon: 'download', word: t('pin.download'), name: t('select.downloadLabel'), run: () => ondownload() },
-		{ icon: 'delete', word: t(all ? 'pin.unsave' : 'select.remove'), name: t(all ? 'select.unsaveLabel' : 'select.removeLabel'), run: () => onremove() }
+		{ icon: all ? 'delete' : 'close', word: t(all ? 'pin.unsave' : 'select.remove'), name: t(all ? 'select.unsaveLabel' : 'select.removeLabel'), run: () => onremove() }
 	]);
-	let height = $state(0);
-
-	// Messages have to sit above this bar, which lies over the main one.
-	$effect(() => {
-		document.body.style.setProperty('--bar-height', `${height}px`);
-		return () => document.body.style.removeProperty('--bar-height');
-	});
+	/** Where four words have no room in a row, they stand two by two. */
+	const groups = $derived(all ? [actions] : [actions.slice(0, 2), actions.slice(2)]);
 </script>
 
-<div class="space" style:height="{height}px"></div>
-<div class="bar selecting" role="toolbar" aria-label={t('select.bar')} bind:offsetHeight={height}>
+<BarBelow label={t('select.bar')}>
 	{#if job}
 		<div class="job">
-			<p role="status">{t(job.text, { number: Math.min(job.done + 1, job.total), total: job.total })}</p>
+			<p role="status">{t('job.downloading', { number: Math.min(job.done + 1, job.total), total: job.total })}</p>
 			<Button kind="quiet" onclick={onstop}>{t('all.stop')}</Button>
 			<span class="line" style:transform="scaleX({job.done / job.total})"></span>
 		</div>
 	{:else}
-		{#each actions as a (a.icon)}
-			<button type="button" class="act" aria-label={a.name} disabled={count === 0} onclick={a.run}>
-				<Icon name={a.icon} />
-				<span>{a.word}</span>
-			</button>
+		{#each groups as group (group[0].icon)}
+			<div class="group">
+				{#each group as a (a.icon)}
+					<button type="button" class="act" aria-label={a.name} disabled={count === 0} onclick={a.run}>
+						<Icon name={a.icon} />
+						<span>{a.word}</span>
+					</button>
+				{/each}
+			</div>
 		{/each}
 	{/if}
-</div>
+</BarBelow>
 
 <style>
-	/* This bar lies over the main one, which must not be reached behind it. */
-	:global(body:has(.selecting) nav) {
-		visibility: hidden;
-	}
-	.bar {
-		position: fixed;
-		inset: auto 0 0;
-		z-index: calc(var(--layer-bar) + 1);
+	.group {
+		flex: 1 1 9em;
 		display: flex;
-		min-height: calc(65px + var(--safe-bottom));
-		padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
-		background: var(--raised);
-		border-top: 1px solid var(--line);
+		font-size: min(0.8125rem, 22px);
 	}
 	.act {
 		flex: 1;
-		min-width: 0;
+		padding-inline: 4px;
 		min-height: 64px;
 		display: flex;
 		flex-direction: column;
@@ -93,7 +85,6 @@
 		opacity: 0.6;
 	}
 	.act span {
-		font-size: min(0.8125rem, 22px);
 		line-height: calc(1.25 * var(--tall));
 		font-weight: 600;
 	}
@@ -125,9 +116,6 @@
 			min-height: 48px;
 			flex-direction: row;
 			gap: 10px;
-		}
-		.bar {
-			min-height: calc(49px + var(--safe-bottom));
 		}
 	}
 </style>

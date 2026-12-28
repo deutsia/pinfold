@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { startHarness, type Harness, type OpenOptions } from '../harness/browser.ts';
+import { seedOf } from '../library/seed.ts';
 import { drawnPictures } from '../ui/art.ts';
 import { BOARD_PAGES, enter, OWNER, steer } from './sample.ts';
 
@@ -234,20 +235,75 @@ test('follow and unfollow, a note says what it does, and a failed write is not s
 	await close();
 });
 
-test('a whole board becomes a collection', async () => {
+const saveAll = (page: Page) => page.getByRole('button', { name: 'Save all as a collection' }).click();
+const dump = (page: Page) => page.evaluate(() => window.__pinfold.store.dump());
+const place = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name }).click();
+const slow = (page: Page, ms: number) => page.evaluate((ms) => void (window.__pinfold.router.delayMs = ms), ms);
+
+test('a whole board becomes a collection while the user goes on, and can be stopped on the way', async () => {
 	const { page, problems, close } = await begin();
 	await enter(page, BOARD);
 	await page.locator('li').first().waitFor();
-	await page.getByRole('button', { name: 'More actions' }).click();
-	await page.getByRole('button', { name: 'Save as a collection' }).click();
-	const sheet = page.getByRole('dialog', { name: 'Save as a collection' });
-	await sheet.getByRole('button', { name: `Save ${25 * BOARD_PAGES} pictures` }).click({ timeout: 20_000 });
+	await slow(page, 300);
+	await saveAll(page);
+	await page.locator('.toast').getByText('You can go on browsing. Spring table fills up by itself.').waitFor();
+	await page.getByRole('link', { name: /^Saving \d+ of 214$/ }).waitFor();
+	await place(page, 'Library');
+	await page.getByRole('link', { name: /Spring table Saving \d+ of 214/ }).click();
+	await page.getByRole('button', { name: 'Stop' }).click();
+	await page.locator('.toast').getByText(/^Stopped\. \d+ pictures are in Spring table\.$/).waitFor();
+	const requests = await asked(page, 'BoardFeedResource');
+	await page.waitForTimeout(1200);
+	expect(await asked(page, 'BoardFeedResource')).toBe(requests);
+
+	await slow(page, 0);
+	await page.getByRole('main').getByRole('button', { name: 'Go on' }).click();
+	await place(page, 'Home');
+	await page.locator('.toast').getByText(`Saved ${25 * BOARD_PAGES} pictures in Spring table`).waitFor({ timeout: 20_000 });
 	await page.locator('.toast').getByRole('button', { name: 'Open' }).click();
-	await page.waitForURL('**/library/*');
 	await page.getByRole('heading', { name: 'Spring table' }).waitFor();
-	const { pin, collection } = await page.evaluate(() => window.__pinfold.store.dump());
+	const { pin, collection } = await dump(page);
 	expect([Object.keys(pin).length, Object.keys(collection).length]).toEqual([25 * BOARD_PAGES, 1]);
 	expect(problems).toEqual([]);
+	await close();
+});
+
+test('saving a board says why it stopped, and trying again goes on from there', async () => {
+	const { page, close } = await begin();
+	await enter(page, BOARD);
+	await page.locator('li').first().waitFor();
+	await fail(page, { BoardFeedResource: 'OFFLINE' });
+	await saveAll(page);
+	await page.locator('.toast').getByText("Spring table isn't complete yet. No connection.").waitFor();
+	await page.getByRole('link', { name: 'Stopped 0 of 214' }).waitFor();
+	await fail(page, {});
+	await page.locator('.toast').getByRole('button', { name: 'Try again' }).click();
+	await page.getByRole('link', { name: 'Saved Spring table' }).waitFor({ timeout: 20_000 });
+	expect(Object.keys((await dump(page)).pin)).toHaveLength(25 * BOARD_PAGES);
+	await close();
+});
+
+test('All saved does not move under the finger while a board comes in above', async () => {
+	const { page, close } = await begin({ seed: seedOf({ pins: 100 }) });
+	await enter(page, BOARD);
+	await page.locator('li').first().waitFor();
+	await slow(page, 400);
+	await saveAll(page);
+	await place(page, 'Library');
+	await page.getByRole('link', { name: /^All saved/ }).click();
+	await page.locator('[data-screen=collection] li').first().waitFor();
+	await page.evaluate(() => scrollTo(0, 5000));
+	await page.waitForTimeout(300);
+	const first = () => page.evaluate(() => {
+		const e = [...document.querySelectorAll<HTMLElement>('main [data-pin]')].find((e) => e.getBoundingClientRect().top > 100)!;
+		return [e.dataset.pin, Math.round(e.getBoundingClientRect().top)];
+	});
+	const [id, top] = await first();
+	const had = Object.keys((await dump(page)).pin).length;
+	await expect.poll(async () => Object.keys((await dump(page)).pin).length, { timeout: 10_000 }).toBeGreaterThan(had + 25);
+	await page.waitForTimeout(100);
+	const now = await page.locator(`[data-pin="${id}"]`).evaluate((e) => e.getBoundingClientRect().top);
+	expect(Math.abs(now - Number(top))).toBeLessThan(40);
 	await close();
 });
 
@@ -266,14 +322,10 @@ test('AI pictures of a board are not saved while they are turned off, and that i
 	});
 	await enter(page, BOARD);
 	await page.locator('li').first().waitFor();
-	await page.getByRole('button', { name: 'More actions' }).click();
-	await page.getByRole('button', { name: 'Save as a collection' }).click();
-	const sheet = page.getByRole('dialog', { name: 'Save as a collection' });
-	const save = sheet.getByRole('button', { name: `Save ${24 * BOARD_PAGES} pictures` });
-	await save.waitFor({ timeout: 20_000 });
-	expect(await sheet.innerText()).toMatch(/left out/);
-	await save.click();
-	await expect.poll(() => page.evaluate(() => Object.keys(window.__pinfold.store.dump().pin ?? {}).length)).toBe(24 * BOARD_PAGES);
+	await saveAll(page);
+	await page.locator('.toast').getByText(`Saved ${24 * BOARD_PAGES} pictures in Spring table`).waitFor({ timeout: 20_000 });
+	expect(await page.locator('.toast').innerText()).toMatch(/5 pictures are left out/);
+	expect(Object.keys((await dump(page)).pin)).toHaveLength(24 * BOARD_PAGES);
 	await close();
 });
 
@@ -329,6 +381,23 @@ const SCREENS: { name: string; path: string; fails?: Record<string, unknown>; th
 			await p.locator('li').first().waitFor();
 			await p.getByRole('button', { name: /^Follow / }).click();
 			await p.getByRole('button', { name: /^Following / }).waitFor();
+		}
+	},
+	{
+		name: 'board-saving', path: BOARD, then: async (p) => {
+			await p.locator('li').first().waitFor();
+			await slow(p, 5000);
+			await saveAll(p);
+			await p.getByRole('link', { name: /^Saving / }).waitFor();
+		}
+	},
+	{
+		name: 'board-stopped', path: BOARD, then: async (p) => {
+			await p.locator('li').first().waitFor();
+			await fail(p, { BoardFeedResource: 'OFFLINE' });
+			await saveAll(p);
+			await p.getByRole('link', { name: /^Stopped / }).click();
+			await p.getByRole('button', { name: 'Leave it as it is' }).waitFor();
 		}
 	},
 	{ name: 'board-loading', path: BOARD, delay: 5000 },

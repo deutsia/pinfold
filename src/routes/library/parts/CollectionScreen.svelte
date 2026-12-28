@@ -1,6 +1,8 @@
 <script lang="ts" module>
 	/** Screens turned to "Oldest first". Kept until the app closes. */
 	const oldestFirst = new Set<string>();
+	/** Visits to All saved that show the pictures in no collection. */
+	const looseOnly = new Set<string>();
 </script>
 
 <script lang="ts">
@@ -12,10 +14,13 @@
 	import { library } from '$lib/data/library.svelte.ts';
 	import type { Collection } from '$lib/data/model.ts';
 	import {
-		Button, CollectionRows, Confirm, Header, IconButton, notSaved, overlay, PinActions, PinGrid, Row, Sheet, State, toast, unsave
+		Button, CollectionRows, Confirm, Header, IconButton, notSaved, overlay, PinActions, PinGrid, Row, Sheet, State, TabRow, toast, unsave
 	} from '$lib/ui/index.ts';
-	import { addToCollection, deleteCollection, downloadAll, removeFromCollection, type Step } from './jobs.ts';
-	import { pinCount, pinsOf, savedList } from './local.ts';
+	import { deleteCollection, downloadAll, putInto, putIntoNew, removeFromCollection } from './jobs.ts';
+	import { looseIds, pinCount, pinsOf, savedList } from './local.ts';
+	import { progressOf } from '../../board/save-board.svelte.ts';
+	import AddPictures from './AddPictures.svelte';
+	import BoardProgress from './BoardProgress.svelte';
 	import CollectionMenu from './CollectionMenu.svelte';
 	import NameSheet from './NameSheet.svelte';
 	import SelectBar, { type Job } from './SelectBar.svelte';
@@ -29,21 +34,34 @@
 	const sortKey = all ? '' : id;
 	let oldest = $state(oldestFirst.has(sortKey));
 	const saved = $derived(all ? library.pins.map((s) => s.pin) : collection ? pinsOf(collection) : []);
-	const pins = $derived(oldest ? saved.toReversed() : saved);
 	const list = savedList(() => pins);
 	const key = screenKey();
+
+	let loose = $state(looseOnly.has(key));
+	const looseOnes = $derived(all ? looseIds() : new Set<PinId>());
+	const tabs = $derived(all && library.collections.length > 0 && (loose || looseOnes.size > 0));
+	const pins = $derived.by(() => {
+		const some = tabs && loose ? saved.filter((p) => looseOnes.has(p.id)) : saved;
+		return oldest ? some.toReversed() : some;
+	});
+	const progress = $derived(collection && progressOf(collection));
 
 	let menuPin = $state.raw<Pin | null>(null);
 	let more = $state(false);
 	let renaming = $state(false);
-	let adding = $state(false);
+	/** The list of collections is open, or the name of a new one is asked for. */
+	let choosing = $state(false);
 	let creating = $state(false);
+	/** Taken out of this collection when they go into the other one. */
+	let moving = $state(false);
+	/** Pictures are being ticked for this collection. */
+	let filling = $state(false);
 	let confirming = $state(false);
 	let leaving = $state(false);
 
 	let selected = $state.raw<ReadonlySet<PinId> | null>(null);
-	const chosen = $derived(selected ? pins.filter((p) => selected?.has(p.id)) : []);
-	const every = $derived(chosen.length === pins.length);
+	const chosen = $derived(selected ? saved.filter((p) => selected?.has(p.id)) : []);
+	const every = $derived(!!selected && pins.every((p) => selected?.has(p.id)));
 	let job = $state.raw<Job | null>(null);
 	let stopped = false;
 
@@ -64,6 +82,16 @@
 		if (!next.delete(pin.id)) next.add(pin.id);
 		selected = next;
 	}
+	function chooseAll() {
+		const next = new Set(selected);
+		for (const { id } of pins) every ? next.delete(id) : next.add(id);
+		selected = next;
+	}
+	function show(tab: string) {
+		loose = tab === 'loose';
+		if (loose) looseOnly.add(key);
+		else looseOnly.delete(key);
+	}
 	function sort() {
 		oldest = !oldest;
 		if (oldest) oldestFirst.add(sortKey);
@@ -71,31 +99,22 @@
 		scrollTo(0, 0);
 	}
 
-	/** Runs work on the chosen pins, with its progress in the bar. */
-	async function work<T>(text: Job['text'], total: number, run: (step: Step) => Promise<T>): Promise<T> {
-		stopped = false;
-		job = { text, done: 0, total };
-		try {
-			return await run((done) => {
-				if (stopped) return false;
-				job = { text, done, total };
-				return true;
-			});
-		} finally {
-			job = null;
-		}
-	}
-
 	async function download(wanted = chosen) {
 		if (job) return;
-		const left = await work('job.downloading', wanted.length, (step) => downloadAll(wanted, step, download));
+		stopped = false;
+		const step = (done: number) => {
+			if (!stopped) job = { done, total: wanted.length };
+			return !stopped;
+		};
+		const left = await downloadAll(wanted, step, download);
+		job = null;
 		if (selected) selected = left.length > 0 ? new Set(left.map((p) => p.id)) : null;
 	}
 
 	function remove() {
 		if (collection) void removeHere(collection, chosen);
 		// The whole library at once is asked about, everything else can be undone.
-		else if (every && chosen.length > 1) confirming = true;
+		else if (chosen.length === saved.length && chosen.length > 1) confirming = true;
 		else void removeEverywhere();
 	}
 	async function removeHere(c: Collection, wanted: Pin[]) {
@@ -106,18 +125,19 @@
 		if (await unsave(chosen)) selected = null;
 	}
 
-	async function addTo(c: Collection) {
-		const wanted = chosen;
-		adding = false;
-		if (await work('job.adding', wanted.length, (step) => addToCollection(c, wanted, step))) selected = null;
+	function chooseFor(move: boolean) {
+		moving = move;
+		choosing = true;
 	}
-	async function addToNew(wanted: string) {
-		const { result } = await library.createCollection(wanted, chosen);
-		if (result.ok) {
-			toast(t('job.added', { count: chosen.length, name: wanted }));
-			selected = null;
-		} else toast(notSaved(result));
-		return result.ok;
+	const from = $derived(moving ? (collection ?? undefined) : undefined);
+	async function put(into: Collection) {
+		choosing = false;
+		if (await putInto(into, chosen, from)) selected = null;
+	}
+	async function putNew(wanted: string) {
+		const done = await putIntoNew(wanted, chosen, from);
+		if (done) selected = null;
+		return done;
 	}
 
 	async function rename(wanted: string) {
@@ -130,11 +150,11 @@
 	afterNavigate(({ from, type }) => {
 		if (type !== 'popstate') cameFromLibrary = from?.route.id === '/library';
 	});
-	async function destroy() {
+	async function destroy(_: Collection, unsave: boolean) {
 		more = false;
 		if (!collection) return;
 		leaving = true;
-		if (!(await deleteCollection(collection))) leaving = false;
+		if (!(await deleteCollection(collection, unsave))) leaving = false;
 		else if (cameFromLibrary) await leaveScreen();
 		else await goto('/library', { replaceState: true });
 	}
@@ -145,14 +165,22 @@
 		if (pin) void run(pin);
 	}
 
-	const total = $derived(pinCount(pins.length));
+	const canFill = $derived(!!collection && library.pins.length > collection.pinIds.length);
+	const empty = $derived.by(() => {
+		if (tabs && loose) return { text: t('library.looseNone') };
+		if (all) return { text: t('library.empty'), print: true, action: t('library.find'), href: '/search' };
+		const text = t('library.nothingIn', { name });
+		return canFill
+			? { text, more: t('library.fill'), action: t('library.addPictures'), onaction: () => (filling = true) }
+			: { text, more: t('library.fillLater'), action: t('library.find'), href: '/search' };
+	});
 </script>
 
 <svelte:head><title>{name}</title></svelte:head>
 
 {#if selected}
 	<Header title={chosen.length === 0 ? t('select.none') : t('select.count', { count: chosen.length })} back={endSelection} sticky />
-{:else}
+{:else if !filling || !collection}
 	<Header title={name} back sticky>
 		{#snippet actions()}
 			{#if collection && !leaving}<IconButton name="more" label={t('library.menu')} aria-haspopup="dialog" onclick={() => (more = true)} />{/if}
@@ -160,44 +188,56 @@
 	</Header>
 {/if}
 <main data-screen="collection">
-	{#if !all && !collection}
+	{#if filling && collection}
+		<AddPictures {collection} onclose={() => (filling = false)} />
+	{:else if !all && !collection}
 		{#if !leaving}
 			<State empty={{ text: t('library.gone'), action: t('library.goTo'), href: '/library' }} />
 		{/if}
 	{:else}
-		{#if pins.length > 0}
+		{#if tabs}
+			<TabRow
+				label={t('library.which')}
+				tabs={[{ key: 'all', label: t('all.everything') }, { key: 'loose', label: t('library.loose') }]}
+				active={loose ? 'loose' : 'all'}
+				onselect={show}
+			/>
+		{/if}
+		{#if progress && collection && !selected}<BoardProgress {collection} {progress} />{/if}
+		{#if pins.length > 0 && !(progress?.running && !selected)}
 			<div class="tools">
-				<p class="type-small">{selected ? t('select.of', { number: chosen.length, total: pins.length }) : total}</p>
+				<p class="type-small">{selected && !tabs ? t('select.of', { number: chosen.length, total: pins.length }) : pinCount(pins.length)}</p>
 				<div>
 					{#if selected}
-						<Button kind="quiet" disabled={job !== null} onclick={() => (selected = new Set(every ? [] : pins.map((p) => p.id)))}>
-							{t(every ? 'select.clear' : 'select.all')}
-						</Button>
+						<Button kind="quiet" disabled={job !== null} onclick={chooseAll}>{t(every ? 'select.clear' : 'select.all')}</Button>
 					{:else}
-						{#if pins.length > 1}<Button kind="quiet" aria-label={t(oldest ? 'library.sortOldest' : 'library.sortNewest')} onclick={sort}>{t(oldest ? 'library.oldest' : 'library.newest')}</Button>{/if}
+						{#if all && pins.length > 1}<Button kind="quiet" aria-label={t(oldest ? 'library.sortOldest' : 'library.sortNewest')} onclick={sort}>{t(oldest ? 'library.oldest' : 'library.newest')}</Button>{/if}
 						<Button kind="quiet" onclick={() => (selected = new Set())}>{t('select.start')}</Button>
+						{#if canFill}<Button kind="quiet" onclick={() => (filling = true)}>{t('library.addPictures')}</Button>{/if}
 					{/if}
 				</div>
 			</div>
 		{/if}
-		<PinGrid
-			{list}
-			filtered={false}
-			folds={false}
-			screenKey={key}
-			label={name}
-			{selected}
-			onselect={choose}
-			onmenu={(pin) => (menuPin = pin)}
-			empty={all
-				? { text: t('library.empty'), print: true, action: t('library.find'), href: '/search' }
-				: { text: t('library.collectionEmpty'), print: true, action: t('library.addFromAll'), href: '/library/all' }}
-		/>
+		{#if pins.length > 0 || !progress?.running}
+			{#key loose}
+				<PinGrid
+					{list}
+					filtered={false}
+					folds={false}
+					screenKey={key + (loose ? '-loose' : '')}
+					label={name}
+					{selected}
+					onselect={choose}
+					onmenu={(pin) => (menuPin = pin)}
+					{empty}
+				/>
+			{/key}
+		{/if}
 	{/if}
 </main>
 
 {#if selected}
-	<SelectBar count={chosen.length} {job} {all} onadd={() => (adding = true)} ondownload={() => void download()} onremove={remove} onstop={() => (stopped = true)} />
+	<SelectBar count={chosen.length} {job} {all} onadd={() => chooseFor(false)} onmove={() => chooseFor(true)} ondownload={() => void download()} onremove={remove} onstop={() => (stopped = true)} />
 {/if}
 
 <PinActions pin={menuPin} onclose={() => (menuPin = null)} canHide={false}>
@@ -209,21 +249,21 @@
 	{/snippet}
 </PinActions>
 
-<CollectionMenu collection={more ? collection : null} onclose={() => (more = false)} onrename={() => (renaming = true)} ondelete={destroy} />
+<CollectionMenu collection={more ? collection : null} onclose={() => (more = false)} onrename={() => (renaming = true)} ondelete={destroy} order={{ oldest, turn: sort }} />
 
 <NameSheet open={renaming} title={t('library.rename')} action={t('library.saveName')} {name} own={id} onsave={rename} onclose={() => (renaming = false)} />
 
-<Sheet open={adding} title={t('select.addTitle', { count: chosen.length })} onclose={() => (adding = false)}>
+<Sheet open={choosing} title={t(moving ? 'select.moveTitle' : 'select.addTitle', { count: chosen.length })} onclose={() => (choosing = false)}>
 	<CollectionRows
 		except={collection?.id}
-		onpick={addTo}
+		onpick={put}
 		onnew={() => {
-			adding = false;
+			choosing = false;
 			creating = true;
 		}}
 	/>
 </Sheet>
-<NameSheet open={creating} title={t('library.new')} action={t('library.createAdd')} onsave={addToNew} onclose={() => (creating = false)} />
+<NameSheet open={creating} title={t('library.new')} action={t(moving ? 'library.createMove' : 'library.createAdd')} onsave={putNew} onclose={() => (creating = false)} />
 
 <Confirm
 	open={confirming}

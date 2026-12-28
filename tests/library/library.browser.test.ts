@@ -43,6 +43,9 @@ test('a new collection appears in the library, taken names are refused, a full p
 	expect(await page.getByRole('link', { name: 'Garden' }).count()).toBe(0);
 	await page.evaluate(() => (window.__pinfold.store.failWrites = null));
 	await button(page, 'Create').click();
+	await page.getByRole('heading', { name: 'Garden', exact: true }).waitFor();
+	await page.getByText('Nothing in Garden yet.').waitFor();
+	await page.goBack();
 	await page.getByRole('link', { name: 'Garden' }).waitFor();
 	expect(await page.locator('main li a').nth(1).innerText()).toContain('Garden');
 	expect(problems).toEqual([]);
@@ -154,7 +157,7 @@ test('selected pictures go to another collection or a new one', async () => {
 	const { page, close } = await open(KITCHEN);
 	await button(page, 'Select').click();
 	for (const n of [0, 1]) await page.getByRole('checkbox').nth(n).click();
-	await button(page, 'Add to a collection').click();
+	await button(page, 'Also add to another collection').click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Balcony' }).click();
 	await closed(page);
 	await message(page).getByText('Added 2 pictures to Balcony').waitFor();
@@ -162,11 +165,66 @@ test('selected pictures go to another collection or a new one', async () => {
 
 	await button(page, 'Select').click();
 	await page.getByRole('checkbox').nth(0).click();
-	await button(page, 'Add to a collection').click();
+	await button(page, 'Move to another collection').click();
 	await page.getByRole('dialog').getByRole('button', { name: 'New collection' }).click();
 	await page.getByLabel('Name of the collection').fill('Garden');
-	await button(page, 'Create and add').click();
-	await message(page).getByText('Added 1 picture to Garden').waitFor();
+	await button(page, 'Create and move').click();
+	await message(page).getByText('Moved 1 picture to Garden').waitFor();
+	await page.getByText('30 pictures').waitFor();
+	await button(page, 'Undo').click();
+	await page.getByText('31 pictures').waitFor();
+	expect(await stored(page, 'collection')).toHaveLength(5);
+	await close();
+});
+
+test('an empty collection is filled by ticking pictures, and leaving with ticks asks first', async () => {
+	const { page, problems, close } = await open('/library');
+	const id = collectionKey(4);
+	await go(page, 'Nothing yet');
+	await button(page, 'Add pictures').click();
+	await page.getByRole('heading', { name: 'Add to Nothing yet' }).waitFor();
+	expect(await button(page, 'Select pictures').isDisabled()).toBe(true);
+	await page.getByRole('checkbox').nth(0).click();
+	// Ticks stay when the other tab is opened.
+	await page.getByRole('tab', { name: 'Not in a collection' }).click();
+	await page.locator(`[data-pin="${idOf(8)}"]`).waitFor();
+	expect(await page.locator(`[data-pin="${idOf(0)}"]`).count()).toBe(0);
+	await page.locator(`[data-pin="${idOf(8)}"] [role=checkbox]`).click();
+	await button(page, 'Close').click();
+	await page.getByRole('dialog', { name: 'Leave without adding 2 pictures?' }).getByRole('button', { name: 'Close' }).click();
+	await closed(page);
+	await button(page, 'Add 2 pictures').click();
+	await message(page).getByText('Added 2 pictures to Nothing yet').waitFor();
+	expect(path(page)).toBe(`/library/${id}`);
+	expect(await members(page, id)).toEqual([0, 8].map(idOf));
+	await button(page, 'Undo').click();
+	await page.getByText('Nothing in Nothing yet yet.').waitFor();
+
+	await button(page, 'Add pictures').click();
+	await page.getByRole('checkbox').nth(0).click();
+	await button(page, 'Close').click();
+	await button(page, 'Leave').click();
+	await page.getByRole('heading', { name: 'Nothing yet', exact: true }).waitFor();
+	expect(await members(page, id)).toEqual([]);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('pictures in no collection have a tab, which stays for the way back', async () => {
+	const { page, close } = await open('/library', { pins: 12, collections: [['Kitchen', range(0, 9)]] });
+	await go(page, 'All saved');
+	await page.getByRole('tab', { name: 'Not in a collection' }).click();
+	await page.getByText('3 pictures').waitFor();
+	await page.locator('main li a').first().click();
+	await expect.poll(() => path(page)).toMatch(/^\/pin\//);
+	await page.goBack();
+	await page.getByText('3 pictures').waitFor();
+	await button(page, 'Select').click();
+	await button(page, 'Select all').click();
+	await button(page, 'Add to a collection').click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Kitchen' }).click();
+	await message(page).getByText('Added 3 pictures to Kitchen').waitFor();
+	await page.getByText('Every saved picture is in a collection.').waitFor();
 	await close();
 });
 
@@ -235,6 +293,7 @@ test('the order can be turned round, also for the way back', async () => {
 	const first = () => page.locator('main li[aria-posinset="1"] [data-pin]').getAttribute('data-pin');
 	await go(page, 'Kitchen');
 	expect(await first()).toBe(idOf(1));
+	await button(page, 'More for this collection').click();
 	await button(page, 'Sort: newest first').click();
 	await expect.poll(first).toBe(idOf(47));
 	await page.goBack();

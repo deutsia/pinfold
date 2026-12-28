@@ -1,6 +1,6 @@
 // Shapes of the data stores from section 4.9 of the plan. J2's stores satisfy these; screens rely on them.
 import type { PersonRef, Pin, PinId } from '../api/types.ts';
-import type { Collection, Follow, HistoryMode, SavedPin, SaveResult, Settings } from './model.ts';
+import type { Collection, Follow, HistoryMode, SavedBoard, SavedPin, SaveResult, Settings } from './model.ts';
 
 export type Undoable = { result: SaveResult; undo: () => Promise<SaveResult> };
 
@@ -15,8 +15,15 @@ export interface Library {
 	/** Out of the library and of every collection, all at once or not at all. */
 	remove(ids: PinId[]): Promise<Undoable>;
 	createCollection(name: string, pins?: Pin[]): Promise<{ result: SaveResult; id: string }>;
+	/** An empty collection for the pictures of a board. fillFromBoard() puts them in. */
+	createForBoard(name: string, board: { id: string; total: number }): Promise<{ result: SaveResult; id: string }>;
+	/** Puts pictures at the end and notes how far the board was read. Does nothing once the collection is gone. */
+	fillFromBoard(id: string, pins: Pin[], board: SavedBoard): Promise<SaveResult>;
+	/** Puts pictures at the front, all at once or not at all, and takes them out of `from`. */
+	addToCollection(id: string, pins: Pin[], from?: string): Promise<Undoable>;
 	renameCollection(id: string, name: string): Promise<SaveResult>;
-	deleteCollection(id: string): Promise<Undoable>;
+	/** `unsave`: with its pictures, except those that are in other collections too. */
+	deleteCollection(id: string, unsave?: boolean): Promise<Undoable>;
 	removeFromCollection(id: string, pinIds: PinId[]): Promise<Undoable>;
 }
 export interface Follows {

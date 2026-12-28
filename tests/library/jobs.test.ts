@@ -6,7 +6,7 @@ import { fakes } from '../../src/lib/native/fake/index.ts';
 import { unsave } from '../../src/lib/ui/pin-actions.ts';
 import type { ToastAction } from '../../src/lib/ui/toast.svelte.ts';
 import {
-	addToCollection, deleteCollection, downloadAll, removeFromCollection, saveAsFile, shareAsFile
+	deleteCollection, downloadAll, putInto, putIntoNew, removeFromCollection, saveAsFile, shareAsFile
 } from '../../src/routes/library/parts/jobs.ts';
 import { readFile } from '../../src/routes/import/parts/read.ts';
 import { collectionKey, idOf, range, samplePin, seedOf } from './seed.ts';
@@ -139,18 +139,54 @@ test('a deleted collection comes back whole; a failed deletion deletes nothing',
 	expect(state()).toEqual(before);
 });
 
-test('adding keeps the order, skips what is there, and is honest about a full phone', async () => {
-	await addToCollection(collection(1), [7, 8, 9].map((n) => samplePin(n)));
+test('a collection can go with its pictures, except those that are elsewhere too, and all come back', async () => {
+	const before = state();
+	expect(await deleteCollection(collection(0), true)).toBe(true);
+	expect(last().text).toBe('Kitchen is deleted. 3 pictures are no longer saved.');
+	expect([3, 1, 2, 5].map((n) => library.isSaved(idOf(n)))).toEqual([false, false, true, false]);
+	await press();
+	expect(state()).toEqual(before);
+	await Promise.all([pinTable.reload(), collectionTable.reload()]);
+	expect(state()).toEqual(before);
+});
+
+test('adding keeps the order, skips what is there, is all or nothing, and can be undone', async () => {
+	const before = state();
+	await putInto(collection(1), samples(7, 8, 9));
 	expect(collection(1).pinIds).toEqual([8, 9, 2, 7].map(idOf));
 	expect(last().text).toBe('Added 2 pictures to Balcony');
-	await addToCollection(collection(1), [samplePin(8)]);
+	await press();
+	expect(state()).toEqual(before);
+	await putInto(collection(1), samples(7));
 	expect(last().text).toBe('Already in Balcony');
-	const ok = await addToCollection(collection(1), range(0, 4).map((n) => samplePin(n)), (n) => {
-		if (n === 1) fakes.store.failWrites = 'STORAGE_FULL';
-		return true;
-	});
-	expect(ok).toBe(false);
-	expect(last().text).toBe("Added 1 of 3 to Balcony. The phone's storage is full.");
+	fakes.store.failWrites = 'STORAGE_FULL';
+	expect(await putInto(collection(1), samples(0, 1, 2, 3))).toBe(false);
+	expect(last().text).toBe("Not saved. The phone's storage is full.");
+	expect(state()).toEqual(before);
+});
+
+test('moving takes pictures out of one collection and into another, and undo puts them back in their places', async () => {
+	const before = state();
+	expect(await putInto(collection(1), samples(1, 2), collection(0))).toBe(true);
+	expect(last().text).toBe('Moved 2 pictures to Balcony');
+	expect(state().collections).toEqual([['Kitchen', [3, 5].map(idOf)], ['Balcony', [1, 2, 7].map(idOf)]]);
+	await library.save(samplePin(9), collectionKey(1));
+	await press();
+	expect(state().collections).toEqual([before.collections[0], ['Balcony', [9, 2, 7].map(idOf)]]);
+});
+
+test('moving to a new collection makes it, and undo takes it away again unless something else is in it', async () => {
+	const before = state();
+	await putIntoNew('Garden', samples(3, 1), collection(0));
+	expect(last().text).toBe('Moved 2 pictures to Garden');
+	expect(state().collections[0]).toEqual(['Garden', [3, 1].map(idOf)]);
+	await press();
+	expect(state()).toEqual(before);
+	await putIntoNew('Garden', samples(3), collection(0));
+	await library.save(samplePin(9), library.collections.find((c) => c.name === 'Garden')!.id);
+	await press();
+	expect(state().collections[0]).toEqual(['Garden', [idOf(9)]]);
+	expect(collection(0).pinIds).toEqual([3, 1, 2, 5].map(idOf));
 });
 
 test('downloads count what was really saved', async () => {

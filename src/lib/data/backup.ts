@@ -74,7 +74,7 @@ export function exportAll(): string {
 	const hidden = hiddenTable.entries.map((e) => e.value);
 	return fileOf('backup', library.pins.length, {
 		pins: library.pins,
-		collections: library.collections,
+		collections: library.collections.map(({ board, ...c }) => c),
 		follows: followTable.entries.map((e) => e.value),
 		hiddenPins: hidden.flatMap((h) => (h.kind === 'pin' ? [h.pin] : [])),
 		hiddenPeople: hidden.flatMap((h) => (h.kind === 'person' ? [h.person] : [])),

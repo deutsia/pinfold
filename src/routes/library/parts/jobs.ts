@@ -28,44 +28,61 @@ export async function removeFromCollection(c: Collection, pins: Pin[]): Promise<
 	return true;
 }
 
-export async function deleteCollection(c: Collection): Promise<boolean> {
-	const { result, undo } = await library.deleteCollection(c.id);
+/** `unsave`: with the pictures that are in no other collection. */
+export async function deleteCollection(c: Collection, unsave = false): Promise<boolean> {
+	const before = library.pins.length;
+	const { result, undo } = await library.deleteCollection(c.id, unsave);
 	if (!result.ok) {
 		toast(sentences(t('job.notDeleted'), why(result)));
 		return false;
 	}
 	const { name } = c;
-	const text = sentences(t('job.deleted', { name }), c.pinIds.length > 0 ? t('job.pinsStay') : '');
+	const gone = before - library.pins.length;
+	const pictures = gone > 0 ? t('job.pinsGone', { count: gone }) : c.pinIds.length > 0 ? t('job.pinsStay') : '';
 	offerUndo(`delete-${c.id}`, [c], () => c.id, undo, {
-		say: () => ({ text }),
+		say: () => ({ text: sentences(t('job.deleted', { name }), pictures) }),
 		still: () => !library.collections.some((now) => now.id === c.id),
 		done: t('job.collectionBack', { name })
 	});
 	return true;
 }
 
-export async function addToCollection(c: Collection, pins: Pin[], step: Step = () => true): Promise<boolean> {
-	const missing = pins.filter((p) => !c.pinIds.includes(p.id));
-	if (missing.length === 0) {
+/** Adds saved pictures to a collection, and with `from` takes them out of that one. A new one goes again with Undo. */
+export async function putInto(c: Collection, pins: Pin[], from?: Collection, isNew = false): Promise<boolean> {
+	const wanted = from ? pins : pins.filter((p) => !c.pinIds.includes(p.id));
+	if (wanted.length === 0) {
 		toast(t('job.alreadyIn', { count: pins.length, name: c.name }));
 		return true;
 	}
-	let done = 0;
-	let problem: SaveResult | null = null;
-	// Each one goes to the front, so the first is added last.
-	for (const pin of missing.toReversed()) {
-		if (!step(done)) break;
-		const r = await library.save(pin, c.id);
-		if (!r.ok) {
-			problem = r;
-			break;
-		}
-		done++;
+	const { result, undo } = await library.addToCollection(c.id, wanted, from?.id);
+	if (!result.ok) {
+		toast(notSaved(result));
+		return false;
 	}
-	if (done === missing.length) toast(t('job.added', { count: done, name: c.name }));
-	else if (done > 0) toast(sentences(t('job.addedSome', { done, total: missing.length, name: c.name }), problem ? why(problem) : ''));
-	else toast(problem ? notSaved(problem) : t('job.nothingAdded'));
-	return done === missing.length;
+	const back = async () => {
+		const r = await undo();
+		const empty = library.collections.some((now) => now.id === c.id && now.pinIds.length === 0);
+		return r.ok && isNew && empty ? (await library.deleteCollection(c.id)).result : r;
+	};
+	const ids = wanted.map((p) => p.id);
+	offerUndo(from ? `move-${from.id}-${c.id}` : `add-${c.id}`, ids, String, back, {
+		say: ({ length: count }) => ({ text: t(from ? 'job.moved' : 'job.added', { count, name: c.name }) }),
+		still: (id) => library.inCollections(id).some((now) => now.id === c.id)
+	});
+	return true;
+}
+
+/** The same with a collection that is made for it. */
+export async function putIntoNew(name: string, pins: Pin[], from?: Collection): Promise<boolean> {
+	const { result, id } = await library.createCollection(name);
+	const made = library.collections.find((c) => c.id === id);
+	if (!result.ok || !made) {
+		toast(notSaved(result));
+		return false;
+	}
+	if (await putInto(made, pins, from, true)) return true;
+	await library.deleteCollection(id);
+	return false;
 }
 
 /** After one of these the next download would fail the same way. */

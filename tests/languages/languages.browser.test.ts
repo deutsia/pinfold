@@ -56,8 +56,8 @@ const PLACES: [name: string, path: string, then?: (p: Page) => Promise<unknown>,
 	['pin-gone', '/pin/404'],
 	['board', '/board/example_user/example-board'],
 	['board-save', '/board/example_user/example-board', async (p) => {
-		await press(p, 'More actions');
-		await press(p, 'Save as a collection');
+		await press(p, /^Save all/);
+		await p.getByText('fills up by itself').or(p.getByText(/^Saved \d/)).first().waitFor();
 	}],
 	['person', '/person/example_user'],
 	['nowhere', '/no/such/place'],
@@ -84,7 +84,7 @@ const FINE = [
 	// Names from the library and from Pinterest that are all of a label, the name of a currency, and units from Intl.
 	/^aria-label: (?:Kitchen|Ideas for the long wall in the hallway upstairs)$/, /^alt: Example/, /^text: Monero$/, /^text: \d+ [MG]B$/,
 	// Messages that were there before the language changed.
-	/^text: (?:Undo|\d+ more (?:pictures|boards) loaded|This isn't a Pinfold file, or it is damaged\.|paste\.rs can't be reached right now\.)$/
+	/^text: (?:Undo|Stop|\d+ more (?:pictures|boards) loaded|This isn't a Pinfold file, or it is damaged\.|paste\.rs can't be reached right now\.)$/
 ];
 
 /** What is wrong on the screen. The test languages leave plain Latin letters only where the catalog was not asked. */

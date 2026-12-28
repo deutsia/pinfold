@@ -12,7 +12,7 @@
 	import HiddenNotice from '../../HiddenNotice.svelte';
 	import MoreMenu from '../../MoreMenu.svelte';
 	import { amount, needsAccount, shareAddress } from '../../shared.ts';
-	import SaveBoard from '../../SaveBoard.svelte';
+	import SaveAll from '../../SaveAll.svelte';
 	import TopBar from '../../TopBar.svelte';
 	import { visit } from '../../visit.ts';
 	import { ALL, BoardModel } from './board.svelte.ts';
@@ -22,7 +22,6 @@
 	const { key, model } = visit(`board ${username}/${slug}`, () => new BoardModel(username, slug));
 
 	let heading = $state<HTMLElement>();
-	let saving = $state(false);
 	const board = $derived(model.board);
 	const list = $derived(model.list);
 	const error = $derived(model.details.error);
@@ -32,6 +31,8 @@
 	const nothing = $derived(!list || list.items.length === 0);
 	const gone = $derived(error?.kind === 'not-found' && nothing);
 	const sections = $derived(model.sections.value ?? []);
+	/** Something to save, as far as is known. */
+	const canSave = $derived(model.id !== null && model.name !== null && !gone && !(nothing && (list?.phase === 'end' || needsAccount(error) || needsAccount(list?.error ?? null))));
 	const back = () => window.history.back();
 
 	onMount(() => () => model.pause());
@@ -39,6 +40,13 @@
 		if (!hiddenOwner) untrack(() => void model.start());
 	});
 </script>
+
+{#snippet actions()}
+	<div class="actions">
+		<FollowButton follow={ref && followBoard(ref)} />
+		{#if canSave}<SaveAll id={model.id!} name={model.name!} total={board?.pinCount ?? 0} />{/if}
+	</div>
+{/snippet}
 
 <svelte:head><title>{model.name ?? t('place.board')}</title></svelte:head>
 
@@ -51,7 +59,6 @@
 				onshare={() => shareAddress(ref?.username ?? username, ref?.slug ?? slug)}
 				person={hiddenOwner || !board ? null : owner}
 				canRefresh={!hiddenOwner}
-				onsave={model.id === null || model.name === null || hiddenOwner ? undefined : () => (saving = true)}
 			/>
 		{/snippet}
 	</TopBar>
@@ -74,11 +81,11 @@
 							<span class="type-small count">{t('count.pins', { count: amount(board.pinCount) })}</span>
 						</span>
 					</a>
-					<FollowButton follow={ref && followBoard(ref)} />
 				</div>
+				{@render actions()}
 				{#if board.description}<Clamped text={board.description} />{/if}
 			{:else if ref}
-				<div class="line"><FollowButton follow={followBoard(ref)} /></div>
+				{@render actions()}
 			{:else if model.details.loading}
 				<div class="wait" aria-hidden="true"><span></span><span></span></div>
 			{/if}
@@ -125,10 +132,6 @@
 	</main>
 </PullRefresh>
 
-{#if saving && model.id !== null}
-	<SaveBoard id={model.id} name={model.name ?? ''} total={board?.pinCount ?? 0} onclose={() => (saving = false)} />
-{/if}
-
 <style>
 	.head {
 		padding: 0 calc(16px + var(--safe-right)) 0 calc(16px + var(--safe-left));
@@ -162,6 +165,24 @@
 	}
 	.who:active {
 		background: var(--sunk);
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		max-width: 32rem;
+		margin-top: 8px;
+	}
+	.actions > :global(*) {
+		flex: 1 1 9rem;
+	}
+	/* The name of a collection is cut off instead. */
+	.actions > :global(.folding) {
+		min-width: 0;
+	}
+	.actions :global(.button) {
+		width: 100%;
+		min-height: 52px;
 	}
 	.words {
 		min-width: 0;

@@ -1,5 +1,5 @@
 import { plain as forStorage, t } from '$lib/i18n/index.svelte.ts';
-import type { Pin } from '$lib/api/types.ts';
+import type { Pin, PinId } from '$lib/api/types.ts';
 import { library } from '$lib/data/library.svelte.ts';
 import type { Collection } from '$lib/data/model.ts';
 import { fixedList, NONE_LEFT_OUT, type PagedList, type PagedListExtras } from '$lib/list/index.ts';
@@ -16,6 +16,12 @@ export const pinCount = (n: number) => (n === 0 ? t('count.noPins') : t('count.p
 
 export const pinsOf = (c: Collection): Pin[] => c.pinIds.map((id) => library.get(id)).filter((p) => p !== null);
 export const covers = (pins: Pin[]) => pins.slice(0, 3).map((p) => ({ image: p.image, color: p.color }));
+
+/** Saved pictures that are in no collection. */
+export function looseIds(): Set<PinId> {
+	const inside = new Set(library.collections.flatMap((c) => c.pinIds));
+	return new Set(library.pins.map((s) => s.pin.id).filter((id) => !inside.has(id)));
+}
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
