@@ -2,10 +2,12 @@
 	import { onMount, tick } from 'svelte';
 	import { t } from '$lib/i18n/index.svelte.ts';
 	import type { Pin } from '$lib/api/types.ts';
+	import { app } from '$lib/app/index.ts';
 	import { boardPath, personPath, resultsPath } from '$lib/paths.ts';
 	import { followName, follows, followTopic, topicKey } from '$lib/data/follows.svelte.ts';
 	import type { Follow } from '$lib/data/model.ts';
 	import { TOPICS, topicWords } from '$lib/data/topics.ts';
+	import { instanceOf } from '$lib/instance.ts';
 	import { feed } from '$lib/feed/feed.svelte.ts';
 	import { typedFollow } from '$lib/feed/typed-follow.ts';
 	import { ART, type Drawing } from '$lib/ui/art.ts';
@@ -63,16 +65,18 @@
 		scrollBy({ top: tile.getBoundingClientRect().top - top, behavior: 'instant' });
 	}
 
+	/** An instance can only search, and topics are searched for. */
+	const paused = (f: Follow) => f.kind !== 'topic' && instanceOf(app.route?.config) !== null;
 	function about(f: Follow): string {
 		if (!follows.isFollowed(f.key)) return t('follow.notNow');
+		if (paused(f)) return t('follow.paused');
 		const error = feed.failures.get(f.key);
-		if (error?.kind === 'not-on-route') return t('follow.paused');
 		if (error) return describe(error.kind).short;
 		if (f.kind === 'topic') return t('home.topic');
 		return f.kind === 'board' ? t('home.boardBy', { name: `@${f.board.username}` }) : t('home.person', { name: `@${f.person.username}` });
 	}
 	const artOf = (f: Follow) => (f.kind === 'topic' ? ART[f.topic.name.toLowerCase()] : undefined);
-	const problemOf = (f: Follow) => follows.isFollowed(f.key) && feed.failures.has(f.key) && feed.failures.get(f.key)?.kind !== 'not-on-route';
+	const problemOf = (f: Follow) => follows.isFollowed(f.key) && !paused(f) && feed.failures.has(f.key);
 </script>
 
 {#snippet picture(f: Follow, art?: Drawing, pin?: Pin)}

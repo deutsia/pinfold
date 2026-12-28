@@ -1,6 +1,6 @@
 // Every sentence here describes what android/.../net/ does. tests/settings/explain.test.ts compares both.
 import { t } from '$lib/i18n/index.svelte.ts';
-import { instanceOf, netOf, shortHost, whyAsk } from '$lib/instance.ts';
+import { instanceOf, netOf, shortAddress, whyAsk } from '$lib/instance.ts';
 import type { RouteState } from '$lib/native/index.ts';
 
 /** Under "What websites see". */
@@ -12,7 +12,7 @@ export function howItWorks(
 	const base = instanceOf(config);
 	if (base) {
 		return [
-			t('privacy.through', { name: shortHost(base) }),
+			t('privacy.through', { name: shortAddress(base) }),
 			t(netOf(base) === 'web' ? 'privacy.operatorSees' : 'privacy.operatorSeesLess'),
 			t('privacy.noSwitch')
 		];

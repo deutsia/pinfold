@@ -19,14 +19,19 @@ export function netOf(base: string): InstanceNet {
 }
 
 /** 56 letters of an onion address say nothing to a reader. */
-export function shortHost(base: string): string {
+const short = (text: string) => (text.length <= 32 ? text : `${text.slice(0, 10)}…${text.slice(-10)}`);
+
+/** With the port and the path, because one website can have several instances. */
+export function shortAddress(base: string): string {
 	const host = hostOf(base);
-	return host.length <= 32 ? host : `${host.slice(0, 10)}…${host.slice(-10)}`;
+	if (!host) return '';
+	const { port, pathname } = new URL(base.trim());
+	return short(host) + (port && `:${port}`) + short(pathname.replace(/\/+$/, ''));
 }
 
 /** The one that comes with Pinfold. Its address says nothing to a reader either. */
 export const I2P_INSTANCE = 'http://proxyrr4qmb46amdiufytunrs6joupqzedxgakcgddmbwbawjk7a.b32.i2p';
-export const nameOf = (base: string): string => (base === I2P_INSTANCE ? t('instance.i2pName') : shortHost(base));
+export const nameOf = (base: string): string => (base === I2P_INSTANCE ? t('instance.i2pName') : shortAddress(base));
 
 /** The address while an instance is on, or null. */
 export const instanceOf = (config: RouteConfig | null | undefined): string | null => (config?.mode === 'instance' ? config.base : null);

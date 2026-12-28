@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { beforeEach, expect, test } from 'vitest';
 import { fakes } from '../../src/lib/native/fake/index.ts';
 import { Router, type BlockReason, type RouteConfig, type RouterCode } from '../../src/lib/native/index.ts';
-import { hostOf, instanceState, netOf, shortHost } from '../../src/lib/instance.ts';
+import { hostOf, instanceState, netOf, shortAddress } from '../../src/lib/instance.ts';
 import { addressProblem, KNOWN_INSTANCES, needs, operatorSees, tidy, wholeAddress, whyNot } from '../../src/routes/settings/instance/explain.ts';
 import { howItWorks } from '../../src/routes/settings/privacy/explain.ts';
 import { keepOf, keepPatch } from '../../src/routes/settings/change.ts';
@@ -113,7 +113,9 @@ test('the row in Settings is short', () => {
 	expect(row(null, 'damaged')).toBe('Needs your choice');
 	expect(row(instance(WEB))).toBe('bn.opnxng.com');
 	expect(row(instance(KNOWN_INSTANCES[2].base))).toBe('I2P instance');
-	expect(shortHost(ONION)).toHaveLength(21);
+	expect(shortAddress(ONION)).toHaveLength(21);
+	expect(shortAddress('https://pics.example.org:8443/a/')).toBe('pics.example.org:8443/a');
+	expect(shortAddress('nonsense')).toBe('');
 	expect(hostOf('nonsense')).toBe('');
 });
 

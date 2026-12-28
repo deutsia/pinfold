@@ -4,7 +4,7 @@ import { openScreen } from '$lib/app/moves.svelte.ts';
 import type { SaveResult } from '$lib/data/model.ts';
 import { MAX_INSTANCES, settings } from '$lib/data/settings.svelte.ts';
 import { list, t } from '$lib/i18n/index.svelte.ts';
-import { I2P_INSTANCE, instanceOf, shortHost } from '$lib/instance.ts';
+import { I2P_INSTANCE, instanceOf, shortAddress } from '$lib/instance.ts';
 import { Router, type RouteConfig, type RouterCode } from '$lib/native/index.ts';
 import { offerUndo, toast } from '$lib/ui/index.ts';
 import { isKnown } from './explain.ts';
@@ -22,7 +22,7 @@ const used = () => instanceOf(app.route?.config);
 /** The user's own, also the one that older versions kept elsewhere. */
 const own = () => [...new Set([...settings.current.instances, settings.current.instance, used() ?? ''])].filter((b) => b !== '' && !isKnown(b));
 const store = (bases: string[]): Promise<SaveResult> =>
-	settings.set({ instances: [...new Set(bases)].filter((b) => !isKnown(b)).slice(-MAX_INSTANCES), instance: '' });
+	settings.set({ instances: [...new Set(bases)].filter((b) => !isKnown(b)), instance: '' });
 
 async function apply(config: RouteConfig, done: string) {
 	// So that it is still in the list afterwards.
@@ -43,6 +43,10 @@ export const instances = {
 	},
 	get own() {
 		return own();
+	},
+	/** One more has no place. None is dropped for it. */
+	get full() {
+		return own().length >= MAX_INSTANCES;
 	},
 	get checking() {
 		return checking;
@@ -74,7 +78,7 @@ export const instances = {
 		// Another choice was made meanwhile.
 		if (app.route?.epoch !== before) return;
 		if (code === null) {
-			const done = base === I2P_INSTANCE ? t('instance.nowUsingI2p') : t('instance.nowUsing', { name: shortHost(base) });
+			const done = base === I2P_INSTANCE ? t('instance.nowUsingI2p') : t('instance.nowUsing', { name: shortAddress(base) });
 			return apply({ mode: 'instance', base, images: images ?? undefined }, done);
 		}
 		refused = { base, code };
@@ -84,7 +88,7 @@ export const instances = {
 	turnOff(): Promise<void> {
 		instances.stop();
 		refused = null;
-		return apply({ mode: 'direct' }, t('instance.off'));
+		return apply({ mode: 'direct' }, t(used() ? 'instance.off' : 'instance.nowWithout'));
 	},
 	/** Puts an address in the list, or in the place of the one it corrects. */
 	keep(base: string, instead: string | null): Promise<SaveResult> {
@@ -96,7 +100,7 @@ export const instances = {
 		if (!r.ok) return void toast(t('fail.notRemoved'));
 		if (refused?.base === base) refused = null;
 		offerUndo('instance', [base], (b) => b, () => store(own().toSpliced(at, 0, base)), {
-			say: (all) => ({ text: t('instance.removed', { names: list(all.map(shortHost)) }) }),
+			say: (all) => ({ text: t('instance.removed', { names: list(all.map(shortAddress)) }) }),
 			still: (b) => !own().includes(b)
 		});
 	}

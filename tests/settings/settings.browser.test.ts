@@ -149,6 +149,43 @@ test('addresses kept by older versions are in the list, and none is lost', async
 	await close();
 });
 
+test('no address is dropped for a new one: a full list says so', async () => {
+	const urls = (count: number) => Array.from({ length: count }, (_, i) => `https://n${i}.example.org`);
+	const older = await open(INSTANCE, {}, [setting('instances', urls(20))]);
+	await typeIn(older.page, 'new.example.org');
+	await older.says('Now using new.example.org');
+	expect(await older.stored('instances')).toEqual([...urls(20), 'https://new.example.org']);
+	await older.close();
+	const { page, says, stored, close } = await open(INSTANCE, {}, [setting('instances', urls(50))]);
+	await typeIn(page, 'new.example.org');
+	await page.getByRole('alert').getByText(/no room for more/).waitFor();
+	expect(await stored('instances')).toEqual(urls(50));
+	// One that is there already needs no room.
+	await page.getByRole('textbox', { name: 'Address' }).fill('n7.example.org');
+	await answer(page, 'Use this instance');
+	await says('Now using n7.example.org');
+	expect(await stored('instances')).toEqual(urls(50));
+	await close();
+});
+
+test('what happens to a typed address is in sight, also with large text', async () => {
+	const { page, close } = await open(INSTANCE, {}, [setting('instances', ['https://one.example.org'])], { textScale: 2 });
+	const inSight = async (name: string) => {
+		const button = page.getByRole('button', { name, exact: true });
+		await button.waitFor();
+		await expect.poll(async () => {
+			const box = await button.boundingBox();
+			return box !== null && box.y > 0 && box.y + box.height <= page.viewportSize()!.height;
+		}).toBe(true);
+	};
+	await router(page, { testCode: 'ROUTE_DOWN', delayMs: 1000 });
+	await typeIn(page, 'two.example.org');
+	await closed(page);
+	await inSight('Stop');
+	await inSight('Change address');
+	await close();
+});
+
 test('removing an address works at once and can be undone; the one in use has no Remove', async () => {
 	const urls = ['one', 'two', 'three'].map((n) => `https://${n}.example.org`);
 	const { page, click, says, stored, problems, close } = await open(INSTANCE, { config: { mode: 'instance', base: urls[0] } }, [setting('instances', urls)]);
@@ -296,8 +333,9 @@ test('a setting that no longer works: the screens say so, nothing is ticked, and
 	await without.page.getByText('The way you used before no longer works. Pick an instance, or choose Off.').waitFor();
 	expect(await inUse(without.page)).toEqual([]);
 	await without.click('Off');
-	await answer(without.page, 'Turn off');
-	await without.says('Instance turned off');
+	expect(await sheetOf(without.page).innerText()).toMatch(/Use Pinfold without an instance\?[\s\S]*Pinterest will then see/);
+	await answer(without.page, 'Use Pinterest');
+	await without.says('Now using Pinterest');
 	expect(await inUse(without.page)).toEqual(['Off']);
 	await without.close();
 	const other = await open(INSTANCE, lost);
@@ -316,6 +354,19 @@ test('with an instance on, people and boards that are followed are paused, not b
 	await expect.poll(() => page.getByText('Paused while an instance is on').count()).toBe(2);
 	expect(await page.locator('main .problem').count()).toBe(0);
 	expect(problems).toEqual([]);
+	await close();
+});
+
+test('Following says so right after an instance is turned on, before Home has asked it anything', async () => {
+	const { page, click, says, close } = await open('/settings', {}, FULL);
+	await click(/^Binternet instance/, 'link');
+	await click('bn.opnxng.com');
+	await answer(page, 'Use it');
+	await says('Now using bn.opnxng.com');
+	await click('Go back');
+	await click(/^Following/, 'link');
+	await page.getByText('Paused while an instance is on').first().waitFor();
+	expect(await page.getByText('Paused while an instance is on').count()).toBe(2);
 	await close();
 });
 

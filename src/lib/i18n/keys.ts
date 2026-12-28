@@ -597,6 +597,7 @@ export interface Places {
 	'instance.notUsed': never;
 	'instance.showWhy': never;
 	'instance.off': never;
+	'instance.nowWithout': never;
 	'instance.useTitle': 'name';
 	'instance.useI2pTitle': never;
 	'instance.useAction': never;
@@ -609,6 +610,8 @@ export interface Places {
 	'instance.costProducts': never;
 	'instance.offTitle': never;
 	'instance.offText': never;
+	'instance.withoutTitle': never;
+	'instance.withoutAction': never;
 	'instance.needsTor': never;
 	'instance.needsI2p': never;
 	'instance.sees': never;
@@ -625,6 +628,7 @@ export interface Places {
 	'instance.stopped': never;
 	'instance.notFinished': never;
 	'instance.typeAddress': never;
+	'instance.full': never;
 	'instance.startWith': never;
 	'instance.badOnion': never;
 	'instance.badI2p': never;

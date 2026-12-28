@@ -37,7 +37,8 @@ const CHOICES: { [K in keyof Settings]?: readonly Settings[K][] } = {
 	historyDays: [7, 30, 0]
 };
 
-export const MAX_INSTANCES = 20;
+/** Older versions kept 20 and dropped the rest. There is room for those and more, so that none has to go. */
+export const MAX_INSTANCES = 50;
 const isAddress = (value: unknown) => typeof value === 'string' && value.length <= 400;
 
 /** The entries that are real settings with a value the app knows. */
