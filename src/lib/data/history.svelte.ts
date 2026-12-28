@@ -2,13 +2,13 @@ import type { Pin } from '../api/types.ts';
 import type { Emptied, History } from './contracts.ts';
 import { save, type Change } from './db.ts';
 import type { SaveResult } from './model.ts';
-import { settings, settingsTable } from './settings.svelte.ts';
+import { historyChange, settings, settingsTable } from './settings.svelte.ts';
 import { historyTable, withinLimits, type Entry } from './tables.svelte.ts';
 
 const entries = $derived(historyTable.entries.map((e) => ({ pin: e.value, at: e.order })));
 
-/** How often it was cleared. What was removed before that stays removed. */
-let clears = $state(0);
+/** Stands for the last time it was cleared. What was removed before that stays removed, unless clearing is undone. */
+let lastClear = $state.raw({});
 
 function change(next: () => Entry<Pin>[]) {
 	return save([settingsTable, historyTable], () => {
@@ -20,18 +20,25 @@ function change(next: () => Entry<Pin>[]) {
 /** Runs something that takes pictures off the list, and can put them and the choice from before back. */
 async function emptying(run: () => Promise<SaveResult>): Promise<Emptied> {
 	const before = historyTable.entries;
+	const clearBefore = lastClear;
 	const { history: mode, historyDays } = settings.current;
 	const result = await run();
 	const now = settings.current;
-	const cleared = clears;
-	const possible = () => clears === cleared && settings.current.history === now.history && settings.current.historyDays === now.historyDays;
+	const clearAfter = lastClear;
+	const possible = () => {
+		const { history: mode, historyDays } = settings.current;
+		// Turning it on again after a slip brings nothing back by itself, so Undo stays.
+		const sameMode = mode === now.history || (now.history === 'off' && mode === 'keep');
+		return lastClear === clearAfter && sameMode && historyDays === now.historyDays;
+	};
 	const undo = () =>
 		save([settingsTable, historyTable], () => {
 			if (!possible()) return [];
 			const lost = before.filter((e) => !historyTable.get(e.key));
 			const all = [...historyTable.entries, ...lost].sort((a, b) => b.order - a.order);
-			const back = historyTable.change(withinLimits(all, historyDays));
-			return [settingsTable.change({ history: mode, historyDays }), mode === 'keep' ? back : { ops: [], apply: back.apply }];
+			const choice = { history: mode, historyDays };
+			const back = historyChange({ ...settings.current, ...choice }, all);
+			return [settingsTable.change(choice), back, { ops: [], apply: () => (lastClear = clearBefore) }];
 		});
 	return { result, undo, possible, gone: before.length - historyTable.entries.length };
 }
@@ -49,9 +56,9 @@ export const history: History = {
 		}),
 	async remove(id) {
 		const old = historyTable.get(id);
-		const before = clears;
+		const before = lastClear;
 		const result = await change(() => historyTable.entries.filter((e) => e.key !== id));
-		const possible = () => clears === before && settings.current.history !== 'off' && !historyTable.get(id);
+		const possible = () => lastClear === before && settings.current.history !== 'off' && !historyTable.get(id);
 		const undo = () =>
 			change(() => (old && possible() ? withinLimits([...historyTable.entries, old], settings.current.historyDays) : historyTable.entries));
 		return { result, undo, possible };
@@ -59,7 +66,7 @@ export const history: History = {
 	clear: () =>
 		emptying(() =>
 			change(() => {
-				clears++;
+				lastClear = {};
 				return [];
 			})
 		),

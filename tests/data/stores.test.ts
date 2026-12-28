@@ -127,6 +127,53 @@ test('a later choice about the history wins over Undo', async () => {
 	expect([viewed(), disk('history')]).toEqual([['1002'], []]);
 });
 
+test('Undo back to "until Pinfold closes" leaves nothing on disk', async () => {
+	await app.history.setMode('keep');
+	vi.useFakeTimers({ now: Date.now() - 10 * 86_400_000, toFake: ['Date'] });
+	await app.history.add(pin(1));
+	vi.useRealTimers();
+	await app.history.add(pin(2));
+	await app.history.keep({ history: 'session' });
+	const less = await app.history.keep({ history: 'keep', historyDays: 7 });
+	expect([less.gone, disk('history')]).toEqual([1, ['1002']]);
+	await less.undo();
+	expect([app.settings.current.history, viewed(), disk('history')]).toEqual(['session', ['1002', '1001'], []]);
+});
+
+test('two changes in a row can both be undone, the last one first', async () => {
+	await app.history.setMode('keep');
+	vi.useFakeTimers({ now: Date.now() - 10 * 86_400_000, toFake: ['Date'] });
+	await app.history.add(pin(1));
+	vi.useRealTimers();
+	await app.history.add(pin(2));
+	const less = await app.history.keep({ history: 'keep', historyDays: 7 });
+	const cleared = await app.history.clear();
+	expect([less.possible(), viewed()]).toEqual([false, []]);
+	await cleared.undo();
+	expect(less.possible()).toBe(true);
+	await less.undo();
+	expect([app.settings.current.historyDays, viewed(), disk('history')]).toEqual([30, ['1002', '1001'], ['1001', '1002']]);
+});
+
+test('turning the history off and on again brings nothing back, but Undo still does', async () => {
+	await app.history.setMode('keep');
+	vi.useFakeTimers({ now: Date.now() - 60_000, toFake: ['Date'] });
+	await app.history.add(pin(1));
+	vi.useRealTimers();
+	const off = await app.history.keep({ history: 'off' });
+	await app.history.keep({ history: 'keep', historyDays: 30 });
+	expect([viewed(), disk('history'), off.possible()]).toEqual([[], [], true]);
+	await app.history.add(pin(2));
+	await off.undo();
+	expect(viewed(await app.restart())).toEqual(['1002', '1001']);
+
+	const again = await app.history.keep({ history: 'off' });
+	await app.history.setMode('session');
+	expect(again.possible()).toBe(false);
+	await again.undo();
+	expect([app.settings.current.history, viewed(), disk('history')]).toEqual(['session', [], []]);
+});
+
 test('history follows its limits, also at start', async () => {
 	await app.settings.set({ history: 'keep', historyDays: 7 });
 	vi.useFakeTimers({ now: Date.now() - 10 * 86_400_000, toFake: ['Date'] });

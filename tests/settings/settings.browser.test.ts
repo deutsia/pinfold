@@ -293,6 +293,32 @@ test('Recently viewed and searches: off and shorter work at once and can be undo
 	await undo();
 	await expect.poll(() => count('recent')).toBe(2);
 	expect(await stored('recentSearches')).toBe(true);
+
+	// Off by mistake and straight on again: the way back stays.
+	await click('Recently viewed', 'switch');
+	await says('Recently viewed is off and cleared');
+	await click('Recently viewed', 'switch');
+	await says('Recently viewed is cleared');
+	expect([await kept(), await stored('history')]).toEqual([0, 'keep']);
+	await undo();
+	await expect.poll(kept).toBe(3);
+
+	await click('Recent searches', 'switch');
+	await expect.poll(() => count('recent')).toBe(0);
+	await click('Recent searches', 'switch');
+	await expect.poll(() => stored('recentSearches')).toBe(true);
+	await undo();
+	await expect.poll(() => count('recent')).toBe(2);
+
+	// Two changes in a row: one Undo takes both back.
+	await choose('7 days');
+	await expect.poll(kept).toBe(2);
+	await closed();
+	await click('Recently viewed', 'switch');
+	await expect.poll(kept).toBe(0);
+	await undo();
+	await expect.poll(kept).toBe(3);
+	expect([await stored('history'), await stored('historyDays')]).toEqual(['keep', 30]);
 	await close();
 });
 

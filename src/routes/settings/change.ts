@@ -1,13 +1,14 @@
 // Changes that concern the phone as well as the store. The phone comes first: a setting is only shown as on when it is.
 import { t } from '$lib/i18n/index.svelte.ts';
 import { sendCache } from '$lib/app/native-settings.ts';
+import type { Emptied } from '$lib/data/contracts.ts';
 import { history } from '$lib/data/history.svelte.ts';
 import type { HistoryMode, SaveResult, Settings } from '$lib/data/model.ts';
 import { searches } from '$lib/data/searches.svelte.ts';
 import { settings } from '$lib/data/settings.svelte.ts';
 import { HISTORY_LIMIT } from '$lib/data/tables.svelte.ts';
 import { codeOf, Device } from '$lib/native/index.ts';
-import { offerUndo, toast } from '$lib/ui/index.ts';
+import { messages, offerUndo, toast } from '$lib/ui/index.ts';
 
 const notChanged = (full: boolean) => t(full ? 'fail.notChangedFull' : 'fail.notChanged');
 
@@ -64,27 +65,37 @@ export function keepPatch(keep: Keep): { history: HistoryMode; historyDays?: 7 |
 	return keep === 'session' ? { history: 'session' } : { history: 'keep', historyDays: Number(keep) as 7 | 30 | 0 };
 }
 
-/** What Recently viewed keeps. Undo brings back what this takes off the list. */
-export async function keepViewed(choice: ReturnType<typeof keepPatch>): Promise<void> {
-	const { result, undo, possible, gone } = await history.keep(choice);
-	if (!told(result) || gone === 0) return;
-	const text = choice.history === 'off' ? t('recent.turnedOff') : t('recent.removed', { count: gone });
-	offerUndo('keep-viewed', [gone], String, undo, { say: () => ({ text }), still: possible });
+/** Changes of Recently viewed that are running. The message before them stays until theirs can join it. */
+let running = 0;
+
+async function withUndo(run: () => Promise<Emptied>, say: (gone: number) => string, failed: (r: SaveResult) => unknown): Promise<void> {
+	running++;
+	const { result, undo, possible, gone } = await run();
+	if (!result.ok) failed(result);
+	else if (gone > 0) offerUndo('keep-viewed', [gone], String, undo, { say: () => ({ text: say(gone) }), still: () => possible() || running > 0 });
+	running--;
+	messages.check();
 }
 
-export async function clearViewed(): Promise<void> {
-	const { result, undo, possible, gone } = await history.clear();
-	if (!result.ok) return void toast(t('fail.notCleared'));
-	offerUndo('keep-viewed', [gone], String, undo, { say: () => ({ text: t('recent.cleared') }), still: possible });
+/** What Recently viewed keeps. Undo brings back what this takes off the list. */
+export function keepViewed(choice: ReturnType<typeof keepPatch>): Promise<void> {
+	const say = (count: number) => {
+		if (choice.history !== 'off') return t('recent.removed', { count });
+		return t(settings.current.history === 'off' ? 'recent.turnedOff' : 'recent.cleared');
+	};
+	return withUndo(() => history.keep(choice), say, told);
 }
+
+export const clearViewed = () => withUndo(history.clear, () => t('recent.cleared'), () => toast(t('fail.notCleared')));
 
 export async function keepSearches(recentSearches: boolean): Promise<void> {
 	const old = searches.list;
 	if (!(await change({ recentSearches })) || recentSearches || old.length === 0) return;
 	const undo = async () => {
 		let r = await settings.set({ recentSearches: true });
-		for (const q of old.toReversed()) if (r.ok) r = await searches.add(q);
+		// What was searched for since then stays on top.
+		for (const q of [...searches.list, ...old].toReversed()) if (r.ok) r = await searches.add(q);
 		return r;
 	};
-	offerUndo('searches', [old], String, undo, { say: () => ({ text: t('search.cleared') }), still: () => !settings.current.recentSearches });
+	offerUndo('searches', [old], String, undo, { say: () => ({ text: t('search.cleared') }), still: () => true });
 }

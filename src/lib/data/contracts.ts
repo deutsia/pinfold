@@ -43,7 +43,7 @@ export interface Hidden {
 	allows(pin: Pin): boolean;
 }
 export interface HistoryEntry { pin: Pin; at: number }
-/** `gone` counts the pictures that left the list. `possible` turns false once there was another choice after this one. */
+/** `gone` counts the pictures that left the list. `possible` turns false once there was another choice after this one, except turning it on again. */
 export type Emptied = Undoable & { possible: () => boolean; gone: number };
 export interface History {
 	readonly entries: HistoryEntry[];

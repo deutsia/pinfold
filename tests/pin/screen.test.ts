@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { history as viewed } from '../../src/lib/data/history.svelte.ts';
 import { library } from '../../src/lib/data/library.svelte.ts';
 import { settings } from '../../src/lib/data/settings.svelte.ts';
@@ -35,6 +35,9 @@ afterEach(async () => {
 	await settings.set({ history: 'off', askBeforeOpening: true, lessData: false, loopShort: true, reduceMotion: false });
 	delete document.documentElement.dataset.motion;
 });
+
+/** The collection sheet takes itself off the page 400 ms after closing. The page must still be there then. */
+afterAll(() => new Promise((done) => setTimeout(done, 500)));
 
 const open = (change = {}) => {
 	const pin = samplePin(change);

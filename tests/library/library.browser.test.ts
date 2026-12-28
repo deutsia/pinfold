@@ -392,6 +392,16 @@ test('recently viewed: off records nothing until it is turned on; clearing can b
 	await button(page, 'Undo').click();
 	await page.getByRole('heading', { name: 'Yesterday' }).waitFor({ state: 'attached' });
 	expect(await stored(page, 'history')).toHaveLength(199);
+	// Two changes in a row: one Undo takes both back.
+	await button(page, 'Change how long they are kept').click();
+	await page.getByRole('dialog').getByRole('button', { name: '7 days', exact: true }).click();
+	await expect.poll(async () => (await stored(page, 'history')).length).toBeLessThan(60);
+	await closed(page);
+	await page.getByRole('button', { name: 'Clear', exact: true }).click();
+	await page.getByRole('heading', { name: "It's on" }).waitFor();
+	await button(page, 'Undo').click();
+	await expect.poll(async () => (await stored(page, 'history')).length).toBe(199);
+	expect(await page.evaluate(() => window.__pinfold.store.dump().setting.historyDays)).toBe('0');
 	await button(page, 'Change how long they are kept').click();
 	await button(page, 'Turn off Recently viewed').click();
 	await page.getByRole('heading', { name: 'Recently viewed is off' }).waitFor();

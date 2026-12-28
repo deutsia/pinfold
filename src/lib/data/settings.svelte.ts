@@ -108,8 +108,8 @@ export const settingsTable = {
 };
 
 /** What a new history choice does to the entries. In `session` they live in memory only. */
-function historyChange(next: Settings): Change {
-	const left = next.history === 'off' ? [] : withinLimits(historyTable.entries, next.historyDays);
+export function historyChange(next: Settings, entries = historyTable.entries): Change {
+	const left = next.history === 'off' ? [] : withinLimits(entries, next.historyDays);
 	const { ops, apply } = historyTable.change(left);
 	const remove = (): Op[] => historyTable.entries.map((e) => ({ ns: 'history', k: e.key, v: null }));
 	if (next.history !== 'keep') return { ops: remove(), apply };
