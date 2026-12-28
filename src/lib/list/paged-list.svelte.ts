@@ -18,6 +18,8 @@ export interface PagedListExtras<T> {
 	readonly refreshing: boolean;
 	/** Stops a running load. The list can be retried. */
 	cancel(): void;
+	/** The items were loaded some other way, or something else says what went wrong. */
+	forgetError(): void;
 	/** Null while there is nothing worth keeping. */
 	snapshot(scrollTop: number, topId: string | null): Snapshot<T> | null;
 }
@@ -166,6 +168,9 @@ export function pagedList<T extends { id: string }>(o: {
 			stop();
 			if (kind === 'more') moreError = new ApiError('cancelled');
 			else error = new ApiError('cancelled');
+		},
+		forgetError() {
+			error = null;
 		},
 		snapshot(scrollTop, topId) {
 			// An empty list would come back without knowing that something was left out.

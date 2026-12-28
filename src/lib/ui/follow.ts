@@ -5,26 +5,32 @@ import { notSaved } from './pin-actions.ts';
 import { toast } from './toast.svelte.ts';
 import { offerUndo } from './undo.ts';
 
-/** Where in the list something stood before it was unfollowed. Following it again puts it back there. */
-const places = new Map<string, number>();
 const running = new Set<string>();
 
-/** The one way to follow and to unfollow, for every screen. `tell`: also say that it was followed. False when it failed. */
-export async function toggleFollow(follow: Follow, tell = true): Promise<boolean> {
+/** Where it belongs in the list now: after the last one that was before it in `order`. New things go to the top. */
+function placeIn(order: Follow[], key: string): number {
+	const above = order.slice(0, Math.max(0, order.findIndex((f) => f.key === key)));
+	const last = above.findLast((f) => follows.isFollowed(f.key));
+	return last ? follows.list.findIndex((f) => f.key === last.key) + 1 : 0;
+}
+
+/**
+ * The one way to follow and to unfollow, for every screen. False when it failed. `tell`: also say that it was followed.
+ * `order`: the list on the screen, if it still has what was unfollowed. Coming back, it gets its old place there.
+ */
+export async function toggleFollow(follow: Follow, tell = true, order = follows.list): Promise<boolean> {
 	const { key } = follow;
 	// A second tap before the first one is stored.
 	if (running.has(key)) return false;
 	running.add(key);
-	const at = follows.list.findIndex((f) => f.key === key);
-	const on = at < 0;
-	const r = await follows.toggle(follow, places.get(key)).finally(() => running.delete(key));
+	const on = !follows.isFollowed(key);
+	const r = await follows.toggle(follow, placeIn(order, key)).finally(() => running.delete(key));
 	if (!r.ok) {
 		toast(on ? notSaved(r) : t(r.reason === 'full' ? 'fail.notChangedFull' : 'fail.notChanged'));
 	} else if (on) {
 		if (tell) toast(t('follow.started', { name: followName(follow) }), undefined, { still: () => follows.isFollowed(key) });
 	} else {
-		places.set(key, at);
-		offerUndo('follow', [follow], (f) => f.key, () => follows.toggle(follow, at), {
+		offerUndo('follow', [follow], (f) => f.key, () => follows.toggle(follow, placeIn(order, key)), {
 			say: (all) => ({ text: all.length === 1 ? t('follow.stopped', { name: followName(all[0]) }) : t('follow.stoppedMany', { count: all.length }) }),
 			still: (f) => !follows.isFollowed(f.key)
 		});

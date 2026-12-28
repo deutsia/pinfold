@@ -9,13 +9,17 @@
 	import { feed } from '$lib/feed/feed.svelte.ts';
 	import { typedFollow } from '$lib/feed/typed-follow.ts';
 	import { ART, type Drawing } from '$lib/ui/art.ts';
-	import { Button, describe, Field, FollowButton, Header, PersonRow, Print, Row, Thumb, toggleFollow, TopicTile } from '$lib/ui/index.ts';
+	import { Button, describe, Field, FollowButton, Header, PersonRow, Print, Row, Thumb, toast, toggleFollow, TopicTile } from '$lib/ui/index.ts';
 
-	/** What is followed now, and what was when the page was opened. A row stays after Unfollow, to follow again. */
-	let before = $state.raw(follows.list);
-	const rows = $derived([...follows.list.filter((f) => !before.some((b) => b.key === f.key)), ...before]);
-	$effect(() => {
-		if (rows.length > before.length) before = rows;
+	// Not reactive: the rows before this change.
+	let before = follows.list;
+	/** What is followed, in its order. After Unfollow a row stays below the one it was below, to follow again. */
+	const rows = $derived.by(() => {
+		const all = [...follows.list];
+		before.forEach((f, i) => {
+			if (!follows.isFollowed(f.key)) all.splice(all.findIndex((a) => a.key === before[i - 1]?.key) + 1, 0, f);
+		});
+		return (before = all);
 	});
 	/** They stay while the page is open, so that nothing moves away from under the finger. */
 	const ideas = TOPICS.filter(({ name }) => !follows.isFollowed(topicKey(name)));
@@ -25,24 +29,28 @@
 	/** The picture that the link leads to. */
 	let pin = $state<string | null>(null);
 	let busy = $state(false);
-	const leaving = new AbortController();
-	onMount(() => () => leaving.abort());
+	let here = true;
+	onMount(() => () => (here = false));
 
 	function forget() {
 		problem = pin = null;
 	}
 
+	/** Also ends as promised when the page was left meanwhile. */
 	async function add() {
 		if (busy) return;
 		busy = true;
 		forget();
 		const asked = text;
-		const found = await typedFollow(asked, leaving.signal);
-		if (leaving.signal.aborted) return;
-		if ('problem' in found) {
+		const found = await typedFollow(asked);
+		if ('follow' in found) {
+			if ((await toggleFollow(found.follow)) && text === asked) text = '';
+		} else if (!here || text !== asked) {
+			toast(found.problem);
+		} else {
 			problem = found.problem;
 			pin = found.pin ?? null;
-		} else if ((await toggleFollow(found.follow)) && text === asked) text = '';
+		}
 		busy = false;
 	}
 
@@ -50,7 +58,7 @@
 	async function toggle(e: Event, follow: Follow) {
 		const tile = e.currentTarget as HTMLElement;
 		const top = tile.getBoundingClientRect().top;
-		await toggleFollow(follow, false);
+		await toggleFollow(follow, false, rows);
 		await tick();
 		scrollBy({ top: tile.getBoundingClientRect().top - top, behavior: 'instant' });
 	}
@@ -94,7 +102,7 @@
 		<div class={{ gone: !follows.isFollowed(f.key) }}>
 			{#if f.kind === 'person'}
 				<PersonRow person={f.person} sub={about(f)} problem={problemOf(f)} href={personPath(f.person.username)}>
-					{#snippet end()}<FollowButton follow={f} kind="list" />{/snippet}
+					{#snippet end()}<FollowButton follow={f} kind="list" order={rows} />{/snippet}
 				</PersonRow>
 			{:else}
 				<Row
@@ -107,7 +115,7 @@
 					{#snippet lead()}
 						{@render picture(f, artOf(f), feed.pictureOf(f.key))}
 					{/snippet}
-					{#snippet end()}<FollowButton follow={f} kind="list" />{/snippet}
+					{#snippet end()}<FollowButton follow={f} kind="list" order={rows} />{/snippet}
 				</Row>
 			{/if}
 		</div>
@@ -171,7 +179,7 @@
 		flex-wrap: wrap;
 	}
 	main :global(.row > .main) {
-		flex-basis: calc(74px + 4.75rem);
+		flex-basis: calc(74px + 8rem);
 	}
 	main :global(.row > .list) {
 		margin-inline-start: auto;

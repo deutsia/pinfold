@@ -506,6 +506,7 @@ export interface Places {
 	'follow.field': never;
 	'follow.wrongLink': never;
 	'follow.nobody': 'name';
+	'follow.noName': never;
 	'follow.openPicture': never;
 	'follow.otherSite': never;
 	'follow.nothing': never;

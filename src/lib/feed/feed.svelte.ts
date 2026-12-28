@@ -19,6 +19,9 @@ export interface View {
 	screen: string;
 }
 
+/** What pictures were loaded from, and when. */
+interface Origin { keys: string[]; at: number }
+
 /** Someone who has scrolled no further than this is still at the top of Home. */
 const NEAR_TOP = 120;
 
@@ -38,9 +41,8 @@ export class Feed {
 
 	#all: View | null = null;
 	#tabs = new Map<string, { view: View; at: number }>();
-	#at = 0;
-	/** What Home was last loaded from. Something that is not followed any more stays in it, and so do its pictures. */
-	#shownKeys: string[] = [];
+	/** Of the pictures on Home. Something that is not followed any more stays in it, and so do its pictures. */
+	#shown: Origin = { keys: [], at: 0 };
 	#filters = '';
 	/** Which source each pin came from. */
 	#origin = new Map<string, string>();
@@ -51,7 +53,8 @@ export class Feed {
 	/** Being loaded without the user having asked. */
 	#quiet: FullPagedList<Pin> | null = null;
 	#quietDone: Promise<void> = Promise.resolve();
-	#quietKeys: string[] = [];
+	/** Of the pictures that are waiting or on their way. */
+	#next: Origin = { keys: [], at: 0 };
 
 	get exploring(): boolean {
 		return follows.list.length === 0;
@@ -77,53 +80,57 @@ export class Feed {
 			const pins = kept?.pins.filter(allowPin) ?? [];
 			this.#filters = filters;
 			if (!kept || pins.length === 0) {
-				this.#shownKeys = keys;
+				this.#shown = { keys, at: 0 };
 				this.#all = this.#newView(ALL, this.#makeAll());
 				this.view = this.#all;
 				return;
 			}
-			this.#shownKeys = kept.sourceKeys;
-			this.#at = kept.at;
+			this.#shown = { keys: kept.sourceKeys, at: kept.at };
 			this.#all = this.#newView(ALL, this.#makeAll(pins));
 			this.#started = true;
 		}
 
 		const { list } = this.#all;
-		const explored = this.#shownKeys[0] === EXPLORE;
-		const allIn = (known: string[]) => (this.exploring && explored) || keys.every((k) => known.includes(k));
-		const isNew = !allIn(this.#shownKeys);
+		const isMix = (known: string[]) => this.exploring && known[0] === EXPLORE;
+		const allIn = (known: string[]) => isMix(known) || keys.every((k) => known.includes(k));
+		const explored = this.#shown.keys[0] === EXPLORE;
+		const isNew = !allIn(this.#shown.keys);
 		const atTop = (loadScreen(this.#all.screen)?.scrollTop ?? 0) < NEAR_TOP;
 		const refiltered = filters !== this.#filters;
 		const active = this.view?.key ?? ALL;
-		const age = Date.now() - this.#at;
+		const age = Date.now() - this.#shown.at;
 		if (refiltered) this.#tabs.clear();
 		for (const [key, { at }] of this.#tabs) {
 			if (Date.now() - at > MAX_AGE_MS || !keys.includes(key)) this.#tabs.delete(key);
 		}
 
+		// What waits must have everything that is new, and nothing that is not followed any more.
+		const next = this.#next.keys;
+		if ((this.#quiet || this.#waiting) && !(allIn(next) && (isMix(next) || next.every((k) => keys.includes(k))))) {
+			this.#dropWaiting();
+			this.#keep(list.items, this.#shown);
+		}
+		const comes = this.#quiet !== null || this.#waiting !== null;
+
 		// The first follow fills Home, and without any the mix of the day does. Everything else that is new waits to be
 		// asked for, so that nobody loses the pictures they were looking at.
-		if (refiltered || (isNew && (this.exploring || list.items.length === 0 || (explored && atTop)))) {
+		if (refiltered || (isNew && (this.exploring || list.items.length === 0 || (explored && atTop && !comes)))) {
 			this.#filters = filters;
 			list.dispose();
 			this.#all = this.#newView(ALL, this.#makeAll(list.items.filter(allowPin)));
 			void this.#refreshAll();
-		} else if (list.error) {
+		} else if (list.error && list.items.length === 0) {
 			// The connection may have been changed since. After a refusal only the user tries again.
 			if (list.error.kind !== 'refused') void list.retry();
 		} else if (this.#started) {
 			// The app was closed. What it showed last is only there until something new is.
 			this.untouched = true;
 			void this.#refreshQuietly();
-		} else if (isNew) {
-			if (!this.#quiet || !allIn(this.#quietKeys)) {
-				this.#dropWaiting();
-				void this.#refreshQuietly();
-			}
-		} else if (list.items.length > 0 && (age > MAX_AGE_MS || age < 0)) {
-			void this.#refreshQuietly();
-		} else if (this.quietError && this.quietError.kind !== 'refused') {
-			void this.#refreshQuietly();
+		} else {
+			const error = this.quietError ?? list.error;
+			const old = list.items.length > 0 && (age > MAX_AGE_MS || age < 0);
+			// A new follow is asked for once, also after a refusal.
+			if (error?.kind === 'refused' ? isNew && !allIn(next) : error || isNew || old) void this.#refreshQuietly();
 		}
 		this.#started = false;
 		this.select(active);
@@ -186,6 +193,7 @@ export class Feed {
 		const list = this.#waiting;
 		this.#dropWaiting();
 		if (!list) return;
+		this.#shown = this.#next;
 		this.#all?.list.dispose();
 		this.#all = this.#newView(ALL, list);
 		this.view = this.#all;
@@ -201,20 +209,22 @@ export class Feed {
 		const shown = this.#all;
 		if (this.#quiet || this.#waiting || !shown) return;
 		this.#refreshes++;
-		this.#quietKeys = this.#keys();
+		this.#next = { keys: this.#keys(), at: Date.now() };
 		const next = (this.#quiet = this.#makeAll());
 		await (this.#quietDone = next.start());
 		// The user was faster.
 		if (this.#quiet !== next) return;
 		this.#quiet = null;
-		if (next.error) {
-			this.quietError = next.error;
-			return;
-		}
-		this.quietError = null;
+		this.quietError = next.error;
+		// How the last refresh went does not matter any more.
+		shown.list.forgetError();
+		if (next.error) return;
 		const have = new Set(shown.list.items.map((p) => p.id));
 		const count = next.items.filter((p) => !have.has(p.id)).length;
-		if (count === 0) return;
+		if (count === 0) {
+			this.#shown = { keys: [...new Set([...this.#shown.keys, ...this.#next.keys])], at: this.#next.at };
+			return;
+		}
 		this.#waiting = next;
 		this.newCount = count;
 	}
@@ -246,12 +256,23 @@ export class Feed {
 
 	#makeAll(pins: Pin[] = []): FullPagedList<Pin> {
 		const quietDone = () => this.#quietDone;
+		let keys: string[] = [];
 		const load = blend({
-			sources: () => this.#inOrder(),
+			sources: () => {
+				keys = this.#keys();
+				return this.#inOrder();
+			},
 			old: (key) => this.#oldPins(key),
-			done: (round) => this.#done(round)
+			done: (round) => {
+				this.#done(round);
+				if (!round.first) return;
+				const origin = { keys, at: Date.now() };
+				if (list === this.#quiet) this.#next = origin;
+				else this.#shown = origin;
+				this.#keep(round.pins, origin);
+			}
 		});
-		return pagedList<Pin>({
+		const list = pagedList<Pin>({
 			async load(cursor, signal) {
 				// The old pictures go on after the new ones. Both at once would get the same page.
 				if (cursor !== null && pins.length > 0) await quietDone();
@@ -260,12 +281,18 @@ export class Feed {
 			leaveOut: leftOut,
 			initial: pins.length > 0 ? { items: pins, cursor: fromTheStart(this.#inOrder()), scrollTop: 0, topId: null } : null
 		});
+		return list;
+	}
+
+	/** For the next start. Without the copy that one loads again, so a failure needs no message. */
+	#keep(pins: Pin[], { keys, at }: Origin) {
+		void cache.save({ pins, sourceKeys: keys, at });
 	}
 
 	/** New follows first, then the others, starting somewhere else each time, so that everybody gets a turn. */
 	#inOrder(): Source[] {
 		const all = this.sources;
-		const isNew = (s: Source) => this.#shownKeys.length > 0 && !this.#shownKeys.includes(s.key);
+		const isNew = (s: Source) => this.#shown.keys.length > 0 && !this.#shown.keys.includes(s.key);
 		const known = all.filter((s) => !isNew(s));
 		const start = known.length > FIRST_ROUND ? ((Math.floor(Date.now() / MAX_AGE_MS) + this.#refreshes) * FIRST_ROUND) % known.length : 0;
 		return [...all.filter(isNew), ...known.slice(start), ...known.slice(0, start)];
@@ -273,14 +300,14 @@ export class Feed {
 
 	/** Pictures on the screen from this source. After a start of the app the source of a pin is only known from the pin. */
 	#oldPins(key: string): Pin[] {
-		const keys = this.#shownKeys;
+		const { keys } = this.#shown;
 		return (this.#all?.list.items ?? []).filter((pin) => {
 			const from = this.#origin.get(pin.id) ?? keysOfPin(pin).find((k) => keys.includes(k));
 			return from ? from === key : key.startsWith('topic:') && keys.includes(key);
 		});
 	}
 
-	#done({ first, pins, asked }: Round) {
+	#done({ first, asked }: Round) {
 		const failures = new Map(first ? [] : this.failures);
 		for (const { key, error, pins } of asked) {
 			if (error) failures.set(key, error);
@@ -289,11 +316,6 @@ export class Feed {
 		}
 		this.failures = failures;
 		this.#savePages();
-		if (!first) return;
-		this.#shownKeys = this.#keys();
-		this.#at = Date.now();
-		// Without the copy the next start loads again, so a failure needs no message.
-		void cache.save({ pins, sourceKeys: this.#shownKeys, at: this.#at });
 	}
 }
 

@@ -233,11 +233,13 @@ test('a refresh that fails completely keeps the pictures, the copy and its age',
 	expect(h.ids()).toEqual(['1001', '1002']);
 	expect(h.feed.view!.list.error?.kind).toBe('offline');
 	expect(h.saved()).toEqual(before);
-	// The next visit tries again by itself.
+	// The next visit tries again by itself, and what it finds waits like everything new.
 	h.fakes.router.failWith = null;
 	await h.feed.open();
-	await h.settled();
+	await vi.waitFor(() => expect(h.feed.newCount).toBeGreaterThan(0));
 	expect(h.feed.view!.list.error).toBeNull();
+	expect(h.ids()).toEqual(['1001', '1002']);
+	h.feed.showNew();
 	expect(h.ids()).not.toContain('1001');
 });
 
@@ -358,6 +360,85 @@ test('unfollowing leaves the pictures and offers nothing, and neither does follo
 	expect(h.ids()).toEqual(before);
 	expect(h.queries()).toHaveLength(asked);
 	expect(h.feed.newCount).toBe(0);
+});
+
+test('pictures of something that was unfollowed again are not offered, whether they wait or are on their way', async () => {
+	const h = await home({ store: put([topic('cats')]) });
+	await h.feed.open();
+	await h.feed.view!.list.start();
+	const before = h.ids();
+	for (const wait of [true, false]) {
+		h.fakes.router.delayMs = wait ? 0 : 30;
+		await h.follows.toggle(topic('dogs'));
+		await h.feed.open();
+		if (wait) await vi.waitFor(() => expect(h.feed.newCount).toBeGreaterThan(0));
+		await h.follows.toggle(topic('dogs'));
+		await h.feed.open();
+		await new Promise((r) => setTimeout(r, 80));
+		expect(h.feed.newCount).toBe(0);
+		expect(h.ids()).toEqual(before);
+		expect(h.kept()?.sourceKeys).toEqual(['topic:cats']);
+	}
+	// With something else that is new there is something to offer.
+	await h.follows.toggle(topic('dogs'));
+	await h.feed.open();
+	await h.follows.toggle(topic('birds'));
+	await h.follows.toggle(topic('dogs'));
+	const asked = h.queries().length;
+	await h.feed.open();
+	await vi.waitFor(() => expect(h.feed.newCount).toBeGreaterThan(0));
+	expect(h.queries().slice(asked)).toEqual(['birds', 'cats']);
+});
+
+test('a first follow that is taken back leaves the mix as it was', async () => {
+	const h = await home();
+	const { saveScreen } = await import('../../src/lib/list/index.ts');
+	await h.feed.open();
+	await h.feed.view!.list.start();
+	const { screen, list } = h.feed.view!;
+	const before = h.ids();
+	saveScreen(screen, list.snapshot(900, null)!);
+	// Pictures that are all there already offer nothing, and change nothing either.
+	await h.follows.toggle(topic('dogs'));
+	await h.feed.open();
+	await h.feed.retryQuietly();
+	expect(h.feed.newCount).toBe(0);
+	await h.follows.toggle(topic('dogs'));
+	await h.feed.open();
+	expect(h.ids()).toEqual(before);
+
+	const results = [1, 2, 3].map((n) => ({ type: 'pin', id: `9${n}`, images: { '236x': { url: `https://i.pinimg.com/236x/${n}.jpg`, width: 236, height: 300 } } }));
+	h.fakes.router.reply = { status: 200, body: JSON.stringify({ resource_response: { status: 'success', data: { results }, bookmark: '-end-' } }) };
+	await h.follows.toggle(topic('birds'));
+	await h.feed.open();
+	await vi.waitFor(() => expect(h.feed.newCount).toBeGreaterThan(0));
+	// The offer stays one when somebody comes back from the top.
+	saveScreen(screen, list.snapshot(0, null)!);
+	await h.feed.open();
+	expect(h.feed.newCount).toBeGreaterThan(0);
+	const asked = h.queries().length;
+	await h.follows.toggle(topic('birds'));
+	await h.feed.open();
+	await h.settled();
+	expect(h.feed.view!.screen).toBe(screen);
+	expect(h.ids()).toEqual(before);
+	expect(h.feed.newCount).toBe(0);
+	expect(h.queries()).toHaveLength(asked);
+	expect(h.kept()?.sourceKeys[0]).toBe('explore');
+});
+
+test('after a refusal a new follow is asked for once', async () => {
+	const h = await home({ store: put([topic('cats')]) });
+	await h.feed.open();
+	await h.feed.view!.list.start();
+	h.fakes.router.reply = { status: 429, body: '' };
+	await h.feed.refresh();
+	await h.follows.toggle(topic('dogs'));
+	await h.feed.open();
+	await vi.waitFor(() => expect(h.feed.quietError?.kind).toBe('refused'));
+	const asked = h.requests().length;
+	await h.feed.open();
+	expect(h.requests()).toHaveLength(asked);
 });
 
 test('the first follow fills Home, but only for someone who is at the top; without any the mix comes back', async () => {

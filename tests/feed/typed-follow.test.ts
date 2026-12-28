@@ -6,7 +6,7 @@ async function begin(seed: FakeSeed = {}) {
 	const app = await started(seed);
 	const { typedFollow } = await import('../../src/lib/feed/typed-follow.ts');
 	const { router } = app.fakes;
-	return { ...app, router, typed: (text: string) => typedFollow(text, new AbortController().signal) };
+	return { ...app, router, typed: (text: string) => typedFollow(text) };
 }
 const reply = (data: object): CannedReply => ({ status: 200, body: JSON.stringify({ resource_response: { status: 'success', data } }) });
 const GONE: CannedReply = { status: 404, body: '{"resource_response":{"error":{"http_status":404,"code":40}}}' };
@@ -41,6 +41,15 @@ test('what does not exist is refused, but without an answer it is followed as ty
 	router.failWith = 'OFFLINE';
 	expect(await typed('@birch')).toMatchObject({ follow: { key: 'person:birch', person: { name: '' } } });
 	expect(await typed('https://pin.it/abc')).toEqual({ problem: "pin.it/abc couldn't be opened. No connection." });
+});
+
+test('what starts with @ but cannot be a name is not taken for a topic', async () => {
+	const { typed, router } = await begin();
+	for (const text of ['@Mara Lind', '@jean.luc']) {
+		expect(await typed(text)).toEqual({ problem: 'An @name has no spaces or dots. You can also paste a link to the person.' });
+	}
+	expect(await typed('@')).toEqual({ problem: 'Type a topic or a name, or paste a link.' });
+	expect(router.requests).toEqual([]);
 });
 
 test('a link to a picture says so and offers it, also behind a short link', async () => {

@@ -11,8 +11,10 @@
 		follow: Follow | null;
 		/** head: the one important action of the page. line: beside a sentence. list: in the list of what is followed. */
 		kind?: 'head' | 'line' | 'list';
+		/** The list it is in. Following again keeps the place there. */
+		order?: Follow[];
 	}
-	let { follow, kind = 'head' }: Props = $props();
+	let { follow, kind = 'head', order }: Props = $props();
 
 	const on = $derived(!!follow && follows.isFollowed(follow.key));
 	const list = $derived(kind === 'list');
@@ -22,7 +24,7 @@
 	async function toggle() {
 		if (!follow) return;
 		busy = true;
-		await toggleFollow(follow, !list);
+		await toggleFollow(follow, !list, order);
 		busy = false;
 	}
 </script>

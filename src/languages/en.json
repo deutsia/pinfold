@@ -521,6 +521,7 @@
 	"follow.field": "Topic, @name or Pinterest link",
 	"follow.wrongLink": "This link opens a picture. Open it to follow the person or board it comes from.",
 	"follow.nobody": { "description": "{name} starts with an @ sign.", "other": "There is no {name} on Pinterest." },
+	"follow.noName": "An @name has no spaces or dots. You can also paste a link to the person.",
 	"follow.openPicture": "Open picture",
 	"follow.otherSite": "This only works with the Pinterest link of a board or person.",
 	"follow.nothing": "Type a topic or a name, or paste a link.",

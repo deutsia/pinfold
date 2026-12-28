@@ -235,6 +235,17 @@
 			anchor = null;
 		});
 	});
+	// Neither must the message above them, when it comes or goes.
+	let boxTop = 0;
+	$effect.pre(() => {
+		void list.error;
+		untrack(() => (boxTop = box?.getBoundingClientRect().top ?? 0));
+	});
+	$effect(() => {
+		void list.error;
+		// Only once this grid has its place.
+		if (top > 0) scroller().scrollTop += box.getBoundingClientRect().top - boxTop;
+	});
 	$effect(() => {
 		// Ready for the next page: look again whether the end is still near.
 		void list.phase;

@@ -114,6 +114,94 @@ test('following from a picture leaves Home where it was and offers the new pictu
 	await close();
 });
 
+test('after a failed refresh, following something or opening a picture leaves Home where it was', async () => {
+	const { page, problems, close } = await app.open('/search', { seed: seed({ follows: [topic('ceramics')], pins: pins(40) }) });
+	await drawnAnswers(page);
+	await visit(page, '/');
+	await page.locator('main li').first().waitFor();
+	await page.waitForTimeout(800);
+	await page.evaluate(() => (window.__pinfold.router.failWith = 'OFFLINE'));
+	await page.getByRole('button', { name: 'Refresh pictures' }).click();
+	await page.getByText('No connection. Showing what is on this phone.').first().waitFor();
+	await page.evaluate(() => (window.__pinfold.router.failWith = null));
+	await page.evaluate(() => scrollTo(0, 1200));
+	await page.waitForTimeout(400);
+	const place = () => page.locator('main [data-pin]').evaluateAll((all) =>
+		all.flatMap((e) => { const { top, bottom } = e.getBoundingClientRect(); return bottom > 0 && top < innerHeight ? [`${e.getAttribute('data-pin')} ${Math.round(top)}`] : []; }).sort());
+	const before = await place();
+	expect(before.length).toBeGreaterThan(2);
+	await visit(page, '/person/birch');
+	await page.getByRole('button', { name: /^Follow / }).click();
+	await page.getByRole('button', { name: /^Following / }).waitFor();
+	await page.getByRole('button', { name: 'Go back' }).click();
+	await page.getByRole('button', { name: NEW }).waitFor();
+	await page.waitForTimeout(300);
+	expect(await place()).toEqual(before);
+	expect(await page.getByText('No connection. Showing').count()).toBe(0);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('the list of what is followed shows the order that is kept', async () => {
+	const { page, problems, close } = await app.open('/settings/following', { seed: seed({ follows: ['ceramics', 'travel', 'recipes', 'nails'].map(topic) }) });
+	const names = () => page.locator('main .title').allInnerTexts();
+	const press = async (name: string) => {
+		await page.getByRole('button', { name, exact: true }).first().click();
+		await page.waitForTimeout(200);
+	};
+	const reopen = async () => {
+		await page.waitForTimeout(200);
+		await visit(page, '/search');
+		await visit(page, '/settings/following');
+	};
+	const all = ['Ceramics', 'Travel', 'Recipes', 'Nails'];
+	for (const name of ['Ceramics', 'Travel', 'Recipes']) await press(`Unfollow ${name}`);
+	await press('Follow Travel');
+	expect(await names()).toEqual(all);
+	await press('Undo');
+	expect(await names()).toEqual(all);
+	await reopen();
+	expect(await names()).toEqual(all);
+
+	// Undo after coming back goes to the old place, following again after that to the top.
+	await press('Unfollow Recipes');
+	await reopen();
+	expect(await names()).toEqual(['Ceramics', 'Travel', 'Nails']);
+	await press('Undo');
+	expect(await names()).toEqual(all);
+	await press('Unfollow Nails');
+	await reopen();
+	await press('Follow Nails');
+	const now = ['Nails', 'Ceramics', 'Travel', 'Recipes'];
+	expect(await names()).toEqual(now);
+	await reopen();
+	expect(await names()).toEqual(now);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('a slow answer about a name does not mark other words, and following ends as promised after the page was left', async () => {
+	const { page, problems, close } = await app.open('/settings/following', { seed: seed({ follows: [topic('linen')] }) });
+	const field = page.getByLabel('Topic, @name or Pinterest link');
+	await page.evaluate(() => Object.assign(window.__pinfold.router, { delayMs: 800, reply: { status: 404, body: '{"resource_response":{"error":{"http_status":404,"code":40}}}' } }));
+	await field.fill('@nobodyhere');
+	await field.press('Enter');
+	await field.fill('gardens');
+	await page.locator('.toast').getByText('There is no @nobodyhere on Pinterest.').waitFor();
+	expect(await page.locator('main [role=alert]').count()).toBe(0);
+	expect(await field.inputValue()).toBe('gardens');
+
+	await page.evaluate(() => (window.__pinfold.router.reply = null));
+	await field.fill('@mara');
+	await field.press('Enter');
+	await visit(page, '/search');
+	await page.locator('.toast').getByText(/^New pictures from .* will show up on Home$/).waitFor();
+	await visit(page, '/settings/following');
+	expect(await page.locator('main .title').count()).toBe(2);
+	expect(problems).toEqual([]);
+	await close();
+});
+
 test('after the app was closed new pictures take the place of the old ones, unless somebody is already busy with them', async () => {
 	const open = () => app.open('/search', { seed: seed({ follows: [topic('ceramics')], pins: pins(12), age: 60_000 }) });
 	const old = (page: Page) => page.locator('main [data-pin="700000"]');

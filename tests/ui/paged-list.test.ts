@@ -176,6 +176,22 @@ test('refresh keeps the old items until the new ones are there, and keeps them w
 	expect([ids(l), l.error?.kind, l.phase]).toEqual(['cb', 'offline', 'end']);
 });
 
+test('an error that does not matter any more can be taken away, and the items stay', async () => {
+	let fail = false;
+	const l = pagedList<{ id: string }>({
+		load: async () => {
+			if (fail) throw new ApiError('offline');
+			return { items: [{ id: 'a' }], next: null };
+		}
+	});
+	await l.start();
+	fail = true;
+	await l.refresh();
+	expect(l.error?.kind).toBe('offline');
+	l.forgetError();
+	expect([l.error, l.items.length]).toEqual([null, 1]);
+});
+
 test('a late answer after refresh, cancel or dispose changes nothing, and the signal is raised', async () => {
 	const waiting: { signal: AbortSignal; finish: (p: Page<Item>) => void }[] = [];
 	const l = pagedList({ load: (_c, signal) => new Promise<Page<Item>>((finish) => waiting.push({ signal, finish })) });
