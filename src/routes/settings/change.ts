@@ -94,10 +94,8 @@ export async function keepSearches(recentSearches: boolean): Promise<void> {
 	const old = searches.list;
 	if (!(await change({ recentSearches })) || recentSearches || old.length === 0) return;
 	const undo = async () => {
-		let r = await settings.set({ recentSearches: true });
-		// What was searched for since then stays on top.
-		for (const q of [...searches.list, ...old].toReversed()) if (r.ok) r = await searches.add(q);
-		return r;
+		const r = await settings.set({ recentSearches: true });
+		return r.ok ? searches.putBack(old) : r;
 	};
 	offerUndo('searches', [old], String, undo, { say: () => ({ text: t('search.cleared') }), still: () => true });
 }

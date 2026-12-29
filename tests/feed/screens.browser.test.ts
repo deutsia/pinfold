@@ -764,6 +764,44 @@ test('recent searches: holding one does nothing special, one can be removed, all
 	await close();
 });
 
+test('Undo after clearing the searches says when it failed, and can be tried again', async () => {
+	const { page, close } = await app.open('/search', { seed: seed({ settings: { recentSearches: true }, recent: ['film posters 1970s', 'linen shirts'] }) });
+	const row = page.getByRole('button', { name: 'film posters 1970s', exact: true });
+	await page.getByRole('button', { name: 'Clear', exact: true }).click();
+	const undo = page.getByRole('button', { name: 'Undo' });
+	await undo.waitFor();
+	await page.evaluate(() => (window.__pinfold.store.failWrites = 'STORAGE_FULL'));
+	await undo.click();
+	const again = page.getByRole('button', { name: 'Try again' });
+	await again.waitFor();
+	expect(await row.count()).toBe(0);
+	await page.evaluate(() => (window.__pinfold.store.failWrites = null));
+	await again.click();
+	await row.waitFor();
+	expect(await page.getByRole('button', { name: /^Remove/ }).count()).toBe(2);
+	await close();
+});
+
+test('online suggestions that could not be turned off again: that is said, and trying again works', async () => {
+	const { page, close } = await app.open('/search', { seed: seed() });
+	await field(page).fill('cottage');
+	await page.getByRole('button', { name: 'Turn on' }).click();
+	const off = page.getByRole('button', { name: 'Turn off' });
+	await off.waitFor();
+	await expect.poll(async () => (await requests(page)).length).toBe(1);
+	await page.evaluate(() => (window.__pinfold.store.failWrites = 'STORAGE_ERROR'));
+	await off.click();
+	const again = page.getByRole('button', { name: 'Try again' });
+	await again.waitFor();
+	await page.evaluate(() => (window.__pinfold.store.failWrites = null));
+	await again.click();
+	await again.waitFor({ state: 'detached' });
+	await field(page).fill('oak secret');
+	await page.waitForTimeout(700);
+	expect(await requests(page)).toHaveLength(1);
+	await close();
+});
+
 test('unfinished words go to Pinterest only after the user turned that on', async () => {
 	const { page, close } = await app.open('/search', { seed: seed() });
 	await field(page).fill('cottage');

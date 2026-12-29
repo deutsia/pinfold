@@ -229,6 +229,26 @@ test('recent searches: newest first, no repeats, at most 20, none when turned of
 	expect([next.searches.list, disk('recent', next)]).toEqual([[], []]);
 });
 
+test('a cleared list of searches comes back as a whole below what was searched for since, or not at all', async () => {
+	const words = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => `word ${from + i}`);
+	for (const q of words(0, 20).toReversed()) await app.searches.add(q);
+	await app.searches.clear();
+	await app.searches.add('WORD 3');
+	await app.searches.add('new');
+	app.fakes.store.failWrites = 'STORAGE_FULL';
+	expect(await app.searches.putBack(words(0, 20))).toEqual({ ok: false, reason: 'full' });
+	expect(app.searches.list).toEqual(['new', 'WORD 3']);
+	app.fakes.store.failWrites = null;
+	expect(await app.searches.putBack(words(0, 20))).toEqual({ ok: true });
+	const right = ['new', 'WORD 3', ...words(0, 3), ...words(4, 19)];
+	expect(app.searches.list).toEqual(right);
+	expect((await app.restart()).searches.list).toEqual(right);
+	await app.settings.set({ recentSearches: false });
+	await app.searches.clear();
+	expect((await app.searches.putBack(['cats'])).ok).toBe(false);
+	expect(app.searches.list).toEqual([]);
+});
+
 test('settings: saved per key, unknown values refused', async () => {
 	expect(await app.settings.set({ theme: 'black', accent: 'sea', lessData: true, tileSize: undefined })).toEqual({ ok: true });
 	expect(disk('setting').sort()).toEqual(['accent', 'lessData', 'theme']);

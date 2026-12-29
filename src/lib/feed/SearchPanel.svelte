@@ -5,7 +5,7 @@
 	import { settings } from '../data/settings.svelte.ts';
 	import { topicWords } from '../data/topics.ts';
 	import { Router } from '../native/index.ts';
-	import { Button, IconButton, notSaved, Row, toast, TopicTile } from '../ui/index.ts';
+	import { Button, IconButton, notSaved, offerUndo, Row, toast, TopicTile } from '../ui/index.ts';
 	import { looksLikeAddress, pastedLink } from './links.ts';
 	import { OnlineSuggestions } from './online.svelte.ts';
 	import { openLink } from './search.ts';
@@ -41,7 +41,12 @@
 	async function turnOn() {
 		const r = await settings.set({ onlineSuggestions: true });
 		if (!r.ok) return toast(notSaved(r));
-		toast(t('search.onlineOn'), { label: t('all.turnOff'), run: () => settings.set({ onlineSuggestions: false }) }, {
+		toast(t('search.onlineOn'), { label: t('all.turnOff'), run: turnOff }, { still: () => settings.current.onlineSuggestions });
+	}
+	async function turnOff() {
+		const r = await settings.set({ onlineSuggestions: false });
+		if (r.ok) return;
+		toast(t(r.reason === 'full' ? 'fail.notChangedFull' : 'fail.notChanged'), { label: t('all.tryAgain'), run: turnOff, retry: true }, {
 			still: () => settings.current.onlineSuggestions
 		});
 	}
@@ -63,11 +68,9 @@
 		const before = searches.list;
 		const r = await searches.clear();
 		if (!r.ok) return toast(t('fail.notCleared'));
-		toast(t('search.cleared'), {
-			label: t('all.undo'),
-			run: async () => {
-				for (const q of before.toReversed()) await searches.add(q);
-			}
+		offerUndo('searches', [before], String, () => searches.putBack(before), {
+			say: () => ({ text: t('search.cleared') }),
+			still: () => settings.current.recentSearches
 		});
 	}
 </script>

@@ -22,6 +22,15 @@ export const searches: Searches = {
 			const rest = recentTable.entries.filter((e) => e.key !== key);
 			return [recentTable.change([{ key, order: recentTable.nextOrder, value }, ...rest].slice(0, SEARCH_LIMIT))];
 		}),
+	putBack: (old) =>
+		save([settingsTable, recentTable], () => {
+			if (!settings.current.recentSearches) throw new Error('recent searches are off');
+			const { entries } = recentTable;
+			const missing = old.filter((q) => !recentTable.get(searchKey(q))).slice(0, Math.max(0, SEARCH_LIMIT - entries.length));
+			// What was searched for since then stays on top.
+			const last = entries.at(-1)?.order ?? recentTable.nextOrder;
+			return [recentTable.change([...entries, ...missing.map((value, i) => ({ key: searchKey(value), order: last - 1 - i, value }))])];
+		}),
 	remove: (q) =>
 		save([recentTable], () => [recentTable.change(recentTable.entries.filter((e) => e.key !== searchKey(q)))]),
 	clear: () => save([recentTable], () => [recentTable.change([])])

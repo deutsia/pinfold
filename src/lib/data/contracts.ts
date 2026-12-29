@@ -58,6 +58,8 @@ export interface History {
 export interface Searches {
 	readonly list: string[];
 	add(q: string): Promise<SaveResult>;
+	/** Brings back a list that was cleared, all at once or not at all. Fails while recent searches are off. */
+	putBack(old: string[]): Promise<SaveResult>;
 	remove(q: string): Promise<SaveResult>;
 	clear(): Promise<SaveResult>;
 }
