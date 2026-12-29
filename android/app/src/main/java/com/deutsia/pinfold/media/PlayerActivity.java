@@ -128,6 +128,7 @@ public class PlayerActivity extends Activity {
         super.onStart();
         if (request == null) return;
         accessibility.addTouchExplorationStateChangeListener(readerChanged);
+        positionMs = LeftAt.take(request.url, positionMs);
         startPlayer();
     }
 
@@ -137,8 +138,9 @@ public class PlayerActivity extends Activity {
         if (request == null) return;
         accessibility.removeTouchExplorationStateChangeListener(readerChanged);
         stopPlayer();
-        // Coming back shows the same place, paused.
+        // Coming back shows the same place, paused. The icon of the app closes this screen first, so it is noted as well.
         playNext = false;
+        if (!isFinishing()) LeftAt.keep(request.url, positionMs);
     }
 
     @Override
