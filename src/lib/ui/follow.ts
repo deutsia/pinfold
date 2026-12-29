@@ -1,5 +1,6 @@
 import { t } from '../i18n/index.svelte.ts';
 import { followName, follows } from '../data/follows.svelte.ts';
+import { OK } from '../data/db.ts';
 import type { Follow } from '../data/model.ts';
 import { instanceOf } from '../instance.ts';
 import { Router } from '../native/index.ts';
@@ -35,7 +36,8 @@ export async function toggleFollow(follow: Follow, tell = true, order = follows.
 	} else if (on) {
 		if (tell) toast(t((await isPaused(follow)) ? 'follow.startedPaused' : 'follow.started', { name: followName(follow) }), undefined, { still: () => follows.isFollowed(key) });
 	} else {
-		offerUndo('follow', [follow], (f) => f.key, () => follows.toggle(follow, placeIn(order, key)), {
+		// It may be back already: unfollowed twice, it is in the message once and has two of these.
+		offerUndo('follow', [follow], (f) => f.key, async () => (follows.isFollowed(key) ? OK : follows.toggle(follow, placeIn(order, key))), {
 			say: (all) => ({ text: all.length === 1 ? t('follow.stopped', { name: followName(all[0]) }) : t('follow.stoppedMany', { count: all.length }) }),
 			still: (f) => !follows.isFollowed(f.key)
 		});
