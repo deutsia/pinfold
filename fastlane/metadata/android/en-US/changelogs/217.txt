@@ -1,0 +1,2 @@
+• Message when WebView is too old, instead of a blank screen
+• New welcome text and store screenshots
