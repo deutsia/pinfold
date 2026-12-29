@@ -46,7 +46,7 @@ final class Downloads {
     private Downloads() {}
 
     static Source router(Context context) {
-        return Router.get(context)::fetchToFile;
+        return Router.get(context).files()::fetch;
     }
 
     /** Hands the first address that gives a usable file to use. A damaged picture counts as not usable. */

@@ -123,7 +123,9 @@ export async function downloadAll(pins: Pin[], step: Step = () => true, again?: 
 		try {
 			files.push(await toPhone(pin));
 		} catch (e) {
-			reason = e;
+			// An instance was turned on or off. The others are not asked for the other way without a tap.
+			if (codeOf(e) === 'CANCELLED') stopped = true;
+			else reason = e;
 			left.push(pin);
 		}
 	}

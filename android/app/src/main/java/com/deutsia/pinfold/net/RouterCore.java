@@ -635,8 +635,21 @@ final class RouterCore {
         return type;
     }
 
+    /** It belongs to what is in use now. After a change it fetches nothing more. */
+    Router.Files files() {
+        Transport t = current;
+        return (url, maxBytes) -> {
+            Transport now = route();
+            if (now != t) throw new RouteException("CANCELLED");
+            return fetchToFile(t, url, maxBytes);
+        };
+    }
+
     Fetched fetchToFile(String canonicalUrl, long maxBytes) throws RouteException {
-        Transport t = route();
+        return fetchToFile(route(), canonicalUrl, maxBytes);
+    }
+
+    private Fetched fetchToFile(Transport t, String canonicalUrl, long maxBytes) throws RouteException {
         HttpUrl url = HostPolicy.image(canonicalUrl);
         Kind kind = url == null ? Kind.VIDEO : Kind.IMAGE;
         url = url == null ? canonicalUrl == null ? null : HttpUrl.parse(canonicalUrl) : t.route.imageUrl(url);

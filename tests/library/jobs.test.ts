@@ -114,6 +114,14 @@ test('downloads that failed can be tried again, those that are there are left al
 	expect(again).toHaveBeenCalledWith(left);
 });
 
+test('downloads end when an instance is turned on or off, and nothing is tried again by itself', async () => {
+	fakes.device.failWith = 'CANCELLED';
+	const left = await downloadAll(samples(0, 1, 2), () => true, vi.fn());
+	expect(left).toHaveLength(3);
+	expect(fakes.device.calls.filter((c) => c.method === 'saveMedia')).toHaveLength(1);
+	expect(last()).toMatchObject({ text: 'Nothing was downloaded. Stopped.', action: undefined });
+});
+
 test('leaving a collection keeps the pin in the library, and undo restores the order', async () => {
 	const before = state();
 	expect(await removeFromCollection(collection(0), samples(1, 5))).toBe(true);

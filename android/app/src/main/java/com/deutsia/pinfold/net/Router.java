@@ -34,9 +34,14 @@ public final class Router {
         return core;
     }
 
-    /** Streams to a temporary file in cacheDir/tmp after status, type, size and magic-byte checks. */
-    public Fetched fetchToFile(String canonicalUrl, long maxBytes) throws IOException {
-        return core.fetchToFile(canonicalUrl, maxBytes);
+    public interface Files {
+        /** Streams to a temporary file in cacheDir/tmp after status, type, size and magic-byte checks. */
+        Fetched fetch(String canonicalUrl, long maxBytes) throws IOException;
+    }
+
+    /** Get it when the user asks, not later: turning an instance on or off ends it, so nothing asked for before goes the other way. */
+    public Files files() {
+        return core.files();
     }
 
     /** Client for Media3. Enforces the same policy in an interceptor. Throws RouteException if video is not allowed now. */

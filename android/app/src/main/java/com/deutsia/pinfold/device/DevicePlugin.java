@@ -175,10 +175,11 @@ public class DevicePlugin extends Plugin {
 
     private void save(PluginCall call) {
         Context app = getContext().getApplicationContext();
+        Downloads.Source source = Downloads.router(app);
         work(DOWNLOADS, call, () -> {
             String type = required(call, "type");
             if (!type.equals("image") && !type.equals("video")) throw new DeviceException("NOT_SUPPORTED");
-            return Downloads.first(Downloads.router(app), urls(call), type.equals("video"), media -> {
+            return Downloads.first(source, urls(call), type.equals("video"), media -> {
                 Gallery.Saved saved = Gallery.save(app, media);
                 return new JSObject()
                     .put("name", saved.name())
@@ -217,8 +218,9 @@ public class DevicePlugin extends Plugin {
 
     @PluginMethod
     public void copyImage(PluginCall call) {
+        Downloads.Source source = Downloads.router(getContext());
         work(PICTURES, call, () -> {
-            Uri uri = fetchImage(call, TempFiles.CLIPBOARD);
+            Uri uri = fetchImage(source, call, TempFiles.CLIPBOARD);
             ClipData clip = ClipData.newUri(getContext().getContentResolver(), "", uri);
             onMain(call, () -> {
                 TempFiles.deleteLater(getContext(), TempFiles.CLIPBOARD, uri);
@@ -231,8 +233,9 @@ public class DevicePlugin extends Plugin {
 
     @PluginMethod
     public void shareImage(PluginCall call) {
+        Downloads.Source source = Downloads.router(getContext());
         work(PICTURES, call, () -> {
-            Uri uri = fetchImage(call, TempFiles.SHARE);
+            Uri uri = fetchImage(source, call, TempFiles.SHARE);
             shareStream(call, uri, getContext().getContentResolver().getType(uri), call.getString("text"));
             return null;
         });
@@ -278,8 +281,8 @@ public class DevicePlugin extends Plugin {
         });
     }
 
-    private Uri fetchImage(PluginCall call, String kind) throws IOException {
-        return Downloads.first(Downloads.router(getContext()), urls(call), false, media ->
+    private Uri fetchImage(Downloads.Source source, PluginCall call, String kind) throws IOException {
+        return Downloads.first(source, urls(call), false, media ->
             TempFiles.create(getContext(), kind, Names.forMedia(media.type(), LocalDateTime.now()), media::writeTo));
     }
 

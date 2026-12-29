@@ -313,6 +313,35 @@ test('a download that is tried again after its collection was left can be seen a
 	await close();
 });
 
+test('a download that is tried again after its collection was left ends when the instance is turned off', async () => {
+	const { page, close } = await app.open(KITCHEN, {
+		seed: { ...seedOf(mockLibrary), route: { config: { mode: 'instance', base: 'https://pics.example.org', images: 'query' } } }
+	});
+	const calls = () => page.evaluate(() => window.__pinfold.device.calls.filter((c) => c.method === 'saveMedia').length);
+	await button(page, 'Select').click();
+	await button(page, 'Select all').click();
+	await page.evaluate(() => (window.__pinfold.device.failWith = 'BAD_CONTENT'));
+	await button(page, 'Download selected pictures').click();
+	await button(page, 'Try again').waitFor();
+	await page.evaluate(() => {
+		Object.assign(window.__pinfold.device, { failWith: null, slowMs: 400 });
+		const a = Object.assign(document.createElement('a'), { href: '/settings/instance' });
+		document.body.append(a);
+		a.click();
+		a.remove();
+	});
+	await page.getByRole('switch').waitFor();
+	await button(page, 'Try again').click();
+	await message(page).getByText(/^Downloading [2-9] of 31$/).waitFor();
+	await page.getByRole('switch').click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Turn off' }).click();
+	await message(page).getByText(/^Downloaded \d+ of 31. Stopped/).waitFor();
+	const stoppedAt = await calls();
+	await page.waitForTimeout(1200);
+	expect(await calls()).toBe(stoppedAt);
+	await close();
+});
+
 test('selected pictures go to another collection or a new one', async () => {
 	const { page, close } = await open(KITCHEN);
 	await button(page, 'Select').click();

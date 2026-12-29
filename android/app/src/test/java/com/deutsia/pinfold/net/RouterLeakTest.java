@@ -771,6 +771,22 @@ public class RouterLeakTest {
     }
 
     @Test
+    public void aDownloadDoesNotGoOnAnotherWay() throws Exception {
+        net.instance("https://instance.example");
+        Router.Files files = net.core().files();
+        net.web.enqueue(TestNet.picture());
+        files.fetch(TestNet.JPG, 1 << 20).file.delete();
+        net.direct();
+        rejects("CANCELLED", () -> files.fetch(TestNet.JPG, 1 << 20));
+        assertEquals(1, net.web.getRequestCount());
+        net.web.enqueue(TestNet.picture());
+        net.core().files().fetch(TestNet.JPG, 1 << 20).file.delete();
+        net.core().block("damaged");
+        rejects("BLOCKED", () -> files.fetch(TestNet.JPG, 1 << 20));
+        assertFilesGone();
+    }
+
+    @Test
     public void oneRequestCanBeCancelled() throws Exception {
         RouterCore core = net.direct();
         net.web.enqueue(new MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE));

@@ -2,6 +2,7 @@
 // here: any collection shows it and can stop it, and without one a message does.
 import { onDestroy } from 'svelte';
 import { t } from '$lib/i18n/index.svelte.ts';
+import { app } from '$lib/app/app.svelte.ts';
 import type { Pin } from '$lib/api/types.ts';
 import { toast } from '$lib/ui/index.ts';
 import { downloadAll } from './jobs.ts';
@@ -24,6 +25,8 @@ function say() {
 }
 
 async function run(pins: Pin[], screen: object, after: (left: Pin[]) => void): Promise<void> {
+	// It ends when an instance is turned on or off, so that nothing goes the other way without a tap.
+	const epoch = app.route?.epoch;
 	// "Try again" while others are being downloaded: these come next.
 	while (job) await ended;
 	stopped = false;
@@ -31,6 +34,7 @@ async function run(pins: Pin[], screen: object, after: (left: Pin[]) => void): P
 	owner = screens.includes(screen) ? screen : null;
 	if (screens.length === 0) say();
 	const step = (done: number) => {
+		if (app.route?.epoch !== epoch) stop();
 		if (!stopped) job = { done, total: pins.length };
 		return !stopped;
 	};
