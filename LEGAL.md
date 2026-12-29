@@ -8,6 +8,6 @@
 
 **Shared collections.** The one thing kept on a server of the project is a collection that a user shares as a link. It is a list of pictures with their web addresses, titles and descriptions, not the pictures themselves. It is encrypted on the phone before it is sent, and the key is only in the link, so the project cannot read it. It is deleted a year after it was last opened.
 
-**Contact for rights holders.** Please open an issue on the project's [GitHub repository](https://github.com/deutsia/pinfold/issues).
+**Contact for rights holders.** Please write to [k6w49vmy@anonaddy.com](mailto:k6w49vmy@anonaddy.com).
 
 **License and warranty.** Pinfold is free software under the [GPL-3.0](LICENSE), without any warranty. See the license for the details.
