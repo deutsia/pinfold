@@ -324,7 +324,14 @@ public class PluginsTest {
         }
         assertNull(shadowOf(activity).getNextStartedActivity());
         assertTrue(ask("Device", "openExternal", "{'url':'HTTPS://example.org/a'}").data.getBoolean("opened"));
-        assertEquals("https://example.org/a", shadowOf(activity).getNextStartedActivity().getDataString());
+        Intent other = shadowOf(activity).getNextStartedActivity();
+        assertEquals("https://example.org/a", other.getDataString());
+        assertNull(other.getSelector());
+        // Our own website must not come back to us.
+        assertTrue(ask("Device", "openExternal", "{'url':'https://pinfold.deutsia.com/'}").data.getBoolean("opened"));
+        Intent site = shadowOf(activity).getNextStartedActivity();
+        assertEquals("https://pinfold.deutsia.com/", site.getDataString());
+        assertEquals("https:", site.getSelector().getDataString());
         shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true);
         assertFalse(ask("Device", "openExternal", "{'url':'https://example.org'}").data.getBoolean("opened"));
     }

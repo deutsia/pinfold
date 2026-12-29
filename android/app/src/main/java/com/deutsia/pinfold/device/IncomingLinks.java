@@ -33,13 +33,18 @@ final class IncomingLinks {
         return null;
     }
 
+    /** The website, which is also where shared collections are. */
+    static boolean isOurs(Uri uri) {
+        return "pinfold.deutsia.com".equalsIgnoreCase(uri.getHost());
+    }
+
     /** The addresses in the manifest. Another app can send any other one straight to the activity. */
     private static boolean isWeb(Uri uri) {
         String scheme = uri == null ? null : uri.getScheme();
         String host = uri == null ? null : uri.getHost();
         if (host == null || !("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))) return false;
         String name = host.toLowerCase(java.util.Locale.ROOT);
-        return name.equals("pinfold.deutsia.com") || name.equals("pin.it") || name.equals("pinterest.com") || name.endsWith(".pinterest.com");
+        return isOurs(uri) || name.equals("pin.it") || name.equals("pinterest.com") || name.endsWith(".pinterest.com");
     }
 
     private static Incoming checked(String kind, String value) {

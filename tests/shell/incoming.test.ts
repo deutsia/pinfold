@@ -56,6 +56,16 @@ test('a damaged link to a shared collection is not offered as a search, because 
 	for (const damaged of [`pinfold.deutsia.com/#${key}_`, `${'x '.repeat(80)}pinfold.deutsia.com/#${key}_`]) expect(text(damaged).kind).toBe('unknown');
 });
 
+test('the address of the website goes on to the browser, a damaged link to a collection does not', async () => {
+	for (const value of ['https://pinfold.deutsia.com/', 'https://pinfold.deutsia.com', 'https://pinfold.deutsia.com/?utm_source=x#']) {
+		fakes.device.calls.length = 0;
+		receive({ kind: 'link', value });
+		await vi.waitFor(() => expect(fakes.device.calls).toEqual([{ method: 'openExternal', args: { url: 'https://pinfold.deutsia.com/' } }]));
+	}
+	expect(link('https://pinfold.deutsia.com/#abc').kind).toBe('unknown');
+	expect(link('https://pinfold.deutsia.com.evil.example/').kind).toBe('unknown');
+});
+
 test('reading a link never makes a request', () => {
 	expect(text('https://pin.it/abc123')).toEqual({ kind: 'short', url: 'https://pin.it/abc123' });
 	expect(fakes.router.requests).toEqual([]);

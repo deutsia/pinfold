@@ -376,9 +376,14 @@ public class DevicePlugin extends Plugin {
             }
             boolean opened = true;
             try {
-                getActivity().startActivity(new Intent(Intent.ACTION_VIEW, uri.normalizeScheme())
+                Intent view = new Intent(Intent.ACTION_VIEW, uri.normalizeScheme())
                     .addCategory(Intent.CATEGORY_BROWSABLE)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                // Android would hand our own website straight back to us. Only a browser takes an address without a name.
+                if (IncomingLinks.isOurs(uri)) {
+                    view.setSelector(new Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null)).addCategory(Intent.CATEGORY_BROWSABLE));
+                }
+                getActivity().startActivity(view);
             } catch (ActivityNotFoundException e) {
                 opened = false;
             }

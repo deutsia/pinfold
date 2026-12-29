@@ -2,9 +2,9 @@
 import { t } from '../i18n/index.svelte.ts';
 import { parseIncoming } from '../data/legacy.ts';
 import { Device, type Incoming } from '../native/index.ts';
-import { mentionsShare } from '../data/share-link.ts';
+import { mentionsShare, SHARE_HOST } from '../data/share-link.ts';
 import { importPath, linkPath, resultsPath, targetPath } from '../paths.ts';
-import { toast } from '../ui/index.ts';
+import { openAddress, toast } from '../ui/index.ts';
 import { openScreen } from './moves.svelte.ts';
 
 export type Handling =
@@ -14,9 +14,12 @@ export type Handling =
 	| { kind: 'short'; url: string }
 	/** No known link in it, so this is asked first. */
 	| { kind: 'words'; words: string; path: string }
+	/** Pinfold's own website. Android can't tell it from a shared collection, because it does not look at what is after the #. */
+	| { kind: 'website' }
 	| { kind: 'unknown' };
 
 const MAX_WORDS = 100;
+const WEBSITE = /^https?:\/\/pinfold\.deutsia\.com\/?(?:\?[^#]*)?#?$/i;
 
 export function handle({ kind, value }: Incoming): Handling {
 	const known = parseIncoming(value);
@@ -27,6 +30,7 @@ export function handle({ kind, value }: Incoming): Handling {
 		const path = targetPath(target);
 		return path ? { kind: 'open', path } : { kind: 'unknown' };
 	}
+	if (kind === 'link' && WEBSITE.test(value)) return { kind: 'website' };
 	const words = value.replace(/\s+/g, ' ').trim().slice(0, MAX_WORDS).trim();
 	if (kind === 'link' || words === '' || /:\/\//.test(words) || mentionsShare(value)) return { kind: 'unknown' };
 	return { kind: 'words', words, path: resultsPath(words) };
@@ -49,6 +53,7 @@ export function receive(i: Incoming): void {
 	const h = handle(i);
 	asked = h.kind === 'words' ? h : null;
 	if (h.kind === 'unknown') toast(t('link.unknown'));
+	else if (h.kind === 'website') void openAddress(`${SHARE_HOST}/`);
 	else if (h.kind === 'open') void openScreen(h.path);
 	else if (h.kind === 'short') void openScreen(linkPath(h.url));
 }
