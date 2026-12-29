@@ -173,6 +173,104 @@ public class PluginsTest {
         assertEquals("STORAGE_FULL", wait(full).code);
     }
 
+    /** Tells what was deleted, and can refuse to open a file for writing. */
+    public static final class PickedFile extends android.content.ContentProvider {
+        static File target;
+        static boolean refusesWriting;
+        static volatile int deleted;
+
+        @Override
+        public boolean onCreate() {
+            return true;
+        }
+
+        @Override
+        public android.os.ParcelFileDescriptor openFile(Uri uri, String mode) throws java.io.FileNotFoundException {
+            if (refusesWriting && !mode.equals("r")) throw new java.io.FileNotFoundException("not reachable");
+            return android.os.ParcelFileDescriptor.open(target, android.os.ParcelFileDescriptor.parseMode(mode));
+        }
+
+        @Override
+        public android.os.Bundle call(String method, String arg, android.os.Bundle extras) {
+            if (method.equals("android:deleteDocument")) deleted++;
+            return new android.os.Bundle();
+        }
+
+        @Override
+        public android.database.Cursor query(Uri uri, String[] columns, String selection, String[] args, String order) {
+            return null;
+        }
+
+        @Override
+        public String getType(Uri uri) {
+            return "application/json";
+        }
+
+        @Override
+        public Uri insert(Uri uri, android.content.ContentValues values) {
+            return null;
+        }
+
+        @Override
+        public int delete(Uri uri, String selection, String[] args) {
+            return 0;
+        }
+
+        @Override
+        public int update(Uri uri, android.content.ContentValues values, String selection, String[] args) {
+            return 0;
+        }
+    }
+
+    @Test
+    public void anOlderBackupIsNeverDeleted() throws Exception {
+        PickedFile.target = tmp.newFile();
+        PickedFile.refusesWriting = true;
+        PickedFile.deleted = 0;
+        Robolectric.buildContentProvider(PickedFile.class).create("documents");
+        Uri uri = Uri.parse("content://documents/document/1");
+        String export = "{'name':'a','mime':'application/json','text':'[1,2]'}";
+
+        Files.writeString(PickedFile.target.toPath(), "old");
+        Answer failed = send("Device", "exportFile", export);
+        answerDialog(Activity.RESULT_OK, uri);
+        assertEquals("IO", wait(failed).code);
+        assertEquals("could not be opened", 0, PickedFile.deleted);
+        assertEquals("old", Files.readString(PickedFile.target.toPath()));
+
+        // Android ended the app behind the dialog, so nobody waits for the answer any more.
+        endedBehindTheDialog(uri);
+        assertEquals("picked to be replaced", 0, PickedFile.deleted);
+        assertEquals("old", Files.readString(PickedFile.target.toPath()));
+
+        Files.writeString(PickedFile.target.toPath(), "");
+        endedBehindTheDialog(uri);
+        assertEquals("an empty file is not left behind", 1, PickedFile.deleted);
+        Answer newFile = send("Device", "exportFile", export);
+        answerDialog(Activity.RESULT_OK, uri);
+        assertEquals("IO", wait(newFile).code);
+        assertEquals(2, PickedFile.deleted);
+    }
+
+    private void endedBehindTheDialog(Uri uri) throws Exception {
+        var plugin = (DevicePlugin) bridge.getPlugin("Device").getInstance();
+        ReflectionHelpers.callInstanceMethod(DevicePlugin.class, plugin, "exportPicked",
+            ReflectionHelpers.ClassParameter.from(PluginCall.class, null),
+            ReflectionHelpers.ClassParameter.from(androidx.activity.result.ActivityResult.class,
+                new androidx.activity.result.ActivityResult(Activity.RESULT_OK, new Intent().setData(uri))));
+        java.util.concurrent.ExecutorService files = ReflectionHelpers.getStaticField(DevicePlugin.class, "FILES");
+        // Two threads work there. Both have to get here, so the one that deletes is done.
+        var both = new java.util.concurrent.CyclicBarrier(3);
+        for (int i = 0; i < 2; i++) files.execute(() -> {
+            try {
+                both.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (Exception e) {
+                // The test fails below.
+            }
+        });
+        both.await(10, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
     @Test
     public void aDownloadOpensInTheAppOfThePhone() throws Exception {
         GalleryTest.Media.ROWS.clear();

@@ -290,10 +290,11 @@ public class DevicePlugin extends Plugin {
         pickerOpen = false;
         Uri uri = picked(result);
         if (call == null) {
-            // The app was ended while the dialog was open, and the text went with it. Do not leave an empty file.
+            // The app was ended while the dialog was open, and the text went with it. Do not leave an empty file, but an older
+            // backup that was picked to be replaced stays.
             Context app = getContext().getApplicationContext();
             if (uri == null) return;
-            FILES.execute(() -> Documents.discard(app.getContentResolver(), uri));
+            FILES.execute(() -> Documents.discardEmpty(app.getContentResolver(), uri));
             cutShort("export");
             return;
         }
