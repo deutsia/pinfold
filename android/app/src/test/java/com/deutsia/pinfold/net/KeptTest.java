@@ -678,4 +678,50 @@ public class KeptTest {
         assertEquals(true, net.core().renew(SMALL));
         assertArrayEquals(jpeg(736), shown(TestNet.JPG));
     }
+
+    @Test
+    public void aLargeCopyOfAnOlderVersionIsNotReplacedByASmallerOne() throws Exception {
+        net.direct();
+        File file = new File(net.dir, "files/saved/" + ByteString.encodeUtf8("aa/bb/cc").sha256().hex());
+        file.getParentFile().mkdirs();
+        // 900 is the whole width of that picture. It can only have come from the address for 1200.
+        for (int width : new int[] {1200, 900}) {
+            Files.write(file.toPath(), jpeg(width));
+            net.core().setCache(0L, null);
+            answer(p -> p.startsWith("/1200x/"), new MockResponse().setResponseCode(404));
+            assertEquals(false, net.core().renew(SMALL));
+            assertArrayEquals(jpeg(width), shown(TestNet.JPG));
+            List<String> asked = answer(p -> p.startsWith("/1200x/"), sized(width));
+            assertEquals("the same picture", false, net.core().renew(SMALL));
+            assertEquals(List.of("/1200x/aa/bb/cc.jpg"), asked);
+            assertEquals("known from now on", false, net.core().renew(SMALL));
+            assertEquals(1, asked.size());
+            assertArrayEquals(jpeg(width), shown(TestNet.JPG));
+        }
+    }
+
+    @Test
+    public void aSmallCopyFromBeforeAnInstanceWasOnBecomesLargeWhenThePictureIsOpened() throws Exception {
+        String tile = TestNet.JPG.replace("736x", "474x");
+        net.instance(INSTANCE);
+        cutOff();
+        net.core().keep(List.of(TestNet.JPG), true);
+        List<String> asked = answer(p -> false, null);
+        net.direct();
+        shown(tile);
+        net.core().shutdown();
+        net.restart();
+        net.core().keep(List.of(TestNet.JPG), true);
+        net.instance(INSTANCE);
+        net.direct();
+        net.core().setCache(0L, null);
+        asked.clear();
+        assertArrayEquals("in a list nobody is asked", jpeg(474), shown(TestNet.JPG));
+        assertEquals(List.of(), asked);
+        assertEquals(true, net.core().renew(TestNet.JPG));
+        assertArrayEquals(jpeg(736), shown(TestNet.JPG));
+        assertEquals("once is enough", false, net.core().renew(TestNet.JPG));
+        assertEquals(List.of("/736x/aa/bb/cc.jpg"), asked);
+        assertEquals("shown", offline(TestNet.JPG));
+    }
 }

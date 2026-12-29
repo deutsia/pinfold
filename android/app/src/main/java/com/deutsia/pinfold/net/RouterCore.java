@@ -534,12 +534,14 @@ final class RouterCore {
 
     /**
      * The user opened this picture. When its copy came from an instance, which may have sent a wrong one, Pinterest's own
-     * takes its place. Never with an instance on. True when it looks different now.
+     * takes its place. So it does when the copy is a small one that openImage() may not replace. Never with an instance
+     * on. True when it looks different now.
      */
     boolean renew(String url) {
         HttpUrl canonical = HostPolicy.image(url);
         Transport t = current;
-        if (canonical == null || t == null || t.route.isInstance() || !kept.isDoubtful(canonical)) return false;
+        if (canonical == null || t == null || t.route.isInstance()) return false;
+        if (!kept.isDoubtful(canonical) && !(hadInstance && kept.isSmaller(canonical))) return false;
         if (kept.free(env.free) < KEEP_FREE) return false;
         HttpUrl address = kept.renewal(canonical);
         try (ImageReply r = fetchImage(t, new Flight(), address.toString())) {

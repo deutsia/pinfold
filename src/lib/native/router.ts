@@ -37,7 +37,8 @@ export interface RouterPlugin {
 	 */
 	keep(o: { urls: string[]; all?: boolean }): Promise<void>;
 	/**
-	 * Call it when the user opens a picture. Without an instance, a copy that one has sent is replaced by Pinterest's own.
+	 * Call it when the user opens a picture. Without an instance, a copy that one has sent, or that is too small, is
+	 * replaced by Pinterest's own.
 	 * Resolves once that is done or has failed, with whether the copy looks different now.
 	 */
 	renew(o: { url: string }): Promise<{ changed: boolean }>;

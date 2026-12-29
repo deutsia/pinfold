@@ -39,6 +39,8 @@ final class Kept {
     private static final int ANY = Integer.MAX_VALUE;
     /** Every picture can be had in this width. */
     private static final int USUAL = 736;
+    /** The only larger one besides the original. */
+    private static final int LARGE = 1200;
 
     /** The widths that Pinterest makes. It does not enlarge, so any other one is the whole width of the picture. */
     private static final Set<Integer> SIZES = Set.of(170, 192, 222, 236, 474, 564, 736);
@@ -196,6 +198,7 @@ final class Kept {
         // Versions up to 0.2.15 noted nothing.
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(file)))) {
             int width = jpegWidth(in);
+            if (width > USUAL && width != ANY) return new Stamp('?', LARGE);
             return new Stamp('?', SIZES.contains(width) ? width : ANY);
         }
     }
@@ -374,12 +377,12 @@ final class Kept {
         }
     }
 
-    /** Pinterest's own picture takes the place of a doubtful one. False when it is the same. */
+    /** Pinterest's own picture takes the place of a doubtful or smaller one. False when it is the same. */
     boolean renew(HttpUrl canonical, ImageReply picture) throws IOException {
         try (Part part = new Part(canonical, PINTEREST)) {
             part.writeAll(picture.body);
             synchronized (this) {
-                if (!isDoubtful(canonical)) return false;
+                if (!isDoubtful(canonical) && !isSmaller(canonical)) return false;
                 boolean same = samePicture(part.file, file(canonical));
                 part.take();
                 return !same;
