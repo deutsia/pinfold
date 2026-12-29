@@ -134,13 +134,15 @@ public class PlayerActivity extends Activity {
 
     @Override
     protected void onStop() {
+        // The app lock closes this screen from within super.onStop(), which is not the user's doing.
+        boolean closed = isFinishing();
         super.onStop();
         if (request == null) return;
         accessibility.removeTouchExplorationStateChangeListener(readerChanged);
         stopPlayer();
         // Coming back shows the same place, paused. The icon of the app closes this screen first, so it is noted as well.
         playNext = false;
-        if (!isFinishing()) LeftAt.keep(request.url, positionMs);
+        if (!closed) LeftAt.keep(request.url, positionMs);
     }
 
     @Override
