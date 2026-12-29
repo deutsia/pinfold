@@ -4,6 +4,7 @@
 	import { applyBackup, type BackupPreview } from '$lib/data/backup.ts';
 	import { library } from '$lib/data/library.svelte.ts';
 	import { settings } from '$lib/data/settings.svelte.ts';
+	import { clearScreens } from '$lib/list/index.ts';
 	import { Button, notSaved, Switch, toast } from '$lib/ui/index.ts';
 	import { day } from '../../settings/files.ts';
 	import { differing } from '../../settings/looks.ts';
@@ -38,9 +39,12 @@
 	async function add() {
 		const { data, counts } = preview;
 		busy = true;
+		const { hideAi, hideShopping } = settings.current;
 		const result = await applyBackup({ ...preview, data: { ...data, settings: useSettings ? data.settings : {} } });
 		busy = false;
 		if (!result.ok) return toast(notSaved(result));
+		// What was loaded before was sorted out by the old choice.
+		if (settings.current.hideAi !== hideAi || settings.current.hideShopping !== hideShopping) clearScreens();
 		if (wasEmpty && counts.pins > 0) toast(t('backup.isBack'));
 		else toast(counts.newPins > 0 ? t('import.doneNew', { count: counts.newPins }) : t('import.done'));
 		if (!gone) onadded();

@@ -818,6 +818,40 @@ test('a link is not offered where it cannot work, and the reason is there', asyn
 	await direct.close();
 });
 
+test('a search that was open leaves out AI pictures once a restored backup says so', async () => {
+	const { page, close } = await open('/library', { pins: 1, settings: { hideAi: false } });
+	const found = JSON.parse(readFileSync(new URL('../harness/fixtures/search_pins_first_page.json', import.meta.url), 'utf8')) as {
+		resource_response: { bookmark: string; data: { results: { id?: string; type?: string }[] } };
+	};
+	const { data } = found.resource_response;
+	const one = data.results.find((r) => r.id && r.type !== 'story');
+	data.results = range(0, 10).map((i) => ({ ...one, id: String(9000 + i), digital_media_source_type: i % 2 ? 11 : null }));
+	found.resource_response.bookmark = '-end-';
+	await page.evaluate((body) => {
+		window.__pinfold.router.handler = ({ url }) => (url.pathname.includes('BaseSearch') ? { status: 200, contentType: 'application/json', body } : null);
+	}, JSON.stringify(found));
+	const place = (name: string) => page.locator('nav').getByRole('button', { name }).or(page.locator('nav').getByRole('link', { name })).first().click();
+	await place('Search');
+	await page.locator('main input').fill('cats');
+	await page.keyboard.press('Enter');
+	const shown = () => page.locator('main [data-pin]').count();
+	await expect.poll(shown).toBe(10);
+	await place('Library');
+	await page.evaluate((t) => {
+		window.__pinfold.device.importText = t;
+		const a = Object.assign(document.createElement('a'), { href: '/import' });
+		document.querySelector('main')!.append(a);
+		a.click();
+	}, JSON.stringify({ ...JSON.parse(backupFile()), settings: { hideAi: true } }));
+	await button(page, 'Restore a backup').click();
+	await page.getByRole('switch').click();
+	await button(page, 'Add to my library').click();
+	await message(page).getByText(/Backup added/).waitFor();
+	await place('Search');
+	await expect.poll(shown).toBe(5);
+	await close();
+});
+
 test('a backup says what is in it, and its settings are only taken when wanted', async () => {
 	const settings = async (use: boolean) => {
 		const { page, close } = await open('/import');
