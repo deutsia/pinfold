@@ -119,4 +119,11 @@ class Fair(Server):
         finally:
             for s in slow: s.close()
 
+class Unit(unittest.TestCase):
+    def test_threads_for_all_places(self):
+        unit, server = (open(os.path.join(HERE, name)).read() for name in ['pinfold-share.service', 'server.py'])
+        places = [int(n) for n in re.findall(r'^MAX_(?:BUSY|UPLOADING|READING)\b.*?= (\d+)', server, re.M)]
+        self.assertEqual(len(places), 3)
+        self.assertGreaterEqual(int(re.search(r'^TasksMax=(\d+)$', unit, re.M)[1]), 2 * sum(places))
+
 if __name__ == '__main__': unittest.main()
