@@ -59,7 +59,8 @@ test('from the first start to a collection, and all of it is there the next time
 	await expect.poll(() => path(page)).not.toBe(`/pin/${pin}`);
 	await back(page);
 	await arrive(page, `/pin/${pin}`);
-	await button(page, 'Saved in Shelf ideas. Change').waitFor();
+	// Further down the bar at the top has the same button.
+	await button(page, 'Saved in Shelf ideas. Change').first().waitFor();
 	await back(page);
 	await arrive(page, '/');
 
