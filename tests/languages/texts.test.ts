@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { checkCatalog, checkTexts, checkUse, withoutNotes } from '../../scripts/texts.mjs';
 import { hardCoded } from '../../scripts/hard-coded.mjs';
-import { topicFrom, topicTitle, topicWords } from '../../src/lib/data/topics.ts';
+import { topicFrom, topicSearches, topicTitle, topicWords } from '../../src/lib/data/topics.ts';
 import {
 	date, facts, language, list, loadLanguage, number, plain, sentences, t, useLanguage, type Catalog
 } from '../../src/lib/i18n/index.svelte.ts';
@@ -81,6 +81,11 @@ test('a topic is stored under its English name and searched in the language of t
 	expect(topicFrom('rezepte')).toEqual(stored);
 	expect([stored.name, topicWords(stored.name), topicTitle(stored.name)]).toEqual(['recipes', 'Rezepte', 'Rezepte']);
 	expect(topicWords('my own words')).toBe('my own words');
+});
+
+test.each(['constructor', 'Constructor', '__proto__'])('%s is a topic like any other', (name) => {
+	expect([topicWords(name), topicSearches(name), topicFrom(name)]).toEqual([name, [name], { id: null, name }]);
+	expect(topicTitle(name).toLowerCase()).toBe(name.toLowerCase());
 });
 
 describe('the guard', () => {

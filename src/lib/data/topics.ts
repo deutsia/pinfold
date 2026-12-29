@@ -14,19 +14,20 @@ export const TOPICS: readonly Topic[] = [
 	topic('ceramics'), topic('wallpapers'), topic('hiking'), topic('vintage cars')
 ];
 
-const WORDS: Readonly<Record<string, TopicKey | undefined>> = {
+/** A map, because anything can be looked up in it: an object also has a "constructor". */
+const WORDS: ReadonlyMap<string, TopicKey> = new Map(Object.entries({
 	'interior design': 'topic.interiorDesign', recipes: 'topic.recipes', nature: 'topic.nature', illustration: 'topic.illustration',
 	outfits: 'topic.outfits', animals: 'topic.animals', architecture: 'topic.architecture', gardening: 'topic.gardening',
 	photography: 'topic.photography', crafts: 'topic.crafts', travel: 'topic.travel', hairstyles: 'topic.hairstyles',
 	baking: 'topic.baking', drawing: 'topic.drawing', tattoos: 'topic.tattoos', nails: 'topic.nails',
 	knitting: 'topic.knitting', 'small kitchens': 'topic.smallKitchens', typography: 'topic.typography', watercolor: 'topic.watercolor',
 	ceramics: 'topic.ceramics', wallpapers: 'topic.wallpapers', hiking: 'topic.hiking', 'vintage cars': 'topic.vintageCars'
-};
+} as const satisfies Record<string, TopicKey>));
 type TopicKey = Extract<Key, `topic.${string}`>;
 
 /** The name in the user's language. A topic somebody typed stays in the words it was typed in. */
 export function topicWords(name: string): string {
-	const key = WORDS[name.trim().toLowerCase()];
+	const key = WORDS.get(name.trim().toLowerCase());
 	return key ? t(key) : name;
 }
 /** What a topic is searched with, in the user's language. The built-in Hairstyles is made of two searches. */
