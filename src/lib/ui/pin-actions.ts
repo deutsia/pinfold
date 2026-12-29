@@ -39,6 +39,9 @@ export function nativeReason(e: unknown, config: RouteConfig | null = null): str
 			return describe('not-on-route').title;
 		case 'TIMEOUT':
 			return t('fail.tookLong');
+		case 'TOO_MANY':
+		case 'SERVER_ERROR':
+			return describe('refused', config).title;
 		case 'TOO_LARGE':
 			return t('fail.fileTooLarge');
 		case 'STORAGE_FULL':
@@ -54,8 +57,11 @@ export function nativeReason(e: unknown, config: RouteConfig | null = null): str
 	}
 }
 
+/** The text for these says who did not answer. */
+const NAMED = new Set(['ROUTE_DOWN', 'TOO_MANY', 'SERVER_ERROR']);
+
 async function tell(e: unknown) {
-	const state = codeOf(e) === 'ROUTE_DOWN' ? await Router.getRoute().catch(() => null) : null;
+	const state = NAMED.has(codeOf(e) ?? '') ? await Router.getRoute().catch(() => null) : null;
 	toast(nativeText(e, state?.config));
 }
 
@@ -183,7 +189,7 @@ const NO_USE = new Set(['NO_APP', 'NOT_SUPPORTED', 'NOT_ON_ROUTE', 'TOO_LARGE'])
 async function failed(what: string, pin: Pin, e: unknown, kind: Try, again: () => unknown) {
 	const still = untried(kind, [pin]);
 	const code = codeOf(e);
-	const state = code === 'ROUTE_DOWN' ? await Router.getRoute().catch(() => null) : null;
+	const state = NAMED.has(code ?? '') ? await Router.getRoute().catch(() => null) : null;
 	const reason = code === 'TIMEOUT' ? t('fail.slow') : nativeReason(e, state?.config);
 	const retry = NO_USE.has(code ?? '') ? undefined : { label: t('all.tryAgain'), run: again, retry: true };
 	// The button says "Try again" already.

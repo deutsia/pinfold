@@ -45,5 +45,7 @@ export interface RouterPlugin {
 export type RouterCode =
 	| 'BLOCKED' | 'NOT_ALLOWED' | 'NOT_ON_ROUTE' | 'ROUTE_DOWN' | 'OFFLINE' | 'TIMEOUT'
 	| 'CANCELLED' | 'TOO_LARGE' | 'BAD_CONTENT' | 'TLS' | 'INVALID_ROUTE' | 'NEEDS_CONFIRM' | 'IO'
+	/** An error of the server, from testRoute() and when a file is fetched. */
+	| 'TOO_MANY' | 'SERVER_ERROR'
 	/** Only from testRoute(). */
-	| 'NO_PICTURES' | 'TOO_MANY' | 'SERVER_ERROR';
+	| 'NO_PICTURES';

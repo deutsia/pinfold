@@ -52,7 +52,7 @@ final class Downloads {
     /** Hands the first address that gives a usable file to use. A damaged picture counts as not usable. */
     static <T> T first(Source source, List<String> urls, boolean video, Use<T> use) throws IOException {
         if (urls.isEmpty()) throw new DeviceException("NOT_ALLOWED");
-        String code = "IO";
+        String code = "BAD_CONTENT";
         for (int i = 0; i < urls.size(); i++) {
             File file = null;
             try {
@@ -61,8 +61,10 @@ final class Downloads {
                 if (type == null || type.video != video) throw new DeviceException("BAD_CONTENT");
                 return use.run(new Media(file, type, i));
             } catch (IOException e) {
-                code = DeviceException.codeOf(e);
-                if (FINAL.contains(code)) break;
+                String why = DeviceException.codeOf(e);
+                // An address that does not exist says less than one that broke off and may work the next time.
+                if (code.equals("BAD_CONTENT") || FINAL.contains(why)) code = why;
+                if (FINAL.contains(why)) break;
             } finally {
                 if (file != null) file.delete();
             }

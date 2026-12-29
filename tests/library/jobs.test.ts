@@ -3,7 +3,7 @@ import { library } from '../../src/lib/data/library.svelte.ts';
 import { loadData } from '../../src/lib/data/load.ts';
 import { collectionTable, pinTable } from '../../src/lib/data/tables.svelte.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
-import { unsave } from '../../src/lib/ui/pin-actions.ts';
+import { downloadPin, unsave } from '../../src/lib/ui/pin-actions.ts';
 import type { ToastAction } from '../../src/lib/ui/toast.svelte.ts';
 import {
 	deleteCollection, downloadAll, putInto, putIntoNew, removeFromCollection, saveAsFile, shareAsFile, shareAsLink
@@ -262,6 +262,15 @@ test('a video that has no file is saved as a picture, and the message says so', 
 		text: 'Downloaded all 2. One video was downloaded as a picture.',
 		sub: 'In the folders Movies/Pinfold and Pictures/Pinfold'
 	});
+});
+
+test('a video that broke off is not swapped for a picture, and can be tried again', async () => {
+	const url = 'https://v1.pinimg.com/a.mp4';
+	const pin = samplePin(1, { video: { url, type: 'mp4', durationMs: 1000, w: 1, h: 1 } });
+	fakes.device.failWith = 'SERVER_ERROR';
+	expect(await downloadPin(pin)).toBe(false);
+	expect(fakes.device.calls.map((c) => (c.args as { type: string }).type)).toEqual(['video']);
+	expect(last()).toMatchObject({ text: "Not downloaded. Pinterest isn't answering right now.", action: { label: 'Try again' } });
 });
 
 test('a shared file can be read back with every pin in order', async () => {

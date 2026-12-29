@@ -307,7 +307,7 @@ final class RouterCore {
             List<HttpUrl> pictures = testResults(route, r);
             // Everybody has pictures of flowers. Without any the instance gets nothing from Pinterest.
             if (pictures.isEmpty()) {
-                throw new RouteException(r.status == 429 ? "TOO_MANY" : r.status >= 500 ? "SERVER_ERROR" : "BAD_CONTENT");
+                throw new RouteException(refusal(r.status));
             }
             if (byPath != null) {
                 images = byPath ? "path" : "query";
@@ -327,6 +327,11 @@ final class RouterCore {
 
     /** Asks a second time after an answer that a good instance gives now and then, just as a search does. */
     private static Reply testSearch(Transport t, Flight flight, RouteConfig route) throws RouteException {
+    /** Of these only BAD_CONTENT stays the same when it is tried again. */
+    private static String refusal(int status) {
+        return status == 429 ? "TOO_MANY" : status >= 500 ? "SERVER_ERROR" : "BAD_CONTENT";
+    }
+
         HttpUrl url = HttpUrl.get(route.base + "/search.php?q=flowers");
         Reply r = exchange(t, flight, Kind.INSTANCE_SEARCH, url, null);
         if (r.status == 404 || r.status == 429 || !testResults(route, r).isEmpty()) return r;
@@ -598,7 +603,7 @@ final class RouterCore {
         File file = null;
         boolean done = false;
         try (Response r = t.send(kind, url, flight)) {
-            if (r.code() != 200) throw new RouteException("BAD_CONTENT");
+            if (r.code() != 200) throw new RouteException(refusal(r.code()));
             long max = Math.min(maxBytes, kind == Kind.IMAGE ? MAX_IMAGE : MAX_VIDEO);
             try (BufferedSource in = limited(r.body().source(), r.body().contentLength(), max)) {
                 byte[] head = head(in);

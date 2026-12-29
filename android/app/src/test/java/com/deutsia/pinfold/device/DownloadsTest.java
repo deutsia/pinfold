@@ -153,6 +153,21 @@ public class DownloadsTest {
     }
 
     @Test
+    public void aFileThatBrokeOffIsNotReportedAsMissing() {
+        // Most videos have one right address and some guesses that do not exist.
+        for (String code : List.of("TIMEOUT", "IO", "SERVER_ERROR", "TOO_MANY")) {
+            answers.put("broke off", new RouteException(code));
+            answers.put("guess", new RouteException("BAD_CONTENT"));
+            asked.clear();
+            assertEquals(code, failure(true, "guess", "broke off", "guess"));
+            assertEquals("all were tried", 3, asked.size());
+        }
+        assertEquals("BAD_CONTENT", failure(true, "guess", "guess"));
+        answers.put("offline", new RouteException("OFFLINE"));
+        assertEquals("OFFLINE", failure(true, "broke off", "offline", "guess"));
+    }
+
+    @Test
     public void importedTextIsLimitedAndDecodedStrictly() throws Exception {
         byte[] text = "\uFEFF{\"name\":\"Käse\"}".getBytes(StandardCharsets.UTF_8);
         assertEquals("{\"name\":\"Käse\"}", Documents.read(new ByteArrayInputStream(text), text.length));

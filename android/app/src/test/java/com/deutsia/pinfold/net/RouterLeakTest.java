@@ -608,7 +608,7 @@ public class RouterLeakTest {
                 assertEquals(0, TestNet.readAll(r.body).length);
             }
             net.web.enqueue(html(status));
-            rejects("BAD_CONTENT", () -> core.fetchToFile(TestNet.JPG, 1000));
+            rejects(status == 429 ? "TOO_MANY" : status == 500 ? "SERVER_ERROR" : "BAD_CONTENT", () -> core.fetchToFile(TestNet.JPG, 1000));
         }
         // None of these was kept in the cache.
         net.web.enqueue(TestNet.picture());
