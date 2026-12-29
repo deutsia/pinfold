@@ -16,6 +16,10 @@ const here = () => location.pathname + location.search;
 let trail = $state.raw<Trail | null>(null);
 let switching = false;
 let queue: Promise<unknown> = Promise.resolve();
+/** Moves that have not ended. */
+let moves = 0;
+/** The other place a tap in the bar leads to, for as long as that is the last move that was asked for. */
+let heading: Place | null = null;
 
 /**
  * Names the history entry that is being shown, for loadScreen, saveScreen and PinGrid's screenKey. Read it once while
@@ -94,7 +98,14 @@ async function show(step: Step, replaceState: boolean) {
 
 /** One move after another, so that a fast second tap starts from where the first one ended. */
 function inTurn(job: () => Promise<void>): Promise<void> {
-	const run = queue.then(changed).then(job);
+	moves++;
+	heading = null;
+	const run = queue
+		.then(changed)
+		.then(job)
+		.finally(() => {
+			if (--moves === 0) heading = null;
+		});
 	queue = run.catch(() => {});
 	return run;
 }
@@ -146,28 +157,42 @@ export async function goBack(): Promise<void> {
 }
 
 /** A tap in the bar. The active place goes to its list, then to its first screen, then to the top; Search also takes the cursor. */
-export async function goToPlace(wanted: Place): Promise<void> {
-	if (!trail || trail.active !== wanted) {
-		return move((t) => {
-			switching = true;
-			return { step: t.last(wanted), replace: false };
-		}).finally(() => (switching = false));
-	}
-	const toTop = () => scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
-	// Far down in results the field is wanted first, not an empty search.
-	if (page.url.pathname === '/search/results' && scrollY > 0) return toTop();
-	if (trail.depth > 1) {
-		const t = trail;
-		return inTurn(async () => {
-			t.keep(scrollY, page.state);
-			const step = t.list;
-			t.leave(t.above(step));
-			await show(step, true);
-			t.leave([]);
-		});
-	}
-	toTop();
-	if (wanted === 'search') document.querySelector<HTMLInputElement>('main input')?.focus({ preventScroll: true });
+export function goToPlace(wanted: Place): Promise<void> {
+	// Without waiting, because the keyboard only opens for the tap itself.
+	if (moves === 0 && trail?.active === wanted && staysHere(trail)) return Promise.resolve(toTop(wanted));
+	// The same place twice, before it is there.
+	if (heading === wanted) return queue.then(() => {});
+	const other = moves > 0 || trail?.active !== wanted;
+	const run = inTurn(async () => {
+		if (!trail) return;
+		if (trail.active === wanted) return staysHere(trail) ? toTop(wanted) : toList(trail);
+		switching = true;
+		try {
+			await show(trail.last(wanted), false);
+		} finally {
+			switching = false;
+		}
+	});
+	if (other) heading = wanted;
+	return run;
+}
+
+/** Far down in results the field is wanted first, not an empty search. */
+const inResults = () => page.url.pathname === '/search/results' && scrollY > 0;
+const staysHere = (t: Trail) => inResults() || t.depth === 1;
+
+function toTop(active: Place) {
+	const field = active === 'search' && !inResults() ? document.querySelector<HTMLInputElement>('main input') : null;
+	scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+	field?.focus({ preventScroll: true });
+}
+
+async function toList(t: Trail) {
+	t.keep(scrollY, page.state);
+	const step = t.list;
+	t.leave(t.above(step));
+	await show(step, true);
+	t.leave([]);
 }
 
 /** After the first run: Home, with nothing behind it. */

@@ -169,6 +169,45 @@ test('two quick taps on Back go back two screens', async () => {
 	await close();
 });
 
+test('two quick taps in the bar end on the second place', async () => {
+	/** Taps these one after another, in the same moment. */
+	const taps = (page: Page, ...names: string[]) =>
+		page.evaluate((names) => {
+			const all = [...document.querySelectorAll<HTMLElement>('nav button')];
+			for (const name of names) all.find((b) => b.textContent!.trim() === name)!.click();
+		}, names);
+	const ends = async (page: Page, path: string, name: string) => {
+		await page.waitForTimeout(700);
+		expect([await at(page), await active(page)]).toEqual([path, name]);
+	};
+	const { page, problems, close } = await open('/', USED);
+	await heading(page, HOME);
+	await taps(page, 'Library', 'Home');
+	await ends(page, '/', 'Home');
+	await taps(page, 'Search', 'Home', 'Library');
+	await ends(page, '/library', 'Library');
+	await tab(page, 'Home');
+	await arrive(page, '/');
+	await follow(page, '/person/anna');
+	await taps(page, 'Library', 'Home');
+	await ends(page, '/person/anna', 'Home');
+	// The same one twice is one tap
+	await tab(page, 'Library');
+	await arrive(page, '/library');
+	await taps(page, 'Home', 'Home');
+	await ends(page, '/person/anna', 'Home');
+	// The place that is open: to its first screen, then to the search field
+	await tab(page, 'Search');
+	await arrive(page, '/search');
+	await follow(page, '/board/anna/one');
+	await tab(page, 'Search');
+	await arrive(page, '/search');
+	await tab(page, 'Search');
+	await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe('INPUT');
+	expect(problems).toEqual([]);
+	await close();
+});
+
 test('a screen comes back at the place it was left, with and without its own history slot', async () => {
 	const { page, close } = await open('/', USED);
 	await heading(page, HOME);
