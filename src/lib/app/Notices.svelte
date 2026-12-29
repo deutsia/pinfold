@@ -3,7 +3,8 @@
 	import { page } from '$app/state';
 	import { forgetDamaged, readDamaged } from '../data/migrate.ts';
 	import { whyAsk } from '../instance.ts';
-	import { Device, Router, type BlockReason } from '../native/index.ts';
+	import { exportFile } from '../native/files.ts';
+	import { Router, type BlockReason } from '../native/index.ts';
 	import { Button, Confirm, nativeText, Sheet, toast } from '../ui/index.ts';
 	import { app } from './app.svelte.ts';
 	import { openScreen } from './moves.svelte.ts';
@@ -67,8 +68,7 @@
 		try {
 			const parts = await readDamaged();
 			const text = JSON.stringify(Object.fromEntries(parts.map((p) => [p.key, p.text])), null, '\t');
-			const { saved } = await Device.exportFile({ name: 'pinfold-old-data.json', mime: 'application/json', text });
-			if (saved) {
+			if (await exportFile('pinfold-old-data.json', 'application/json', [text])) {
 				damagedSeen = true;
 				await forgetDamaged();
 				toast(t('update.savedFile'));

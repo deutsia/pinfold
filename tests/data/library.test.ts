@@ -181,7 +181,7 @@ test('a board fills its collection in the order of the board, below what is save
 	expect(group(id, next)).toEqual(group(id));
 	expect(group(id, next).board).toMatchObject({ id: '9', total: 4, read: 4, done: true });
 	// No file says where it came from.
-	expect(app.backup.exportAll()).not.toContain('"board":{"id":"9"');
+	expect(app.backup.exportAll().join('')).not.toContain('"board":{"id":"9"');
 
 	const board = group(id).board!;
 	await app.library.deleteCollection(id);

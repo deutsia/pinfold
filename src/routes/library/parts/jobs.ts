@@ -7,6 +7,7 @@ import { MAX_PACKED, pack, shareAddress, shareLink } from '$lib/data/share-link.
 import { send } from '$lib/api/request.ts';
 import { ApiError } from '$lib/api/types.ts';
 import type { Collection, SaveResult } from '$lib/data/model.ts';
+import { exportFile, shareFile } from '$lib/native/files.ts';
 import { codeOf, Device, Router, type NativeCode } from '$lib/native/index.ts';
 import {
 	downloadedOne, nativeReason, nativeText, notSaved, offerUndo, sayDownloaded, toast, toPhone, untried, working, type Downloaded
@@ -204,7 +205,7 @@ export async function shareAsLink(c: Collection): Promise<void> {
 
 export async function shareAsFile(c: Collection): Promise<void> {
 	try {
-		await Device.shareFile({ name: fileName(c.name), mime: FILE_MIME, text: exportCollection(c.id) });
+		await shareFile(fileName(c.name), FILE_MIME, [exportCollection(c.id)]);
 	} catch (e) {
 		if (codeOf(e) !== 'CANCELLED') toast(fileProblem(e, c));
 	}
@@ -212,8 +213,7 @@ export async function shareAsFile(c: Collection): Promise<void> {
 
 export async function saveAsFile(c: Collection): Promise<void> {
 	try {
-		const { saved } = await Device.exportFile({ name: fileName(c.name), mime: FILE_MIME, text: exportCollection(c.id) });
-		if (saved) toast(t('job.fileSaved'));
+		if (await exportFile(fileName(c.name), FILE_MIME, [exportCollection(c.id)])) toast(t('job.fileSaved'));
 	} catch (e) {
 		if (codeOf(e) !== 'CANCELLED') toast(fileProblem(e, c));
 	}

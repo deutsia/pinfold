@@ -4,7 +4,8 @@ import { ApiError } from '$lib/api/types.ts';
 import { BackupError, LIMITS, readBackup, type BackupPreview } from '$lib/data/backup.ts';
 import { shareAddress, unpack } from '$lib/data/share-link.ts';
 import { readLegacyShare, type LegacyShare } from '$lib/data/legacy.ts';
-import { codeOf, Device } from '$lib/native/index.ts';
+import { importFile } from '$lib/native/files.ts';
+import { codeOf } from '$lib/native/index.ts';
 import { nativeText } from '$lib/ui/index.ts';
 
 export type Found = { kind: 'file'; preview: BackupPreview } | { kind: 'share'; share: LegacyShare };
@@ -39,7 +40,7 @@ export function readFile(text: string): Found {
 export async function pickFile(): Promise<Found | null> {
 	let text: string | null;
 	try {
-		({ text } = await Device.importFile({ maxBytes: LIMITS.backup.bytes }));
+		text = await importFile(LIMITS.backup.bytes);
 	} catch (e) {
 		const code = codeOf(e);
 		if (code === 'CANCELLED') return null;

@@ -167,13 +167,43 @@ public class DownloadsTest {
         assertEquals("OFFLINE", failure(true, "broke off", "offline", "guess"));
     }
 
+    private static String read(byte[] file, long max) throws IOException {
+        StringBuilder all = new StringBuilder();
+        try (Parts.Source source = new Parts.Source(new ByteArrayInputStream(file), max)) {
+            for (String part; !(part = source.next()).isEmpty(); ) {
+                assertTrue(part.length() <= Parts.LENGTH + 1);
+                assertFalse(Character.isHighSurrogate(part.charAt(part.length() - 1)));
+                all.append(part);
+            }
+        }
+        return all.toString();
+    }
+
+    @Test
+    public void aLargeTextIsWrittenAndReadInParts() throws Exception {
+        String text = "ä".repeat(Parts.LENGTH - 1) + "\uD83C\uDF37" + "b".repeat(Parts.LENGTH);
+        File cache = tmp.newFolder();
+        String name = Parts.add(cache, null, "[");
+        assertEquals(name, Parts.add(cache, name, text));
+        byte[] file = Files.readAllBytes(Parts.get(cache, name).toPath());
+        assertEquals("[" + text, new String(file, StandardCharsets.UTF_8));
+        assertEquals("[" + text, read(file, file.length));
+        Parts.discard(cache, name);
+        assertArrayEquals(new String[0], new File(cache, Parts.DIR).list());
+        for (String wrong : List.of(name, "../" + name, "")) {
+            assertEquals("BAD_CONTENT", assertThrows(DeviceException.class, () -> Parts.add(cache, wrong, "x")).code);
+        }
+    }
+
     @Test
     public void importedTextIsLimitedAndDecodedStrictly() throws Exception {
         byte[] text = "\uFEFF{\"name\":\"Käse\"}".getBytes(StandardCharsets.UTF_8);
-        assertEquals("{\"name\":\"Käse\"}", Documents.read(new ByteArrayInputStream(text), text.length));
+        assertEquals("{\"name\":\"Käse\"}", read(text, text.length));
         assertEquals("TOO_LARGE", assertThrows(DeviceException.class,
-            () -> Documents.read(new ByteArrayInputStream(text), text.length - 1)).code);
+            () -> read(text, text.length - 1)).code);
         assertEquals("BAD_CONTENT", assertThrows(DeviceException.class,
-            () -> Documents.read(new ByteArrayInputStream(new byte[] {(byte) 0xC3, 'x'}), 10)).code);
+            () -> read(new byte[] {(byte) 0xC3, 'x'}, 10)).code);
+        assertEquals("cut off", "BAD_CONTENT", assertThrows(DeviceException.class,
+            () -> read(new byte[] {'x', (byte) 0xC3}, 10)).code);
     }
 }

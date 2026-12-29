@@ -31,6 +31,7 @@ function createFakeStore() {
 	};
 	control.reset();
 
+	const held: Op[][] = [];
 	const plugin: StorePlugin = {
 		async read({ ns, after, limit = 500 }) {
 			if (control.failReads) throw nativeError(control.failReads);
@@ -39,7 +40,12 @@ function createFakeStore() {
 			const keys = [...table.keys()].filter((k) => after === undefined || k > after).sort();
 			return { rows: keys.slice(0, limit).map((k) => ({ k, v: table.get(k)! })) };
 		},
-		async write({ ops }) {
+		async write({ ops, part = 0, parts = 1 }) {
+			if (part === 0) held.length = 0;
+			held.push(ops);
+			if (held.length !== part + 1) throw nativeError('STORAGE_ERROR');
+			if (part + 1 < parts) return;
+			ops = held.splice(0).flat();
 			if (control.writeWaits) await control.writeWaits;
 			if (control.failWrites) throw nativeError(control.failWrites);
 			if (ops.some((o) => !tables.has(o.ns))) throw nativeError('STORAGE_ERROR');

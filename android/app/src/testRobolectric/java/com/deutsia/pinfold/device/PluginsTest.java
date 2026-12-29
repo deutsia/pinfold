@@ -135,6 +135,51 @@ public class PluginsTest {
     }
 
     @Test
+    public void aLargeChangeIsWrittenWithItsLastPart() throws Exception {
+        String op = "{'ops':[{'ns':'pin','k':'%s','v':'{}'}],'part':%d,'parts':3}";
+        assertNull(ask("Store", "write", String.format(op, "1", 0)).code);
+        assertNull(ask("Store", "write", String.format(op, "2", 1)).code);
+        assertNull("others can write meanwhile", ask("Store", "write", "{'ops':[{'ns':'hidden','k':'1','v':'{}'}]}").code);
+        assertEquals(0, ask("Store", "read", "{'ns':'pin'}").data.getJSONArray("rows").length());
+        assertNull(ask("Store", "write", String.format(op, "3", 2)).code);
+        assertEquals(3, ask("Store", "read", "{'ns':'pin'}").data.getJSONArray("rows").length());
+
+        // The page ended in the middle of one. Nothing of it gets into the next.
+        ask("Store", "write", String.format(op, "4", 0));
+        ask("Store", "write", String.format(op, "5", 0));
+        assertEquals("STORAGE_ERROR", ask("Store", "write", String.format(op, "6", 2)).code);
+        ask("Store", "write", String.format(op, "5", 0));
+        ask("Store", "write", String.format(op, "6", 1));
+        ask("Store", "write", String.format(op, "7", 2));
+        assertEquals("[1, 2, 3, 5, 6, 7]", keys().toString());
+    }
+
+    private List<String> keys() throws Exception {
+        List<String> keys = new ArrayList<>();
+        org.json.JSONArray rows = ask("Store", "read", "{'ns':'pin'}").data.getJSONArray("rows");
+        for (int i = 0; i < rows.length(); i++) keys.add(rows.getJSONObject(i).getString("k"));
+        return keys;
+    }
+
+    /** Hands over a text as the page does and returns the name for it. */
+    private String text(String... parts) throws Exception {
+        String file = null;
+        for (String part : parts) {
+            file = ask("Device", "addPart", "{'text':'" + part + "'" + (file == null ? "" : ",'file':'" + file + "'") + "}").data.getString("file");
+        }
+        return file;
+    }
+
+    private Answer export(String name, String... parts) throws Exception {
+        return send("Device", "exportFile", "{'name':'" + name + "','mime':'application/json','file':'" + text(parts) + "'}");
+    }
+
+    private int parts() {
+        String[] left = new File(activity.getCacheDir(), Parts.DIR).list();
+        return left == null ? 0 : left.length;
+    }
+
+    @Test
     public void theShareMenuWaitsUntilTheAppIsOnTheScreen() throws Exception {
         controller.pause().stop();
         Answer older = send("Device", "shareText", "{'text':'older'}");
@@ -179,13 +224,16 @@ public class PluginsTest {
     public void cancellingAFileDialogIsNoError() throws Exception {
         Answer imported = send("Device", "importFile", "{'maxBytes':100}");
         answerDialog(Activity.RESULT_CANCELED, null);
-        assertTrue(wait(imported).data.has("text"));
-        assertTrue(imported.data.isNull("text"));
+        assertTrue(wait(imported).data.has("file"));
+        assertTrue(imported.data.isNull("file"));
 
-        Answer exported = send("Device", "exportFile", "{'name':'a.json','mime':'application/json','text':'{}'}");
+        Answer exported = export("a.json", "{}");
         assertEquals("CANCELLED", ask("Device", "importFile", "{'maxBytes':100}").code);
+        Answer second = export("b.json", "{}");
         answerDialog(Activity.RESULT_CANCELED, null);
+        assertEquals("CANCELLED", wait(second).code);
         assertFalse(wait(exported).data.getBoolean("saved"));
+        assertEquals("nothing stays behind", 0, parts());
     }
 
     @Test
@@ -197,7 +245,7 @@ public class PluginsTest {
         row.put("is_pending", 1);
         Uri uri = activity.getContentResolver().insert(Uri.parse("content://media/x"), row);
 
-        Answer exported = send("Device", "exportFile", "{'name':'My pins.json','mime':'application/json','text':'[1,2]'}");
+        Answer exported = export("My pins.json", "[1,", "2]");
         Intent dialog = answerDialog(Activity.RESULT_OK, uri);
         assertEquals("My pins.json", dialog.getStringExtra(Intent.EXTRA_TITLE));
         assertTrue(wait(exported).data.getBoolean("saved"));
@@ -205,16 +253,20 @@ public class PluginsTest {
 
         Answer imported = send("Device", "importFile", "{'maxBytes':5}");
         answerDialog(Activity.RESULT_OK, uri);
-        assertEquals("[1,2]", wait(imported).data.getString("text"));
+        String part = "{'file':'" + wait(imported).data.getString("file") + "'}";
+        assertEquals("[1,2]", ask("Device", "readPart", part).data.getString("text"));
+        assertEquals("the end", "", ask("Device", "readPart", part).data.getString("text"));
+        assertEquals("GONE", ask("Device", "readPart", part).code);
 
         Answer tooLarge = send("Device", "importFile", "{'maxBytes':4}");
         answerDialog(Activity.RESULT_OK, uri);
-        assertEquals("TOO_LARGE", wait(tooLarge).code);
+        assertEquals("TOO_LARGE", ask("Device", "readPart", "{'file':'" + wait(tooLarge).data.getString("file") + "'}").code);
 
         GalleryTest.Media.target = new File("/dev/full");
-        Answer full = send("Device", "exportFile", "{'name':'a','mime':'application/json','text':'[1,2]'}");
+        Answer full = export("a", "[1,2]");
         answerDialog(Activity.RESULT_OK, uri);
         assertEquals("STORAGE_FULL", wait(full).code);
+        assertEquals("nothing stays behind", 0, parts());
     }
 
     /** Tells what was deleted, and can refuse to open a file for writing. */
@@ -273,10 +325,9 @@ public class PluginsTest {
         PickedFile.deleted = 0;
         Robolectric.buildContentProvider(PickedFile.class).create("documents");
         Uri uri = Uri.parse("content://documents/document/1");
-        String export = "{'name':'a','mime':'application/json','text':'[1,2]'}";
 
         Files.writeString(PickedFile.target.toPath(), "old");
-        Answer failed = send("Device", "exportFile", export);
+        Answer failed = export("a", "[1,2]");
         answerDialog(Activity.RESULT_OK, uri);
         assertEquals("IO", wait(failed).code);
         assertEquals("could not be opened", 0, PickedFile.deleted);
@@ -290,7 +341,7 @@ public class PluginsTest {
         Files.writeString(PickedFile.target.toPath(), "");
         endedBehindTheDialog(uri);
         assertEquals("an empty file is not left behind", 1, PickedFile.deleted);
-        Answer newFile = send("Device", "exportFile", export);
+        Answer newFile = export("a", "[1,2]");
         answerDialog(Activity.RESULT_OK, uri);
         assertEquals("IO", wait(newFile).code);
         assertEquals(2, PickedFile.deleted);
@@ -346,7 +397,8 @@ public class PluginsTest {
 
     @Test
     public void sharingOffersACopyInOurOwnCache() throws Exception {
-        assertNull(ask("Device", "shareFile", "{'name':'../Trip.pinfold.json','mime':'application/json','text':'{}'}").code);
+        assertNull(ask("Device", "shareFile", "{'name':'../Trip.pinfold.json','mime':'application/json','file':'" + text("{", "}") + "'}").code);
+        assertEquals(0, parts());
         Intent chooser = shadowOf(activity).getNextStartedActivity();
         assertEquals(Intent.ACTION_CHOOSER, chooser.getAction());
         Intent sent = chooser.getParcelableExtra(Intent.EXTRA_INTENT);

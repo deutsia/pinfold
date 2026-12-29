@@ -30,16 +30,37 @@ export async function readAll(ns: Ns): Promise<Row[]> {
 	}
 }
 
+/** Android's memory does not hold a whole library in one message. */
+const PART = 1_000_000;
+
+function write(ops: Op[]): Promise<void> {
+	const all: Op[][] = [[]];
+	let size = 0;
+	for (const op of ops) {
+		if (size > PART) {
+			all.push([]);
+			size = 0;
+		}
+		all[all.length - 1].push(op);
+		size += op.k.length + (op.v?.length ?? 0);
+	}
+	return all.length === 1 ? Store.write({ ops }) : writeParts(all);
+}
+
+async function writeParts(all: Op[][]): Promise<void> {
+	for (const [part, ops] of all.entries()) await Store.write({ ops, part, parts: all.length });
+}
+
 export async function commit(changes: Change[]): Promise<void> {
 	const ops = changes.flatMap((c) => c.ops);
 	if (ops.length > 0) {
 		try {
-			await Store.write({ ops });
+			await write(ops);
 		} catch (e) {
 			if (codeOf(e) !== 'STORAGE_FULL') throw e;
 			// The feed copy can be loaded again; what the user saves cannot.
 			await Store.clear({ ns: ['feed'] }).catch(() => Promise.reject(e));
-			await Store.write({ ops });
+			await write(ops);
 		}
 	}
 	for (const c of changes) c.apply();

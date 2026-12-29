@@ -36,8 +36,9 @@ import com.deutsia.pinfold.R;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -63,10 +64,10 @@ public class DevicePlugin extends Plugin {
         return Executors.newFixedThreadPool(count, r -> new Thread(r, "device"));
     }
 
-    private interface Work {
     /** `file` is a copy for the other app, or null. */
     private record Menu(PluginCall call, Intent send, Uri file) {}
 
+    private interface Work {
         JSObject run() throws Exception;
     }
 
@@ -78,10 +79,12 @@ public class DevicePlugin extends Plugin {
     private Ground ground;
     /** Main thread only. What the page knows about the language. */
     private String told;
-
+    /** The file that is being read for the page. */
+    private Parts.Source reading;
     /** Main thread only. A share menu that opens once the app is on the screen again. */
     private Menu menu;
     private boolean onScreen;
+
     @Override
     public void load() {
         Context app = getContext().getApplicationContext();
@@ -138,7 +141,7 @@ public class DevicePlugin extends Plugin {
         bridge.execute(() -> notifyListeners("incoming", event, true));
     }
 
-    /** The default keeps the options of an open file dialog, and a whole backup in there crashes the app. */
+    /** The default keeps the options of an open file dialog, but the text that belongs to them does not outlive the app. */
     @Override
     protected Bundle saveInstanceState() {
         return null;
@@ -218,8 +221,8 @@ public class DevicePlugin extends Plugin {
             Uri uri = fetchImage(call, TempFiles.CLIPBOARD);
             ClipData clip = ClipData.newUri(getContext().getContentResolver(), "", uri);
             onMain(call, () -> {
-                getContext().getSystemService(ClipboardManager.class).setPrimaryClip(clip);
                 TempFiles.deleteLater(getContext(), TempFiles.CLIPBOARD, uri);
+                getContext().getSystemService(ClipboardManager.class).setPrimaryClip(clip);
                 call.resolve();
             });
             return null;
@@ -236,12 +239,31 @@ public class DevicePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void addPart(PluginCall call) {
+        work(FILES, call, () -> new JSObject()
+            .put("file", Parts.add(getContext().getCacheDir(), call.getString("file"), required(call, "text"))));
+    }
+
+    /** What addPart() has collected for this call. */
+    private File text(PluginCall call) throws DeviceException {
+        return Parts.get(getContext().getCacheDir(), call.getString("file"));
+    }
+
+    private void discardText(PluginCall call) {
+        Parts.discard(getContext().getCacheDir(), call.getString("file"));
+    }
+
+    @PluginMethod
     public void shareFile(PluginCall call) {
         work(FILES, call, () -> {
-            byte[] text = required(call, "text").getBytes(StandardCharsets.UTF_8);
-            Uri uri = TempFiles.create(
-                getContext(), TempFiles.SHARE, Names.clean(call.getString("name")), out -> out.write(text));
-            shareStream(call, uri, required(call, "mime"), null);
+            try {
+                File text = text(call);
+                Uri uri = TempFiles.create(getContext(), TempFiles.SHARE, Names.clean(call.getString("name")),
+                    out -> Files.copy(text.toPath(), out));
+                shareStream(call, uri, required(call, "mime"), null);
+            } finally {
+                discardText(call);
+            }
             return null;
         });
     }
@@ -313,6 +335,10 @@ public class DevicePlugin extends Plugin {
         });
     }
 
+    private void expire(Menu m) {
+        if (m.file != null) TempFiles.deleteLater(getContext(), TempFiles.SHARE, m.file);
+    }
+
     @PluginMethod
     public void exportFile(PluginCall call) {
         pick(call, "exportPicked", () -> {
@@ -333,20 +359,21 @@ public class DevicePlugin extends Plugin {
             // backup that was picked to be replaced stays.
             Context app = getContext().getApplicationContext();
             if (uri == null) return;
-    private void expire(Menu m) {
-        if (m.file != null) TempFiles.deleteLater(getContext(), TempFiles.SHARE, m.file);
-    }
-
             FILES.execute(() -> Documents.discardEmpty(app.getContentResolver(), uri));
             cutShort("export");
             return;
         }
         if (uri == null) {
+            discardText(call);
             call.resolve(new JSObject().put("saved", false));
             return;
         }
         work(FILES, call, () -> {
-            Documents.write(getContext().getContentResolver(), uri, required(call, "text"));
+            try {
+                Documents.write(getContext().getContentResolver(), uri, text(call));
+            } finally {
+                discardText(call);
+            }
             return new JSObject().put("saved", true);
         });
     }
@@ -368,12 +395,35 @@ public class DevicePlugin extends Plugin {
         }
         if (uri == null) {
             // A plain null would drop the key.
-            call.resolve(new JSObject().put("text", JSONObject.NULL));
+            call.resolve(new JSObject().put("file", JSONObject.NULL));
             return;
         }
         work(FILES, call, () -> {
             long max = call.getData().opt("maxBytes") instanceof Number n ? n.longValue() : 0;
-            return new JSObject().put("text", Documents.read(getContext().getContentResolver(), uri, max));
+            return new JSObject().put("file", nowReading(Documents.read(getContext().getContentResolver(), uri, max)));
+        });
+    }
+
+    private synchronized String nowReading(Parts.Source next) throws IOException {
+        if (reading != null) reading.close();
+        reading = next;
+        return next == null ? null : next.name;
+    }
+
+    /** The file from importFile(), one part after another. An empty one is the end. */
+    @PluginMethod
+    public void readPart(PluginCall call) {
+        work(FILES, call, () -> {
+            synchronized (this) {
+                if (reading == null || !reading.name.equals(call.getString("file"))) throw new DeviceException("GONE");
+                String text = "";
+                try {
+                    text = reading.next();
+                } finally {
+                    if (text.isEmpty()) nowReading(null);
+                }
+                return new JSObject().put("text", text);
+            }
         });
     }
 
@@ -395,8 +445,10 @@ public class DevicePlugin extends Plugin {
                 startActivityForResult(call, intent, callback);
             } catch (ActivityNotFoundException e) {
                 pickerOpen = false;
+                discardText(call);
                 call.reject("NO_APP", "NO_APP");
             } catch (DeviceException e) {
+                discardText(call);
                 call.reject(e.code, e.code);
             }
         });

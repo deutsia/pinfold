@@ -1,7 +1,8 @@
 import { date, t } from '$lib/i18n/index.svelte.ts';
 import { BackupError, exportAll, FILE_MIME, fileName } from '$lib/data/backup.ts';
 import { settings } from '$lib/data/settings.svelte.ts';
-import { codeOf, Device } from '$lib/native/index.ts';
+import { exportFile, shareFile } from '$lib/native/files.ts';
+import { codeOf } from '$lib/native/index.ts';
 import { nativeText, toast } from '$lib/ui/index.ts';
 
 function problem(e: unknown): string {
@@ -35,17 +36,15 @@ export function lastBackup(): string {
 
 export const saveBackup = () =>
 	attempt(async () => {
-		const { saved } = await Device.exportFile({ name: fileName(), mime: FILE_MIME, text: exportAll() });
-		if (!saved) return;
+		if (!(await exportFile(fileName(), FILE_MIME, exportAll()))) return;
 		await settings.set({ lastBackup: Date.now() });
 		toast(t('backup.saved'));
 	});
 
-export const sendBackup = () => attempt(() => Device.shareFile({ name: fileName(), mime: FILE_MIME, text: exportAll() }));
+export const sendBackup = () => attempt(() => shareFile(fileName(), FILE_MIME, exportAll()));
 
 export const saveDamaged = (parts: { key: string; text: string }[]) =>
 	attempt(async () => {
 		const text = parts.map((p) => `${p.key}\n${p.text}\n`).join('\n');
-		const { saved } = await Device.exportFile({ name: 'pinfold-old-data.txt', mime: 'text/plain', text });
-		if (saved) toast(t('job.fileSaved'));
+		if (await exportFile('pinfold-old-data.txt', 'text/plain', [text])) toast(t('job.fileSaved'));
 	});

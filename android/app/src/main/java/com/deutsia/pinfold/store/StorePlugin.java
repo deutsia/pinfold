@@ -23,6 +23,9 @@ public class StorePlugin extends Plugin {
     /** One thread and one store for the process, so calls keep their order even when the activity is recreated. */
     private static final ExecutorService THREAD = Executors.newSingleThreadExecutor(r -> new Thread(r, "store"));
     private static KvStore store;
+    /** On that thread only. The parts of a large change that are here, and how many. */
+    private List<KvStore.Op> held = new ArrayList<>();
+    private int heldParts;
 
     private interface Work {
         JSObject run(KvStore store) throws KvStore.StoreException;
@@ -48,9 +51,31 @@ public class StorePlugin extends Plugin {
     @PluginMethod
     public void write(PluginCall call) {
         run(call, store -> {
-            store.write(parseOps(call.getData().opt("ops")));
+            JSONObject o = call.getData();
+            List<KvStore.Op> ops = parseOps(o.opt("ops"));
+            if (o.opt("part") instanceof Integer part && o.opt("parts") instanceof Integer parts) {
+                ops = whole(ops, part, parts);
+            }
+            if (ops != null) store.write(ops);
             return null;
         });
+    }
+
+    /** Null until the last part is here. */
+    private List<KvStore.Op> whole(List<KvStore.Op> ops, int part, int parts) throws KvStore.StoreException {
+        if (part == 0) dropHeld();
+        // Something else came between.
+        if (part != heldParts) throw new KvStore.StoreException(KvStore.ERROR);
+        held.addAll(ops);
+        if (++heldParts < parts) return null;
+        List<KvStore.Op> all = held;
+        dropHeld();
+        return all;
+    }
+
+    private void dropHeld() {
+        held = new ArrayList<>();
+        heldParts = 0;
     }
 
     @PluginMethod
@@ -102,6 +127,7 @@ public class StorePlugin extends Plugin {
                 call.reject(e.code, e.code);
                 return;
             } catch (RuntimeException | OutOfMemoryError e) {
+                dropHeld();
                 call.reject(KvStore.ERROR, KvStore.ERROR);
                 return;
             }

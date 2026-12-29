@@ -62,17 +62,35 @@ export interface BackupPreview {
 	};
 }
 
-const bytesOf = (text: string) => new Blob([text]).size;
+const bytesOf = (...texts: string[]) => new Blob(texts).size;
 
-function fileOf(kind: 'backup' | 'collection', pins: number, body: object): string {
+/** The file in pieces of about this many characters. A large backup in one would need twice the memory. */
+const PIECE = 1_000_000;
+
+function fileOf(kind: 'backup' | 'collection', pins: number, body: object): string[] {
 	if (pins > LIMITS[kind].pins) throw new BackupError('too-many');
-	const text = JSON.stringify({ app: 'pinfold', format: 2, kind, ...body });
-	if (bytesOf(text) > LIMITS[kind].bytes) throw new BackupError('too-large');
-	return text;
+	const pieces: string[] = [];
+	let piece = '';
+	const add = (text: string) => {
+		piece += text;
+		if (piece.length < PIECE) return;
+		pieces.push(piece);
+		piece = '';
+	};
+	Object.entries({ app: 'pinfold', format: 2, kind, ...body }).forEach(([key, value], i) => {
+		add(`${i > 0 ? ',' : '{'}${JSON.stringify(key)}:`);
+		if (!Array.isArray(value)) return add(JSON.stringify(value));
+		value.forEach((one, n) => add(`${n > 0 ? ',' : '['}${JSON.stringify(one)}`));
+		add(value.length > 0 ? ']' : '[]');
+	});
+	add('}');
+	if (piece) pieces.push(piece);
+	if (bytesOf(...pieces) > LIMITS[kind].bytes) throw new BackupError('too-large');
+	return pieces;
 }
 
-/** Throws BackupError when the data is not loaded or too big to be read back. */
-export function exportAll(): string {
+/** The pieces of the file. Throws BackupError when the data is not loaded or too big to be read back. */
+export function exportAll(): string[] {
 	if (!library.ready || !followTable.loaded || !hiddenTable.loaded || !settingsTable.loaded) throw new BackupError('not-ready');
 	const hidden = hiddenTable.entries.map((e) => e.value);
 	return fileOf('backup', library.pins.length, {
@@ -91,7 +109,7 @@ export function exportCollection(id: string): string {
 	const c = library.collections.find((x) => x.id === id);
 	if (!c) throw new BackupError(library.ready ? 'not-found' : 'not-ready');
 	const pins = c.pinIds.map((p) => library.get(p)).filter((p) => p !== null);
-	return fileOf('collection', pins.length, { name: c.name, pins });
+	return fileOf('collection', pins.length, { name: c.name, pins }).join('');
 }
 
 export function fileName(collection?: string): string {

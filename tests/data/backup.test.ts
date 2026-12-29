@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { boot, hex, pin, pinUrl, started, type App } from './helpers.ts';
 
 let app: App;
@@ -39,7 +39,7 @@ async function filled() {
 
 test('a full backup restores everything on another phone, and twice changes nothing', async () => {
 	await filled();
-	const text = app.backup.exportAll();
+	const text = app.backup.exportAll().join('');
 	expect(text).not.toContain('"1020"');
 	const other = await started();
 	const preview = other.backup.readBackup(text);
@@ -78,7 +78,7 @@ test('pictures without a known date have none on another phone either, and the o
 
 	const restored = async (from: App) => {
 		const other = await started();
-		expect(await other.backup.applyBackup(other.backup.readBackup(from.backup.exportAll()))).toEqual({ ok: true });
+		expect(await other.backup.applyBackup(other.backup.readBackup(from.backup.exportAll().join('')))).toEqual({ ok: true });
 		return other.restart();
 	};
 	const second = await restored(old);
@@ -102,7 +102,7 @@ test('pictures of a backup with ranks ahead of the clock keep their order, with 
 
 test('a backup adds to what is there; a failing store changes nothing', async () => {
 	await filled();
-	const text = app.backup.exportAll();
+	const text = app.backup.exportAll().join('');
 	const garden = app.library.collections[1];
 	const other = await started();
 	await other.library.save(pin(3, { title: 'Mine' }));
@@ -153,17 +153,23 @@ test('limits', async () => {
 	expect(problem(' '.repeat(50_000_001))).toBe('too-large');
 	const { id } = await app.library.createCollection('Big', many(3001));
 	expect(() => app.backup.exportCollection(id)).toThrow('too-many');
-	expect(app.backup.readBackup(app.backup.exportAll()).counts.pins).toBe(3001);
+	expect(app.backup.readBackup(app.backup.exportAll().join('')).counts.pins).toBe(3001);
 });
 
 test('a library of more than 20,000 pictures can be backed up and comes back', async () => {
 	const all = Array.from({ length: 20_001 }, (_, i) => pin(i));
 	await app.library.createCollection('All', all);
-	const text = app.backup.exportAll();
+	const pieces = app.backup.exportAll();
+	// Android's memory does not hold all of it in one message.
+	expect(Math.max(...pieces.map((p) => p.length))).toBeLessThan(1_100_000);
+	const text = pieces.join('');
 	const other = await started();
-	await other.backup.applyBackup(other.backup.readBackup(text));
+	const written = vi.spyOn(other.Store, 'write');
+	expect(await other.backup.applyBackup(other.backup.readBackup(text))).toEqual({ ok: true });
+	expect(Math.max(...written.mock.calls.map(([o]) => JSON.stringify(o.ops).length))).toBeLessThan(2_000_000);
 	expect(ids(other)).toEqual(ids(app));
 	expect(other.library.collections[0].pinIds).toHaveLength(20_001);
+	expect(ids(await other.restart())).toHaveLength(20_001);
 });
 
 test('other files are refused with the reason', () => {

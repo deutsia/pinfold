@@ -196,13 +196,17 @@ public class GalleryTest {
         assertTrue(Media.ROWS.isEmpty());
     }
 
+    private File text(String text) throws IOException {
+        return Files.writeString(tmp.newFile().toPath(), text).toFile();
+    }
+
     @Test
     public void anExportIsOnlyDoneWhenAllOfItIsWritten() throws Exception {
         Uri uri = context.getContentResolver().insert(Uri.parse("content://media/x"), pending());
-        Documents.write(context.getContentResolver(), uri, "Käse");
+        Documents.write(context.getContentResolver(), uri, text("Käse"));
         assertEquals("Käse", new String(Files.readAllBytes(Media.target.toPath()), StandardCharsets.UTF_8));
         Media.target = new File("/dev/full");
-        IOException e = assertThrows(IOException.class, () -> Documents.write(context.getContentResolver(), uri, "text"));
+        IOException e = assertThrows(IOException.class, () -> Documents.write(context.getContentResolver(), uri, text("text")));
         assertEquals("STORAGE_FULL", DeviceException.codeOf(e));
     }
 

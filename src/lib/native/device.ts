@@ -30,9 +30,13 @@ export interface DevicePlugin {
 	shareText(o: { text: string }): Promise<void>;
 	/** `text` goes along, for apps that take both. */
 	shareImage(o: { urls: string[]; text?: string }): Promise<void>;
-	shareFile(o: { name: string; mime: string; text: string }): Promise<void>;
-	exportFile(o: { name: string; mime: string; text: string }): Promise<{ saved: boolean }>;   // system file picker
-	importFile(o: { maxBytes: number }): Promise<{ text: string } | { text: null }>;            // null = user cancelled
+	/** For these five use files.ts. Without `file` it starts a new one, which shareFile or exportFile uses up. */
+	addPart(o: { file?: string; text: string }): Promise<{ file: string }>;
+	shareFile(o: { name: string; mime: string; file: string }): Promise<void>;
+	exportFile(o: { name: string; mime: string; file: string }): Promise<{ saved: boolean }>;   // system file picker
+	importFile(o: { maxBytes: number }): Promise<{ file: string | null }>;                      // null = user cancelled
+	/** One part after another, then an empty one. */
+	readPart(o: { file: string }): Promise<{ text: string }>;
 	openExternal(o: { url: string }): Promise<{ opened: boolean }>;                             // http/https only
 	/** Android's page for the links that open in the app. */
 	openLinkSettings(): Promise<void>;

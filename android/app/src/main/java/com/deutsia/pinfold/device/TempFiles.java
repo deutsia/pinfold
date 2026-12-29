@@ -34,10 +34,11 @@ final class TempFiles {
         cleaned = true;
         delete(new File(context.getCacheDir(), CLIPBOARD));
         delete(new File(context.getCacheDir(), SHARE));
+        delete(new File(context.getCacheDir(), Parts.DIR));
     }
 
-    static Uri create(Context context, String kind, String name, Content content) throws IOException {
     /** Call deleteLater() once it is handed over. */
+    static Uri create(Context context, String kind, String name, Content content) throws IOException {
         // The receiving app sees the file name, so the random part goes into a folder of its own.
         File dir = new File(new File(context.getCacheDir(), kind), UUID.randomUUID().toString());
         Files.createDirectories(dir.toPath());
@@ -55,7 +56,6 @@ final class TempFiles {
         }
     }
 
-    static void delete(File file) {
     /** With a file from create(). */
     static void deleteLater(Context context, String kind, Uri uri) {
         // The last two are its own folder and its name.
@@ -63,6 +63,7 @@ final class TempFiles {
         new Handler(Looper.getMainLooper()).postDelayed(() -> delete(dir), LIFETIME_MS);
     }
 
+    static void delete(File file) {
         File[] children = file.listFiles();
         if (children != null) for (File child : children) delete(child);
         file.delete();

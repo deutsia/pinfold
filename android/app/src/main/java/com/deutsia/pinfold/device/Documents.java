@@ -10,35 +10,34 @@ import android.system.OsConstants;
 import android.system.StructStat;
 import android.system.StructStatVfs;
 
-import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
-import java.nio.charset.StandardCharsets;
 
 /** Reads and writes the file the user picked. It may lie on the phone or with a cloud provider. */
 final class Documents {
     private Documents() {}
 
     /** Throws unless everything was written. A new file is deleted then, one that had something in it never is. */
-    static void write(ContentResolver resolver, Uri uri, String text) throws IOException {
+    static void write(ContentResolver resolver, Uri uri, File text) throws IOException {
         boolean isNew = isEmpty(resolver, uri);
         boolean done = false;
-        try {
-            byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+        try (FileInputStream in = new FileInputStream(text)) {
+            long bytes = text.length();
             // Opening it for writing empties it, so an older backup would be lost for nothing.
-            if (!isNew && !hasRoom(resolver, uri, bytes.length)) throw new DeviceException("STORAGE_FULL");
+            if (!isNew && !hasRoom(resolver, uri, bytes)) throw new DeviceException("STORAGE_FULL");
             try (ParcelFileDescriptor file = resolver.openFileDescriptor(uri, "wt")) {
                 if (file == null) throw new IOException("no file");
                 FileOutputStream out = new FileOutputStream(file.getFileDescriptor());
-                out.write(bytes);
+                byte[] buffer = new byte[64 * 1024];
+                for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
                 StructStat stat = Os.fstat(file.getFileDescriptor());
                 // Cloud providers hand out a pipe, which has no size and cannot be synced.
                 if (OsConstants.S_ISREG(stat.st_mode)) {
                     out.getFD().sync();
-                    if (stat.st_size != bytes.length) throw new IOException("size differs");
+                    if (stat.st_size != bytes) throw new IOException("size differs");
                 }
                 if (file.canDetectErrors()) file.checkError();
             }
@@ -83,27 +82,13 @@ final class Documents {
         }
     }
 
-    static String read(ContentResolver resolver, Uri uri, long maxBytes) throws IOException {
-        try (InputStream in = resolver.openInputStream(uri)) {
+    static Parts.Source read(ContentResolver resolver, Uri uri, long maxBytes) throws IOException {
+        try {
+            InputStream in = resolver.openInputStream(uri);
             if (in == null) throw new IOException("no file");
-            return read(in, maxBytes);
+            return new Parts.Source(in, maxBytes);
         } catch (RuntimeException e) {
             throw new IOException(e);
-        }
-    }
-
-    static String read(InputStream in, long maxBytes) throws IOException {
-        ByteArrayOutputStream all = new ByteArrayOutputStream();
-        byte[] buffer = new byte[64 * 1024];
-        for (int n; (n = in.read(buffer)) >= 0; ) {
-            if (all.size() + (long) n > maxBytes) throw new DeviceException("TOO_LARGE");
-            all.write(buffer, 0, n);
-        }
-        try {
-            String text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(all.toByteArray())).toString();
-            return text.startsWith("\uFEFF") ? text.substring(1) : text;
-        } catch (CharacterCodingException e) {
-            throw new DeviceException("BAD_CONTENT");
         }
     }
 }

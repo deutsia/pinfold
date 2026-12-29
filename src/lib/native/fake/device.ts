@@ -47,6 +47,17 @@ function createFakeDevice() {
 		if (control.failWith) throw nativeError(control.failWith);
 	}
 
+	const written = new Map<string, string>();
+	let files = 0;
+	let unread = '';
+	/** With the text itself, for the tests. */
+	function whole({ name, mime, file }: { name: string; mime: string; file: string }) {
+		const text = written.get(file);
+		if (!text) throw nativeError('BAD_CONTENT');
+		written.delete(file);
+		return { name, mime, text };
+	}
+
 	const plugin: DevicePlugin = {
 		async saveMedia(o) {
 			if (control.slowMs > 0) await pause(control.slowMs);
@@ -73,15 +84,25 @@ function createFakeDevice() {
 			if (control.slowMs > 0) await pause(control.slowMs);
 			called('shareImage', o);
 		},
-		shareFile: async (o) => called('shareFile', o),
+		async addPart({ file = String(++files), text }) {
+			written.set(file, (written.get(file) ?? '') + text);
+			return { file };
+		},
+		shareFile: async (o) => called('shareFile', whole(o)),
 		async exportFile(o) {
-			called('exportFile', o);
+			called('exportFile', whole(o));
 			return { saved: control.exportSaved };
 		},
 		async importFile(o) {
 			called('importFile', o);
 			if (control.importText !== null && control.importText.length > o.maxBytes) throw nativeError('TOO_LARGE');
-			return { text: control.importText };
+			unread = control.importText ?? '';
+			return { file: control.importText === null ? null : 'picked' };
+		},
+		async readPart() {
+			const text = unread.slice(0, 1_000_000);
+			unread = unread.slice(text.length);
+			return { text };
 		},
 		async openExternal(o) {
 			called('openExternal', o);
