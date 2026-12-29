@@ -731,6 +731,7 @@
 	"privacy.recents": "Masquer dans les applis récentes",
 	"privacy.recentsBlocks": "Bloque aussi les captures d’écran",
 	"privacy.recentsLocked": "Toujours, quand le verrouillage de l’appli est activé",
+	"privacy.recentsLockedBlocks": "Toujours, quand le verrouillage de l’appli est activé. Bloque aussi les captures d’écran.",
 	"privacy.recentsBlocked": "Toujours, quand les captures d’écran sont bloquées",
 	"privacy.recentsText": "Aucun aperçu ne s’y affiche",
 	"privacy.screenshots": "Bloquer les captures d’écran",

@@ -731,6 +731,7 @@
 	"privacy.recents": { "description": "Android's overview of the apps used last.", "other": "Hide in recent apps" },
 	"privacy.recentsBlocks": "Also blocks screenshots",
 	"privacy.recentsLocked": "Always, while app lock is on",
+	"privacy.recentsLockedBlocks": "Always, while app lock is on. Also blocks screenshots.",
 	"privacy.recentsBlocked": "Always, while screenshots are blocked",
 	"privacy.recentsText": "Shows no preview there",
 	"privacy.screenshots": "Block screenshots",

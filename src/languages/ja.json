@@ -731,6 +731,7 @@
 	"privacy.recents": "「最近使ったアプリ」で隠す",
 	"privacy.recentsBlocks": "スクリーンショットもブロックします",
 	"privacy.recentsLocked": "アプリロックがオンの間は常に隠します",
+	"privacy.recentsLockedBlocks": "アプリロックがオンの間は常に隠します。スクリーンショットもブロックします。",
 	"privacy.recentsBlocked": "スクリーンショットのブロック中は常に隠します",
 	"privacy.recentsText": "プレビューを表示しません",
 	"privacy.screenshots": "スクリーンショットをブロック",

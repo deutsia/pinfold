@@ -714,6 +714,7 @@ export interface Places {
 	'privacy.recents': never;
 	'privacy.recentsBlocks': never;
 	'privacy.recentsLocked': never;
+	'privacy.recentsLockedBlocks': never;
 	'privacy.recentsBlocked': never;
 	'privacy.recentsText': never;
 	'privacy.screenshots': never;

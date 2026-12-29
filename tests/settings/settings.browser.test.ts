@@ -525,6 +525,28 @@ test('a switch only moves when the phone and the store both took the change', as
 	await close();
 });
 
+test('before Android 13 app lock hides Pinfold in recent apps too, says that it blocks screenshots, and gives the choice back', async () => {
+	const { page, click, stored, close } = await open('/settings');
+	await page.evaluate(() => (window.__pinfold.device.sdk = 32));
+	await visit(page, '/settings/privacy');
+	const hide = page.getByRole('switch', { name: 'Hide in recent apps' });
+	const now = async () => [await hide.getAttribute('aria-checked'), await hide.isDisabled()];
+	await page.getByText('Also blocks screenshots', { exact: true }).waitFor();
+	expect(await page.getByRole('switch', { name: 'Block screenshots' }).count()).toBe(0);
+	if ((await now())[0] === 'true') await click('Hide in recent apps', 'switch');
+	await expect.poll(now).toEqual(['false', false]);
+
+	await click('App lock', 'switch');
+	await expect.poll(now).toEqual(['true', true]);
+	await page.getByText('Always, while app lock is on. Also blocks screenshots.').waitFor();
+	expect(await stored('hideInRecents')).toBe(false);
+
+	await click('App lock', 'switch');
+	await expect.poll(now).toEqual(['false', false]);
+	await page.getByText('Also blocks screenshots', { exact: true }).waitFor();
+	await close();
+});
+
 test('erase lists what goes and asks once; a failure is told', async () => {
 	const { page, click, says, calls, close } = await open('/settings/privacy', {}, FULL);
 	await click('Erase everything');

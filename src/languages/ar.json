@@ -731,6 +731,7 @@
 	"privacy.recents": "الإخفاء في التطبيقات الأخيرة",
 	"privacy.recentsBlocks": "يمنع لقطات الشاشة أيضًا",
 	"privacy.recentsLocked": "دائمًا، ما دام قفل التطبيق مفعّلًا",
+	"privacy.recentsLockedBlocks": "دائمًا، ما دام قفل التطبيق مفعّلًا. يمنع لقطات الشاشة أيضًا.",
 	"privacy.recentsBlocked": "دائمًا، ما دامت لقطات الشاشة ممنوعة",
 	"privacy.recentsText": "لا تظهر معاينة هناك",
 	"privacy.screenshots": "منع لقطات الشاشة",

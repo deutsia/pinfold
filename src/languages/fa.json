@@ -731,6 +731,7 @@
 	"privacy.recents": "پنهان کردن در برنامه‌های اخیر",
 	"privacy.recentsBlocks": "جلوی اسکرین‌شات را هم می‌گیرد",
 	"privacy.recentsLocked": "همیشه، تا وقتی قفل برنامه روشن است",
+	"privacy.recentsLockedBlocks": "همیشه، تا وقتی قفل برنامه روشن است. جلوی اسکرین‌شات را هم می‌گیرد.",
 	"privacy.recentsBlocked": "همیشه، تا وقتی جلوی اسکرین‌شات گرفته شده",
 	"privacy.recentsText": "آنجا پیش‌نمایشی نشان داده نمی‌شود",
 	"privacy.screenshots": "جلوگیری از اسکرین‌شات",

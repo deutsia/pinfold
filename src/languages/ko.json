@@ -731,6 +731,7 @@
 	"privacy.recents": "최근 앱에서 숨기기",
 	"privacy.recentsBlocks": "스크린샷도 차단돼요",
 	"privacy.recentsLocked": "앱 잠금이 켜져 있으면 항상 숨겨요",
+	"privacy.recentsLockedBlocks": "앱 잠금이 켜져 있으면 항상 숨겨요. 스크린샷도 차단돼요.",
 	"privacy.recentsBlocked": "스크린샷을 차단하면 항상 숨겨요",
 	"privacy.recentsText": "최근 앱에 미리보기가 표시되지 않아요",
 	"privacy.screenshots": "스크린샷 차단",

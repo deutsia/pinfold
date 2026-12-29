@@ -731,6 +731,7 @@
 	"privacy.recents": "Son uygulamalarda gizle",
 	"privacy.recentsBlocks": "Ekran görüntüsü alınmasını da engeller",
 	"privacy.recentsLocked": "Uygulama kilidi açıkken her zaman",
+	"privacy.recentsLockedBlocks": "Uygulama kilidi açıkken her zaman. Ekran görüntüsü alınmasını da engeller.",
 	"privacy.recentsBlocked": "Ekran görüntüleri engellenirken her zaman",
 	"privacy.recentsText": "Orada önizleme gösterilmez",
 	"privacy.screenshots": "Ekran görüntülerini engelle",

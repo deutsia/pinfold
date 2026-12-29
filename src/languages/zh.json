@@ -731,6 +731,7 @@
 	"privacy.recents": "在最近任务中隐藏",
 	"privacy.recentsBlocks": "同时禁止截屏",
 	"privacy.recentsLocked": "应用锁开启时始终隐藏",
+	"privacy.recentsLockedBlocks": "应用锁开启时始终隐藏。同时禁止截屏。",
 	"privacy.recentsBlocked": "禁止截屏时始终隐藏",
 	"privacy.recentsText": "不在那里显示预览画面",
 	"privacy.screenshots": "禁止截屏",

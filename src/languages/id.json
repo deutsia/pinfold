@@ -731,6 +731,7 @@
 	"privacy.recents": "Sembunyikan di aplikasi terbaru",
 	"privacy.recentsBlocks": "Juga memblokir screenshot",
 	"privacy.recentsLocked": "Selalu, selama kunci aplikasi aktif",
+	"privacy.recentsLockedBlocks": "Selalu, selama kunci aplikasi aktif. Juga memblokir screenshot.",
 	"privacy.recentsBlocked": "Selalu, selama screenshot diblokir",
 	"privacy.recentsText": "Pratinjau tidak ditampilkan di sana",
 	"privacy.screenshots": "Blokir screenshot",

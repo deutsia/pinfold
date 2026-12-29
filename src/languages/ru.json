@@ -731,6 +731,7 @@
 	"privacy.recents": "Скрывать в недавних приложениях",
 	"privacy.recentsBlocks": "Скриншоты тоже будут запрещены",
 	"privacy.recentsLocked": "Всегда, пока включена блокировка приложения",
+	"privacy.recentsLockedBlocks": "Всегда, пока включена блокировка приложения. Скриншоты тоже будут запрещены.",
 	"privacy.recentsBlocked": "Всегда, пока запрещены скриншоты",
 	"privacy.recentsText": "Там не будет видно содержимого",
 	"privacy.screenshots": "Запретить скриншоты",

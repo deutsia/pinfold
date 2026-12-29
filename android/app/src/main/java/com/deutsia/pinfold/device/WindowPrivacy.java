@@ -29,7 +29,7 @@ final class WindowPrivacy {
         boolean hide = prefs.getBoolean(HIDE, !hideNeedsScreenshotBlock());
         boolean block = prefs.getBoolean(BLOCK, false);
         if (Build.VERSION.SDK_INT >= 33) activity.setRecentsScreenshotEnabled(!hide && !appLock);
-        else block |= hide;
+        else block |= hide || appLock;
         if (block) activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         else activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
     }

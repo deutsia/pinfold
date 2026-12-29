@@ -121,8 +121,9 @@
 	{#if oneFlag}
 		<Switch
 			label={t('privacy.recents')}
-			sub={t('privacy.recentsBlocks')}
-			checked={s.hideInRecents || s.blockScreenshots}
+			sub={t(s.appLock ? 'privacy.recentsLockedBlocks' : 'privacy.recentsBlocks')}
+			checked={s.hideInRecents || s.appLock || s.blockScreenshots}
+			disabled={s.appLock}
 			onchange={(on) => setWindow({ hideInRecents: on, blockScreenshots: false })}
 		/>
 	{:else}

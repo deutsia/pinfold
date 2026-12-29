@@ -731,6 +731,7 @@
 	"privacy.recents": "Ocultar en apps recientes",
 	"privacy.recentsBlocks": "También bloquea las capturas de pantalla",
 	"privacy.recentsLocked": "Siempre, mientras el bloqueo de la app esté activado",
+	"privacy.recentsLockedBlocks": "Siempre, mientras el bloqueo de la app esté activado. También bloquea las capturas de pantalla.",
 	"privacy.recentsBlocked": "Siempre, mientras las capturas estén bloqueadas",
 	"privacy.recentsText": "No muestra allí una vista previa",
 	"privacy.screenshots": "Bloquear capturas de pantalla",

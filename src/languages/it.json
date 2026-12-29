@@ -731,6 +731,7 @@
 	"privacy.recents": "Nascondi nelle app recenti",
 	"privacy.recentsBlocks": "Blocca anche gli screenshot",
 	"privacy.recentsLocked": "Sempre, finché il blocco app è attivo",
+	"privacy.recentsLockedBlocks": "Sempre, finché il blocco app è attivo. Blocca anche gli screenshot.",
 	"privacy.recentsBlocked": "Sempre, finché gli screenshot sono bloccati",
 	"privacy.recentsText": "Lì non si vede l'anteprima",
 	"privacy.screenshots": "Blocca gli screenshot",

@@ -731,6 +731,7 @@
 	"privacy.recents": "हाल ही के ऐप में छिपाएं",
 	"privacy.recentsBlocks": "स्क्रीनशॉट भी नहीं लिए जा सकेंगे",
 	"privacy.recentsLocked": "ऐप लॉक चालू रहने पर हमेशा",
+	"privacy.recentsLockedBlocks": "ऐप लॉक चालू रहने पर हमेशा। स्क्रीनशॉट भी नहीं लिए जा सकेंगे।",
 	"privacy.recentsBlocked": "स्क्रीनशॉट पर रोक रहने तक हमेशा",
 	"privacy.recentsText": "वहां ऐप की झलक नहीं दिखेगी",
 	"privacy.screenshots": "स्क्रीनशॉट पर रोक लगाएं",

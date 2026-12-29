@@ -731,6 +731,7 @@
 	"privacy.recents": "In letzten Apps ausblenden",
 	"privacy.recentsBlocks": "Blockiert auch Screenshots",
 	"privacy.recentsLocked": "Immer, solange die App-Sperre eingeschaltet ist",
+	"privacy.recentsLockedBlocks": "Immer, solange die App-Sperre eingeschaltet ist. Blockiert auch Screenshots.",
 	"privacy.recentsBlocked": "Immer, solange Screenshots blockiert sind",
 	"privacy.recentsText": "Dort ist dann keine Vorschau zu sehen",
 	"privacy.screenshots": "Screenshots blockieren",

@@ -731,6 +731,7 @@
 	"privacy.recents": "Ховати в нещодавніх застосунках",
 	"privacy.recentsBlocks": "Також забороняє знімки екрана",
 	"privacy.recentsLocked": "Завжди, поки ввімкнено блокування застосунку",
+	"privacy.recentsLockedBlocks": "Завжди, поки ввімкнено блокування застосунку. Також забороняє знімки екрана.",
 	"privacy.recentsBlocked": "Завжди, поки заборонено знімки екрана",
 	"privacy.recentsText": "Не показувати там вміст",
 	"privacy.screenshots": "Забороняти знімки екрана",

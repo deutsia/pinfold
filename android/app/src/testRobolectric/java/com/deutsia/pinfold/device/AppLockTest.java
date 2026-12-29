@@ -37,6 +37,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
+import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowWebView;
 import org.robolectric.util.ReflectionHelpers;
 
@@ -47,8 +48,19 @@ import java.util.function.Consumer;
 
 /** The real MainActivity with all plugins. Only the system's own prompt and the WebView are replaced. */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = {28, 33, 36}, application = android.app.Application.class, shadows = AppLockTest.NoServiceWorkers.class)
+@Config(sdk = {26, 28, 33, 36}, application = android.app.Application.class, shadows = {AppLockTest.NoServiceWorkers.class, AppLockTest.RecentsPreview.class})
 public class AppLockTest {
+    /** Android has no way to read this back. */
+    @Implements(Activity.class)
+    public static class RecentsPreview extends ShadowActivity {
+        boolean shown = true;
+
+        @Implementation(minSdk = 33)
+        protected void setRecentsScreenshotEnabled(boolean enabled) {
+            shown = enabled;
+        }
+    }
+
     @Implements(ServiceWorkerController.class)
     public static class NoServiceWorkers {
         @Implementation
@@ -271,6 +283,62 @@ public class AppLockTest {
         lock.applyPrivacy();
         assertEquals(WindowPrivacy.hideNeedsScreenshotBlock(), secure());
         assertEquals(android.os.Build.VERSION.SDK_INT < 33, WindowPrivacy.hideNeedsScreenshotBlock());
+    }
+
+    @Test
+    public void theLockHidesTheAppInRecentAppsAndOnlyOldAndroidBlocksScreenshotsForIt() {
+        boolean old = android.os.Build.VERSION.SDK_INT < 33;
+        prefs("appLock", true);
+        // Chosen by the user: the lock hides the app all the same.
+        prefs("hideInRecents", false);
+        start(null);
+        assertEquals("from the first window on", old, secure());
+        assertHidden(true);
+        prompt.accept(true);
+        assertEquals("unlocked as well: the preview is made when the user leaves", old, secure());
+        lock.applyPrivacy();
+        assertEquals(old, secure());
+
+        lock.setEnabled(main.get(), false, on -> {});
+        assertEquals("not before the answer", old, secure());
+        prompt.accept(true);
+        assertFalse(secure());
+        assertHidden(false);
+
+        lock.setEnabled(main.get(), true, on -> {});
+        prompt.accept(false);
+        assertFalse("not turned on", secure());
+        lock.setEnabled(main.get(), true, on -> {});
+        prompt.accept(true);
+        assertEquals(old, secure());
+        assertHidden(true);
+    }
+
+    @Test
+    public void whatTheUserChoseHoldsAgainWithoutTheLock() {
+        prefs("appLock", true);
+        prefs("blockScreenshots", true);
+        start(null);
+        lock.setEnabled(main.get(), false, on -> {});
+        prompt.accept(true);
+        assertTrue(secure());
+    }
+
+    @Test
+    public void aSecondScreenIsHiddenLikeThePage() {
+        prefs("appLock", true);
+        start(null);
+        prompt.accept(true);
+        Activity second = Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity.class).get();
+        lock.onActivityCreated(second, null);
+        int flags = second.getWindow().getAttributes().flags;
+        assertEquals(android.os.Build.VERSION.SDK_INT < 33, (flags & WindowManager.LayoutParams.FLAG_SECURE) != 0);
+    }
+
+    /** Before Android 13 only the flag for screenshots can hide the app. */
+    private void assertHidden(boolean hidden) {
+        if (android.os.Build.VERSION.SDK_INT < 33) assertEquals(hidden, secure());
+        else assertEquals(!hidden, ((RecentsPreview) shadowOf(main.get())).shown);
     }
 
     private boolean secure() {
