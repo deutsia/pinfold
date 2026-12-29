@@ -48,6 +48,19 @@ async function askInstance(url: string, signal?: AbortSignal): Promise<Page<Pin>
 	}
 }
 
+/** The second try that is under way. True when the instance answered, false when not, null when nobody waits for it any more. */
+let secondTry: Promise<boolean | null> | null = null;
+
+async function askAgain(url: string, signal: AbortSignal | undefined, failed: ApiError): Promise<Page<Pin>> {
+	// Home asks for several topics at once. One of them finds out for all.
+	while (secondTry) if ((await secondTry) === false) throw failed;
+	if (signal?.aborted) throw new ApiError('cancelled');
+	const page = new Promise((go) => setTimeout(go, AGAIN_MS)).then(() => askInstance(url, signal));
+	const mine = (secondTry = page.then(() => true, (e: ApiError) => (e.kind === 'cancelled' ? null : false)));
+	void mine.then(() => (secondTry = null));
+	return page;
+}
+
 /** Good instances fail now and then, so one that failed is asked once more. One that has just failed twice is left alone. */
 async function searchInstance(url: string, signal?: AbortSignal): Promise<Page<Pin>> {
 	const ended = health.searching();
@@ -56,10 +69,9 @@ async function searchInstance(url: string, signal?: AbortSignal): Promise<Page<P
 		!health.failedWithin(INSTANCE_PAUSE_MS) &&
 		(kind === 'refused' ? ![0, 404, TOO_MANY].includes(status) : kind === 'timeout' && performance.now() - start < QUICK_MS);
 	try {
-		const page = await askInstance(url, signal).catch(async (e: ApiError) => {
+		const page = await askInstance(url, signal).catch((e: ApiError) => {
 			if (!mayPass(e)) throw e;
-			await new Promise((go) => setTimeout(go, AGAIN_MS));
-			return askInstance(url, signal);
+			return askAgain(url, signal, e);
 		});
 		ended(null);
 		return page;

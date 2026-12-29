@@ -189,6 +189,31 @@ test('one that fails twice is left alone, and Try again is locked for 5 seconds 
 	expect((await api.searchPins('a')).items).toHaveLength(3);
 });
 
+test('of several searches at once only one is asked again, and the others follow when it is answered', async () => {
+	const four = () => Promise.all(['a', 'b', 'c', 'd'].map((q) => api.searchPins(q).then(() => 'came', (e) => e.kind)));
+	answersInTurn(BAD);
+	expect(await four()).toEqual(Array(4).fill('refused'));
+	expect(fakes.router.requests).toHaveLength(5);
+	vi.advanceTimersByTime(5100);
+	answersInTurn(BAD, BAD, BAD, BAD, GOOD);
+	expect(await four()).toEqual(Array(4).fill('came'));
+	expect(fakes.router.requests).toHaveLength(13);
+});
+
+test('when the search that is asked again is left, another one is', async () => {
+	answersInTurn(BAD, BAD, GOOD);
+	vi.setTimerTickMode('manual');
+	const leave = new AbortController();
+	const left = kindOf(api.searchPins('a', { signal: leave.signal }));
+	const stays = api.searchPins('b');
+	await vi.advanceTimersByTimeAsync(500);
+	leave.abort();
+	await vi.advanceTimersByTimeAsync(5000);
+	expect(await left).toBe('cancelled');
+	expect((await stays).items).toHaveLength(3);
+	expect(fakes.router.requests).toHaveLength(3);
+});
+
 test('too many requests, and nobody there: no second try, and the long wait stays', async () => {
 	answersInTurn({ status: 429, body: '' });
 	expect(await failureOf(api.searchPins('a'))).toMatchObject({ kind: 'refused', retryAfterMs: 60_000 });

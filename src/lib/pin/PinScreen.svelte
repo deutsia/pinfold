@@ -7,6 +7,7 @@
 	import { leaveScreen, place, screenKey } from '../app/index.ts';
 	import { history } from '../data/history.svelte.ts';
 	import { settings } from '../data/settings.svelte.ts';
+	import { health } from '../instance-health.svelte.ts';
 	import { passPerson } from '../passed.ts';
 	import { boardPath, personPath } from '../paths.ts';
 	import { leftOut, loadScreen, pagedList } from '../list/index.ts';
@@ -81,7 +82,9 @@
 
 	onMount(() => {
 		void details.start();
+		const stop = health.watch();
 		return () => {
+			stop();
 			details.dispose();
 			list.dispose();
 		};

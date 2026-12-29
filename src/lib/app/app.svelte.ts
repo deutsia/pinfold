@@ -58,6 +58,7 @@ async function readRoute() {
 			health.forget();
 			feed.startOver();
 		}).catch(() => (listening = false));
+		await Router.addListener('picture', health.came).catch(() => {});
 	}
 	take(await Router.getRoute().catch(() => null));
 }

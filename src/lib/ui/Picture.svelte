@@ -39,6 +39,8 @@
 	let shown = $state(false);
 	let fade = $state(false);
 	let settle: ((ok: boolean) => void) | null = null;
+	/** When this round of tries began. */
+	let wanted = 0;
 
 	export function retry() {
 		round++;
@@ -77,9 +79,9 @@
 		void round;
 		if (!near || !possible || untrack(() => shown || failed)) return;
 		const urls = addresses(width ?? node.clientWidth);
+		wanted = performance.now();
 		let attempt = 0;
 		let release: (() => void) | undefined;
-		let asked = 0;
 		const end = untrack(health.loading);
 		let timer: ReturnType<typeof setTimeout>;
 
@@ -87,7 +89,6 @@
 			release = takeTurn(node, () => {
 				fade = !seenBefore(urls[attempt]);
 				src = urls[attempt];
-				asked = performance.now();
 			});
 		};
 		settle = (ok) => {
@@ -95,8 +96,7 @@
 			if (ok || attempt === 0) pictureTrouble.report(ok);
 			if (ok) {
 				markSeen(urls[attempt]);
-				health.came(performance.now() - asked, attempt > 0 || round > 0);
-				end();
+				end(true);
 				shown = true;
 				settle = null;
 				return;
@@ -105,7 +105,7 @@
 			attempt++;
 			if (attempt < urls.length) timer = setTimeout(go, WAIT_MS[attempt]);
 			else {
-				end();
+				end(false);
 				failed = true;
 				settle = null;
 			}
@@ -114,7 +114,7 @@
 		return () => {
 			clearTimeout(timer);
 			release?.();
-			end();
+			end(false);
 			// A finished picture stays; one that was still loading is dropped.
 			if (settle) {
 				settle = null;
@@ -124,7 +124,7 @@
 	});
 
 	$effect(() => {
-		if (failed) return untrack(() => health.gaveUp(identity, retry));
+		if (failed) return untrack(() => health.gaveUp(identity, wanted, retry));
 	});
 
 	/** An <img> that was taken away goes on loading, and its late event must not count for the one after it. */

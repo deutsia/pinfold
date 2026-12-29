@@ -55,8 +55,17 @@
 	const pale = $derived(pictureTrouble.many);
 	/** One in nine pictures from an instance fails once, so there only those count that failed on every try. */
 	const empty = $derived(instanceOf(app.route?.config) ? health.failing : pale);
+	/** Once while Home is open, or again after one has come. Nothing is asked when it is known why, or too soon after an error. */
+	let asked = false;
 	$effect(() => {
-		if (empty) void untrack(feed.retryQuietly);
+		if (!(instanceOf(app.route?.config) ? health.noPictures : pale)) asked = false;
+	});
+	$effect(() => {
+		if (!empty || asked) return;
+		asked = true;
+		untrack(() => {
+			if (!feed.quietError && health.restMs() === 0) void feed.retryQuietly();
+		});
 	});
 	const error = $derived(feed.quietError ?? view?.list.error ?? null);
 	const nothingToSee = $derived(error !== null && pale && pictureTrouble.none);

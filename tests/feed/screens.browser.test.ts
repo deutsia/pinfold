@@ -587,6 +587,43 @@ test('an instance that sends no pictures: one line says it and tries all of them
 	await close();
 });
 
+test('a few pictures that never load are no fault of the instance, and keep their own button', async () => {
+	const { page, close } = await app.open('/search', { seed: seed({ route: THROUGH }) });
+	await page.evaluate(() => {
+		const all = Array.from({ length: 30 }, (_, i) => `<img src="https://i.pinimg.com/736x/aa/bb/cc/${String(i).padStart(32, 'a')}.jpg" width="600" height="600">`);
+		window.__pinfold.router.reply = { status: 200, contentType: 'text/html', body: `<form action="search.php"></form>${all.join('')}` };
+	});
+	await page.route(/a\d?[05]\.jpg/, (r) => r.fulfill({ status: 502, body: '' }));
+	await visit(page, '/search/results?q=cups');
+	await expect.poll(() => page.getByText('Tap to retry').count(), { timeout: 10_000 }).toBeGreaterThan(2);
+	expect(await line(page).innerText()).toBe('Pictures from pics.example.org');
+	// One after another by hand, while nothing else comes.
+	for (const box of await page.getByText('Tap to retry').all()) await box.click({ timeout: 2000 }).catch(() => {});
+	await page.waitForTimeout(5000);
+	expect(await line(page).innerText()).toBe('Pictures from pics.example.org');
+	await line(page).click();
+	await page.locator('.one.used').getByText('Working', { exact: true }).waitFor();
+	await close();
+});
+
+test('while nothing comes, scrolling on Home sends no new searches', async () => {
+	const { page, close } = await app.open('/search', {
+		seed: seed({ follows: ['a', 'b', 'c', 'd', 'e'].map(topic), pins: pins(200), route: THROUGH })
+	});
+	await page.route('**/_pf/**', (r) => r.fulfill({ status: 502, body: '' }));
+	await page.evaluate(() => (window.__pinfold.router.reply = { status: 429, body: '' }));
+	await visit(page, '/');
+	await page.getByText("The instance isn't answering right now.").waitFor();
+	await page.waitForTimeout(5000);
+	await page.mouse.move(180, 400);
+	for (let i = 0; i < 3; i++) {
+		await page.mouse.wheel(0, 3500);
+		await page.waitForTimeout(5000);
+	}
+	expect(await requests(page)).toHaveLength(5);
+	await close();
+});
+
 test('with an instance, boxes are pale while they wait, and after 8 seconds it is said that it is slow', async () => {
 	const { page, close } = await app.open('/search', { seed: seed({ route: THROUGH }) });
 	let go = () => {};
