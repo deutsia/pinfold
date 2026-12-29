@@ -9,6 +9,7 @@ export interface PagedList<T extends { id: string }> {
 	readonly moreError: ApiError | null;   // items stay
 	/** How many items were left out, and why. */
 	readonly leftOut: Readonly<Record<LeftOut, number>>;
+	/** Loads the first page. Again for a list that is empty only because of a choice that was taken back since. */
 	start(): Promise<void>;
 	more(): Promise<void>;
 	/** After a failed first load or refresh. What is shown is replaced. */
@@ -56,6 +57,8 @@ export function pagedList<T extends { id: string }>(o: {
 
 	let cursor = initial?.cursor ?? null;
 	let used = new Set<string>();
+	/** What was left out of a list that has nothing else. */
+	let missing: T[] = [];
 	let lastLoad = -Infinity;
 	let current: AbortController | null = null;
 	let disposed = false;
@@ -84,6 +87,7 @@ export function pagedList<T extends { id: string }>(o: {
 
 		if (more) moreError = null;
 		else error = null;
+		if (kind === 'first') missing = [];
 		if (kind === 'refresh') refreshing = true;
 		else phase = kind;
 
@@ -91,6 +95,7 @@ export function pagedList<T extends { id: string }>(o: {
 		const usedNow = more ? used : new Set<string>();
 		const ids = new Set(more ? items.map((i) => i.id) : []);
 		const fresh: T[] = [];
+		const out = more ? [...missing] : [];
 		const dropped = { ...(more ? leftOut : NONE_LEFT_OUT) };
 		let done = false;
 		let wait = !byUser;
@@ -111,8 +116,10 @@ export function pagedList<T extends { id: string }>(o: {
 					if (ids.has(item.id)) continue;
 					ids.add(item.id);
 					const why = leaveOut(item);
-					if (why) dropped[why]++;
-					else fresh.push(item);
+					if (why) {
+						dropped[why]++;
+						out.push(item);
+					} else fresh.push(item);
 				}
 				done = answer.next === null || answer.next === at || usedNow.has(answer.next);
 				if (!done) at = answer.next;
@@ -125,6 +132,7 @@ export function pagedList<T extends { id: string }>(o: {
 			if (more) {
 				cursor = at;
 				leftOut = dropped;
+				missing = items.length > 0 ? [] : out;
 				moreError = asApiError(e);
 				phase = 'ready';
 			} else {
@@ -140,6 +148,7 @@ export function pagedList<T extends { id: string }>(o: {
 		used = usedNow;
 		items = more ? [...items, ...fresh] : fresh;
 		leftOut = dropped;
+		missing = items.length > 0 ? [] : out;
 		stalled = !done && fresh.length === 0;
 		moreError = null;
 		phase = done ? 'end' : 'ready';
@@ -154,7 +163,8 @@ export function pagedList<T extends { id: string }>(o: {
 		get stalled() { return stalled; },
 		get refreshing() { return refreshing; },
 		async start() {
-			if (phase === 'idle' && !error) await run('first', true);
+			const isBack = !current && missing.some((i) => leaveOut(i) === null);
+			if ((phase === 'idle' && !error) || isBack) await run('first', true);
 		},
 		async more() {
 			if (phase === 'ready' && !moreError && !stalled && !refreshing) await run('more', false);

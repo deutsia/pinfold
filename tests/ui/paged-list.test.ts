@@ -268,3 +268,18 @@ test('going on at the end keeps the items, also after a refresh that failed', as
 	await done(l.retry());
 	expect([ids(l), l.error]).toEqual(['ab', null]);
 });
+
+test('a list with nothing but hidden items is loaded again once they may be shown', async () => {
+	let hides = true;
+	const load = vi.fn(async () => page('ab', null));
+	const l = pagedList({ load, leaveOut: () => (hides ? 'hidden' : null) });
+	await done(l.start());
+	await done(l.start());
+	expect([ids(l), l.leftOut.hidden]).toEqual(['', 2]);
+	expect(load).toHaveBeenCalledTimes(1);
+	hides = false;
+	await done(l.start());
+	expect([ids(l), l.leftOut.hidden, l.phase]).toEqual(['ab', 0, 'end']);
+	await done(l.start());
+	expect(load).toHaveBeenCalledTimes(2);
+});
