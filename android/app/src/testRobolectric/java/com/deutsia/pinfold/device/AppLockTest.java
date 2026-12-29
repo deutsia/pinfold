@@ -246,6 +246,20 @@ public class AppLockTest {
     }
 
     @Test
+    public void withoutAScreenLockItCanStillBeSwitchedOff() {
+        prefs("appLock", true);
+        shadowOf(RuntimeEnvironment.getApplication().getSystemService(KeyguardManager.class)).setIsDeviceSecure(false);
+        start(null);
+        List<Boolean> answers = new ArrayList<>();
+        lock.setEnabled(main.get(), false, answers::add);
+        assertEquals(List.of(false), answers);
+        assertEquals("there is nothing to ask for", 0, prompts);
+        main.pause().stop().restart().resume();
+        assertFalse(covered());
+        assertFalse(main.get().getSharedPreferences("device", Context.MODE_PRIVATE).getBoolean("appLock", true));
+    }
+
+    @Test
     public void privacyIsAppliedBeforeThePageAsks() {
         prefs("blockScreenshots", true);
         start(null);

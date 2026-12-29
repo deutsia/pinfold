@@ -93,13 +93,21 @@ final class AppLock implements Application.ActivityLifecycleCallbacks {
 
     /** Asks for the screen lock, for switching off as well. Reports the state that holds afterwards. */
     void setEnabled(AppCompatActivity activity, boolean wanted, Consumer<Boolean> done) {
-        ask(activity, ok -> {
+        Consumer<Boolean> answered = ok -> {
             if (ok && prefs.edit().putBoolean(ENABLED, wanted).commit()) {
                 enabled = wanted;
                 applyPrivacy();
             }
             done.accept(enabled);
-        });
+        };
+        if (wanted || canAsk()) {
+            ask(activity, answered);
+            return;
+        }
+        // The phone has no screen lock any more. There is nothing to ask for, and Pinfold opens by itself then.
+        cancelPrompt();
+        unlock();
+        answered.accept(true);
     }
 
     void applyPrivacy() {
