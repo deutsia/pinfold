@@ -65,6 +65,7 @@ final class Transport {
     private volatile boolean closed;
     private final OkHttpClient plain;
     private final OkHttpClient text;
+    private final OkHttpClient share;
     private volatile OkHttpClient images;
 
     Transport(RouteConfig route, int epoch, Env env, Cache cache) {
@@ -97,6 +98,8 @@ final class Transport {
         if (env.ssl != null) b.sslSocketFactory(env.ssl, env.trust);
         plain = b.build();
         text = plain.newBuilder().callTimeout(3L * ms, TimeUnit.MILLISECONDS).build();
+        // A whole collection, up to 4 MB, also over a weak connection. The server waits a little longer than these five minutes.
+        share = plain.newBuilder().callTimeout(20L * ms, TimeUnit.MILLISECONDS).build();
         setCache(cache);
         if (via == Via.SOCKS) newSocksUser();
         silence();
@@ -203,6 +206,7 @@ final class Transport {
 
     private OkHttpClient client(Kind kind) {
         if (kind == Kind.IMAGE) return images;
+        if (kind == Kind.SHARE) return share;
         return kind == Kind.VIDEO ? plain : text;
     }
 
@@ -223,6 +227,8 @@ final class Transport {
         boolean handedOver = false;
         try {
             flight.started(chain.call());
+            // The phone takes the end of a text long before it is sent, and only then the wait for the answer begins.
+            if (request.body() != null) chain = chain.withReadTimeout(6 * timeoutMs, TimeUnit.MILLISECONDS);
             // Order matters: close() sets the flag first and cancels the listed flights second.
             if (closed) throw new RouteException("CANCELLED");
             for (int hop = 0; ; hop++) {

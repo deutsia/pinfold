@@ -673,6 +673,24 @@ public class RouterLeakTest {
         rejects("TIMEOUT", () -> api(net.direct()));
     }
 
+    @Test
+    public void aSharedCollectionMayTakeLongerAsLongAsItMoves() throws Exception {
+        net.env.timeoutMs = 300;
+        RouterCore core = net.direct();
+        String address = "https://pinfold.deutsia.com/s/" + "A".repeat(22);
+        // 1.2 seconds, four times one step.
+        String body = "x".repeat(120_000);
+        net.web.enqueue(new MockResponse().setResponseCode(201).throttleBody(10_000, 100, TimeUnit.MILLISECONDS));
+        assertEquals(201, core.run("1", core.begin("1"), "share", address, body).status);
+        assertEquals(body.length(), net.web.takeRequest().getBodySize());
+        net.web.enqueue(new MockResponse().setBody(body).throttleBody(10_000, 100, TimeUnit.MILLISECONDS));
+        assertEquals(body, core.request("2", "share", address).body);
+        net.web.enqueue(new MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE));
+        rejects("TIMEOUT", () -> core.request("3", "share", address));
+        net.web.enqueue(new MockResponse().setBody("x".repeat(1000)).throttleBody(1, 100, TimeUnit.MILLISECONDS));
+        rejects("TIMEOUT", () -> core.request("4", "share", address));
+    }
+
     // Changing the setting
 
     private static String codeOf(CompletableFuture<?> f) throws Exception {
