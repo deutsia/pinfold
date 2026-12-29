@@ -19,7 +19,8 @@ export interface RouterPlugin {
 	block(o: { reason: BlockReason }): Promise<RouteState>;
 	/**
 	 * One small search through the given instance and one of the pictures it finds, without switching to it. When three of
-	 * them do not come it is NO_PICTURES. NEEDS_CONFIRM as above. cancel() takes the id, too.
+	 * them do not come it is NO_PICTURES. An error of the server is TOO_MANY or SERVER_ERROR. NEEDS_CONFIRM as above.
+	 * cancel() takes the id, too.
 	 */
 	testRoute(o: { id?: string; config: RouteConfig; confirmed?: boolean }): Promise<{ ok: boolean; code: RouterCode | null; ms: number; images: ImageForm | null }>;
 	/** Resolves for every HTTP status. Rejects only with a RouterCode. */
@@ -38,9 +39,11 @@ export interface RouterPlugin {
 	setCache(o: { maxBytes?: number; clearOnStart?: boolean }): Promise<void>;
 	clearCache(): Promise<void>;
 	addListener(e: 'route', cb: (s: RouteState) => void): Promise<{ remove(): Promise<void> }>;
+	/** The instance that is on has sent a whole picture. Copies on the phone don't count. */
+	addListener(e: 'picture', cb: () => void): Promise<{ remove(): Promise<void> }>;
 }
 export type RouterCode =
 	| 'BLOCKED' | 'NOT_ALLOWED' | 'NOT_ON_ROUTE' | 'ROUTE_DOWN' | 'OFFLINE' | 'TIMEOUT'
 	| 'CANCELLED' | 'TOO_LARGE' | 'BAD_CONTENT' | 'TLS' | 'INVALID_ROUTE' | 'NEEDS_CONFIRM' | 'IO'
 	/** Only from testRoute(). */
-	| 'NO_PICTURES';
+	| 'NO_PICTURES' | 'TOO_MANY' | 'SERVER_ERROR';

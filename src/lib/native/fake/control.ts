@@ -38,6 +38,7 @@ export interface FakeControl {
 		readonly requests: { kind: RequestKind; url: string }[];
 		readonly prefetched: string[];
 		cacheBytes: number;
+		/** Pictures that were kept count as copies on the phone, others as sent by the instance the first time. */
 		readonly kept: { urls: string[]; all?: boolean }[];
 	};
 	store: {

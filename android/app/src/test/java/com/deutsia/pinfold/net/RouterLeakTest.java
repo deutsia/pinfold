@@ -25,6 +25,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import okhttp3.Headers;
 import okhttp3.Request;
@@ -736,9 +737,9 @@ public class RouterLeakTest {
         assertEquals("/search.php?q=flowers", net.plain.takeRequest().getPath());
         assertEquals("/i.pinimg.com/236x/a.jpg", net.plain.takeRequest().getPath());
         // It lets everybody in, but gets nothing from Pinterest.
-        net.plain.enqueue(new MockResponse().setBody("<div class=\"img-container\">"));
+        for (int i = 0; i < 2; i++) net.plain.enqueue(new MockResponse().setBody("<div class=\"img-container\">"));
         assertEquals("BAD_CONTENT", net.core().test(onion, false).code);
-        net.plain.takeRequest();
+        for (int i = 0; i < 2; i++) net.plain.takeRequest();
         // An instance with a page of its own.
         net.plain.enqueue(new MockResponse().setBody("<figure><img src=\"/image_proxy.php?url=https%3A%2F%2Fi.pinimg.com%2F474x%2Fa.jpg\" alt=\"\">"));
         net.plain.enqueue(TestNet.picture());
@@ -747,9 +748,9 @@ public class RouterLeakTest {
         assertEquals("query", other.images);
         net.plain.takeRequest();
         assertEquals("https://i.pinimg.com/474x/a.jpg", net.plain.takeRequest().getRequestUrl().queryParameter("url"));
-        net.plain.enqueue(new MockResponse().setBody("<html>checking your browser<img src=\"/logo.png\"></html>"));
+        for (int i = 0; i < 2; i++) net.plain.enqueue(new MockResponse().setBody("<html>checking your browser<img src=\"/logo.png\"></html>"));
         assertEquals("BAD_CONTENT", net.core().test(onion, false).code);
-        net.plain.enqueue(html(403));
+        for (int i = 0; i < 2; i++) net.plain.enqueue(html(403));
         assertEquals("BAD_CONTENT", net.core().test(onion, false).code);
         assertEquals("INVALID_ROUTE", net.core().test(new JSONObject(), true).code);
         assertEquals("INVALID_ROUTE", net.core().test(TestNet.DIRECT, true).code);
@@ -795,6 +796,61 @@ public class RouterLeakTest {
         assertNull(testedOnion());
         nothingOutsideSocks();
         assertEquals(0, net.web.getRequestCount());
+    }
+
+    @Test
+    public void testAsksAgainAfterAPassingErrorButNotAfterTooManyRequests() throws Exception {
+        net.direct();
+        net.plain.enqueue(html(502));
+        net.plain.enqueue(results(1));
+        net.plain.enqueue(TestNet.picture());
+        assertNull(testedOnion());
+        for (int i = 0; i < 2; i++) net.plain.enqueue(html(503));
+        assertEquals("SERVER_ERROR", testedOnion());
+        assertEquals(5, net.plain.getRequestCount());
+        net.plain.enqueue(html(429));
+        assertEquals("TOO_MANY", testedOnion());
+        net.plain.enqueue(html(404));
+        assertEquals("BAD_CONTENT", testedOnion());
+        assertEquals(7, net.plain.getRequestCount());
+        nothingOutsideSocks();
+        assertEquals(0, net.web.getRequestCount());
+    }
+
+    @Test
+    public void thePageHearsOnlyOfPicturesThatTheInstanceSent() throws Exception {
+        AtomicInteger came = new AtomicInteger();
+        RouterCore core = net.direct();
+        core.onPicture(came::incrementAndGet);
+        net.web.enqueue(TestNet.picture());
+        TestNet.readAll(core.openImage(TestNet.JPG).body);
+        assertEquals(0, came.get());
+        net.onion();
+        // Neither an error nor, further down, a copy on the phone is one.
+        net.plain.enqueue(html(502));
+        core.openImage("https://i.pinimg.com/736x/aa/bb/dd.jpg").close();
+        assertEquals(0, came.get());
+        net.plain.enqueue(TestNet.picture());
+        TestNet.readAll(core.openImage("https://i.pinimg.com/736x/aa/bb/dd.jpg").body);
+        assertEquals(1, came.get());
+        TestNet.readAll(core.openImage("https://i.pinimg.com/736x/aa/bb/dd.jpg").body);
+        assertEquals(1, came.get());
+        // One that breaks off did not come.
+        net.plain.enqueue(TestNet.picture().setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY));
+        try {
+            TestNet.readAll(core.openImage("https://i.pinimg.com/736x/aa/bb/ee.jpg").body);
+        } catch (IOException e) {
+            // As expected.
+        }
+        assertEquals(1, came.get());
+        net.plain.enqueue(TestNet.picture());
+        core.prefetch(List.of("https://i.pinimg.com/736x/aa/bb/ff.jpg"));
+        assertEquals(2, came.get());
+        // The check of another one says nothing about the one in use.
+        net.plain.enqueue(results(1));
+        net.plain.enqueue(TestNet.picture());
+        assertNull(testedOnion());
+        assertEquals(2, came.get());
     }
 
     @Test

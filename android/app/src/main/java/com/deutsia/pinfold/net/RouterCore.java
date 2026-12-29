@@ -76,6 +76,7 @@ final class RouterCore {
     private static final int KEEP_TRIES = 5;
     /** Good instances fail now and then, so one lost picture says nothing. */
     private static final int TEST_PICTURES = 3;
+    static final long TEST_AGAIN_MS = 1000;
     private static final Set<String> NO_WAY_OUT = Set.of("BLOCKED", "OFFLINE", "ROUTE_DOWN");
     /** RouteConfig.privacy() of a setting that can no longer be read. */
     private static final int UNKNOWN = 2;
@@ -95,6 +96,7 @@ final class RouterCore {
     private long cacheMax;
     private Cache cache;
     private Consumer<String> listener;
+    private volatile Runnable pictureListener;
 
     RouterCore(Env env, Prefs prefs, File cacheDir, File filesDir) {
         this.kept = new Kept(new File(filesDir, "saved"));
@@ -172,6 +174,20 @@ final class RouterCore {
     /** Does nothing when another listener has taken over. */
     synchronized void offChange(Consumer<String> l) {
         if (listener == l) listener = null;
+    }
+
+    /** Called for each whole picture that the instance in use has sent, on any thread. */
+    void onPicture(Runnable l) {
+        pictureListener = l;
+    }
+
+    synchronized void offPicture(Runnable l) {
+        if (pictureListener == l) pictureListener = null;
+    }
+
+    private void pictureCame(Transport t) {
+        Runnable l = pictureListener;
+        if (t == current && l != null) l.run();
     }
 
     synchronized String stateJson() {
@@ -271,14 +287,13 @@ final class RouterCore {
                 t = new Transport(route, 0, env, null);
                 tests.add(t);
             }
-            Reply r = exchange(t, flight, Kind.INSTANCE_SEARCH, HttpUrl.get(route.base + "/search.php?q=flowers"), null);
-            // Bot checks and login pages also answer with 200.
-            // Some instances have pages of their own. Pinterest's pictures by way of the instance are proof enough.
-            Boolean byPath = r.status == 200 ? RouteConfig.picturesByPath(r.body) : null;
-            boolean known = byPath != null || r.body.contains("img-container") || r.body.contains("img-result");
-            List<HttpUrl> pictures = known ? route.pictures(r.body, TEST_PICTURES) : List.of();
+            Reply r = testSearch(t, flight, route);
+            Boolean byPath = RouteConfig.picturesByPath(r.body);
+            List<HttpUrl> pictures = testResults(route, r);
             // Everybody has pictures of flowers. Without any the instance gets nothing from Pinterest.
-            if (r.status != 200 || pictures.isEmpty()) throw new RouteException("BAD_CONTENT");
+            if (pictures.isEmpty()) {
+                throw new RouteException(r.status == 429 ? "TOO_MANY" : r.status >= 500 ? "SERVER_ERROR" : "BAD_CONTENT");
+            }
             if (byPath != null) {
                 images = byPath ? "path" : "query";
                 t.route = route.withPicturesByPath(byPath);
@@ -293,6 +308,32 @@ final class RouterCore {
             }
         }
         return new TestResult(code, "INVALID_ROUTE".equals(code) ? 0 : (System.nanoTime() - start) / 1_000_000, images);
+    }
+
+    /** Asks a second time after an answer that a good instance gives now and then, just as a search does. */
+    private static Reply testSearch(Transport t, Flight flight, RouteConfig route) throws RouteException {
+        HttpUrl url = HttpUrl.get(route.base + "/search.php?q=flowers");
+        Reply r = exchange(t, flight, Kind.INSTANCE_SEARCH, url, null);
+        if (r.status == 404 || r.status == 429 || !testResults(route, r).isEmpty()) return r;
+        // In short steps, so that Stop ends it.
+        for (int i = 0; i < 10; i++) {
+            if (flight.isCancelled()) throw new RouteException("CANCELLED");
+            try {
+                Thread.sleep(TEST_AGAIN_MS / 10);
+            } catch (InterruptedException e) {
+                throw new RouteException("CANCELLED");
+            }
+        }
+        if (flight.isCancelled()) throw new RouteException("CANCELLED");
+        return exchange(t, flight, Kind.INSTANCE_SEARCH, url, null);
+    }
+
+    private static List<HttpUrl> testResults(RouteConfig route, Reply r) {
+        // Bot checks and login pages also answer with 200.
+        // Some instances have pages of their own. Pinterest's pictures by way of the instance are proof enough.
+        boolean known = r.status == 200
+            && (RouteConfig.picturesByPath(r.body) != null || r.body.contains("img-container") || r.body.contains("img-result"));
+        return known ? route.pictures(r.body, TEST_PICTURES) : List.of();
     }
 
     /** Returns once one of them has come through the instance. */
@@ -402,8 +443,12 @@ final class RouterCore {
         HttpUrl canonical = HostPolicy.image(canonicalUrl);
         ImageReply own = canonical == null ? null : kept.open(canonical);
         if (own != null) return own;
-        Transport t = route();
-        return openImage(t, new Flight(), canonicalUrl);
+        return fetchImage(route(), canonicalUrl);
+    }
+
+    private ImageReply fetchImage(Transport t, String canonicalUrl) throws RouteException {
+        ImageReply r = openImage(t, new Flight(), canonicalUrl);
+        return r.sent && t.route.isInstance() ? r.whenRead(() -> pictureCame(t)) : r;
     }
 
     /** Shared by all calls of keep(): a board that is being saved makes one for each page. */
@@ -427,7 +472,7 @@ final class RouterCore {
             if (!kept.needs(url)) continue;
             Transport t = current;
             if (t == null || metered && meteredLeft.getAndDecrement() <= 0) return;
-            try (ImageReply r = openImage(t, new Flight(), url.toString())) {
+            try (ImageReply r = fetchImage(t, url.toString())) {
                 if (r.status == 200) kept.add(url, r);
                 else if (r.status >= 429 && ++trouble == KEEP_TRIES) return;
             } catch (RouteException e) {
@@ -451,7 +496,7 @@ final class RouterCore {
             MediaType type = checkedType(r, head(in));
             if (!type.isImage()) throw new RouteException("BAD_CONTENT");
             handedOver = true;
-            return new ImageReply(200, type.mime, in.inputStream());
+            return new ImageReply(200, type.mime, in.inputStream(), r.networkResponse() != null);
         } catch (IOException e) {
             throw t.explain(e, flight);
         } finally {
@@ -521,7 +566,7 @@ final class RouterCore {
         for (String url : urls.subList(0, Math.min(urls.size(), PREFETCH_MAX))) {
             // What was in use when this was asked for; a change ends it.
             if (t != current) return;
-            try (ImageReply r = openImage(t, new Flight(), url)) {
+            try (ImageReply r = fetchImage(t, url)) {
                 byte[] b = new byte[32 << 10];
                 while (r.body.read(b) != -1) {
                     // Reading to the end is what stores it.

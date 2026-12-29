@@ -54,7 +54,9 @@ function createFakeRouter() {
 	let guard: number;
 	let epoch: number;
 	let cacheMax: number;
-	const listeners = new Set<(s: RouteState) => void>();
+	const listeners = { route: new Set<(s: RouteState) => void>(), picture: new Set<(s: RouteState) => void>() };
+	/** File names of pictures that the phone has. */
+	const here = new Set<string>();
 	const running = new Map<string, (code: RouterCode) => void>();
 
 	const control: FakeControl['router'] & { reset(): void } = {
@@ -80,8 +82,18 @@ function createFakeRouter() {
 			epoch = 1;
 			cacheMax = 250 * 1024 * 1024;
 			cancelAll();
+			here.clear();
 		}
 	};
+	const nameIn = (url: string) => url.slice(url.lastIndexOf('/') + 1);
+	// Before the page itself hears of it, as on a phone.
+	globalThis.document?.addEventListener('load', ({ target }) => {
+		if (!(target instanceof HTMLImageElement) || !target.src.includes('/_pf/')) return;
+		const name = nameIn(target.src);
+		if (here.has(name) || control.kept.some((k) => k.urls.some((u) => nameIn(u) === name))) return;
+		here.add(name);
+		if (config?.mode === 'instance') for (const cb of listeners.picture) cb(state());
+	}, true);
 
 	const state = (): RouteState => structuredClone({ config, blocked, epoch, caps: capsOf(config) });
 
@@ -96,7 +108,7 @@ function createFakeRouter() {
 		epoch++;
 		cancelAll();
 		const s = state();
-		for (const cb of listeners) cb(s);
+		for (const cb of listeners.route) cb(s);
 		return s;
 	}
 
@@ -229,11 +241,11 @@ function createFakeRouter() {
 			if (maxBytes !== undefined) cacheMax = maxBytes;
 		},
 		clearCache: async () => void (control.cacheBytes = 0),
-		async addListener(_event, cb) {
-			listeners.add(cb);
+		async addListener(event: 'route' | 'picture', cb: (s: RouteState) => void) {
+			listeners[event].add(cb);
 			return {
 				async remove() {
-					listeners.delete(cb);
+					listeners[event].delete(cb);
 				}
 			};
 		}

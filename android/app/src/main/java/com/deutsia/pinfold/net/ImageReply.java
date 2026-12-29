@@ -1,6 +1,7 @@
 package com.deutsia.pinfold.net;
 
 import java.io.Closeable;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -9,11 +10,43 @@ final class ImageReply implements Closeable {
     final int status;
     final String mime;
     final InputStream body;
+    /** It is on its way from a server, not a copy on this phone. */
+    final boolean sent;
 
     ImageReply(int status, String mime, InputStream body) {
+        this(status, mime, body, false);
+    }
+
+    ImageReply(int status, String mime, InputStream body, boolean sent) {
         this.status = status;
         this.mime = mime;
         this.body = body;
+        this.sent = sent;
+    }
+
+    /** Runs `then` once, when the picture was read to its end. */
+    ImageReply whenRead(Runnable then) {
+        return new ImageReply(status, mime, new FilterInputStream(body) {
+            private boolean told;
+
+            private int seen(int n) {
+                if (n == -1 && !told) {
+                    told = true;
+                    then.run();
+                }
+                return n;
+            }
+
+            @Override
+            public int read() throws IOException {
+                return seen(super.read());
+            }
+
+            @Override
+            public int read(byte[] b, int off, int len) throws IOException {
+                return seen(super.read(b, off, len));
+            }
+        }, sent);
     }
 
     /** What the page sees when there was no answer from a server. */

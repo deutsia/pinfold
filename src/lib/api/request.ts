@@ -14,6 +14,8 @@ const KIND_OF_CODE: Partial<Record<NativeCode, FailureKind>> = {
 	NOT_ALLOWED: 'refused',
 	TOO_LARGE: 'unreadable',
 	BAD_CONTENT: 'unreadable',
+	TOO_MANY: 'refused',
+	SERVER_ERROR: 'refused',
 	TIMEOUT: 'timeout',
 	// The connection broke off. The request may have left the phone, so this must not claim "nothing was sent".
 	IO: 'timeout',

@@ -35,12 +35,14 @@ public class RouterPlugin extends Plugin {
     /** One for the whole library, the other for what is saved meanwhile. */
     private final ExecutorService keeping = Executors.newFixedThreadPool(2);
     private final Consumer<String> tellPage = this::tellPage;
+    private final Runnable tellPicture = () -> notifyListeners("picture", new JSObject());
     private RouterCore core;
 
     @Override
     public void load() {
         core = Router.get(getContext()).core();
         core.onChange(tellPage);
+        core.onPicture(tellPicture);
         // Versions up to 0.1.0 let Pinterest's cookies into the WebView's store.
         CookieManager.getInstance().removeAllCookies(null);
         CookieManager.getInstance().flush();
@@ -49,6 +51,7 @@ public class RouterPlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         core.offChange(tellPage);
+        core.offPicture(tellPicture);
         requests.shutdown();
         changes.shutdown();
         prefetches.shutdownNow();
