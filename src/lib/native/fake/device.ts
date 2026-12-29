@@ -19,6 +19,7 @@ function createFakeDevice() {
 		importText: null,
 		exportSaved: true,
 		noVideoFile: false,
+		sdk: 36,
 		calls: [],
 		emitIncoming(i) {
 			if (listeners.size === 0) waiting.push(i);
@@ -36,6 +37,7 @@ function createFakeDevice() {
 			control.failWith = control.importText = null;
 			control.exportSaved = true;
 			control.noVideoFile = false;
+			control.sdk = 36;
 			control.calls.length = waiting.length = 0;
 		}
 	};
@@ -92,7 +94,7 @@ function createFakeDevice() {
 		},
 		async info() {
 			called('info');
-			return { version: '0.0.0-fake', sdk: 36, webView: '0', fontScale: 1 };
+			return { version: '0.0.0-fake', sdk: control.sdk, webView: '0', fontScale: 1 };
 		},
 		language: async () => spoken,
 		async eraseAll() {

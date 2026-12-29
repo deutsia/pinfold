@@ -560,6 +560,17 @@ test('appearance changes at once', async () => {
 	await close();
 });
 
+test('only Android 12 and later are told about the button Add link', async () => {
+	const { page, close } = await open('/settings');
+	await page.getByText(/tap Add link/).waitFor();
+	await page.evaluate(() => (window.__pinfold.device.sdk = 30));
+	await visit(page, '/settings/privacy');
+	await visit(page, '/settings');
+	await page.getByRole('button', { name: 'Open Pinterest links in Pinfold' }).waitFor();
+	await expect.poll(() => page.getByText(/tap Add link/).count()).toBe(0);
+	await close();
+});
+
 test('AI pictures are off and products on until the user changes that; an instance cannot tell them apart', async () => {
 	const { page, click, stored, close } = await open('/settings');
 	const on = (name: string) => page.getByRole('switch', { name }).getAttribute('aria-checked');

@@ -32,6 +32,13 @@
 		return facts(counts.filter((c) => c !== false));
 	});
 
+	/** Before Android 12 the app's own page opens, which has no such button. */
+	let sdk = $state<number | null>(null);
+	$effect(() => {
+		Device.info().then((i) => (sdk = i.sdk), () => {});
+	});
+	const hasLinkPage = $derived(sdk === null || sdk >= 31);
+
 	let damaged = $state.raw<{ key: string; text: string }[]>([]);
 	$effect(() => {
 		readDamaged().then((d) => (damaged = d), () => {});
@@ -84,7 +91,7 @@
 	<Switch label={t('settings.repeat')} checked={s.loopShort} onchange={(loopShort) => change({ loopShort })} />
 
 	<h2><bdi>Pinfold</bdi></h2>
-	<Row title={t('settings.openLinks')} sub={t('settings.openLinksText')} onclick={() => Device.openLinkSettings().catch((e) => toast(nativeText(e)))} />
+	<Row title={t('settings.openLinks')} sub={hasLinkPage ? t('settings.openLinksText') : null} onclick={() => Device.openLinkSettings().catch((e) => toast(nativeText(e)))} />
 	<Row title={t('place.about')} href="/settings/about" />
 	<Row title={t('place.donate')} href="/settings/donate" />
 </main>

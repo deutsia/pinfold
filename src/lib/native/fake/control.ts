@@ -54,7 +54,7 @@ export interface FakeControl {
 		importText: string | null;
 		exportSaved: boolean;
 		/** Videos have no file, as when Pinterest refuses the address. */
-		noVideoFile: boolean;
+		noVideoFile: boolean; sdk: number;
 		readonly calls: { method: string; args: unknown }[];
 		emitIncoming(i: Incoming): void;
 		/** Android ended the app behind the file dialog. */
