@@ -65,7 +65,7 @@ No. You can save public boards into Pinfold instead.
 Binternet can only search and show pictures. Additionally, AI pictures aren't hidden, and sharing by link is off while you use it. Turn the instance off to get everything back.
 
 **Why do I still see AI pictures?**
-Pinterest has a massive AI problem and they aren't doing enough.
+Pinterest doesn't label all of them, so some still get through.
 
 ## Build
 
