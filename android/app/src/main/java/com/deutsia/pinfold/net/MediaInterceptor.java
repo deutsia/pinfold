@@ -1,6 +1,10 @@
 package com.deutsia.pinfold.net;
 
+import android.app.Activity;
 import android.content.Context;
+import android.os.SystemClock;
+import android.view.ViewGroup;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ServiceWorkerClient;
 import android.webkit.ServiceWorkerController;
 import android.webkit.WebResourceRequest;
@@ -17,11 +21,17 @@ import java.util.Map;
 
 /** Answers everything the page loads: bundled files, pictures through the router, 403 for the rest. */
 public class MediaInterceptor extends BridgeWebViewClient {
+    private static final long SOON_MS = 10_000;
+    /** When the page last lost its process. The activity that saw it is gone by then. */
+    private static long goneAt;
+
     private final RouterCore core;
+    private final Activity activity;
 
     public MediaInterceptor(Bridge bridge) {
         super(bridge);
         Context context = bridge.getContext();
+        activity = bridge.getActivity();
         // Everything the page may load is answered below, so the WebView itself never needs the network.
         bridge.getWebView().getSettings().setBlockNetworkLoads(true);
         core = Router.get(context).core();
@@ -52,6 +62,22 @@ public class MediaInterceptor extends BridgeWebViewClient {
             default:
                 return empty(403);
         }
+    }
+
+    /**
+     * Android ended the process that draws the page, for memory or for an update of the WebView. Unhandled, it ends the
+     * whole app. The page starts anew instead, unless that has just been tried.
+     */
+    @Override
+    public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+        long now = SystemClock.elapsedRealtime();
+        boolean again = goneAt != 0 && now - goneAt < SOON_MS;
+        goneAt = now;
+        if (again) return false;
+        // Nothing can be drawn with this view any more. The bridge destroys it together with the old activity.
+        if (view.getParent() instanceof ViewGroup parent) parent.removeView(view);
+        activity.recreate();
+        return true;
     }
 
     /** The page never navigates away. Outside links go through DevicePlugin.openExternal. */
