@@ -187,7 +187,22 @@ async function failed(what: string, pin: Pin, e: unknown, kind: Try, again: () =
 	toast(retry && reason === t('fail.other') ? what : sentences(what, reason), retry, { sub: pinTitle(pin), pins: [pin], still });
 }
 
-export async function downloadPin(pin: Pin): Promise<boolean> {
+/** What is being fetched for one picture right now. */
+const running = new Map<string, Promise<boolean>>();
+
+/** A second tap while it still runs gets the same run, not another one. */
+function once(what: Try, pin: Pin, run: (pin: Pin) => Promise<boolean>): Promise<boolean> {
+	// Pictures of one pin differ in the name of their file, which is the same for every size.
+	const file = pictureUrls(pin).at(-1)?.replace(/^.*\/|\.\w+$/g, '');
+	const key = `${what} ${pin.id} ${file}`;
+	const now = running.get(key) ?? run(pin).finally(() => running.delete(key));
+	running.set(key, now);
+	return now;
+}
+
+export const downloadPin = (pin: Pin): Promise<boolean> => once('download', pin, download);
+
+async function download(pin: Pin): Promise<boolean> {
 	const over = working(t('pin.downloading'));
 	try {
 		const file = await toPhone(pin);
@@ -234,9 +249,20 @@ async function attempt(run: () => Promise<unknown>, done?: string): Promise<bool
 /** The address on Pinterest: only numeric pins can be opened by others. */
 export const pinterestLink = (pin: Pin): string | null => (isNumericId(pin.id) ? `https://www.pinterest.com/pin/${pin.id}/` : null);
 
+/** Most pictures are there sooner, and then only the share menu shows. */
+const SOON_MS = 500;
+
 /** The picture, with its title and the link to Pinterest for apps that take text along. */
-export async function sharePin(pin: Pin): Promise<boolean> {
+export const sharePin = (pin: Pin): Promise<boolean> => once('share', pin, share);
+
+async function share(pin: Pin): Promise<boolean> {
 	trying('share', pin);
+	let over = () => {};
+	const slow = setTimeout(() => (over = working(t('pin.downloading'))), SOON_MS);
+	const arrived = () => {
+		clearTimeout(slow);
+		over();
+	};
 	const link = pinterestLink(pin);
 	const text = link ? [pin.title.trim(), link].filter(Boolean).join('\n') : undefined;
 	try {
@@ -244,8 +270,10 @@ export async function sharePin(pin: Pin): Promise<boolean> {
 			if (!link || ['CANCELLED', 'NO_APP'].includes(codeOf(e) ?? '')) throw e;
 			return Device.shareText({ text: link });
 		});
+		arrived();
 		return true;
 	} catch (e) {
+		arrived();
 		if (codeOf(e) !== 'CANCELLED') await failed(t('pin.notShared'), pin, e, 'share', () => sharePin(pin));
 		return false;
 	}

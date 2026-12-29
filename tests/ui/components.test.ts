@@ -12,6 +12,7 @@ import { Device } from '../../src/lib/native/index.ts';
 import {
 	CollectionPicker, Field, hidePin, LinkSheet, messages, overlay, Picture, pictureTrouble, PinActions, PinTile, offerUndo, savePin, sharePin, downloadEach, downloadPin, unhide, unsave, pinterestLink, Sheet, State, Switch, toast
 } from '../../src/lib/ui/index.ts';
+import { onlyPicture } from '../../src/lib/pin/merge.ts';
 import { samplePin } from './kit/data.ts';
 
 // jsdom has no animations; this one ends at once.
@@ -527,6 +528,48 @@ test('a slow download is there until it is done, also after other messages and o
 		await vi.advanceTimersByTimeAsync(11_000);
 		expect(text()).toBe('Downloaded');
 		await vi.advanceTimersByTimeAsync(9000);
+		expect(text()).toBeUndefined();
+	} finally {
+		fakes.device.slowMs = 0;
+		vi.useRealTimers();
+	}
+});
+
+test('a second tap on Download or Share does not start it again, but another picture of the pin does', async () => {
+	const pin = samplePin(1);
+	const other = { ...pin.image, original: null, sizes: [{ url: 'https://i.pinimg.com/236x/aa/bb/cc/other.jpg', w: 236, h: 300 }] };
+	const two = { ...pin, slides: [pin.image, other] };
+	const count = () => fakes.device.calls.length;
+	fakes.device.slowMs = 20;
+	try {
+		for (const run of [downloadPin, sharePin]) {
+			fakes.device.calls.length = 0;
+			// The page may know more about the picture by the second tap.
+			const more = { ...pin, image: { ...pin.image, original: null } };
+			expect(await Promise.all([run(pin), run(more), run(pin)])).toEqual([true, true, true]);
+			expect(count()).toBe(1);
+			await Promise.all([run(onlyPicture(two, 0)), run(onlyPicture(two, 1))]);
+			expect(count()).toBe(3);
+			await run(pin);
+			expect(count()).toBe(4);
+		}
+	} finally {
+		fakes.device.slowMs = 0;
+	}
+});
+
+test('sharing a picture says that it is loading when that takes a while', async () => {
+	vi.useFakeTimers();
+	const text = () => messages.current?.text;
+	try {
+		fakes.device.slowMs = 3000;
+		const shared = sharePin(samplePin(1));
+		await vi.advanceTimersByTimeAsync(400);
+		expect(text()).toBeUndefined();
+		await vi.advanceTimersByTimeAsync(200);
+		expect(text()).toBe('Downloading');
+		await vi.advanceTimersByTimeAsync(3000);
+		expect(await shared).toBe(true);
 		expect(text()).toBeUndefined();
 	} finally {
 		fakes.device.slowMs = 0;

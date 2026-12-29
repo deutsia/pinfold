@@ -66,7 +66,10 @@ function createFakeDevice() {
 		copyText: async (o) => called('copyText', o),
 		copyImage: async (o) => called('copyImage', o),
 		shareText: async (o) => called('shareText', o),
-		shareImage: async (o) => called('shareImage', o),
+		async shareImage(o) {
+			if (control.slowMs > 0) await pause(control.slowMs);
+			called('shareImage', o);
+		},
 		shareFile: async (o) => called('shareFile', o),
 		async exportFile(o) {
 			called('exportFile', o);
