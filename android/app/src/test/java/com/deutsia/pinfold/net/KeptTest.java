@@ -373,7 +373,8 @@ public class KeptTest {
         net.direct();
         File file = new File(net.dir, "files/saved/" + ByteString.encodeUtf8("aa/bb/cc").sha256().hex());
         List<String> asked = answer(p -> false, null);
-        for (byte[] old : List.of(jpeg(736), TestNet.JPEG, TestNet.image(0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'))) {
+        // Pinterest does not enlarge: 600 is all there is of a picture that is no wider.
+        for (byte[] old : List.of(jpeg(736), jpeg(600), TestNet.JPEG, TestNet.image(0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'))) {
             file.getParentFile().mkdirs();
             Files.write(file.toPath(), old);
             net.core().keep(List.of(TestNet.JPG), true);

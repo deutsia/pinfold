@@ -32,6 +32,9 @@ final class Kept {
     private static final int ANY = Integer.MAX_VALUE;
     private static final int NO_STAMP = -1;
 
+    /** The widths that Pinterest makes. It does not enlarge, so any other one is the whole width of the picture. */
+    private static final Set<Integer> SIZES = Set.of(170, 192, 222, 236, 474, 564, 736);
+
     /** Ends the name of a note that a picture is gone. */
     private static final String GONE = ".gone";
     private static final long GONE_MS = 28L * 24 * 60 * 60 * 1000;
@@ -113,6 +116,7 @@ final class Kept {
                 // Versions up to 0.2.15 did not note the size.
                 try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(file)))) {
                     width = jpegWidth(in);
+                    if (!SIZES.contains(width)) return false;
                 }
             }
             return width < wanted;
