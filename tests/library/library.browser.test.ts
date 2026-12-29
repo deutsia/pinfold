@@ -818,6 +818,38 @@ test('a link is not offered where it cannot work, and the reason is there', asyn
 	await direct.close();
 });
 
+test('what was ticked under All stays ticked when something is done in the other tab', async () => {
+	const { page, close } = await open('/library/all', { pins: 12, collections: [['Kitchen', range(0, 6)]] });
+	const tab = (name: string) => page.getByRole('tab', { name }).click();
+	const tick = (n: number) => page.locator(`[data-pin="${idOf(n)}"] [role=checkbox]`).click();
+	const selected = (count: number) => page.getByRole('heading', { name: count ? `${count} selected` : 'Select pictures' }).waitFor();
+	await button(page, 'Select').click();
+	for (const n of [0, 1, 8]) await tick(n);
+	await tab('Not in a collection');
+	await tick(7);
+	await selected(2);
+	await button(page, 'Download selected pictures').click();
+	await selected(0);
+	await tab('All');
+	await selected(2);
+	await tab('Not in a collection');
+	await tick(9);
+	await button(page, 'Add to a collection').click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Kitchen' }).click();
+	await message(page).getByText('Added 1 picture to Kitchen').waitFor();
+	await selected(0);
+	await tick(10);
+	await button(page, 'Unsave selected pictures').click();
+	await message(page).getByText('Unsaved').waitFor();
+	await selected(0);
+	await tab('All');
+	await selected(2);
+	// The last ticks end it, as before.
+	await button(page, 'Unsave selected pictures').click();
+	await button(page, 'Select').waitFor();
+	await close();
+});
+
 test('a search that was open leaves out AI pictures once a restored backup says so', async () => {
 	const { page, close } = await open('/library', { pins: 1, settings: { hideAi: false } });
 	const found = JSON.parse(readFileSync(new URL('../harness/fixtures/search_pins_first_page.json', import.meta.url), 'utf8')) as {

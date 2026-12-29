@@ -116,12 +116,17 @@
 		scrollTo(0, 0);
 	}
 
-	function downloaded(wanted: Pin[], left: Pin[]) {
+	/** Takes the ticks off these. The selection ends with the last one, also counting those of the other tab. */
+	function done(pins: Pin[]) {
 		if (!selected) return;
-		// What was ticked before "Try again" stays ticked.
-		const there = new Set(wanted.filter((p) => !left.includes(p)).map((p) => p.id));
-		const rest = chosen.filter((p) => !there.has(p.id));
+		const gone = new Set(pins.map((p) => p.id));
+		const rest = saved.filter((p) => selected?.has(p.id) && !gone.has(p.id));
 		selected = rest.length > 0 ? new Set(rest.map((p) => p.id)) : null;
+	}
+	function downloaded(wanted: Pin[], left: Pin[]) {
+		// What was ticked before "Try again" stays ticked.
+		const missing = new Set(left);
+		done(wanted.filter((p) => !missing.has(p)));
 	}
 
 	function remove() {
@@ -131,11 +136,12 @@
 		else void removeEverywhere();
 	}
 	async function removeHere(c: Collection, wanted: Pin[]) {
-		if (await removeFromCollection(c, wanted)) selected = null;
+		if (await removeFromCollection(c, wanted)) done(wanted);
 	}
 	async function removeEverywhere() {
 		confirming = false;
-		if (await unsave(chosen)) selected = null;
+		const wanted = chosen;
+		if (await unsave(wanted)) done(wanted);
 	}
 
 	function chooseFor(move: boolean) {
@@ -145,12 +151,14 @@
 	const from = $derived(moving ? (collection ?? undefined) : undefined);
 	async function put(into: Collection) {
 		choosing = false;
-		if (await putInto(into, chosen, from)) selected = null;
+		const wanted = chosen;
+		if (await putInto(into, wanted, from)) done(wanted);
 	}
-	async function putNew(wanted: string) {
-		const done = await putIntoNew(wanted, chosen, from);
-		if (done) selected = null;
-		return done;
+	async function putNew(name: string) {
+		const wanted = chosen;
+		const ok = await putIntoNew(name, wanted, from);
+		if (ok) done(wanted);
+		return ok;
 	}
 
 	async function rename(wanted: string) {
