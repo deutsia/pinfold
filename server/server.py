@@ -12,6 +12,10 @@ MAX_TOTAL = int(os.environ.get('MAX_TOTAL_MB', '5000')) << 20
 KEEP_DAYS = 365                      # since somebody last opened it
 UPLOADS, WINDOW = 30, 3600           # per address and hour
 MAX_BUSY = 32
+# Uploads have places of their own, so that slow ones never keep anybody from opening a collection or the website.
+MAX_UPLOADING, PER_ADDRESS = 16, 2
+# For a whole upload, however steadily it moves. The app gives up after 300 seconds.
+UPLOAD_SECONDS = int(os.environ.get('UPLOAD_SECONDS', '320'))
 
 SHARE = re.compile(r'/s/([A-Za-z0-9_-]{22})')
 BODY = re.compile(rb'[A-Za-z0-9_-]{40,}')
@@ -34,7 +38,9 @@ FILES = site_files()
 
 lock = threading.Lock()
 busy = threading.BoundedSemaphore(MAX_BUSY)
+uploading = threading.BoundedSemaphore(MAX_UPLOADING)
 uploads = {}
+running = {}                         # uploads going on now, by address
 today = lambda: int(time.time() // 86400)
 
 
@@ -57,6 +63,21 @@ def may_upload(who):
             return False
         uploads[who] = times + [now]
         return True
+
+
+def start_upload(who):
+    with lock:
+        if running.get(who, 0) >= PER_ADDRESS:
+            return False
+        running[who] = running.get(who, 0) + 1
+        return True
+
+
+def end_upload(who):
+    with lock:
+        running[who] -= 1
+        if not running[who]:
+            del running[who]
 
 
 def store(key, body):
@@ -108,21 +129,21 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != 'HEAD':
             self.wfile.write(body)
 
-    def guarded(self, work):
-        if not busy.acquire(blocking=False):
+    def guarded(self, places, work):
+        if not places.acquire(blocking=False):
             return self.reply(503)
         try:
             work()
         finally:
-            busy.release()
+            places.release()
 
     def do_GET(self):
-        self.guarded(self.get)
+        self.guarded(busy, self.get)
 
     do_HEAD = do_GET
 
     def do_PUT(self):
-        self.guarded(self.put)
+        self.guarded(uploading, self.put)
 
     def get(self):
         path = self.path.split('?', 1)[0]
@@ -148,12 +169,33 @@ class Handler(BaseHTTPRequestHandler):
         if int(length) > MAX_BODY:
             return self.reply(413)
         # Set by Cloudflare. The port must be reachable for the tunnel only, or anybody could write it.
-        if not may_upload(self.headers.get('CF-Connecting-IP') or self.client_address[0]):
+        who = self.headers.get('CF-Connecting-IP') or self.client_address[0]
+        if not start_upload(who):
             return self.reply(429)
-        body = self.rfile.read(int(length))
+        try:
+            if not may_upload(who):
+                return self.reply(429)
+            body = self.read_body(int(length))
+        finally:
+            end_upload(who)
+        if body is None:
+            return self.reply(408)
         if len(body) != int(length) or not BODY.fullmatch(body):
             return self.reply(400)
         self.reply(store(found[1], body))
+
+    def read_body(self, length):
+        """None when it takes too long. `timeout` is only for each single read."""
+        end = time.monotonic() + UPLOAD_SECONDS
+        body = bytearray()
+        while len(body) < length:
+            part = self.rfile.read1(min(length - len(body), 1 << 16))
+            if not part:
+                break
+            if time.monotonic() > end:
+                return None
+            body += part
+        return bytes(body)
 
 
 if __name__ == '__main__':
