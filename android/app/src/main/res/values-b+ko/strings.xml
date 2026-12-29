@@ -20,4 +20,8 @@
     <string name="lock_unlock">잠금 해제</string>
 
     <string name="share_with">공유 대상</string>
+
+    <string name="webview_title">%1$s 업데이트가 필요해요</string>
+    <string name="webview_text">Pinfold에는 버전 %1$d 이상이 필요해요. 그렇지 않으면 화면이 비어 있어요. 업데이트를 찾을 수 없으면 휴대전화의 시스템 업데이트를 확인한 다음 Pinfold를 다시 열어 주세요.</string>
+    <string name="webview_update">업데이트</string>
 </resources>

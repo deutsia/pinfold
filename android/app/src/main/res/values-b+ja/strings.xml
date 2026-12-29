@@ -20,4 +20,8 @@
     <string name="lock_unlock">ロックを解除</string>
 
     <string name="share_with">共有先</string>
+
+    <string name="webview_title">%1$sを更新してください</string>
+    <string name="webview_text">Pinfoldにはバージョン%1$d以降が必要です。古いままだと画面に何も表示されません。更新が見つからない場合は、スマートフォンのシステムアップデートを確認してから、Pinfoldをもう一度開いてください。</string>
+    <string name="webview_update">更新</string>
 </resources>

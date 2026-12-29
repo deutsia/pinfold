@@ -20,4 +20,8 @@
     <string name="lock_unlock">فتح القفل</string>
 
     <string name="share_with">مشاركة عبر</string>
+
+    <string name="webview_title">يرجى تحديث %1$s</string>
+    <string name="webview_text">يحتاج Pinfold إلى الإصدار %1$d أو أحدث، وإلا تبقى الشاشة فارغة. إن لم تجد تحديثًا، فابحث عن تحديث لنظام هاتفك، ثم افتح Pinfold من جديد.</string>
+    <string name="webview_update">تحديث</string>
 </resources>

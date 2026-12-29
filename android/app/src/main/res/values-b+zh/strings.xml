@@ -20,4 +20,8 @@
     <string name="lock_unlock">解锁</string>
 
     <string name="share_with">分享到</string>
+
+    <string name="webview_title">请更新 %1$s</string>
+    <string name="webview_text">Pinfold 需要版本 %1$d 或更高版本，否则屏幕会一直空白。如果找不到更新，请查看手机的系统更新，然后重新打开 Pinfold。</string>
+    <string name="webview_update">更新</string>
 </resources>

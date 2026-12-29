@@ -20,4 +20,8 @@
     <string name="lock_unlock">Kilidi aç</string>
 
     <string name="share_with">Şununla paylaş</string>
+
+    <string name="webview_title">Lütfen %1$s uygulamasını güncelleyin</string>
+    <string name="webview_text">Pinfold için sürüm %1$d veya daha yenisi gerekir, yoksa ekran boş kalır. Güncelleme bulamazsanız telefonunuzun sistem güncellemelerine bakın. Sonra Pinfold uygulamasını yeniden açın.</string>
+    <string name="webview_update">Güncelle</string>
 </resources>

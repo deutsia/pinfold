@@ -20,4 +20,8 @@
     <string name="lock_unlock">လော့ခ်ဖွင့်ရန်</string>
 
     <string name="share_with">မျှဝေရန်</string>
+
+    <string name="webview_title">%1$s ကို အပ်ဒိတ်လုပ်ပါ</string>
+    <string name="webview_text">Pinfold အတွက် ဗားရှင်း %1$d သို့မဟုတ် ပိုသစ်တာ လိုပါတယ်။ မဟုတ်ရင် မျက်နှာပြင် ဗလာဖြစ်နေပါမယ်။ အပ်ဒိတ် ရှာမတွေ့ရင် ဖုန်းရဲ့ စနစ်အပ်ဒိတ်ကို ကြည့်ပါ။ ပြီးရင် Pinfold ကို ပြန်ဖွင့်ပါ။</string>
+    <string name="webview_update">အပ်ဒိတ်လုပ်ရန်</string>
 </resources>

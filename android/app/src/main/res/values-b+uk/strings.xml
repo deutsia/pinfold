@@ -20,4 +20,8 @@
     <string name="lock_unlock">Розблокувати</string>
 
     <string name="share_with">Поділитися через</string>
+
+    <string name="webview_title">Оновіть %1$s</string>
+    <string name="webview_text">Для Pinfold потрібна версія %1$d або новіша, інакше екран залишиться порожнім. Якщо оновлення немає, перевірте оновлення системи телефона. Потім знову відкрийте Pinfold.</string>
+    <string name="webview_update">Оновити</string>
 </resources>

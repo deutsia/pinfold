@@ -20,4 +20,8 @@
     <string name="lock_unlock">Mở khóa</string>
 
     <string name="share_with">Chia sẻ với</string>
+
+    <string name="webview_title">Hãy cập nhật %1$s</string>
+    <string name="webview_text">Pinfold cần phiên bản %1$d trở lên, nếu không màn hình sẽ trống. Nếu không thấy bản cập nhật, hãy tìm bản cập nhật hệ thống của điện thoại. Sau đó mở lại Pinfold.</string>
+    <string name="webview_update">Cập nhật</string>
 </resources>

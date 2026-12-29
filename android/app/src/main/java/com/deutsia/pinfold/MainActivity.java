@@ -11,6 +11,7 @@ import androidx.activity.EdgeToEdge;
 import com.deutsia.pinfold.device.DevicePlugin;
 import com.deutsia.pinfold.device.Edges;
 import com.deutsia.pinfold.device.Ground;
+import com.deutsia.pinfold.device.OldWebView;
 import com.deutsia.pinfold.media.PlayerPlugin;
 import com.deutsia.pinfold.net.MediaInterceptor;
 import com.deutsia.pinfold.net.RouterPlugin;
@@ -46,6 +47,7 @@ public class MainActivity extends BridgeActivity {
         // The phone's text size becomes the page's rem, so that columns and spaces grow along. Text zoom enlarges letters only.
         settings.setTextZoom(100);
         textSize(getResources().getConfiguration());
+        OldWebView.tell(this, bridge);
     }
 
     /** The screen stays as it is when the phone's text size changes. Only the letters grow. */

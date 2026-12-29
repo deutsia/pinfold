@@ -20,4 +20,8 @@
     <string name="lock_unlock">Buka kunci</string>
 
     <string name="share_with">Bagikan ke</string>
+
+    <string name="webview_title">Perbarui %1$s</string>
+    <string name="webview_text">Pinfold memerlukan versi %1$d atau yang lebih baru. Jika tidak, layar tetap kosong. Jika tidak ada pembaruan, cari pembaruan sistem ponsel Anda. Lalu buka Pinfold lagi.</string>
+    <string name="webview_update">Perbarui</string>
 </resources>

@@ -20,4 +20,8 @@
     <string name="lock_unlock">अनलॉक करें</string>
 
     <string name="share_with">इसके साथ शेयर करें</string>
+
+    <string name="webview_title">कृपया %1$s अपडेट करें</string>
+    <string name="webview_text">Pinfold को वर्शन %1$d या उससे नया चाहिए, नहीं तो स्क्रीन खाली रहती है। अगर अपडेट न मिले, तो अपने फ़ोन का सिस्टम अपडेट देखें। फिर Pinfold दोबारा खोलें।</string>
+    <string name="webview_update">अपडेट करें</string>
 </resources>

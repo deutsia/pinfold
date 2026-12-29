@@ -20,4 +20,8 @@
     <string name="lock_unlock">Desbloquear</string>
 
     <string name="share_with">Compartilhar com</string>
+
+    <string name="webview_title">Atualize %1$s</string>
+    <string name="webview_text">O Pinfold precisa da versão %1$d ou mais recente, senão a tela fica em branco. Se não encontrar uma atualização, procure uma atualização do sistema do celular. Depois, abra o Pinfold de novo.</string>
+    <string name="webview_update">Atualizar</string>
 </resources>

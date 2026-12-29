@@ -29,4 +29,9 @@
 
     <!-- Title above Android's list of apps to share something with. -->
     <string name="share_with">Share with</string>
+
+    <!-- Dialog for an outdated WebView. %1$s: name of the WebView provider, %1$d: minimum version. -->
+    <string name="webview_title">Please update %1$s</string>
+    <string name="webview_text">Pinfold needs version %1$d or newer, or the screen stays blank. If you can\'t find an update, look for a system update of your phone. Then open Pinfold again.</string>
+    <string name="webview_update">Update</string>
 </resources>

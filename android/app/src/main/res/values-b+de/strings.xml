@@ -20,4 +20,8 @@
     <string name="lock_unlock">Entsperren</string>
 
     <string name="share_with">Teilen mit</string>
+
+    <string name="webview_title">Bitte %1$s aktualisieren</string>
+    <string name="webview_text">Pinfold braucht Version %1$d oder neuer, sonst bleibt der Bildschirm leer. Wenn du kein Update findest, such nach einem Systemupdate für dein Handy. Öffne Pinfold danach noch einmal.</string>
+    <string name="webview_update">Aktualisieren</string>
 </resources>
