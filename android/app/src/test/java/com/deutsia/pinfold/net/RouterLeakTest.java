@@ -198,7 +198,7 @@ public class RouterLeakTest {
         RouterCore core = net.onion();
         net.socks.close();
         allFailOnOnion(core);
-        core.prefetch(Collections.singletonList(TestNet.JPG));
+        core.prefetch(Collections.singletonList(TestNet.JPG)).run();
         nothingSent();
     }
 
@@ -251,7 +251,7 @@ public class RouterLeakTest {
     @Test
     public void missingChoiceIsBlocked() throws Exception {
         for (Action a : everything(net.core())) rejects("BLOCKED", a);
-        net.core().prefetch(Collections.singletonList(TestNet.JPG));
+        net.core().prefetch(Collections.singletonList(TestNet.JPG)).run();
         assertEquals("unset", state().getString("blocked"));
         assertTrue(state().isNull("config"));
         for (String cap : new String[] {"search", "browse", "images", "video"}) {
@@ -389,7 +389,7 @@ public class RouterLeakTest {
             "", "i.pinimg.com/a.jpg", "file:///data/a.jpg"}) {
             rejects("NOT_ALLOWED", () -> core.openImage(url));
             rejects("NOT_ALLOWED", () -> core.fetchToFile(url, 100));
-            core.prefetch(Collections.singletonList(url));
+            core.prefetch(Collections.singletonList(url)).run();
         }
         String[][] bad = {{"api", "https://www.pinterest.com/"}, {"api", "https://pinterest.com/resource/a"},
             {"api", "https://www.pinterest.com/resource/../login"}, {"api", "http://www.pinterest.com/resource/a"},
@@ -424,6 +424,21 @@ public class RouterLeakTest {
         assertEquals("/image_proxy.php", r.getRequestUrl().encodedPath());
         assertEquals(TestNet.JPG, r.getRequestUrl().queryParameter("url"));
         assertEquals(Collections.singletonList("instance.example"), net.lookups);
+    }
+
+    @Test
+    public void picturesThatWaitToBeFetchedAheadDoNotGoToTheNextConnection() throws Exception {
+        List<String> urls = Collections.singletonList(TestNet.JPG);
+        Runnable throughTheInstance = net.instance("https://instance.example").prefetch(urls);
+        Runnable direct = net.direct().prefetch(urls);
+        throughTheInstance.run();
+        RouterCore core = net.instance("https://other.example");
+        throughTheInstance.run();
+        direct.run();
+        nothingSent();
+        net.web.enqueue(TestNet.picture());
+        core.prefetch(urls).run();
+        assertEquals(Collections.singletonList("other.example"), net.lookups);
     }
 
     @Test
@@ -856,7 +871,7 @@ public class RouterLeakTest {
         }
         assertEquals(1, came.get());
         net.plain.enqueue(TestNet.picture());
-        core.prefetch(List.of("https://i.pinimg.com/736x/aa/bb/ff.jpg"));
+        core.prefetch(List.of("https://i.pinimg.com/736x/aa/bb/ff.jpg")).run();
         assertEquals(2, came.get());
         // The check of another one says nothing about the one in use.
         net.plain.enqueue(results(1));
@@ -945,7 +960,7 @@ public class RouterLeakTest {
         api(core);
         assertEquals(0, files());
         net.web.enqueue(TestNet.picture().setHeader("Cache-Control", "no-store"));
-        core.prefetch(Collections.singletonList(TestNet.JPG));
+        core.prefetch(Collections.singletonList(TestNet.JPG)).run();
         assertEquals(1, files());
         assertTrue(core.cacheBytes() > 2000);
         try (ImageReply r = core.openImage(TestNet.JPG)) {
@@ -983,18 +998,18 @@ public class RouterLeakTest {
     public void cacheCanBeClearedAndResized() throws Exception {
         RouterCore core = net.direct();
         net.web.enqueue(TestNet.picture());
-        core.prefetch(Collections.singletonList(TestNet.JPG));
+        core.prefetch(Collections.singletonList(TestNet.JPG)).run();
         core.clearCache();
         assertEquals(0, core.cacheBytes());
         assertEquals(0, files());
         core.setCache(0L, null);
         assertEquals(0, core.cacheMax());
         net.web.enqueue(TestNet.picture());
-        core.prefetch(Collections.singletonList(TestNet.JPG));
+        core.prefetch(Collections.singletonList(TestNet.JPG)).run();
         assertEquals(0, files());
         core.setCache(50L << 20, null);
         net.web.enqueue(TestNet.picture());
-        core.prefetch(Collections.singletonList(TestNet.JPG));
+        core.prefetch(Collections.singletonList(TestNet.JPG)).run();
         assertEquals(1, files());
         net.restart();
         assertEquals(50L << 20, net.core().cacheMax());

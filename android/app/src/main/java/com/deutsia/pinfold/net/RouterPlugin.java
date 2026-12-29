@@ -137,8 +137,7 @@ public class RouterPlugin extends Plugin {
 
     @PluginMethod
     public void prefetch(PluginCall call) {
-        List<String> urls = urls(call);
-        prefetches.execute(() -> core.prefetch(urls));
+        prefetches.execute(core.prefetch(urls(call)));
         call.resolve();
     }
 

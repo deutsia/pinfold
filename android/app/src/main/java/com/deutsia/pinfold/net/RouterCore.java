@@ -561,12 +561,18 @@ final class RouterCore {
         return t.player();
     }
 
-    /** Failures are ignored: the picture is simply loaded later. */
-    void prefetch(List<String> urls) {
+    /**
+     * Run the result to fetch them. It belongs to what is in use now, so a change ends it, also while it waits for its
+     * turn. Failures are ignored: the picture is simply loaded later.
+     */
+    Runnable prefetch(List<String> urls) {
         Transport t = current;
+        return () -> prefetch(t, urls);
+    }
+
+    private void prefetch(Transport t, List<String> urls) {
         if (t == null || cacheMax() == 0) return;
         for (String url : urls.subList(0, Math.min(urls.size(), PREFETCH_MAX))) {
-            // What was in use when this was asked for; a change ends it.
             if (t != current) return;
             try (ImageReply r = fetchImage(t, url)) {
                 byte[] b = new byte[32 << 10];
