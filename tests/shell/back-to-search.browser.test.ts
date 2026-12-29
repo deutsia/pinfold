@@ -273,3 +273,148 @@ test('a search made without an instance is simply there again', async () => {
 	expect(await line(page).count()).toBe(0);
 	await close();
 });
+
+const load = (page: Page) => button(page, 'Load from Pinterest');
+const boardOf = (page: Page) => page.locator('[data-screen=board] [data-pin]').first();
+const PIN = '/pin/23292123068924021';
+const SHORT = 'https://pin.it/abc123';
+const linkTo = (url: string) => `/link?to=${encodeURIComponent(url)}`;
+/** Addresses the app itself asked for, without what the instance was asked. */
+const addresses = (page: Page) => page.evaluate(() =>
+	window.__pinfold.router.requests.filter((r) => r.kind !== 'instance-search').map((r) => decodeURIComponent(r.url)));
+
+test('a board, a person and a picture link wait too, and each one only loads itself', async () => {
+	const { page, problems, close, sent } = await open('/person/birch');
+	await button(page, 'Turn off the instance').waitFor();
+	await visit(page, '/board/alder/spring-table');
+	await button(page, 'Turn off the instance').waitFor();
+	await visit(page, PIN);
+	await button(page, 'Turn off the instance').waitFor();
+	await turnOffInSettings(page);
+	expect((await sent()).api).toBe(0);
+
+	await staysQuiet(page, sent, () => nativeBack(page));
+	expect(new URL(page.url()).pathname).toBe(PIN);
+	expect(await go(page).count()).toBe(0);
+	await load(page).click();
+	await page.getByRole('heading', { name: 'More like this' }).waitFor();
+	await pictures(page);
+	expect((await addresses(page)).every((a) => !a.includes('birch') && !a.includes('spring-table'))).toBe(true);
+
+	await staysQuiet(page, sent, () => nativeBack(page));
+	expect(await page.getByRole('button', { name: /save all/i }).count()).toBe(0);
+	await load(page).click();
+	await boardOf(page).waitFor();
+	expect((await addresses(page)).some((a) => a.includes('birch'))).toBe(false);
+
+	await staysQuiet(page, sent, () => nativeBack(page));
+	expect(await page.getByRole('tab').count()).toBe(0);
+	await button(page, 'More actions').click();
+	await page.getByRole('button', { name: 'Share link' }).waitFor();
+	expect(await page.getByRole('button', { name: 'Refresh' }).count()).toBe(0);
+	await nativeBack(page);
+	await load(page).click();
+	await page.locator('[data-board]').first().waitFor();
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('a followed person and board show their names, but no face', async () => {
+	const avatar = 'https://i.pinimg.com/75x75_RS/aa/bb/cc/face.jpg';
+	const { page, problems, close, sent } = await open('/person/birch', {
+		follows: [
+			{ kind: 'person', key: 'person:birch', person: { username: 'birch', name: 'Birch Lane', avatar }, addedAt: 1 },
+			{ kind: 'board', key: 'board:alder/spring-table', board: { id: '500', name: 'Spring table', username: 'alder', slug: 'spring-table' }, addedAt: 1 }
+		]
+	});
+	await button(page, 'Turn off the instance').waitFor();
+	await visit(page, '/board/alder/spring-table');
+	await button(page, 'Turn off the instance').waitFor();
+	await turnOffInSettings(page);
+	await staysQuiet(page, sent, () => nativeBack(page));
+	await page.getByRole('heading', { name: 'Spring table' }).waitFor();
+	await staysQuiet(page, sent, () => nativeBack(page));
+	await page.getByRole('heading', { name: 'Birch Lane' }).waitFor();
+	expect(await page.locator('main img').count()).toBe(0);
+	await load(page).click();
+	await page.locator('[data-board]').first().waitFor();
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('the app starts again on such a board', async () => {
+	const { page, problems, close, sent } = await open('/board/alder/spring-table');
+	await button(page, 'Turn off the instance').waitFor();
+	await page.addInitScript(() => {
+		window.__pinfoldSeed!.route = { config: { mode: 'direct' } };
+	});
+	await page.reload();
+	await line(page).waitFor();
+	await page.waitForTimeout(900);
+	expect((await sent()).api).toBe(0);
+	await load(page).click();
+	await boardOf(page).waitFor();
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('a short link waits, and one tap leads all the way, also to a picture that waited itself', async () => {
+	const { page, problems, close, sent } = await open(PIN);
+	await button(page, 'Turn off the instance').waitFor();
+	await visit(page, linkTo(SHORT));
+	await page.getByText("Short links don't work with an instance.").waitFor();
+	await turnOffInSettings(page);
+	await staysQuiet(page, sent, () => nativeBack(page));
+	expect((await sent()).api).toBe(0);
+	await load(page).click();
+	await page.waitForURL(`**${PIN}`);
+	await page.getByRole('heading', { name: 'More like this' }).waitFor();
+	await pictures(page);
+	expect(await line(page).count()).toBe(0);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test.each([
+	['/board/alder/spring-table', '[data-screen=board] [data-pin]'], ['/person/birch', '[data-board]'], [PIN, 'main [data-pin]'],
+	[linkTo(SHORT), 'main [data-pin]']
+])('the instance goes off only when %s is there again', async (path, shown) => {
+	const { page, problems, close, sent } = await open(path);
+	await button(page, 'Turn off the instance').waitFor();
+	await visit(page, '/settings/instance');
+	await page.evaluate(() => {
+		window.__pinfold.router.changeWaits = new Promise((done) => Object.assign(window, { letChange: done }));
+	});
+	await page.getByRole('switch').click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Turn off' }).click();
+	await page.getByRole('alertdialog').waitFor({ state: 'detached' });
+	await nativeBack(page);
+	await button(page, 'Turn off the instance').waitFor();
+	await staysQuiet(page, sent, () => page.evaluate(() => (window as unknown as { letChange(): void }).letChange()));
+	expect((await sent()).api).toBe(0);
+	await load(page).click();
+	await page.locator(shown).first().waitFor();
+	expect(await page.getByText(/try again/i).count()).toBe(0);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('a board and a person opened without an instance are simply there again', async () => {
+	const { page, close } = await open('/person/birch', { route: {} });
+	await page.locator('[data-board]').first().waitFor();
+	await visit(page, '/board/alder/spring-table');
+	await boardOf(page).waitFor();
+	await visit(page, '/settings/instance');
+	await page.getByRole('switch').click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Use it' }).click();
+	await page.locator('.toast').getByText(/^Now using/).waitFor();
+	await page.getByRole('switch').click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Turn off' }).click();
+	await page.locator('.toast').getByText('Instance turned off').waitFor();
+	await nativeBack(page);
+	await boardOf(page).waitFor();
+	await nativeBack(page);
+	await page.locator('[data-board]').first().waitFor();
+	expect(await line(page).count()).toBe(0);
+	await close();
+});

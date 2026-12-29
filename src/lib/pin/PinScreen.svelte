@@ -55,9 +55,10 @@
 
 	/**
 	 * Opened while an instance was on, which is off now. Pinterest does not hear of this picture before a tap. One that is
-	 * in the library is on the phone and stays visible.
+	 * in the library is on the phone and stays visible. Other ids than numbers come from an instance, and without the
+	 * picture there is nothing to ask for.
 	 */
-	const held = $derived(known !== null && waits(key));
+	const held = $derived((known !== null || isNumericId(id)) && waits(key));
 	const saved = library.isSaved(id);
 	$effect(() => noteWhoIsAsked(key));
 	/** Without an instance, opening a picture also replaces a copy that an instance sent. */
@@ -68,9 +69,11 @@
 			if (pin) void renewCopy(pickImage(pin.image, innerWidth, devicePixelRatio || 1, 'detail', settings.current.lessData).url);
 		});
 	});
-	const wait = { text: t('search.instanceOff'), action: t('search.withPinterest'), onaction: withPinterest };
+	const wait = { text: t('search.instanceOff'), action: t(known ? 'search.withPinterest' : 'link.withPinterest'), onaction: withPinterest };
 	function withPinterest() {
 		mayAskPinterest(key);
+		// It may have failed while the instance was still on.
+		retryFailed(list);
 		void details.start();
 	}
 

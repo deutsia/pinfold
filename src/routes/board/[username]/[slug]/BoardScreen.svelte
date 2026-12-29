@@ -3,7 +3,7 @@
 	import { onMount, untrack } from 'svelte';
 	import type { PersonRef } from '$lib/api/types.ts';
 	import { followBoard } from '$lib/data/follows.svelte.ts';
-	import { whenAskedAgain } from '$lib/app/index.ts';
+	import { mayAskPinterest, noteWhoIsAsked, screenKey, waits, whenAskedAgain } from '$lib/app/index.ts';
 	import { hidden } from '$lib/data/hidden.svelte.ts';
 	import { retryFailed } from '$lib/list/index.ts';
 	import { passPerson } from '$lib/passed.ts';
@@ -24,6 +24,11 @@
 	// svelte-ignore state_referenced_locally
 	const { key, model } = visit(`board ${username}/${slug}`, () => new BoardModel(username, slug));
 
+	const screen = screenKey();
+	/** Opened while an instance was on, which is off now. Nothing is loaded before a tap. */
+	const held = $derived(waits(screen));
+	$effect(() => noteWhoIsAsked(screen));
+
 	let heading = $state<HTMLElement>();
 	const board = $derived(model.board);
 	const list = $derived(model.list);
@@ -40,12 +45,20 @@
 
 	onMount(() => () => model.pause());
 	$effect(() => {
-		if (!hiddenOwner) untrack(() => void model.start());
+		if (!hiddenOwner && !held) untrack(() => void model.start());
 	});
-	whenAskedAgain(() => {
+	function tryFailed() {
 		// The list asks for the board as well.
-		if (!hiddenOwner && !(list && retryFailed(list)) && error) void model.retryDetails();
+		if (!(list && retryFailed(list)) && error) void model.retryDetails();
+	}
+	whenAskedAgain(() => {
+		if (!hiddenOwner && !held) tryFailed();
 	});
+	function withPinterest() {
+		mayAskPinterest(screen);
+		// It may have failed while the instance was still on.
+		tryFailed();
+	}
 </script>
 
 {#snippet actions()}
@@ -57,7 +70,7 @@
 
 <svelte:head><title>{model.name ?? t('place.board')}</title></svelte:head>
 
-<PullRefresh onrefresh={() => (hiddenOwner ? undefined : model.refresh())}>
+<PullRefresh onrefresh={() => (hiddenOwner || held ? undefined : model.refresh())}>
 	<TopBar name={model.name ?? ''} after={heading}>
 		{#snippet actions()}
 			<MoreMenu
@@ -65,7 +78,7 @@
 				onrefresh={() => model.refresh()}
 				onshare={() => shareAddress(ref?.username ?? username, ref?.slug ?? slug)}
 				person={hiddenOwner || !board ? null : owner}
-				canRefresh={!hiddenOwner}
+				canRefresh={!hiddenOwner && !held}
 			/>
 		{/snippet}
 	</TopBar>
@@ -77,8 +90,8 @@
 			{:else}
 				<h1 class="only-spoken">{t('place.board')}</h1>
 			{/if}
-			{#if hiddenOwner}
-				<!-- The notice says the rest. -->
+			{#if hiddenOwner || held}
+				<!-- What is below says the rest. -->
 			{:else if board}
 				<div class="line">
 					<a class="who" href={personPath(owner.username)} onclick={() => passPerson({ ...owner, name: owner.name || owner.username })}>
@@ -100,6 +113,8 @@
 
 		{#if hiddenOwner}
 			<HiddenNotice person={hiddenOwner} />
+		{:else if held}
+			<State empty={{ text: t('search.instanceOff'), action: t('link.withPinterest'), onaction: withPinterest }} />
 		{:else if gone}
 			<State empty={{ text: t('board.gone'), action: t('all.goBack'), onaction: back }} />
 		{:else if needsAccount(error) && nothing}

@@ -159,6 +159,7 @@
 	"link.notOpened": "تعذّر فتح {link}.",
 	"link.leadsNowhere": "لا يستطيع Pinfold فتح ما يقود إليه هذا الرابط.",
 	"link.notWithInstance": "لا تعمل الروابط القصيرة عند استخدام خادم.",
+	"link.withPinterest": "التحميل من Pinterest",
 	"link.unknown": "لا يستطيع Pinfold فتح هذا الرابط.",
 	"link.fromApp": "تمت مشاركته من تطبيق آخر.",
 	"link.copy": "نسخ الرابط",

@@ -159,6 +159,7 @@
 	"link.notOpened": "Không mở được {link}.",
 	"link.leadsNowhere": "Pinfold không mở được trang mà liên kết này dẫn đến.",
 	"link.notWithInstance": "Liên kết rút gọn không dùng được với máy chủ Binternet.",
+	"link.withPinterest": "Tải từ Pinterest",
 	"link.unknown": "Pinfold không mở được liên kết này.",
 	"link.fromApp": "Được chia sẻ từ ứng dụng khác.",
 	"link.copy": "Sao chép liên kết",

@@ -159,6 +159,7 @@
 	"link.notOpened": "Não foi possível abrir {link}.",
 	"link.leadsNowhere": "O Pinfold não consegue abrir o destino deste link.",
 	"link.notWithInstance": "Links curtos não funcionam com uma instância.",
+	"link.withPinterest": "Carregar do Pinterest",
 	"link.unknown": "O Pinfold não consegue abrir este link.",
 	"link.fromApp": "Compartilhado de outro app.",
 	"link.copy": "Copiar link",

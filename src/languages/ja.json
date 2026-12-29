@@ -159,6 +159,7 @@
 	"link.notOpened": "{link}を開けませんでした。",
 	"link.leadsNowhere": "このリンク先はPinfoldでは開けません。",
 	"link.notWithInstance": "インスタンスの使用中は、短縮リンクを開けません。",
+	"link.withPinterest": "Pinterestから読み込む",
 	"link.unknown": "このリンクはPinfoldでは開けません。",
 	"link.fromApp": "別のアプリから共有されました。",
 	"link.copy": "リンクをコピー",

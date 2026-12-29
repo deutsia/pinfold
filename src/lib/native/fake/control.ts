@@ -25,6 +25,8 @@ export interface FakeControl {
 		delayMs: number;
 		/** getRoute() answers only after this. */
 		routeWaits: Promise<unknown> | null;
+		/** A change of the route takes effect only after this. */
+		changeWaits: Promise<unknown> | null;
 		/** Reject every request with this code. */
 		failWith: RouterCode | null;
 		/** Answer every request with this instead of a fixture. */

@@ -159,6 +159,7 @@
 	"link.notOpened": "无法打开 {link}。",
 	"link.leadsNowhere": "Pinfold 无法打开这个链接指向的内容。",
 	"link.notWithInstance": "使用实例时无法打开短链接。",
+	"link.withPinterest": "从 Pinterest 加载",
 	"link.unknown": "Pinfold 无法打开这个链接。",
 	"link.fromApp": "来自其他应用的分享。",
 	"link.copy": "复制链接",

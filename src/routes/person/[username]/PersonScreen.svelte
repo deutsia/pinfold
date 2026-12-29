@@ -2,7 +2,7 @@
 	import { facts, t } from '$lib/i18n/index.svelte.ts';
 	import { onMount, untrack } from 'svelte';
 	import { followPerson } from '$lib/data/follows.svelte.ts';
-	import { whenAskedAgain } from '$lib/app/index.ts';
+	import { mayAskPinterest, noteWhoIsAsked, screenKey, waits, whenAskedAgain } from '$lib/app/index.ts';
 	import { hidden } from '$lib/data/hidden.svelte.ts';
 	import { retryFailed } from '$lib/list/index.ts';
 	import { fitWords, FollowButton, PinGrid, PullRefresh, State, TabRow } from '$lib/ui/index.ts';
@@ -20,9 +20,15 @@
 	// svelte-ignore state_referenced_locally
 	const { key, model } = visit(`person ${username}`, () => new PersonModel(username));
 
+	const screen = screenKey();
+	/** Opened while an instance was on, which is off now. Nothing is loaded before a tap, not even the face. */
+	const held = $derived(waits(screen));
+	$effect(() => noteWhoIsAsked(screen));
+
 	let heading = $state<HTMLElement>();
 	const hiddenPerson = $derived(hidden.people.find((p) => p.username.toLowerCase() === username.toLowerCase()) ?? null);
 	const person = $derived(model.person ?? hiddenPerson);
+	const face = $derived(person ?? { username, name: username, avatar: null });
 	const profile = $derived(model.profile);
 	const name = $derived(person?.name || person?.username || username);
 	const error = $derived(model.details.error);
@@ -41,25 +47,33 @@
 
 	onMount(() => () => model.pause());
 	$effect(() => {
-		if (!hiddenPerson) untrack(() => void model.start());
+		if (!hiddenPerson && !held) untrack(() => void model.start());
 	});
-	whenAskedAgain(() => {
+	function tryFailed() {
 		// The list asks for the profile as well.
-		if (!hiddenPerson && !retryFailed(list) && error) void model.details.load();
+		if (!retryFailed(list) && error) void model.details.load();
+	}
+	whenAskedAgain(() => {
+		if (!hiddenPerson && !held) tryFailed();
 	});
+	function withPinterest() {
+		mayAskPinterest(screen);
+		// It may have failed while the instance was still on.
+		tryFailed();
+	}
 </script>
 
 <svelte:head><title>{name}</title></svelte:head>
 
-<PullRefresh onrefresh={() => (hiddenPerson ? undefined : model.refresh())}>
+<PullRefresh onrefresh={() => (hiddenPerson || held ? undefined : model.refresh())}>
 	<TopBar {name} after={heading}>
 		{#snippet actions()}
 			<MoreMenu
 				title={name}
 				onrefresh={() => model.refresh()}
 				onshare={() => shareAddress(person?.username ?? username)}
-				person={hiddenPerson || gone ? null : (person ?? { username, name: username, avatar: null })}
-				canRefresh={!hiddenPerson}
+				person={hiddenPerson || gone ? null : face}
+				canRefresh={!hiddenPerson && !held}
 			/>
 		{/snippet}
 	</TopBar>
@@ -68,15 +82,15 @@
 		<div class="head">
 			<div class="line">
 				<div class="who">
-					<Face person={person ?? { username, name: username, avatar: null }} size={64} />
+					<Face person={held ? { ...face, avatar: null } : face} size={64} />
 					<div class="words">
 						<h1 class="type-heading" bind:this={heading} {@attach fitWords(name)}><bdi>{name}</bdi></h1>
 						<p class="type-small"><bdi>@{person?.username ?? username}</bdi></p>
 					</div>
 				</div>
-				{#if !hiddenPerson && !gone}<FollowButton follow={person && followPerson(person)} />{/if}
+				{#if !hiddenPerson && !held && !gone}<FollowButton follow={person && followPerson(person)} />{/if}
 			</div>
-			{#if !hiddenPerson}
+			{#if !hiddenPerson && !held}
 				{#if counts}
 					<p class="type-small counts">{counts}</p>
 				{:else if model.details.loading}
@@ -88,6 +102,8 @@
 
 		{#if hiddenPerson}
 			<HiddenNotice person={hiddenPerson} />
+		{:else if held}
+			<State empty={{ text: t('search.instanceOff'), action: t('link.withPinterest'), onaction: withPinterest }} />
 		{:else if gone}
 			<State
 				empty={{ text: t('person.gone'), action: t('all.goBack'), onaction: () => window.history.back() }}

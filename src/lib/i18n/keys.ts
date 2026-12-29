@@ -155,6 +155,7 @@ export interface Places {
 	'link.notOpened': 'link';
 	'link.leadsNowhere': never;
 	'link.notWithInstance': never;
+	'link.withPinterest': never;
 	'link.unknown': never;
 	'link.fromApp': never;
 	'link.copy': never;

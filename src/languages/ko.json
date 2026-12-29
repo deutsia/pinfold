@@ -159,6 +159,7 @@
 	"link.notOpened": "{link} 링크를 열지 못했어요.",
 	"link.leadsNowhere": "이 링크가 연결된 곳은 Pinfold에서 열 수 없어요.",
 	"link.notWithInstance": "인스턴스를 사용할 때는 단축 링크를 열 수 없어요.",
+	"link.withPinterest": "Pinterest에서 불러오기",
 	"link.unknown": "Pinfold에서 열 수 없는 링크예요.",
 	"link.fromApp": "다른 앱에서 공유했어요.",
 	"link.copy": "링크 복사",

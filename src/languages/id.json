@@ -159,6 +159,7 @@
 	"link.notOpened": "{link} tidak bisa dibuka.",
 	"link.leadsNowhere": "Pinfold tidak bisa membuka tujuan tautan ini.",
 	"link.notWithInstance": "Tautan pendek tidak bisa dibuka lewat instance.",
+	"link.withPinterest": "Muat dari Pinterest",
 	"link.unknown": "Pinfold tidak bisa membuka tautan ini.",
 	"link.fromApp": "Dibagikan dari aplikasi lain.",
 	"link.copy": "Salin tautan",

@@ -159,6 +159,7 @@
 	"link.notOpened": "Не удалось открыть {link}.",
 	"link.leadsNowhere": "Pinfold не может открыть страницу, на которую ведёт эта ссылка.",
 	"link.notWithInstance": "Короткие ссылки не работают через сервер Binternet.",
+	"link.withPinterest": "Загрузить с Pinterest",
 	"link.unknown": "Pinfold не может открыть эту ссылку.",
 	"link.fromApp": "Получено из другого приложения.",
 	"link.copy": "Копировать ссылку",

@@ -159,6 +159,7 @@
 	"link.notOpened": "{link} باز نشد.",
 	"link.leadsNowhere": "Pinfold نمی‌تواند مقصد این لینک را باز کند.",
 	"link.notWithInstance": "لینک‌های کوتاه با سرور کار نمی‌کنند.",
+	"link.withPinterest": "بارگیری از Pinterest",
 	"link.unknown": "Pinfold نمی‌تواند این لینک را باز کند.",
 	"link.fromApp": "از یک برنامهٔ دیگر آمده.",
 	"link.copy": "کپی لینک",

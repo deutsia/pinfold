@@ -159,6 +159,7 @@
 	"link.notOpened": "Impossible d’ouvrir {link}.",
 	"link.leadsNowhere": "Pinfold ne peut pas ouvrir la page vers laquelle mène ce lien.",
 	"link.notWithInstance": "Les liens courts ne fonctionnent pas avec une instance.",
+	"link.withPinterest": "Charger depuis Pinterest",
 	"link.unknown": "Pinfold ne peut pas ouvrir ce lien.",
 	"link.fromApp": "Partagé depuis une autre appli.",
 	"link.copy": "Copier le lien",

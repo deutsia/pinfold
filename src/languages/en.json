@@ -142,7 +142,7 @@
 	"search.onlineOn": "Suggestions are on",
 	"search.nothingAsked": "There is nothing to search for.",
 	"search.goTo": "Go to Search",
-	"search.instanceOff": { "description": "In place of search results or similar pictures that were found with an instance, when the user comes back after turning it off. The button Search with Pinterest follows.", "other": "The instance is off now, so nothing was loaded yet." },
+	"search.instanceOff": { "description": "In place of search results, similar pictures, a board, a person or a picture that were opened with an instance on, when the user comes back after turning it off. The button Search with Pinterest or Load from Pinterest follows.", "other": "The instance is off now, so nothing was loaded yet." },
 	"search.withPinterest": { "description": "Button: do this search with Pinterest.", "other": "Search with Pinterest" },
 	"search.clearField": "Clear the field",
 
@@ -159,6 +159,7 @@
 	"link.notOpened": { "description": "{link} is an address, such as: pin.it/abc123.", "other": "{link} couldn't be opened." },
 	"link.leadsNowhere": "Pinfold can't open where this link leads.",
 	"link.notWithInstance": "Short links don't work with an instance.",
+	"link.withPinterest": { "description": "Button: load this board, person or picture from Pinterest now. It was opened while an instance was on.", "other": "Load from Pinterest" },
 	"link.unknown": "Pinfold can't open this link.",
 	"link.fromApp": "Shared from another app.",
 	"link.copy": "Copy link",

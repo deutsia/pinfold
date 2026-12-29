@@ -62,6 +62,7 @@ function createFakeRouter() {
 	const control: FakeControl['router'] & { reset(): void } = {
 		delayMs: 0,
 		routeWaits: null,
+		changeWaits: null,
 		failWith: null,
 		reply: null,
 		handler: null,
@@ -75,7 +76,7 @@ function createFakeRouter() {
 		cacheBytes: 0,
 		reset() {
 			control.delayMs = control.cacheBytes = 0;
-			control.routeWaits = control.failWith = control.reply = control.handler = control.testCode = null;
+			control.routeWaits = control.changeWaits = control.failWith = control.reply = control.handler = control.testCode = null;
 			control.tested.length = control.requests.length = control.prefetched.length = control.kept.length = control.renewed.length = 0;
 			control.renews = false;
 			const route = readSeed().route ?? {};
@@ -184,6 +185,7 @@ function createFakeRouter() {
 		async setRoute({ config: next, confirmed }) {
 			if (!validRoute(next)) throw nativeError('INVALID_ROUTE');
 			if (privacy(next) < guard && confirmed !== true) throw nativeError('NEEDS_CONFIRM');
+			await control.changeWaits;
 			guard = privacy(next);
 			return change(next.mode === 'direct' ? next : { ...next, base: next.base.trim().replace(/\/$/, ''), images: next.images ?? 'query' }, null);
 		},

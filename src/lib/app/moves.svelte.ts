@@ -39,6 +39,10 @@ export const place = {
 	get behind() {
 		return trail?.before?.screen.url ?? '';
 	},
+	/** The screenKey() of that screen. */
+	get behindKey() {
+		return trail?.before?.screen.id ?? null;
+	},
 	/** The bar at the bottom is taking the user to another place. */
 	get switching() {
 		return switching;

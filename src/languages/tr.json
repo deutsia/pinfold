@@ -159,6 +159,7 @@
 	"link.notOpened": "{link} açılamadı.",
 	"link.leadsNowhere": "Pinfold bu bağlantının götürdüğü yeri açamıyor.",
 	"link.notWithInstance": "Kısa bağlantılar sunucuyla çalışmaz.",
+	"link.withPinterest": "Pinterest'ten yükle",
 	"link.unknown": "Pinfold bu bağlantıyı açamıyor.",
 	"link.fromApp": "Başka bir uygulamadan paylaşıldı.",
 	"link.copy": "Bağlantıyı kopyala",

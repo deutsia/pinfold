@@ -2,8 +2,8 @@ import { instanceOf } from '../instance.ts';
 import { app } from './app.svelte.ts';
 
 /**
- * Remembers which screens searched through an instance. When it is off by the time the user comes back to one of them,
- * the search must not go to Pinterest before a tap.
+ * Remembers which screens were opened while an instance was on: searches, boards, people and pictures. When it is off by
+ * the time the user comes back to one of them, Pinterest must not hear of it before a tap.
  */
 
 // See moves.svelte.ts. The state of a history slot is still there after the page was loaded again.

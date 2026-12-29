@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { newTry, toApiError } from '$lib/api/index.ts';
 	import type { ApiError } from '$lib/api/types.ts';
-	import { leaveScreen, place, whenAskedAgain } from '$lib/app/index.ts';
+	import { leaveScreen, mayAskPinterest, noteWhoIsAsked, place, screenKey, waits, whenAskedAgain } from '$lib/app/index.ts';
 	import { lookUpShortLink, pastedLink } from '$lib/feed/links.ts';
 	import { t } from '$lib/i18n/index.svelte.ts';
 	import { askTurnOff, Header, State } from '$lib/ui/index.ts';
@@ -19,6 +19,11 @@
 	let nowhere = $state(short === null);
 	const leaving = new AbortController();
 
+	const screen = screenKey();
+	/** Opened while an instance was on, which is off now. pin.it is not asked before a tap. */
+	const held = $derived(waits(screen));
+	$effect(() => noteWhoIsAsked(screen));
+
 	async function open() {
 		if (!short) return;
 		const again = problem !== null;
@@ -26,8 +31,11 @@
 			const href = await newTry(again, lookUpShortLink(short, leaving.signal));
 			if (leaving.signal.aborted) return;
 			// The same link once more, from the screen it had led to.
-			if (href && href === place.behind) await leaveScreen();
-			else if (href) await goto(href, { replaceState: true });
+			if (href && href === place.behind) {
+				// What was said here about Pinterest counts for the same thing there.
+				if (place.behindKey) mayAskPinterest(place.behindKey);
+				await leaveScreen();
+			} else if (href) await goto(href, { replaceState: true });
 			else [nowhere, problem] = [true, null];
 		} catch (e) {
 			if (!leaving.signal.aborted) problem = toApiError(e);
@@ -40,15 +48,20 @@
 		return open();
 	}
 
+	function withPinterest() {
+		mayAskPinterest(screen);
+		void openNow();
+	}
+
 	// The same link has come from another app again. It is still being looked up when nothing is said about it.
 	whenAskedAgain(() => {
-		if (!problem && !nowhere) return;
+		if (held || (!problem && !nowhere)) return;
 		nowhere = short === null;
 		void openNow();
 	});
 
 	onMount(() => {
-		void open();
+		if (!held) void open();
 		return () => leaving.abort();
 	});
 </script>
@@ -57,6 +70,8 @@
 <main data-screen="link">
 	{#if nowhere}
 		<State empty={{ text: t(short ? 'link.leadsNowhere' : 'link.unknown') }} />
+	{:else if held}
+		<State empty={{ text: t('search.instanceOff'), action: t('link.withPinterest'), onaction: withPinterest }} />
 	{:else if problem?.kind === 'not-on-route'}
 		<State empty={{ text: t('link.notWithInstance'), action: t('instance.turnOff'), plain: true, onaction: () => askTurnOff(openNow) }} />
 	{:else if problem}

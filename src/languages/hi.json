@@ -159,6 +159,7 @@
 	"link.notOpened": "{link} नहीं खुल पाया।",
 	"link.leadsNowhere": "यह लिंक जहां जाता है, उसे Pinfold नहीं खोल सकता।",
 	"link.notWithInstance": "छोटे लिंक इंस्टेंस के साथ काम नहीं करते।",
+	"link.withPinterest": "Pinterest से लोड करें",
 	"link.unknown": "Pinfold यह लिंक नहीं खोल सकता।",
 	"link.fromApp": "किसी दूसरे ऐप से शेयर किया गया।",
 	"link.copy": "लिंक कॉपी करें",
