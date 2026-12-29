@@ -166,6 +166,18 @@ test('adding keeps the order, skips what is there, is all or nothing, and can be
 	expect(state()).toEqual(before);
 });
 
+test('what was put back or taken out since then is no longer counted by the message', async () => {
+	await removeFromCollection(collection(0), samples(1, 2));
+	await putInto(collection(0), samples(1));
+	expect(said[0].still!()).toMatchObject({ text: 'Removed from Kitchen. Still in All saved.' });
+	const added = said[1];
+	await removeFromCollection(collection(0), samples(1));
+	expect(added.still!()).toBe(false);
+	const again = last();
+	await library.deleteCollection(collectionKey(0));
+	expect(again.still!()).toBe(false);
+});
+
 test('moving takes pictures out of one collection and into another, and undo puts them back in their places', async () => {
 	const before = state();
 	expect(await putInto(collection(1), samples(1, 2), collection(0))).toBe(true);

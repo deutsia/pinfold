@@ -4,7 +4,7 @@ import type { PersonRef, Pin } from '../api/types.ts';
 import { originalGuess, videoFiles } from '../api/urls.ts';
 import { hidden } from '../data/hidden.svelte.ts';
 import { library } from '../data/library.svelte.ts';
-import type { SaveResult } from '../data/model.ts';
+import type { Collection, SaveResult } from '../data/model.ts';
 import { codeOf, Device, Router, type RouteConfig, type SavedMedia } from '../native/index.ts';
 import { onlyPicture, picturesOf } from '../pin/merge.ts';
 import { describe } from './failure.ts';
@@ -93,7 +93,10 @@ export const savedLabel = (pin: Pin): string =>
 
 /** Takes pictures out of the library and out of every collection. */
 export async function unsave(pins: Pin[]): Promise<boolean> {
-	const gone = pins.map((pin) => ({ pin, from: library.inCollections(pin.id) }));
+	const gone = pins.map((pin) => ({ pin, from: [] as Collection[] }));
+	// Not inCollections() for each: with thousands of pictures that takes seconds.
+	const byId = new Map(gone.map((g) => [g.pin.id, g.from]));
+	for (const c of library.collections) for (const id of c.pinIds) byId.get(id)?.push(c);
 	const { result, undo } = await library.remove(pins.map((p) => p.id));
 	if (!result.ok) {
 		toast(t(result.reason === 'full' ? 'fail.notChangedFull' : 'fail.notChanged'));

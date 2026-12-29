@@ -1,6 +1,6 @@
 // What can be done to several pins at once. Each one says truthfully how far it got.
 import { sentences, t } from '$lib/i18n/index.svelte.ts';
-import type { Pin } from '$lib/api/types.ts';
+import type { Pin, PinId } from '$lib/api/types.ts';
 import { BackupError, exportCollection, FILE_MIME, fileName, LIMITS } from '$lib/data/backup.ts';
 import { library } from '$lib/data/library.svelte.ts';
 import { MAX_PACKED, pack, shareAddress, shareLink } from '$lib/data/share-link.ts';
@@ -17,15 +17,28 @@ export type Step = (done: number) => boolean;
 
 const why = (r: SaveResult) => t(!r.ok && r.reason === 'full' ? 'job.storageFull' : 'job.retry');
 
+/** What is in a collection now, or null when it is gone. One set for each change: with thousands of pictures, asking the list for each takes seconds. */
+function membersOf(id: string): () => Set<PinId> | null {
+	let ids: PinId[] | undefined;
+	let set: Set<PinId> | null = null;
+	return () => {
+		const now = library.collections.find((c) => c.id === id)?.pinIds;
+		if (now !== ids) set = now ? new Set(now) : null;
+		ids = now;
+		return set;
+	};
+}
+
 export async function removeFromCollection(c: Collection, pins: Pin[]): Promise<boolean> {
 	const { result, undo } = await library.removeFromCollection(c.id, pins.map((p) => p.id));
 	if (!result.ok) {
 		toast(sentences(t('job.notRemoved'), why(result)));
 		return false;
 	}
+	const members = membersOf(c.id);
 	offerUndo(`remove-${c.id}`, pins, (p) => p.id, undo, {
 		say: (all) => ({ text: t('job.removedFrom', { count: all.length, name: c.name }), pins: all }),
-		still: (p) => library.isSaved(p.id) && library.collections.some((now) => now.id === c.id && !now.pinIds.includes(p.id))
+		still: (p) => library.isSaved(p.id) && members()?.has(p.id) === false
 	});
 	return true;
 }
@@ -51,7 +64,8 @@ export async function deleteCollection(c: Collection, unsave = false): Promise<b
 
 /** Adds saved pictures to a collection, and with `from` takes them out of that one. A new one goes again with Undo. */
 export async function putInto(c: Collection, pins: Pin[], from?: Collection, isNew = false): Promise<boolean> {
-	const wanted = from ? pins : pins.filter((p) => !c.pinIds.includes(p.id));
+	const there = new Set(c.pinIds);
+	const wanted = from ? pins : pins.filter((p) => !there.has(p.id));
 	if (wanted.length === 0) {
 		toast(t('job.alreadyIn', { count: pins.length, name: c.name }));
 		return true;
@@ -67,9 +81,10 @@ export async function putInto(c: Collection, pins: Pin[], from?: Collection, isN
 		return r.ok && isNew && empty ? (await library.deleteCollection(c.id)).result : r;
 	};
 	const ids = wanted.map((p) => p.id);
+	const members = membersOf(c.id);
 	offerUndo(from ? `move-${from.id}-${c.id}` : `add-${c.id}`, ids, String, back, {
 		say: ({ length: count }) => ({ text: t(from ? 'job.moved' : 'job.added', { count, name: c.name }) }),
-		still: (id) => library.inCollections(id).some((now) => now.id === c.id)
+		still: (id) => members()?.has(id) === true
 	});
 	return true;
 }

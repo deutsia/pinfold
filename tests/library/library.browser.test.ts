@@ -519,6 +519,50 @@ test('all saved has months, in both orders, for thousands of pictures, and going
 	await close();
 });
 
+test('thousands of pictures are added to a collection and unsaved without a long wait', async () => {
+	const pins = 12_000;
+	const parts = range(0, 100).map((i): [string, number[]] => [`Part ${i}`, range(i * 120, (i + 1) * 120)]);
+	const { page, close } = await open('/library/all', { pins, collections: [['Target', []], ...parts] });
+	await page.evaluate(() => {
+		const w = window as unknown as { longest: number };
+		w.longest = 0;
+		new PerformanceObserver((l) => l.getEntries().forEach((e) => (w.longest = Math.max(w.longest, e.duration)))).observe({ type: 'longtask' });
+	});
+	/** The longest time in which the page did not react, since the last call. */
+	const longest = async () => {
+		await page.waitForTimeout(300);
+		return page.evaluate(() => {
+			const w = window as unknown as { longest: number };
+			const ms = w.longest;
+			w.longest = 0;
+			return ms;
+		});
+	};
+	const choose = async () => {
+		await button(page, 'Select').click();
+		await button(page, 'Select all').click();
+		await page.getByRole('heading', { name: '12,000 selected' }).waitFor();
+	};
+	await choose();
+	await button(page, 'Add to a collection').click();
+	const target = page.getByRole('dialog').getByRole('button', { name: 'Target' });
+	await target.waitFor();
+	await longest();
+	await target.click();
+	await message(page).getByText('Added 12,000 pictures to Target').waitFor();
+	const add = await longest();
+	await choose();
+	// One stays, so that nothing is asked.
+	await page.locator(`[data-pin="${idOf(0)}"] [role=checkbox]`).click();
+	await longest();
+	await button(page, 'Unsave selected pictures').click();
+	await message(page).getByText('Unsaved 11,999 pictures').waitFor();
+	const unsave = await longest();
+	expect(add).toBeLessThan(1200);
+	expect(unsave).toBeLessThan(1200);
+	await close();
+});
+
 test('unsaving a whole month takes its heading along, moves nothing on the screen, and Undo brings both back', async () => {
 	// Three pictures in November, then twelve in every month before it.
 	const { page, close } = await open('/library/all', { pins: 63, saved: (n) => Date.UTC(2026, n < 3 ? 10 : 9 - Math.floor((n - 3) / 12), 15, 12) - n });
