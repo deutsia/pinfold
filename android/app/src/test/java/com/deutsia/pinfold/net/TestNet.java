@@ -141,7 +141,7 @@ final class TestNet implements Closeable {
         if (tls != null) return;
         File store = File.createTempFile("pinfold-tls", ".p12");
         Files.delete(store.toPath());
-        String hosts = "dns:www.pinterest.com,dns:i.pinimg.com,dns:s.pinimg.com,dns:v1.pinimg.com,dns:paste.rs,dns:pin.it,dns:pinfold.deutsia.com,"
+        String hosts = "dns:www.pinterest.com,dns:i.pinimg.com,dns:s.pinimg.com,dns:v1.pinimg.com,dns:paste.rs,dns:pin.it,dns:api.pinterest.com,dns:pinfold.deutsia.com,"
             + "dns:instance.example,dns:evil.example";
         Process p = new ProcessBuilder(System.getProperty("java.home") + "/bin/keytool", "-genkeypair", "-alias", "t",
             "-keyalg", "EC", "-groupname", "secp256r1", "-dname", "CN=test", "-ext", "san=" + hosts, "-storetype", "PKCS12",

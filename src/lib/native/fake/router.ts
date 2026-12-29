@@ -132,7 +132,7 @@ function createFakeRouter() {
 				return /^https:\/\/pinfold\.deutsia\.com\/s\/[A-Za-z0-9_-]{22}$/.test(url.href) ? null : 'NOT_ALLOWED';
 			case 'short-link':
 				if (instance) return 'NOT_ON_ROUTE';
-				return /^https:\/\/pin\.it\/[A-Za-z0-9]+\/?$/.test(url.href) ? null : 'NOT_ALLOWED';
+				return /^https:\/\/(pin\.it\/[A-Za-z0-9]+\/?|api\.pinterest\.com\/url_shortener\/[A-Za-z0-9]+\/redirect\/)$/.test(url.href) ? null : 'NOT_ALLOWED';
 			default:
 				return 'NOT_ALLOWED';
 		}
@@ -162,6 +162,8 @@ function createFakeRouter() {
 					body: JSON.stringify({ n: 'Shared collage', p: ['23292123068924021', '23292123064886823'] })
 				};
 			default:
+				// Like the real one, which sends every link on to the address that knows it.
+				if (url.hostname === 'pin.it') return { status: 308, contentType: 'text/plain', body: '', location: `https://api.pinterest.com/url_shortener/${url.pathname.split('/')[1]}/redirect/` };
 				return {
 					status: 302,
 					contentType: 'text/html',

@@ -38,6 +38,7 @@ import okhttp3.mockwebserver.SocketPolicy;
 import okio.Buffer;
 
 public class RouterLeakTest {
+    private static final String SHORTENER = "https://api.pinterest.com/url_shortener/abc/redirect/";
     @Rule
     public final Timeout limit = Timeout.seconds(30);
     private TestNet net;
@@ -395,7 +396,14 @@ public class RouterLeakTest {
             {"api", "https://www.pinterest.com/resource/../login"}, {"api", "http://www.pinterest.com/resource/a"},
             {"api", "https://evil.example/resource/a"}, {"legacy-share", "https://paste.rs/"}, {"legacy-share", "https://paste.rs/a/b"},
             {"legacy-share", "https://paste.rs/a?b"}, {"legacy-share", "https://paste.rs.evil.example/a"},
-            {"short-link", "https://pin.it/a/b"}, {"short-link", "https://pin.it/"}, {"other", TestNet.PIN}, {null, TestNet.PIN},
+            {"short-link", "https://pin.it/a/b"}, {"short-link", "https://pin.it/"},
+            {"short-link", "https://api.pinterest.com/"}, {"short-link", "https://api.pinterest.com/v3/users/me/"},
+            {"short-link", "https://api.pinterest.com/url_shortener/abc/redirect/x"},
+            {"short-link", "https://api.pinterest.com/url_shortener/abc/redirect/?a=b"},
+            {"short-link", "https://api.pinterest.com/url_shortener/../redirect/"},
+            {"short-link", "http://api.pinterest.com/url_shortener/abc/redirect/"},
+            {"short-link", "https://www.pinterest.com/pin/1/"},
+            {"api", "https://api.pinterest.com/url_shortener/abc/redirect/"}, {"other", TestNet.PIN}, {null, TestNet.PIN},
             {"image", TestNet.JPG}, {"api", null}};
         for (String[] b : bad) rejects("NOT_ALLOWED", () -> core.request("1", b[0], b[1]));
         rejects("NOT_ALLOWED", () -> core.mediaCalls().newCall(new Request.Builder().url("https://evil.example/a.mp4").build()).execute());
@@ -409,6 +417,7 @@ public class RouterLeakTest {
         rejects("NOT_ON_ROUTE", () -> api(core));
         rejects("NOT_ON_ROUTE", () -> core.request("1", "legacy-share", "https://paste.rs/abc"));
         rejects("NOT_ON_ROUTE", () -> core.request("1", "short-link", "https://pin.it/abc"));
+        rejects("NOT_ON_ROUTE", () -> core.request("1", "short-link", SHORTENER));
         rejects("NOT_ON_ROUTE", core::mediaCalls);
         rejects("NOT_ON_ROUTE", () -> core.fetchToFile(TestNet.MP4, 100));
         rejects("NOT_ALLOWED", () -> core.openImage("https://evil.example/t/pinimg.com.jpg"));
@@ -516,6 +525,17 @@ public class RouterLeakTest {
         assertEquals(301, r.status);
         assertEquals("https://evil.example/x", r.location);
         assertEquals(1, net.web.getRequestCount());
+    }
+
+    @Test
+    public void shortenerIsAskedButNotFollowed() throws Exception {
+        net.web.enqueue(new MockResponse().setResponseCode(302).setHeader("Set-Cookie", "a=b")
+            .setHeader("Location", "https://www.pinterest.com/pin/1/sent/?invite_code=x&sender=2"));
+        RouterCore.Reply r = net.direct().request("1", "short-link", SHORTENER);
+        assertEquals(302, r.status);
+        assertEquals("https://www.pinterest.com/pin/1/sent/?invite_code=x&sender=2", r.location);
+        assertEquals(1, net.web.getRequestCount());
+        assertNull(net.web.takeRequest().getHeader("Cookie"));
     }
 
     // What is sent

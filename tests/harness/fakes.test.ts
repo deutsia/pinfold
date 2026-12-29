@@ -101,7 +101,10 @@ test('kinds accept only their own address', async () => {
 	expect(await refusal(ask('https://evil.example/resource/x/get/'))).toBe('NOT_ALLOWED');
 	expect(await refusal(ask('https://paste.rs/a/b', 'legacy-share'))).toBe('NOT_ALLOWED');
 	expect(JSON.parse((await ask('https://paste.rs/abc', 'legacy-share')).body).p).toHaveLength(2);
-	expect((await ask('https://pin.it/abc', 'short-link')).location).toContain('/pin/');
+	const next = (await ask('https://pin.it/abc', 'short-link')).location!;
+	expect(next).toBe('https://api.pinterest.com/url_shortener/abc/redirect/');
+	expect((await ask(next, 'short-link')).location).toContain('/pin/');
+	expect(await refusal(ask('https://api.pinterest.com/v3/users/me/', 'short-link'))).toBe('NOT_ALLOWED');
 });
 
 test('cancel and route changes stop running requests', async () => {

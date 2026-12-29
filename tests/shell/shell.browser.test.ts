@@ -399,7 +399,7 @@ test('the link to the screen that is there already adds no second one, and a sho
 	await nativeBack(page);
 	await arrive(page, '/');
 	await page.evaluate(() => (window.__pinfold.router.delayMs = 700));
-	const looked = () => page.evaluate(() => window.__pinfold.router.requests.filter((r) => r.kind === 'short-link').length);
+	const looked = () => page.evaluate(() => window.__pinfold.router.requests.filter((r) => r.url.startsWith('https://pin.it/')).length);
 	const before = await looked();
 	await send(page, short);
 	await page.waitForTimeout(200);

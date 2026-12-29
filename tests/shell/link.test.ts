@@ -21,16 +21,21 @@ beforeEach(() => {
 });
 const open = (url = 'https://pin.it/abc123') => render(LinkScreen, { url });
 const page = () => document.body.textContent;
+/** pin.it, then the one address it sends every link to. What that leads to is not loaded. */
+const BOTH = ['https://pin.it/abc123', 'https://api.pinterest.com/url_shortener/abc123/redirect/'].map((url) => ({ kind: 'short-link', url }));
 
 test('a short link is asked about once and its screen gives way to what it leads to', async () => {
 	open();
 	expect(page()).toContain('pin.it/abc123');
 	await waitFor(() => expect(goto).toHaveBeenCalledWith('/pin/23292123068924021', { replaceState: true }));
-	expect(fakes.router.requests).toEqual([{ kind: 'short-link', url: 'https://pin.it/abc123' }]);
+	expect(fakes.router.requests).toEqual(BOTH);
 });
 
 test.each([
 	['leads elsewhere', () => (fakes.router.reply = { status: 302, location: 'https://api.example.org/x' }), "Pinfold can't open where this link leads."],
+	['leads to the shortener for another link', () => (fakes.router.reply = { status: 308, location: 'https://api.pinterest.com/url_shortener/other/redirect/' }), "Pinfold can't open where this link leads."],
+	['leads elsewhere on the same host', () => (fakes.router.reply = { status: 308, location: 'https://api.pinterest.com/v3/users/me/' }), "Pinfold can't open where this link leads."],
+	['goes round in circles', () => (fakes.router.reply = { status: 308, location: 'https://api.pinterest.com/url_shortener/abc123/redirect/' }), "Pinfold can't open where this link leads."],
 	['leads to another short one', () => (fakes.router.reply = { status: 302, location: 'https://pin.it/again' }), "Pinfold can't open where this link leads."],
 	['is refused', () => (fakes.router.reply = { status: 429 }), "Pinterest isn't answering right now."],
 	['fails', () => (fakes.router.failWith = 'ROUTE_DOWN'), "Pinterest can't be reached right now."],
@@ -74,5 +79,5 @@ test('with an instance on, a short link is only asked about after a yes, and not
 	await fireEvent.click(await screen.findByRole('button', { name: 'Turn off' }));
 	await waitFor(() => expect(goto).toHaveBeenCalledWith('/pin/23292123068924021', { replaceState: true }));
 	expect(setRoute).toHaveBeenLastCalledWith({ config: { mode: 'direct' }, confirmed: true });
-	expect(fakes.router.requests).toEqual([{ kind: 'short-link', url: 'https://pin.it/abc123' }]);
+	expect(fakes.router.requests).toEqual(BOTH);
 });
