@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 import okhttp3.Cache;
 import okhttp3.Call;
@@ -78,6 +79,8 @@ final class RouterCore {
     /** So many failures in a row, and after so many it goes on somewhere else in the library. */
     private static final int KEEP_TRIES = 5;
     private static final int KEEP_ELSEWHERE = 2;
+    /** So many copies are fetched again in a larger size each time the app starts. */
+    static final int KEEP_LARGER = 150;
     /** Copies leave this much of the phone's storage free, for new pictures and for other apps. */
     static final long KEEP_FREE = 500L << 20;
     /** Good instances fail now and then, so one lost picture says nothing. */
@@ -95,6 +98,8 @@ final class RouterCore {
     private final Set<Transport> tests = ConcurrentHashMap.newKeySet();
     private final Map<String, Flight> named = new ConcurrentHashMap<>();
     private volatile Transport current;
+    /** An instance was in use since the app started. */
+    private volatile boolean hadInstance;
     private String blocked = "unset";
     /** RouteConfig.privacy() of what was used last. Anything that hides less has to be confirmed. */
     private int guard;
@@ -161,6 +166,7 @@ final class RouterCore {
             RouteConfig route = RouteConfig.parse(o.optJSONObject("config"));
             current = new Transport(route, epoch, env, cache);
             blocked = null;
+            hadInstance = route.isInstance();
             guard = route.privacy();
         } catch (JSONException | RouteException e) {
             // Stays damaged.
@@ -252,6 +258,7 @@ final class RouterCore {
         Transport next = route == null ? null : new Transport(route, epoch + 1, env, cache);
         epoch++;
         blocked = reason;
+        if (route != null && route.isInstance()) hadInstance = true;
         current = next;
         if (old != null) old.close();
         for (Transport t : tests) t.close();
@@ -447,9 +454,32 @@ final class RouterCore {
 
     ImageReply openImage(String canonicalUrl) throws RouteException {
         HttpUrl canonical = HostPolicy.image(canonicalUrl);
-        ImageReply own = canonical == null ? null : kept.open(canonical);
+        Transport t = current;
+        boolean larger = canonical != null && kept.isSmaller(canonical) && mayAskForLarger(t);
+        ImageReply own = canonical == null || larger ? null : kept.open(canonical);
         if (own != null) return own;
-        return fetchImage(route(), canonicalUrl);
+        ImageReply sent = null;
+        RouteException problem = null;
+        try {
+            sent = fetchImage(larger ? t : route(), canonicalUrl);
+        } catch (RouteException e) {
+            problem = e;
+        }
+        if (larger && (sent == null || sent.status != 200)) {
+            // Better small than not at all.
+            own = kept.open(canonical);
+            if (own != null) return own;
+        }
+        if (problem != null) throw problem;
+        return sent;
+    }
+
+    /**
+     * What was looked at through an instance stays on the screen after it is turned off, and Pinterest must not hear of
+     * it before a tap. So the copies have to do until the app starts again.
+     */
+    private boolean mayAskForLarger(Transport t) {
+        return t != null && (t.route.isInstance() || !hadInstance);
     }
 
     private ImageReply fetchImage(Transport t, String canonicalUrl) throws RouteException {
@@ -462,7 +492,8 @@ final class RouterCore {
 
     /**
      * Fetches a copy of each of these pictures that has none, one after another, and gives up when nothing can be
-     * reached. The next call goes on from there. With `all` these are the only ones wanted, so other copies go.
+     * reached. The next call goes on from there. With `all` these are the only ones wanted, so other copies go, and
+     * some of those that are smaller than asked for are fetched again.
      */
     void keep(List<String> urls, boolean all) {
         List<HttpUrl> wanted = new ArrayList<>();
@@ -473,28 +504,42 @@ final class RouterCore {
         if (all) kept.deleteOthers(wanted);
         boolean metered = env.metered.getAsBoolean();
         if (!metered) meteredLeft.set(KEEP_METERED);
+        if (!fetchCopies(wanted, kept::needs, metered) || !all || metered || !mayAskForLarger(current)) return;
+        // Not always the same ones first, because some may be gone.
+        Collections.shuffle(wanted);
+        List<HttpUrl> small = new ArrayList<>();
+        for (HttpUrl url : wanted) {
+            if (small.size() == KEEP_LARGER) break;
+            if (kept.isSmaller(url)) small.add(url);
+        }
+        fetchCopies(small, url -> mayAskForLarger(current) && kept.isSmaller(url), false);
+    }
+
+    /** False when it gave up. */
+    private boolean fetchCopies(List<HttpUrl> urls, Predicate<HttpUrl> needed, boolean metered) {
         int trouble = 0;
-        for (int i = 0; i < wanted.size(); i++) {
-            HttpUrl url = wanted.get(i);
-            if (!kept.needs(url)) continue;
+        for (int i = 0; i < urls.size(); i++) {
+            HttpUrl url = urls.get(i);
+            if (!needed.test(url)) continue;
             Transport t = current;
-            if (t == null || kept.free(env.free) < KEEP_FREE || metered && meteredLeft.getAndDecrement() <= 0) return;
+            if (t == null || kept.free(env.free) < KEEP_FREE || metered && meteredLeft.getAndDecrement() <= 0) return false;
             boolean failed = false;
             try (ImageReply r = fetchImage(t, url.toString())) {
-                if (r.status == 429) return;
+                if (r.status == 429) return false;
                 if (r.status == 200) kept.add(url, r);
                 else if (r.status < 429) continue;
                 else failed = true;
             } catch (IOException e) {
                 // One picture can be missing or broken. Without a way out all of them would fail.
-                if (e instanceof RouteException && NO_WAY_OUT.contains(((RouteException) e).code)) return;
+                if (e instanceof RouteException && NO_WAY_OUT.contains(((RouteException) e).code)) return false;
                 failed = true;
             }
             trouble = failed ? trouble + 1 : 0;
-            if (trouble == KEEP_TRIES) return;
+            if (trouble == KEEP_TRIES) return false;
             // These may fail every time. The others are not to wait behind them for ever.
-            if (trouble == KEEP_ELSEWHERE) Collections.shuffle(wanted.subList(i + 1, wanted.size()));
+            if (trouble == KEEP_ELSEWHERE) Collections.shuffle(urls.subList(i + 1, urls.size()));
         }
+        return true;
     }
 
     private static ImageReply openImage(Transport t, Flight flight, String canonicalUrl) throws RouteException {
