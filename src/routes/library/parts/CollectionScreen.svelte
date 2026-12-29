@@ -277,7 +277,7 @@
 
 <NameSheet open={renaming} title={t('library.rename')} action={t('library.saveName')} {name} own={id} onsave={rename} onclose={() => (renaming = false)} />
 
-<Sheet open={choosing} title={t(moving ? 'select.moveTitle' : 'select.addTitle', { count: chosen.length })} onclose={() => (choosing = false)}>
+<Sheet open={choosing} title={t(moving ? 'select.moveTitle' : 'select.addTitle', { count: chosen.length })} whole onclose={() => (choosing = false)}>
 	<CollectionRows
 		except={collection?.id}
 		onpick={put}

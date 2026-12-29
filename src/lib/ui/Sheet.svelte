@@ -21,8 +21,10 @@
 		role?: 'dialog' | 'alertdialog';
 		/** Id of the text that explains an alertdialog. */
 		describedby?: string;
+		/** The title is a question or a sentence of the app, which is not cut after three lines. */
+		whole?: boolean;
 	}
-	let { open, title, onclose, children, lead, canClose = true, footer, role = 'dialog', describedby }: Props = $props();
+	let { open, title, onclose, children, lead, canClose = true, footer, role = 'dialog', describedby, whole = role === 'alertdialog' }: Props = $props();
 
 	const uid = $props.id();
 	let layer = $state<HTMLElement>();
@@ -45,7 +47,7 @@
 		<div class="sheet" {@attach pullDown(() => content, () => onclose())} in:rise|global={{ duration: 240 }} out:rise|global={{ duration: 180, leaving: true }}>
 			<div class="top">
 				{@render lead?.()}
-				<h2 class="type-section" id="{uid}-title" {@attach fitWords(title)}><bdi>{title}</bdi></h2>
+				<h2 class={['type-section', { whole }]} id="{uid}-title" {@attach fitWords(title)}><bdi>{title}</bdi></h2>
 				{#if canClose}<IconButton name="close" label={t('all.close')} onclick={onclose} />{/if}
 			</div>
 			<div class="content" bind:this={content}>{@render children()}</div>
@@ -113,6 +115,11 @@
 		-webkit-line-clamp: 3;
 		line-clamp: 3;
 		overflow: hidden;
+	}
+	/* A long name in it still leaves room for the buttons. */
+	.whole {
+		-webkit-line-clamp: 6;
+		line-clamp: 6;
 	}
 	.content {
 		min-height: 0;

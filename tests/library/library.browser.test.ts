@@ -129,6 +129,28 @@ test('the keyboard keeps its place when a selection begins, ends or takes pictur
 	await close();
 });
 
+test('the question about a selection is shown whole, also with large text on a small phone', async () => {
+	for (const name of ['select-unsave', 'select-add']) {
+		const small = { ...app, open: (path: string, o?: OpenOptions) => app.open(path, { ...o, width: 320, height: 640 }) };
+		const { page, close } = await SCREENS.find((s) => s.name === name)!.open(small, 'light', 2);
+		for (const language of ['de', 'ru', 'ja']) {
+			await page.evaluate((l) => window.__pinfold.device.setLanguage(l), language);
+			await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe(language);
+			await page.waitForTimeout(250);
+			const cut = await page.locator('[aria-modal] h2').evaluate((h) => h.scrollHeight - h.clientHeight);
+			expect(cut, `${name} ${language}`).toBeLessThan(4);
+			// The last button can be reached.
+			const last = page.locator('[aria-modal] button').last();
+			const end = await last.evaluate((b) => {
+				b.scrollIntoView({ block: 'end' });
+				return b.getBoundingClientRect().bottom;
+			});
+			expect(end).toBeLessThan(641);
+		}
+		await close();
+	}
+});
+
 test('selecting: back ends it, all can be chosen, unsaving all asks first, and it can be undone', async () => {
 	const { page, problems, close } = await open('/library/all', { ...mockLibrary, pins: 60, collections: [['Kitchen', range(0, 20)]] });
 	await button(page, 'Select').click();
