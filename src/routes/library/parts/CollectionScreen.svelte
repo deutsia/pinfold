@@ -7,7 +7,7 @@
 
 <script lang="ts">
 	import { t } from '$lib/i18n/index.svelte.ts';
-	import { onDestroy, tick } from 'svelte';
+	import { tick } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import type { Pin, PinId } from '$lib/api/types.ts';
 	import { leaveIfStill, replaceIfStill, screenKey } from '$lib/app/index.ts';
@@ -16,14 +16,15 @@
 	import {
 		Button, CollectionRows, Confirm, focusIsLost, Header, IconButton, notSaved, overlay, PinActions, PinGrid, Row, Sheet, State, TabRow, toast, unsave
 	} from '$lib/ui/index.ts';
-	import { deleteCollection, downloadAll, putInto, putIntoNew, removeFromCollection } from './jobs.ts';
+	import { deleteCollection, putInto, putIntoNew, removeFromCollection } from './jobs.ts';
+	import { downloads } from './downloads.svelte.ts';
 	import { looseIds, monthsOf, pinCount, pinsOf, savedList } from './local.ts';
 	import { progressOf } from '../../board/save-board.svelte.ts';
 	import AddPictures from './AddPictures.svelte';
 	import BoardProgress from './BoardProgress.svelte';
 	import CollectionMenu from './CollectionMenu.svelte';
 	import NameSheet from './NameSheet.svelte';
-	import SelectBar, { type Job } from './SelectBar.svelte';
+	import SelectBar from './SelectBar.svelte';
 
 	let { id, all }: { id: string; all: boolean } = $props();
 
@@ -64,8 +65,8 @@
 	/** Only what can be seen here: ticks of the other tab wait there. */
 	const chosen = $derived(selected ? shown.filter((p) => selected?.has(p.id)) : []);
 	const every = $derived(!!selected && pins.every((p) => selected?.has(p.id)));
-	let job = $state.raw<Job | null>(null);
-	let stopped = false;
+	const loading = downloads(downloaded);
+	const job = $derived(loading.job);
 
 	const selecting = $derived(selected !== null);
 	// Back ends the selection before it leaves the screen.
@@ -80,10 +81,9 @@
 			});
 		};
 	});
-	onDestroy(() => (stopped = true));
 
 	function endSelection() {
-		stopped = true;
+		loading.stopOwn();
 		selected = null;
 	}
 	let tools = $state<HTMLElement>();
@@ -116,15 +116,7 @@
 		scrollTo(0, 0);
 	}
 
-	async function download(wanted = chosen) {
-		if (job) return;
-		stopped = false;
-		const step = (done: number) => {
-			if (!stopped) job = { done, total: wanted.length };
-			return !stopped;
-		};
-		const left = await downloadAll(wanted, step, download);
-		job = null;
+	function downloaded(wanted: Pin[], left: Pin[]) {
 		if (!selected) return;
 		// What was ticked before "Try again" stays ticked.
 		const there = new Set(wanted.filter((p) => !left.includes(p)).map((p) => p.id));
@@ -261,7 +253,7 @@
 </main>
 
 {#if selected || job}
-	<SelectBar count={chosen.length} {job} {all} onadd={() => chooseFor(false)} onmove={() => chooseFor(true)} ondownload={() => void download()} onremove={remove} onstop={() => (stopped = true)} />
+	<SelectBar count={chosen.length} {job} {all} onadd={() => chooseFor(false)} onmove={() => chooseFor(true)} ondownload={() => loading.start(chosen)} onremove={remove} onstop={loading.stop} />
 {/if}
 
 <PinActions pin={menuPin} onclose={() => (menuPin = null)} canHide={false}>

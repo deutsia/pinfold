@@ -1,10 +1,7 @@
-<script lang="ts" module>
-	export interface Job { done: number; total: number }
-</script>
-
 <script lang="ts">
 	import { t } from '$lib/i18n/index.svelte.ts';
 	import { BarBelow, Button, Icon, type IconName } from '$lib/ui/index.ts';
+	import type { Job } from './downloads.svelte.ts';
 
 	interface Props {
 		count: number;

@@ -243,6 +243,63 @@ test('a download that is tried again shows how far it is, and leaves other ticks
 	await close();
 });
 
+test('a download that is tried again after its collection was left can be seen and stopped, and runs only once', async () => {
+	const { page, problems, close } = await open('/library');
+	const device = (failWith: 'BAD_CONTENT' | null, slowMs = 0) =>
+		page.evaluate((d) => {
+			Object.assign(window.__pinfold.device, d);
+			window.__pinfold.device.calls.length = 0;
+		}, { failWith, slowMs });
+	const calls = () => page.evaluate(() => window.__pinfold.device.calls.filter((c) => c.method === 'saveMedia').length);
+	const failAndLeave = async () => {
+		await go(page, 'Kitchen');
+		await button(page, 'Select').click();
+		await button(page, 'Select all').click();
+		await device('BAD_CONTENT');
+		await button(page, 'Download selected pictures').click();
+		await message(page).getByText('Nothing was downloaded').waitFor();
+		await nativeBack(page);
+		await nativeBack(page);
+		await expect.poll(() => path(page)).toBe('/library');
+		await device(null, 300);
+		await button(page, 'Try again').click();
+	};
+	await failAndLeave();
+	await message(page).getByText(/^Downloading [1-3] of 31$/).waitFor();
+	await message(page).getByText(/^Downloading [4-9] of 31$/).waitFor();
+	// Any collection shows it in its own way, and it goes on when that one is left.
+	await go(page, 'Kitchen');
+	await page.locator('.job').getByText(/^Downloading \d+ of 31$/).waitFor();
+	await message(page).waitFor({ state: 'detached' });
+	expect(await button(page, 'Stop').count()).toBe(1);
+	expect(await button(page, 'Download selected pictures').count()).toBe(0);
+	await nativeBack(page);
+	await expect.poll(() => path(page)).toBe('/library');
+	await message(page).getByText(/^Downloading \d+ of 31$/).waitFor();
+	await button(page, 'Stop').click();
+	await message(page).getByText(/^Downloaded \d+ of 31. Stopped/).waitFor();
+	const stoppedAt = await calls();
+	expect(stoppedAt).toBeLessThan(31);
+	await page.waitForTimeout(700);
+	expect(await calls()).toBe(stoppedAt);
+
+	await failAndLeave();
+	await device(null, 20);
+	await message(page).getByText('Downloaded all 31').waitFor();
+
+	// One that was started on the screen ends with it.
+	await go(page, 'Kitchen');
+	await button(page, 'Select').click();
+	await button(page, 'Select all').click();
+	await device(null, 300);
+	await button(page, 'Download selected pictures').click();
+	await expect.poll(calls).toBeGreaterThan(0);
+	await page.evaluate(() => history.back());
+	await message(page).getByText(/^Downloaded \d of 31. Stopped/).waitFor();
+	expect(problems).toEqual([]);
+	await close();
+});
+
 test('selected pictures go to another collection or a new one', async () => {
 	const { page, close } = await open(KITCHEN);
 	await button(page, 'Select').click();
