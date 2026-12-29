@@ -40,7 +40,7 @@ export class Table<T> {
 	}
 	/** An order above everything here, normally the present time. */
 	get nextOrder() {
-		return Math.max(Date.now(), (this.entries[0]?.order ?? 0) + 1);
+		return Math.max(Date.now(), Math.floor(this.entries[0]?.order ?? 0) + 1);
 	}
 
 	/** Reads once. A failed read is tried again by the next caller. */

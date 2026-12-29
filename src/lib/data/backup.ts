@@ -4,7 +4,7 @@ import type { PersonRef, Pin, PinId } from '../api/types.ts';
 import { convertFollows } from './convert-old.ts';
 import { save, type Change } from './db.ts';
 import { followBoard, followEntries, followPerson, followTopic } from './follows.svelte.ts';
-import { library, withPins } from './library.svelte.ts';
+import { library, rankInFile, withPins } from './library.svelte.ts';
 import type { Collection, Follow, SaveResult, Settings } from './model.ts';
 import { DEFAULTS, settings, settingsTable, validSettings } from './settings.svelte.ts';
 import { collectionTable, followTable, hiddenKey, hiddenTable, pinTable, type Entry, type HiddenItem } from './tables.svelte.ts';
@@ -77,7 +77,7 @@ export function exportAll(): string {
 	const hidden = hiddenTable.entries.map((e) => e.value);
 	return fileOf('backup', library.pins.length, {
 		madeAt: Date.now(),
-		pins: library.pins,
+		pins: library.pins.map(({ pin, rank }) => ({ pin, rank: rankInFile(rank) })),
 		collections: library.collections.map(({ board, ...c }) => c),
 		follows: followTable.entries.map((e) => e.value),
 		hiddenPins: hidden.flatMap((h) => (h.kind === 'pin' ? [h.pin] : [])),
@@ -257,7 +257,9 @@ function restoredPins(saved: BackupPreview['data']['pins']): Entry<Pin>[] {
 	let last = Date.now() + 1;
 	for (const { pin, rank } of saved) {
 		if (pinTable.get(pin.id)) continue;
-		last = Math.min(rank, last - 1);
+		// A rank that is no date stays one, see rankInFile().
+		const part = rank % 1;
+		last = Math.min(rank, Math.ceil(last - part) - 1 + part);
 		all.set(pin.id, { key: pin.id, order: last, value: all.get(pin.id)!.value });
 	}
 	return [...all.values()];

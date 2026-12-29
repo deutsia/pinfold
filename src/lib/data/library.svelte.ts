@@ -28,10 +28,13 @@ export const movedOldPins = (top: number) => void (movedTop = top);
 
 /** When a picture with this rank was saved, or null where nobody knows. */
 export function savedAt(rank: number): number | null {
-	if (rank < FIRST_SAVE || (rank <= movedTop && rank > movedTop - MOVED_SPAN)) return null;
+	if (rank < FIRST_SAVE || !Number.isInteger(rank) || (rank <= movedTop && rank > movedTop - MOVED_SPAN)) return null;
 	// The pictures of a board get ranks a few seconds ahead, and a wrong clock can be years ahead.
 	return Math.min(rank, Date.now());
 }
+
+/** The rank for a backup. Half a millisecond on it says that it is no date, because another phone does not know what was moved here. */
+export const rankInFile = (rank: number): number => (savedAt(rank) === null && rank >= FIRST_SAVE ? Math.floor(rank) + 0.5 : rank);
 
 /** The table with these pins in it. The first pin of `added` is shown first, and has the rank `first` if there is one. */
 export function withPins(added: Pin[], first?: number): Entry<Pin>[] {

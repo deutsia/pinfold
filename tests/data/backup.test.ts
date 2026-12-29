@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest';
-import { hex, pin, pinUrl, started, type App } from './helpers.ts';
+import { boot, hex, pin, pinUrl, started, type App } from './helpers.ts';
 
 let app: App;
 beforeEach(async () => {
@@ -62,6 +62,42 @@ test('a full backup restores everything on another phone, and twice changes noth
 	expect(await other.backup.applyBackup(other.backup.readBackup(text))).toEqual({ ok: true });
 	expect(other.saved()).toEqual(saved);
 	same(await other.restart());
+});
+
+test('pictures without a known date have none on another phone either, and the others keep theirs', async () => {
+	const day = Date.UTC(2026, 9, 15);
+	const row = (n: number, order: number) => ({ ns: 'pin' as const, k: pin(n).id, v: JSON.stringify({ order, value: pin(n) }) });
+	const marker = { ns: 'meta' as const, k: 'migration', v: JSON.stringify({ at: day, verified: true, top: day }) };
+	// The last one was saved before the move, a moment before the rank of the oldest that was moved.
+	const old = await boot({ store: [marker, row(1, day + 5000), row(2, day), row(3, day - 1), row(4, day - 2), row(5, day - 70_000)] });
+	await old.migrate.migrate();
+	await old.loadData();
+	const dates = (a: App) => a.library.pins.map((s) => [s.pin.id, a.savedAt(s.rank)]);
+	const right = [['1001', day + 5000], ['1002', null], ['1003', null], ['1004', null], ['1005', day - 70_000]];
+	expect(dates(old)).toEqual(right);
+
+	const restored = async (from: App) => {
+		const other = await started();
+		expect(await other.backup.applyBackup(other.backup.readBackup(from.backup.exportAll()))).toEqual({ ok: true });
+		return other.restart();
+	};
+	const second = await restored(old);
+	expect(dates(second)).toEqual(right);
+	expect(dates(await restored(second))).toEqual(right);
+	await second.library.save(pin(6));
+	expect(second.savedAt(second.library.pins[0].rank)).toBeGreaterThan(day + 5000);
+	expect(second.library.pins[0].pin.id).toBe('1006');
+});
+
+test('pictures of a backup with ranks ahead of the clock keep their order, with and without a date', async () => {
+	const ahead = Date.now() + 1e9;
+	const ranks = [ahead + 0.5, ahead, ahead - 0.5, ahead - 1];
+	expect(await app.backup.applyBackup(app.backup.readBackup(file({ pins: ranks.map((rank, n) => ({ pin: pin(n), rank })) })))).toEqual({ ok: true });
+	expect(ids()).toEqual([0, 1, 2, 3].map((n) => pin(n).id));
+	expect(app.library.pins.map((s) => app.savedAt(s.rank) === null)).toEqual([true, false, true, false]);
+	await app.library.save(pin(9));
+	expect(ids()[0]).toBe(pin(9).id);
+	expect(app.savedAt(app.library.pins[0].rank)).not.toBeNull();
 });
 
 test('a backup adds to what is there; a failing store changes nothing', async () => {
