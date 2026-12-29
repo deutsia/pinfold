@@ -291,6 +291,46 @@ test('several pictures: swipe or buttons, and the viewer goes on at the same one
 	await close();
 });
 
+test('quick taps on Next all count, and Download right after one gets the new picture, on the page and in the viewer', async () => {
+	const { page, problems, close } = await openFromTile(app, rawPin(1, { carousel_data: slides(1, 2, 3, 4, 5, 6) }));
+	/** In the page, so that the time between the taps is what it says. */
+	const taps = (within: string, names: string[], gap: number) =>
+		page.evaluate(async ([within, names, gap]) => {
+			for (const name of names) {
+				const all = [...document.querySelectorAll<HTMLElement>(`${within} button`)];
+				all.find((b) => (b.getAttribute('aria-label') ?? b.textContent)?.trim() === name)!.click();
+				await new Promise((r) => setTimeout(r, gap));
+			}
+		}, [within, names, gap] as const);
+	const downloaded = () =>
+		page.evaluate(() => window.__pinfold.device.calls.filter((c) => c.method === 'saveMedia').map((c) => /sample\d+/.exec((c.args as { urls: string[] }).urls[0])?.[0]));
+	const stage = page.locator('.stage');
+	await stage.getByText('1 of 6').waitFor();
+	await taps('main', ['Next picture', 'Next picture', 'Next picture'], 70);
+	await page.waitForTimeout(1200);
+	expect(await stage.getByRole('status').textContent()).toBe('4 of 6');
+	await taps('main', ['Previous picture', 'Download picture'], 50);
+	await expect.poll(downloaded).toEqual(['sample3']);
+	await page.waitForTimeout(1200);
+	expect(await stage.getByRole('status').textContent()).toBe('3 of 6');
+
+	await page.getByRole('button', { name: 'Open picture full screen' }).nth(2).click();
+	const viewer = page.getByRole('dialog', { name: 'Picture, full screen' });
+	await viewer.getByText('3 of 6').waitFor();
+	await settled(page);
+	await taps('.viewer', ['Next picture', 'Next picture'], 70);
+	await viewer.getByText('5 of 6').waitFor();
+	await page.waitForTimeout(400);
+	await taps('.viewer', ['Previous picture', 'Download picture'], 50);
+	await expect.poll(downloaded).toEqual(['sample3', 'sample4']);
+	await viewer.getByText('4 of 6').waitFor();
+	await taps('.viewer', ['Next picture', 'Close'], 50);
+	await viewer.waitFor({ state: 'detached' });
+	await stage.getByText('5 of 6').waitFor();
+	expect(problems).toEqual([]);
+	await close();
+});
+
 test('viewer: pinch, pan, two taps, one tap for the buttons, pulling down closes', async () => {
 	const { page, context, problems, close } = await openFromTile(app, rawPin(1));
 	const cdp = await context.newCDPSession(page);

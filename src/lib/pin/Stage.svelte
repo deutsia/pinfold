@@ -69,15 +69,30 @@
 	const boxes = $derived(sets.map((_, i) => fitInside(ratioOf(i), { w: width, h: Math.min(height, room) })));
 
 	let row = $state<HTMLElement>();
+	/** Where a smooth scroll is going, until it is there or a finger scrolls. What it passes on the way does not count. */
+	let target: number | null = null;
+	let late: ReturnType<typeof setTimeout> | undefined;
+	onMount(() => () => clearTimeout(late));
 	function onscroll() {
 		if (!row) return;
 		const now = Math.round(Math.abs(row.scrollLeft) / (row.clientWidth || 1));
+		if (target !== null && now !== target) return;
+		target = null;
 		index = Math.min(sets.length - 1, Math.max(0, now));
+	}
+	function arrive() {
+		target = null;
+		onscroll();
 	}
 	export function show(i: number, smooth = false) {
 		const place = row?.children[i] as HTMLElement | undefined;
 		if (!row || !place) return;
-		row.scrollTo?.({ left: place.offsetLeft, behavior: smooth && !reducedMotion() ? 'smooth' : 'instant' });
+		const slides = smooth && !reducedMotion();
+		target = slides ? i : null;
+		clearTimeout(late);
+		// Something else can end it on the way, such as turning the phone.
+		if (slides) late = setTimeout(arrive, 1000);
+		row.scrollTo?.({ left: place.offsetLeft, behavior: slides ? 'smooth' : 'instant' });
 		index = i;
 	}
 
@@ -111,7 +126,8 @@
 	{#if missing}
 		<p class="type-small">{t('pin.missing')}</p>
 	{:else}
-		<div class="row" bind:this={row} {onscroll}>
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div class="row" bind:this={row} {onscroll} onpointercancel={() => (target = null)}>
 			{#each sets as set, i (i)}
 				<div class="place">
 					<div class="picture" style:width="{boxes[i].w}px" style:height="{boxes[i].h}px" style:view-transition-name={held && i === index ? hero.name(pin.id) : undefined}>

@@ -161,3 +161,23 @@ test('with movement: it takes time, and a finger ends it at once in the final pl
 	expect([z.at, z.shift, z.moving]).toEqual([1, 0, false]);
 	z.dispose();
 });
+
+test('a second step while the first one still slides goes on from there, also at the last picture', () => {
+	still = false;
+	vi.stubGlobal('matchMedia', () => ({ matches: false }));
+	const z = make(3);
+	z.go(1);
+	vi.advanceTimersByTime(100);
+	z.go(1);
+	vi.advanceTimersByTime(1000);
+	expect([z.at, z.shift, z.moving]).toEqual([2, 0, false]);
+	z.go(1);
+	vi.advanceTimersByTime(1000);
+	expect([z.at, z.shift]).toEqual([2, 0]);
+	z.go(-1);
+	vi.advanceTimersByTime(100);
+	// What a button for the picture does first.
+	z.settle();
+	expect([z.at, z.shift, z.moving]).toEqual([1, 0, false]);
+	z.dispose();
+});

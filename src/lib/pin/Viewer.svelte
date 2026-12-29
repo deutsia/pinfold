@@ -89,9 +89,19 @@
 	const waiting = $derived(states[zoom.at] === 'loading');
 	const pulled = $derived(Math.min(1, zoom.drop / (area.h * 0.6)));
 
+	/** `current` is then the picture that is being moved to, as the last tap asked for. */
+	function withCurrent(run: (pin: Pin) => unknown) {
+		zoom.settle();
+		void run(current);
+	}
+	function close() {
+		zoom.settle();
+		onclose(zoom.at);
+	}
+
 	let end = () => {};
 	onMount(() => {
-		end = openLayer(layer, () => onclose(zoom.at));
+		end = openLayer(layer, close);
 		const root = document.documentElement;
 		// Messages sit above the buttons at the bottom.
 		root.style.setProperty('--message-floor', `${buttons.offsetHeight + 12}px`);
@@ -223,7 +233,7 @@
 
 	<div class={['controls', { off: !controls || pulled > 0 }]} onpointerdowncapture={keep}>
 		<div class="top">
-			<IconButton name="close" label={t('all.close')} over onclick={() => onclose(zoom.at)} />
+			<IconButton name="close" label={t('all.close')} over onclick={close} />
 			{#if sets.length > 1}<p class="count type-tiny" role="status">{t('pin.position', { number: zoom.at + 1, total: sets.length })}</p>{/if}
 			<div class="spoken">
 				<button type="button" class="type-label" onclick={() => zoom.zoomBy(1.6)}>{t('pin.zoomIn')}</button>
@@ -245,8 +255,8 @@
 				label={saved ? savedLabel(pin) : undefined}
 				onclick={() => (saved ? chooseCollection(pin) : void savePin(pin))}
 			/>
-			<WordButton kind="over" icon="download" word={t('pin.download')} label={downloadLabel(current)} onclick={() => void downloadPin(current)} />
-			<WordButton kind="over" icon="share" word={t('pin.share')} onclick={() => void sharePin(current)} />
+			<WordButton kind="over" icon="download" word={t('pin.download')} label={downloadLabel(current)} onclick={() => withCurrent(downloadPin)} />
+			<WordButton kind="over" icon="share" word={t('pin.share')} onclick={() => withCurrent(sharePin)} />
 		</div>
 	</div>
 </div>

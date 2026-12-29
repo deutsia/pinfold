@@ -80,6 +80,8 @@ export function zoomer(o: ZoomerOptions) {
 	}
 
 	function go(step: number) {
+		// A quick second tap goes on from where the first one leads.
+		finish?.();
 		const next = at + step;
 		const from = shift;
 		if (next < 0 || next >= o.count()) return animate(200, (t) => (shift = from * (1 - t)));
@@ -210,7 +212,7 @@ export function zoomer(o: ZoomerOptions) {
 			finish?.();
 			moveTo(held({ s: view.s, x: view.x + x, y: view.y + y }), 160);
 		},
-		/** After the screen was turned. */
+		/** After the screen was turned, and before something is done with the picture: one that is still sliding in counts. */
 		settle() {
 			finish?.();
 			view = held(view);
