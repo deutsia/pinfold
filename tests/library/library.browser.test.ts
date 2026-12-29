@@ -52,6 +52,19 @@ test('a new collection appears in the library, taken names are refused, a full p
 	await close();
 });
 
+test('a library with hundreds of collections measures their names together, not one by one', async () => {
+	const { page, close } = await open('/search', { pins: 30, collections: range(0, 200).map((i): [string, number[]] => [`Collection ${i}`, [i % 30]]) });
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send('Performance.enable');
+	const layouts = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'LayoutCount')!.value;
+	const before = await layouts();
+	await button(page, 'Library').click();
+	await page.getByRole('link', { name: 'Collection 199' }).waitFor();
+	await page.waitForTimeout(500);
+	expect((await layouts()) - before).toBeLessThan(150);
+	await close();
+});
+
 test('a library that cannot be read is not shown as empty, and trying again reads it', async () => {
 	const { page, close } = await open('/settings');
 	await page.addInitScript(() => {
