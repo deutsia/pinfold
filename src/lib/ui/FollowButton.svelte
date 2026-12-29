@@ -44,10 +44,10 @@
 <style>
 	div {
 		flex: none;
+		max-width: 100%;
 	}
 	.both {
 		display: grid;
-		white-space: nowrap;
 	}
 	.both > span {
 		grid-area: 1 / 1;
@@ -65,6 +65,7 @@
 	}
 	/* Beside a name there is little room. */
 	div :global(.button) {
+		max-width: 100%;
 		padding-inline: 16px;
 	}
 	.list :global(.button) {

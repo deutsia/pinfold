@@ -241,6 +241,16 @@ const dump = (page: Page) => page.evaluate(() => window.__pinfold.store.dump());
 const place = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name }).click();
 const slow = (page: Page, ms: number) => page.evaluate((ms) => void (window.__pinfold.router.delayMs = ms), ms);
 
+test('the button for following stays inside a small screen, also with long words in large letters', async () => {
+	for (const path of ['/board/example_user/example-board', '/person/example_user']) {
+		const { page, close } = await app.open(path, { seed: seedOf({}), width: 320, height: 640, textScale: 2, locale: 'my' });
+		await page.locator('.both').first().waitFor();
+		await page.waitForTimeout(300);
+		expect(await page.evaluate(() => [innerWidth, document.documentElement.scrollWidth]), path).toEqual([320, 320]);
+		await close();
+	}
+});
+
 test('a whole board becomes a collection while the user goes on, and can be stopped on the way', async () => {
 	const { page, problems, close } = await begin();
 	await enter(page, BOARD);
