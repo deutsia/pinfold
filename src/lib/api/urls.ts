@@ -78,13 +78,14 @@ export function originalGuess(set: ImageSet): string | null {
 
 /**
  * Files to download, best first. Most answers list only a stream, but Pinterest keeps the same video as a plain file
- * beside it, under one of two names. A guess may be refused.
+ * beside it, under one of two names. A stream called _v2 has its files under the name without that. A guess may be refused.
  */
 export function videoFiles(video: VideoRef | null): string[] {
 	if (!video) return [];
 	if (video.type === 'mp4') return [video.url];
 	const m = /^(https:\/\/v1\.pinimg\.com\/videos\/[a-z]+)\/hls\/([\w/-]+)\.m3u8$/.exec(video.url);
-	return m ? [`${m[1]}/expMp4/${m[2]}_720w.mp4`, `${m[1]}/720p/${m[2]}.mp4`] : [];
+	if (!m) return [];
+	return [...new Set([m[2].replace(/_v2$/, ''), m[2]])].flatMap((name) => [`${m[1]}/expMp4/${name}_720w.mp4`, `${m[1]}/720p/${name}.mp4`]);
 }
 
 /** Stands for a colour that nobody told. Instances never tell one. */
