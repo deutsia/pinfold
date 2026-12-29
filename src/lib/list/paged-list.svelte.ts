@@ -204,6 +204,13 @@ export function pagedList<T extends { id: string }>(o: {
 	return list;
 }
 
+/** Loads again what shows only that it failed. False when there is nothing like that. */
+export function retryFailed(list: PagedList<{ id: string }>): boolean {
+	const failed = list.items.length === 0 && (list.error ?? list.moreError) !== null;
+	if (failed) void list.retry();
+	return failed;
+}
+
 /** A list that is already on the phone (library, history), in the shape PinGrid takes. */
 export function fixedList<T extends { id: string }>(read: () => T[]): PagedList<T> {
 	const items = $derived.by(() => {

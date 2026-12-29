@@ -3,7 +3,9 @@
 	import { onMount, untrack } from 'svelte';
 	import type { PersonRef } from '$lib/api/types.ts';
 	import { followBoard } from '$lib/data/follows.svelte.ts';
+	import { whenAskedAgain } from '$lib/app/index.ts';
 	import { hidden } from '$lib/data/hidden.svelte.ts';
+	import { retryFailed } from '$lib/list/index.ts';
 	import { passPerson } from '$lib/passed.ts';
 	import { personPath } from '$lib/paths.ts';
 	import { fitWords, FollowButton, PinGrid, PullRefresh, State, TabRow } from '$lib/ui/index.ts';
@@ -39,6 +41,10 @@
 	onMount(() => () => model.pause());
 	$effect(() => {
 		if (!hiddenOwner) untrack(() => void model.start());
+	});
+	whenAskedAgain(() => {
+		// The list asks for the board as well.
+		if (!hiddenOwner && !(list && retryFailed(list)) && error) void model.retryDetails();
 	});
 </script>
 

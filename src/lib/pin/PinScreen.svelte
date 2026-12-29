@@ -4,14 +4,14 @@
 	import type { Page, Pin, PinId } from '../api/types.ts';
 	import { canFindRelated, isFromInstance, isNumericId } from '../api/index.ts';
 	import { cleanLink } from '../api/urls.ts';
-	import { leaveIfStill, mayAskPinterest, noteWhoIsAsked, place, screenKey, waits } from '../app/index.ts';
+	import { leaveIfStill, mayAskPinterest, noteWhoIsAsked, place, screenKey, waits, whenAskedAgain } from '../app/index.ts';
 	import { history } from '../data/history.svelte.ts';
 	import { library } from '../data/library.svelte.ts';
 	import { settings } from '../data/settings.svelte.ts';
 	import { health } from '../instance-health.svelte.ts';
 	import { passPerson } from '../passed.ts';
 	import { boardPath, personPath } from '../paths.ts';
-	import { leftOut, loadScreen, pagedList } from '../list/index.ts';
+	import { leftOut, loadScreen, pagedList, retryFailed } from '../list/index.ts';
 	import {
 		Button, downloadLabel, downloadPin, Header, IconButton, LinkSheet, openAddress, PinActions, PinGrid, pinName, pinTitle, reducedMotion, sharePin,
 		State, Thumb, WordButton
@@ -64,6 +64,11 @@
 		mayAskPinterest(key);
 		void details.start();
 	}
+
+	whenAskedAgain(() => {
+		// The list asks for the details as well.
+		if (!held && !retryFailed(list) && details.error) void details.start();
+	});
 
 	let index = $state(0);
 	/** A GIF has no copy on the phone, only its first picture has. */

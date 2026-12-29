@@ -77,6 +77,9 @@ test('several searches in a row, turned off in Settings: each one waits for a ta
 	await staysQuiet(page, sent, () => nativeBack(page));
 	expect(await page.getByRole('searchbox').inputValue()).toBe('blue vases');
 	expect(await page.getByRole('tab').count()).toBe(0);
+	// A link from another app to the same search is no yes to Pinterest.
+	const link = { kind: 'link', value: 'https://www.pinterest.com/search/pins/?q=blue%20vases' } as const;
+	await staysQuiet(page, sent, () => page.evaluate((i) => window.__pinfold.device.emitIncoming(i), link));
 	await go(page).click();
 	await pictures(page);
 	expect(await words(page)).toEqual(['blue vases']);

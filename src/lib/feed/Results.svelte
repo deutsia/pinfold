@@ -2,7 +2,8 @@
 	import { facts, t } from '../i18n/index.svelte.ts';
 	import { onDestroy, untrack } from 'svelte';
 	import { searchBoards, searchPeople, searchPins, type Board, type Page, type Pin, type Profile } from '../api/index.ts';
-	import { leftOut, loadScreen, pagedList, type LeftOut } from '../list/index.ts';
+	import { whenAskedAgain } from '../app/index.ts';
+	import { leftOut, loadScreen, pagedList, retryFailed, type LeftOut } from '../list/index.ts';
 	import { BoardTile, Button, PersonRow, PinGrid } from '../ui/index.ts';
 	import ItemList from './ItemList.svelte';
 	import { boardKey, follows, personKey } from '../data/follows.svelte.ts';
@@ -31,6 +32,7 @@
 		: make<Pin>((cursor, signal) => searchPins(q, { cursor, signal, videosOnly: type === 'videos' }), leftOut);
 	const list = pins ?? boards ?? people;
 	onDestroy(() => list?.dispose());
+	whenAskedAgain(() => list && retryFailed(list));
 
 	const nothing = $derived(!!list && list.phase === 'end' && list.items.length === 0 && Object.values(list.leftOut).every((n) => n === 0));
 	const shorter = fewerWords(q);

@@ -1,5 +1,5 @@
 import { App } from '@capacitor/app';
-import { tick } from 'svelte';
+import { tick, untrack } from 'svelte';
 import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 import { navigating, page } from '$app/state';
 import { changed } from '../ui/hero.svelte.ts';
@@ -116,8 +116,15 @@ const move = (find: (t: Trail) => { step: Step; replace: boolean } | null) =>
 	});
 
 let repeats = $state(0);
-/** How often openScreen() was asked for the screen that was there already. */
-export const askedAgain = () => repeats;
+/** Runs `then` when openScreen() is asked for this screen while it is there already. Call it while the screen is created. */
+export function whenAskedAgain(then: () => void): void {
+	let seen = repeats;
+	$effect(() => {
+		if (repeats === seen) return;
+		seen = repeats;
+		untrack(then);
+	});
+}
 
 /**
  * For moves that no tap on this screen started. SvelteKit drops a goto() that falls into a running move back. Sheets and

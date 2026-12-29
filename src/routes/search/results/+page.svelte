@@ -5,7 +5,7 @@
 	import { page } from '$app/state';
 	import { followName, followTopic, follows } from '$lib/data/follows.svelte.ts';
 	import { topicFrom } from '$lib/data/topics.ts';
-	import { app, mayAskPinterest, noteWhoIsAsked, screenKey, waits } from '$lib/app/index.ts';
+	import { app, mayAskPinterest, noteWhoIsAsked, screenKey, waits, whenAskedAgain } from '$lib/app/index.ts';
 	import Through from '$lib/app/Through.svelte';
 	import { searchTypes } from '$lib/feed/links.ts';
 	import Results from '$lib/feed/Results.svelte';
@@ -40,10 +40,8 @@
 	/** Other words are being typed, not the ones that only the instance has seen. */
 	let otherWords = $state(false);
 
-	$effect(() => {
-		text = q;
-		editing = false;
-	});
+	$effect(showResults);
+	whenAskedAgain(showResults);
 	$effect(() => {
 		void page.url;
 		noteWhoIsAsked(screen);
@@ -51,14 +49,13 @@
 	$effect(() => {
 		// Back leaves the suggestions before it leaves the results.
 		if (!editing) return;
-		return untrack(() =>
-			overlay.push(() => {
-				text = q;
-				editing = false;
-			})
-		);
+		return untrack(() => overlay.push(showResults));
 	});
 
+	function showResults() {
+		text = q;
+		editing = false;
+	}
 	function oninput() {
 		if (!editing) otherWords = false;
 		editing = true;

@@ -2,7 +2,9 @@
 	import { facts, t } from '$lib/i18n/index.svelte.ts';
 	import { onMount, untrack } from 'svelte';
 	import { followPerson } from '$lib/data/follows.svelte.ts';
+	import { whenAskedAgain } from '$lib/app/index.ts';
 	import { hidden } from '$lib/data/hidden.svelte.ts';
+	import { retryFailed } from '$lib/list/index.ts';
 	import { fitWords, FollowButton, PinGrid, PullRefresh, State, TabRow } from '$lib/ui/index.ts';
 	import Clamped from '../../board/Clamped.svelte';
 	import Face from '../../board/Face.svelte';
@@ -40,6 +42,10 @@
 	onMount(() => () => model.pause());
 	$effect(() => {
 		if (!hiddenPerson) untrack(() => void model.start());
+	});
+	whenAskedAgain(() => {
+		// The list asks for the profile as well.
+		if (!hiddenPerson && !retryFailed(list) && error) void model.details.load();
 	});
 </script>
 

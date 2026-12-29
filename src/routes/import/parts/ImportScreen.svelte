@@ -26,7 +26,7 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { newTry } from '$lib/api/index.ts';
 	import { ApiError } from '$lib/api/types.ts';
-	import { leaveScreen, replaceIfStill, screenKey } from '$lib/app/index.ts';
+	import { leaveScreen, replaceIfStill, screenKey, whenAskedAgain } from '$lib/app/index.ts';
 	import { applyBackup } from '$lib/data/backup.ts';
 	import { parseImportField } from '$lib/data/legacy.ts';
 	import { library } from '$lib/data/library.svelte.ts';
@@ -69,6 +69,10 @@
 
 	onMount(() => {
 		if (incoming && !back) read(incoming);
+	});
+	whenAskedAgain(() => {
+		const failed = step.at === 'shared' && !busy && (failure !== null || problem !== null);
+		if (incoming && (step.at === 'start' || failed)) read(incoming);
 	});
 	onDestroy(() => {
 		gone = true;

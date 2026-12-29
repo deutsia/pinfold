@@ -3,8 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { newTry, toApiError } from '$lib/api/index.ts';
 	import type { ApiError } from '$lib/api/types.ts';
-	import { leaveScreen, place } from '$lib/app/index.ts';
-	import { askedAgain } from '$lib/app/moves.svelte.ts';
+	import { leaveScreen, place, whenAskedAgain } from '$lib/app/index.ts';
 	import { lookUpShortLink, pastedLink } from '$lib/feed/links.ts';
 	import { t } from '$lib/i18n/index.svelte.ts';
 	import { askTurnOff, Header, State } from '$lib/ui/index.ts';
@@ -42,14 +41,10 @@
 	}
 
 	// The same link has come from another app again. It is still being looked up when nothing is said about it.
-	const before = askedAgain();
-	$effect(() => {
-		if (askedAgain() === before) return;
-		untrack(() => {
-			if (!problem && !nowhere) return;
-			nowhere = short === null;
-			void openNow();
-		});
+	whenAskedAgain(() => {
+		if (!problem && !nowhere) return;
+		nowhere = short === null;
+		void openNow();
 	});
 
 	onMount(() => {

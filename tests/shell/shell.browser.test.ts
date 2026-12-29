@@ -414,6 +414,67 @@ test('the link to the screen that is there already adds no second one, and a sho
 	await close();
 });
 
+test.each([
+	['picture', 'https://www.pinterest.com/pin/123456/', /PinResource/],
+	['person', 'https://www.pinterest.com/someone/', /UserResource/],
+	['board', 'https://www.pinterest.com/alder/spring-table/', /BoardResource/],
+	['search', 'https://www.pinterest.com/search/pins/?q=tea', /SearchResource/],
+	['shared collection', 'https://pinfold.deutsia.com/#dIoVFYPRRoZ2P_-l_v-Juw', /deutsia/]
+])('the link to a %s that failed loads again when it is opened again, and not once it is there', async (_, value, asks) => {
+	const { page, problems, close } = await open('/', USED);
+	await heading(page, HOME);
+	const count = () => page.evaluate((s) => window.__pinfold.router.requests.filter((r) => new RegExp(s).test(r.url)).length, asks.source);
+	const failure = page.locator('main').getByText('This is taking too long');
+	await page.evaluate(() => (window.__pinfold.router.failWith = 'TIMEOUT'));
+	await send(page, { kind: 'link', value });
+	await failure.first().waitFor();
+	const before = await count();
+	await page.evaluate(() => (window.__pinfold.router.failWith = null));
+	await send(page, { kind: 'link', value });
+	await expect.poll(() => failure.count()).toBe(0);
+	await expect.poll(count).toBeGreaterThan(before);
+	await page.waitForTimeout(1500);
+	expect(await failure.count()).toBe(0);
+	const now = await count();
+	if (!value.includes('#')) {
+		await send(page, { kind: 'link', value });
+		await page.waitForTimeout(700);
+		expect(await count()).toBe(now);
+	}
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('the link to the same search ends the typing of other words, and a cancelled collection is asked for again', async () => {
+	const { page, problems, close } = await open('/', USED);
+	await heading(page, HOME);
+	const tea: Incoming = { kind: 'link', value: 'https://www.pinterest.com/search/pins/?q=tea' };
+	await send(page, tea);
+	await heading(page, 'tea');
+	const field = page.getByRole('searchbox');
+	await field.fill('coffee');
+	await heading(page, 'Search');
+	await send(page, tea);
+	await heading(page, 'tea');
+	expect(await field.inputValue()).toBe('tea');
+
+	const shared: Incoming = { kind: 'link', value: 'https://pinfold.deutsia.com/#dIoVFYPRRoZ2P_-l_v-Juw' };
+	const asked = () => page.evaluate(() => window.__pinfold.router.requests.filter((r) => /deutsia/.test(r.url)).length);
+	await page.evaluate(() => (window.__pinfold.router.delayMs = 3000));
+	await send(page, shared);
+	await page.getByRole('button', { name: 'Cancel' }).click();
+	await page.getByRole('button', { name: 'Cancel' }).waitFor({ state: 'detached' });
+	const before = await asked();
+	await send(page, shared);
+	await expect.poll(asked).toBe(before + 1);
+	// Once more while it is on its way.
+	await send(page, shared);
+	await page.waitForTimeout(500);
+	expect(await asked()).toBe(before + 1);
+	expect(problems).toEqual([]);
+	await close();
+});
+
 test('a link from another app closes the sheet with collections and the full screen', async () => {
 	const { page, problems, close } = await open('/pin/123456', USED);
 	await page.getByRole('button', { name: 'Save', exact: true }).first().click();
