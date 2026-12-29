@@ -390,6 +390,7 @@
 	"select.leave": "Verlassen",
 
 	"job.linkMaking": "Link wird erstellt…",
+	"job.linkBusy": "Der Link für {name} wird noch erstellt. Versuch es danach noch einmal.",
 	"job.linkTooLarge": "Diese Sammlung ist zu groß für einen Link. Sende sie stattdessen als Datei.",
 	"job.linkOffline": "Für einen Link brauchst du eine Internetverbindung.",
 	"job.linkInstance": "Mit einer Binternet-Instanz funktionieren Links nicht. Du kannst aber eine Datei senden.",

@@ -390,6 +390,7 @@
 	"select.leave": "追加せずに戻る",
 
 	"job.linkMaking": "リンクを作成中…",
+	"job.linkBusy": "「{name}」のリンクを作成中です。終わってからもう一度試してください。",
 	"job.linkTooLarge": "このコレクションは大きすぎてリンクにできません。ファイルとして送ってください。",
 	"job.linkOffline": "リンクの作成にはインターネット接続が必要です。",
 	"job.linkInstance": "Binternetインスタンスの使用中は、リンクを作成できません。ファイルなら送れます。",

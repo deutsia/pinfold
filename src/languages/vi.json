@@ -390,6 +390,7 @@
 	"select.leave": "Thoát",
 
 	"job.linkMaking": "Đang tạo liên kết…",
+	"job.linkBusy": "Liên kết cho {name} vẫn đang được tạo. Hãy thử lại sau đó.",
 	"job.linkTooLarge": "Bộ sưu tập này quá lớn để tạo liên kết. Hãy gửi dạng tệp.",
 	"job.linkOffline": "Cần có kết nối internet để tạo liên kết.",
 	"job.linkInstance": "Không dùng được liên kết khi đang bật máy chủ Binternet. Bạn có thể gửi dạng tệp.",

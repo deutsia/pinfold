@@ -6,7 +6,7 @@ import { fakes } from '../../src/lib/native/fake/index.ts';
 import { unsave } from '../../src/lib/ui/pin-actions.ts';
 import type { ToastAction } from '../../src/lib/ui/toast.svelte.ts';
 import {
-	deleteCollection, downloadAll, putInto, putIntoNew, removeFromCollection, saveAsFile, shareAsFile
+	deleteCollection, downloadAll, putInto, putIntoNew, removeFromCollection, saveAsFile, shareAsFile, shareAsLink
 } from '../../src/routes/library/parts/jobs.ts';
 import { readFile } from '../../src/routes/import/parts/read.ts';
 import { collectionKey, idOf, range, samplePin, seedOf } from './seed.ts';
@@ -15,7 +15,8 @@ interface Said { id: number; text: string; sub?: string; action?: ToastAction; p
 const said: Said[] = [];
 vi.mock('../../src/lib/ui/toast.svelte.ts', () => ({
 	messages: { holds: (id: number) => said.at(-1)?.id === id },
-	toast: (text: string, action?: ToastAction, more = {}) => said.push({ id: said.length + 1, text, action, ...more })
+	toast: (text: string, action?: ToastAction, more = {}) => said.push({ id: said.length + 1, text, action, ...more }),
+	working: (text: string) => (said.push({ id: said.length + 1, text }), () => {})
 }));
 vi.mock('../../src/lib/ui/index.ts', async () => ({
 	...(await import('../../src/lib/ui/pin-actions.ts')),
@@ -273,4 +274,19 @@ test('more than 3000 pins do not fit in a shared file, and nothing is sent', asy
 	await shareAsFile(huge);
 	expect(last().text).toBe('A file can hold 3,000 pictures. This collection has 3,001.');
 	expect(fakes.device.calls).toEqual([]);
+});
+
+test('while a link is being made, another one is refused in words, also for another collection', async () => {
+	fakes.router.delayMs = 50;
+	const shared = () => fakes.device.calls.filter((c) => c.method === 'shareText').length;
+	const first = shareAsLink(collection(0));
+	await shareAsLink(collection(1));
+	expect(last().text).toBe('The link for Kitchen is still being made. Try again after that.');
+	await shareAsLink(collection(0));
+	expect(last().text).toBe('Making the link…');
+	await first;
+	expect(shared()).toBe(1);
+	await shareAsLink(collection(1));
+	expect(shared()).toBe(2);
+	expect(fakes.router.requests).toHaveLength(2);
 });

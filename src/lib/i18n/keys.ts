@@ -380,6 +380,7 @@ export interface Places {
 	'select.leaveTitle': 'count';
 	'select.leave': never;
 	'job.linkMaking': never;
+	'job.linkBusy': 'name';
 	'job.linkTooLarge': never;
 	'job.linkOffline': never;
 	'job.linkInstance': never;

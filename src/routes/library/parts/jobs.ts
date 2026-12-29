@@ -9,7 +9,7 @@ import { ApiError } from '$lib/api/types.ts';
 import type { Collection, SaveResult } from '$lib/data/model.ts';
 import { codeOf, Device, Router, type NativeCode } from '$lib/native/index.ts';
 import {
-	downloadedOne, nativeReason, nativeText, notSaved, offerUndo, sayDownloaded, toast, toPhone, untried, type Downloaded
+	downloadedOne, nativeReason, nativeText, notSaved, offerUndo, sayDownloaded, toast, toPhone, untried, working, type Downloaded
 } from '$lib/ui/index.ts';
 
 /** Called before each step. False stops the work there. */
@@ -160,26 +160,30 @@ export async function sizeProblems(c: Collection): Promise<SizeProblems> {
 }
 
 const NO_LINK: Partial<Record<ApiError['kind'], 'job.linkOffline' | 'job.linkInstance'>> = { offline: 'job.linkOffline', 'not-on-route': 'job.linkInstance' };
-let sharing = false;
+/** Its link is being made. One at a time, so that no two share menus open on top of each other. */
+let sharing: Collection | null = null;
 
 /** Puts the collection on Pinfold's server, encrypted, and shares its link. */
 export async function shareAsLink(c: Collection): Promise<void> {
-	if (sharing) return;
-	sharing = true;
+	if (sharing) return void toast(sharing.id === c.id ? t('job.linkMaking') : t('job.linkBusy', { name: sharing.name }));
+	sharing = c;
+	let over = () => {};
 	const asFile = { label: t('library.sendFile'), run: () => shareAsFile(c), retry: true };
 	try {
 		const { key, body } = await pack(exportCollection(c.id));
 		if (body.length > MAX_PACKED) return void toast(t('job.linkTooLarge'), asFile);
-		toast(t('job.linkMaking'));
+		over = working(t('job.linkMaking'));
 		const { status } = await send('share', await shareAddress(key), undefined, body);
 		if (status !== 200 && status !== 201) throw new ApiError('refused', status);
+		over();
 		await Device.shareText({ text: shareLink(key) });
 	} catch (e) {
+		over();
 		if (e instanceof BackupError) toast(fileProblem(e, c));
 		else if (e instanceof ApiError) toast(t(NO_LINK[e.kind] ?? 'job.linkFailed'), asFile);
 		else if (codeOf(e) !== 'CANCELLED') toast(nativeText(e));
 	} finally {
-		sharing = false;
+		sharing = null;
 	}
 }
 

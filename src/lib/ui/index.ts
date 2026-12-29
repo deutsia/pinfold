@@ -40,6 +40,6 @@ export * from './pin-info.ts';
 export { pictureTrouble } from './picture-trouble.svelte.ts';
 export { chooseCollection } from './picker.svelte.ts';
 export * from './theme.ts';
-export { messages, toast, type ToastAction } from './toast.svelte.ts';
+export { messages, toast, working, type ToastAction } from './toast.svelte.ts';
 export { askTurnOff, turnOffQuestion } from './turn-off.svelte.ts';
 export { offerUndo } from './undo.ts';

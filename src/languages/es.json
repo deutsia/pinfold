@@ -390,6 +390,7 @@
 	"select.leave": "Salir",
 
 	"job.linkMaking": "Creando el enlace…",
+	"job.linkBusy": "El enlace de “{name}” aún se está creando. Inténtalo de nuevo después.",
 	"job.linkTooLarge": "Esta colección es demasiado grande para un enlace. Envíala como archivo.",
 	"job.linkOffline": "Para crear un enlace necesitas conexión a internet.",
 	"job.linkInstance": "Los enlaces no funcionan mientras usas una instancia de Binternet. Puedes enviar un archivo.",

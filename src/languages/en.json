@@ -390,6 +390,7 @@
 	"select.leave": { "description": "Button: leave without adding the pictures.", "other": "Leave" },
 
 	"job.linkMaking": "Making the link…",
+	"job.linkBusy": { "description": "{name} is another collection. Its link is still being made, so a second one has to wait.", "other": "The link for {name} is still being made. Try again after that." },
 	"job.linkTooLarge": "This collection is too big for a link. Send it as a file instead.",
 	"job.linkOffline": "A link needs an internet connection.",
 	"job.linkInstance": "Links don't work while a Binternet instance is on. You can send a file.",

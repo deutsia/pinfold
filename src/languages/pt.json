@@ -390,6 +390,7 @@
 	"select.leave": "Sair",
 
 	"job.linkMaking": "Criando o link…",
+	"job.linkBusy": "O link de {name} ainda está sendo criado. Tente de novo depois.",
 	"job.linkTooLarge": "Esta coleção é grande demais para um link. Envie como arquivo.",
 	"job.linkOffline": "Para criar um link, é preciso ter internet.",
 	"job.linkInstance": "Links não funcionam enquanto uma instância do Binternet está ativada. Você pode enviar um arquivo.",

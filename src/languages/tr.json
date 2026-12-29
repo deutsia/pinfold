@@ -390,6 +390,7 @@
 	"select.leave": "Çık",
 
 	"job.linkMaking": "Bağlantı oluşturuluyor…",
+	"job.linkBusy": "{name} için bağlantı hâlâ oluşturuluyor. Bitince tekrar deneyin.",
 	"job.linkTooLarge": "Bu koleksiyon bir bağlantı için fazla büyük. Onun yerine dosya olarak gönderin.",
 	"job.linkOffline": "Bağlantı oluşturmak için internet gerekir.",
 	"job.linkInstance": "Binternet sunucusu açıkken bağlantı oluşturulamaz. Dosya olarak gönderebilirsiniz.",

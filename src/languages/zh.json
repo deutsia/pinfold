@@ -390,6 +390,7 @@
 	"select.leave": "离开",
 
 	"job.linkMaking": "正在生成链接…",
+	"job.linkBusy": "“{name}”的链接还在生成中。请等它完成后再试。",
 	"job.linkTooLarge": "这个收藏夹太大，无法生成链接。请改为以文件形式发送。",
 	"job.linkOffline": "生成链接需要联网。",
 	"job.linkInstance": "使用 Binternet 实例时无法生成链接。你可以改为发送文件。",

@@ -390,6 +390,7 @@
 	"select.leave": "Keluar",
 
 	"job.linkMaking": "Membuat tautan…",
+	"job.linkBusy": "Tautan untuk {name} masih dibuat. Coba lagi setelah itu.",
 	"job.linkTooLarge": "Koleksi ini terlalu besar untuk dijadikan tautan. Kirim sebagai file saja.",
 	"job.linkOffline": "Perlu koneksi internet untuk membuat tautan.",
 	"job.linkInstance": "Tautan tidak bisa dibuat selama instance Binternet aktif. Anda bisa mengirim file.",
