@@ -93,7 +93,7 @@ export class BoardModel implements Model {
 		const list = this.list;
 		await Promise.all([
 			this.#loadDetails(),
-			this.sections.value ? this.sections.load() : undefined,
+			this.sections.value || this.sections.error ? this.sections.load() : undefined,
 			list?.refresh()
 		]);
 	}

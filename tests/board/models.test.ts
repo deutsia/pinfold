@@ -50,6 +50,26 @@ test('a followed board shows its pins although the details fail, and refresh get
 	expect(m.details.value?.id).toBe('23292191762110215');
 });
 
+test('refresh asks once more for sections that failed', async () => {
+	const answer = (data: unknown) => ({ status: 200, body: JSON.stringify({ resource_response: { status: 'success', data } }) });
+	let failing = true;
+	fakes.router.handler = ({ url }) => {
+		if (url.pathname.includes('/BoardResource/')) {
+			const owner = { username: 'someone', full_name: 'Some One' };
+			return answer({ id: '500', name: 'Example', url: '/someone/kept/', pin_count: 8, section_count: 1, owner });
+		}
+		if (!url.pathname.includes('/BoardSectionsResource/')) return null;
+		return failing ? 'TIMEOUT' : answer([{ id: '777', title: 'Kitchen', pin_count: 3, slug: 'kitchen' }]);
+	};
+	const m = new BoardModel('someone', 'kept');
+	await m.start();
+	await expect.poll(() => m.sections.error?.kind).toBe('timeout');
+	failing = false;
+	const before = asked('BoardSectionsResource');
+	await m.refresh();
+	expect([m.sections.error, m.sections.value?.length, asked('BoardSectionsResource') - before]).toEqual([null, 1, 1]);
+});
+
 test('a board handed on by the profile is used only for its own address', () => {
 	const board = { id: '7', name: 'Handed on', username: 'someone', slug: 'one', sectionCount: 0 } as Board;
 	passBoard(board);
