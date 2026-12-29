@@ -1,0 +1,4 @@
+• UI/UX improvements
+• Pin.it links open
+• F-Droid Version Code fix
+• Bug fixes
