@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type { CDPSession, Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { settled, startHarness, type Harness } from '../harness/browser.ts';
+import { nativeBack, settled, startHarness, type Harness } from '../harness/browser.ts';
 import { seedOf } from '../library/seed.ts';
 import { follow, idOf, openFromTile, rawPin, script, slides, START, video } from './raw.ts';
 
@@ -119,6 +119,40 @@ test('details that arrive later do not move the pictures below that are being lo
 	await page.getByText('Arrived later.').first().waitFor({ state: 'attached' });
 	await page.waitForTimeout(300);
 	expect(Math.abs((await top()) - before)).toBeLessThan(2);
+	await close();
+});
+
+test('ten pictures further the way back still leads to the same place in the results', async () => {
+	const { page, close } = await app.open('/search/results?q=cups', { seed: seedOf({ settings: { onboarded: true } }) });
+	const tile = page.locator('main [data-pin]');
+	await tile.first().waitFor();
+	for (let i = 0; i < 3; i++) {
+		await page.mouse.wheel(0, 2000);
+		await page.waitForTimeout(400);
+	}
+	const at = await page.evaluate(() => scrollY);
+	const open = () => page.evaluate(() => {
+		const a = [...document.querySelectorAll<HTMLElement>('main [data-pin] a')].find((e) => e.getBoundingClientRect().top > 100)!;
+		a.click();
+		return a.closest<HTMLElement>('[data-pin]')!.dataset.pin!;
+	});
+	const first = await open();
+	for (let i = 0; i < 10; i++) {
+		await page.waitForTimeout(300);
+		await settled(page);
+		if (i < 9) {
+			await tile.first().waitFor();
+			await open();
+		}
+	}
+	for (let i = 0; i < 10; i++) {
+		await nativeBack(page);
+		await page.waitForTimeout(300);
+		await settled(page);
+	}
+	await page.waitForURL('**/search/results?q=cups');
+	expect(await page.evaluate(() => scrollY)).toBe(at);
+	expect(await page.locator(`main [data-pin="${first}"]`).count()).toBe(1);
 	await close();
 });
 

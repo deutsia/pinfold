@@ -1,9 +1,10 @@
 export interface Snapshot<T> { items: T[]; cursor: string | null; scrollTop: number; topId: string | null }
 
-const KEEP = 5;
+/** Each picture in a row of similar ones keeps a list of its own, and the way back can be long. */
+const KEEP = 40;
 const screens = new Map<string, Snapshot<unknown>>();
 
-/** key = history entry key. The five most recently used are kept, in memory only. */
+/** key = history entry key. The most recently used ones are kept, in memory only. */
 export function saveScreen(key: string, s: Snapshot<unknown>): void {
 	screens.delete(key);
 	screens.set(key, s);

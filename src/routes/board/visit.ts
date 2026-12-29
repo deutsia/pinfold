@@ -6,7 +6,7 @@ export interface Model {
 	pause(): void;
 }
 
-const KEEP = 5;
+const KEEP = 15;
 const visits = new Map<string, Model>();
 alsoClear(() => visits.clear());
 

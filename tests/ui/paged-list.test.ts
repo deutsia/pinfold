@@ -236,12 +236,13 @@ test('a snapshot brings back items, place and next page; an unfinished list has 
 	expect([ids(l), l.phase]).toEqual(['abcd', 'end']);
 });
 
-test('five screens are kept, the least used goes first', () => {
+test('forty screens are kept, the least used goes first', () => {
 	const s = { items: [], cursor: null, scrollTop: 0, topId: null };
-	for (const k of '12345') saveScreen(k, s);
-	loadScreen('1');
-	saveScreen('6', s);
-	expect([...'123456'].filter((k) => loadScreen(k))).toEqual(['1', '3', '4', '5', '6']);
+	const keys = Array.from({ length: 41 }, (_, i) => String(i));
+	for (const k of keys.slice(0, 40)) saveScreen(k, s);
+	loadScreen('0');
+	saveScreen('40', s);
+	expect(keys.filter((k) => !loadScreen(k))).toEqual(['1']);
 });
 
 test('fixedList drops repeats', () => {
