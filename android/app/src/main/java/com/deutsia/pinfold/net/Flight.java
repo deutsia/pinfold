@@ -61,7 +61,10 @@ final class Flight extends EventListener {
         if (phase == Phase.CONNECTING && instance) return new RouteException("ROUTE_DOWN");
         if (late) return new RouteException("TIMEOUT");
         if (phase == Phase.SECURING && e instanceof SSLException) return new RouteException("TLS");
-        return new RouteException("IO");
+        RouteException io = new RouteException("IO");
+        // The cause may say that the storage is full.
+        io.initCause(e);
+        return io;
     }
 
 }

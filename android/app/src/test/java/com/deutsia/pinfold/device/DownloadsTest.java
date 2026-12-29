@@ -87,6 +87,13 @@ public class DownloadsTest {
         }
         answers.put("a", new IOException("write failed: ENOSPC (No space left on device)"));
         assertEquals("STORAGE_FULL", failure(false, "a", "b"));
+        // As the router reports it.
+        IOException wrapped = new RouteException("IO");
+        wrapped.initCause((IOException) answers.get("a"));
+        answers.put("a", wrapped);
+        asked.clear();
+        assertEquals("STORAGE_FULL", failure(false, "a", "b"));
+        assertEquals(List.of("a"), asked);
         assertEquals("NOT_ALLOWED", failure(false));
     }
 

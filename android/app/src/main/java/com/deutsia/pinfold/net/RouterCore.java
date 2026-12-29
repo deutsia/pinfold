@@ -9,6 +9,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -532,7 +533,8 @@ final class RouterCore {
                 byte[] head = head(in);
                 MediaType type = checkedType(r, head);
                 if (type.isImage() != (kind == Kind.IMAGE)) throw new RouteException("BAD_CONTENT");
-                if (!tempDir.isDirectory() && !tempDir.mkdirs()) throw new RouteException("IO");
+                // Unlike mkdirs() it says why it failed, such as a full storage.
+                Files.createDirectories(tempDir.toPath());
                 file = File.createTempFile("get", "." + type.ext, tempDir);
                 try (OutputStream out = new FileOutputStream(file)) {
                     copy(in, out);

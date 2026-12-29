@@ -5,6 +5,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -626,6 +627,17 @@ public class RouterLeakTest {
         Fetched f = core.fetchToFile("https://i.pinimg.com/fits.jpg", 2000);
         assertEquals("image/jpeg jpg 2000", f.mime + " " + f.ext + " " + f.file.length());
         assertTrue(f.file.delete());
+    }
+
+    /** Whoever asked can then tell that the storage is full. */
+    @Test
+    public void aDownloadThatCannotBeWrittenSaysWhy() throws Exception {
+        RouterCore core = net.direct();
+        assertTrue(new File(net.dir, "tmp").createNewFile());
+        net.web.enqueue(TestNet.picture());
+        RouteException e = assertThrows(RouteException.class, () -> core.fetchToFile(TestNet.JPG, 1 << 20));
+        assertEquals("IO", e.code);
+        assertTrue(String.valueOf(e.getCause()), e.getCause() instanceof java.nio.file.FileSystemException);
     }
 
     @Test

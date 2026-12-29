@@ -11,6 +11,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.file.Files;
 import java.util.UUID;
 
 /** Files other apps may read for a short time: cache/clipboard and cache/share, as listed in res/xml/file_paths.xml. */
@@ -38,7 +39,7 @@ final class TempFiles {
     static Uri create(Context context, String kind, String name, Content content) throws IOException {
         // The receiving app sees the file name, so the random part goes into a folder of its own.
         File dir = new File(new File(context.getCacheDir(), kind), UUID.randomUUID().toString());
-        if (!dir.mkdirs()) throw new IOException("no folder");
+        Files.createDirectories(dir.toPath());
         boolean done = false;
         try {
             File file = new File(dir, name);

@@ -18,6 +18,7 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.time.LocalDateTime;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -135,7 +136,7 @@ final class Gallery {
     private static Saved writeFile(Context context, Downloads.Media media, String name) throws IOException {
         if (!Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState())) throw new IOException("no storage");
         File dir = Environment.getExternalStoragePublicDirectory(folder(media.type()));
-        if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) throw new IOException("no folder");
+        if (!dir.isDirectory()) Files.createDirectories(dir.toPath());
         File file = write(dir, media, name);
         return new Saved(file.getName(), file.length(), folder(media.type()), scan(context, file, media.type().mime));
     }
