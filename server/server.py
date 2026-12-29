@@ -1,6 +1,6 @@
 """Keeps shared Pinfold collections. They arrive encrypted, and the key is in the part of the link that browsers and the
 app never send, so nothing here can be read. No accounts, no log of requests. Python's own library only."""
-import os, re, sqlite3, threading, time
+import ipaddress, os, re, sqlite3, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DATA = os.environ.get('DATA', '/data')
@@ -11,11 +11,18 @@ MAX_BODY = 4 << 20
 MAX_TOTAL = int(os.environ.get('MAX_TOTAL_MB', '5000')) << 20
 KEEP_DAYS = 365                      # since somebody last opened it
 UPLOADS, WINDOW = 30, 3600           # per address and hour
+# New collections per address and day, so that nobody fills the store alone.
+MAX_DAY = int(os.environ.get('MAX_DAY_MB', '100')) << 20
 MAX_BUSY = 32
-# Uploads have places of their own, so that slow ones never keep anybody from opening a collection or the website.
-MAX_UPLOADING, PER_ADDRESS = 16, 2
-# For a whole upload, however steadily it moves. The app gives up after 300 seconds.
-UPLOAD_SECONDS = int(os.environ.get('UPLOAD_SECONDS', '320'))
+# Uploads and downloads of collections have places of their own, so that slow ones never keep anybody from the website.
+# Several people can have one address.
+MAX_UPLOADING, UPLOADING_EACH = 16, 2
+MAX_READING, READING_EACH = 24, 4
+# For a whole upload or download, however steadily it moves. The app gives up after 300 seconds.
+SHARE_SECONDS = int(os.environ.get('SHARE_SECONDS', '320'))
+# For each single read or write.
+STALL_SECONDS = int(os.environ.get('STALL_SECONDS', '20'))
+PIECE = 1 << 16
 
 SHARE = re.compile(r'/s/([A-Za-z0-9_-]{22})')
 BODY = re.compile(rb'[A-Za-z0-9_-]{40,}')
@@ -39,8 +46,10 @@ FILES = site_files()
 lock = threading.Lock()
 busy = threading.BoundedSemaphore(MAX_BUSY)
 uploading = threading.BoundedSemaphore(MAX_UPLOADING)
+reading = threading.BoundedSemaphore(MAX_READING)
 uploads = {}
-running = {}                         # uploads going on now, by address
+stored = {}                          # bytes, by day and address. In memory only, like all of these.
+uploading_now, reading_now = {}, {}  # how many, by address
 today = lambda: int(time.time() // 86400)
 
 
@@ -65,28 +74,45 @@ def may_upload(who):
         return True
 
 
-def start_upload(who):
+def start(now, who, most):
     with lock:
-        if running.get(who, 0) >= PER_ADDRESS:
+        if now.get(who, 0) >= most:
             return False
-        running[who] = running.get(who, 0) + 1
+        now[who] = now.get(who, 0) + 1
         return True
 
 
-def end_upload(who):
+def end(now, who):
     with lock:
-        running[who] -= 1
-        if not running[who]:
-            del running[who]
+        now[who] -= 1
+        if not now[who]:
+            del now[who]
 
 
-def store(key, body):
+def sender(address):
+    """An IPv6 connection has a whole /64 to itself, so that counts as one address."""
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return address
+    if ip.version == 6 and not ip.ipv4_mapped:
+        return ip.packed[:8].hex()
+    return str(getattr(ip, 'ipv4_mapped', None) or ip)
+
+
+def store(key, body, who):
     with lock:
         if db.execute('UPDATE share SET used=? WHERE id=?', (today(), key)).rowcount:
             return 200                # The same collection was shared before. What is there is never replaced.
+        for old in [k for k in stored if k[0] != today()]:
+            del stored[old]
+        mine = stored.get((today(), who), 0) + len(body)
+        if mine > MAX_DAY:
+            return 429
         if db.execute('SELECT COALESCE(SUM(LENGTH(body)), 0) FROM share').fetchone()[0] + len(body) > MAX_TOTAL:
             return 507
         db.execute('INSERT INTO share VALUES (?, ?, ?)', (key, body, today()))
+        stored[today(), who] = mine
         return 201
 
 
@@ -107,7 +133,7 @@ def clean():
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
-    timeout = 20
+    timeout = STALL_SECONDS
     server_version, sys_version = 'pinfold', ''
 
     def log_message(self, *args):
@@ -126,8 +152,20 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             self.send_header('Connection', 'close')
         self.end_headers()
-        if self.command != 'HEAD':
-            self.wfile.write(body)
+        if self.command == 'HEAD':
+            return
+        if not self.path.startswith('/s/'):
+            return self.wfile.write(body)
+        # In pieces, because `timeout` is for each write.
+        until = time.monotonic() + SHARE_SECONDS
+        for at in range(0, len(body), PIECE):
+            if time.monotonic() > until:
+                raise TimeoutError
+            self.wfile.write(body[at:at + PIECE])
+
+    def who(self):
+        # Set by Cloudflare. The port must be reachable for the tunnel only, or anybody could write it.
+        return sender(self.headers.get('CF-Connecting-IP') or self.client_address[0])
 
     def guarded(self, places, work):
         if not places.acquire(blocking=False):
@@ -138,7 +176,11 @@ class Handler(BaseHTTPRequestHandler):
             places.release()
 
     def do_GET(self):
-        self.guarded(busy, self.get)
+        found = SHARE.fullmatch(self.path.split('?', 1)[0])
+        if found:
+            self.guarded(reading, lambda: self.share(found[1]))
+        else:
+            self.guarded(busy, self.get)
 
     do_HEAD = do_GET
 
@@ -155,9 +197,17 @@ class Handler(BaseHTTPRequestHandler):
             with lock:
                 db.execute('SELECT 1 FROM share LIMIT 1').fetchone()
             return self.reply(200, b'ok')
-        found = SHARE.fullmatch(path)
-        body = found and load(found[1])
-        return self.reply(200, body) if body else self.reply(404)
+        self.reply(404)
+
+    def share(self, key):
+        who = self.who()
+        if not start(reading_now, who, READING_EACH):
+            return self.reply(429)
+        try:
+            body = load(key)
+            self.reply(200, body) if body else self.reply(404)
+        finally:
+            end(reading_now, who)
 
     def put(self):
         found = SHARE.fullmatch(self.path)
@@ -168,31 +218,30 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(411)
         if int(length) > MAX_BODY:
             return self.reply(413)
-        # Set by Cloudflare. The port must be reachable for the tunnel only, or anybody could write it.
-        who = self.headers.get('CF-Connecting-IP') or self.client_address[0]
-        if not start_upload(who):
+        who = self.who()
+        if not start(uploading_now, who, UPLOADING_EACH):
             return self.reply(429)
         try:
             if not may_upload(who):
                 return self.reply(429)
             body = self.read_body(int(length))
         finally:
-            end_upload(who)
+            end(uploading_now, who)
         if body is None:
             return self.reply(408)
         if len(body) != int(length) or not BODY.fullmatch(body):
             return self.reply(400)
-        self.reply(store(found[1], body))
+        self.reply(store(found[1], body, who))
 
     def read_body(self, length):
         """None when it takes too long. `timeout` is only for each single read."""
-        end = time.monotonic() + UPLOAD_SECONDS
+        until = time.monotonic() + SHARE_SECONDS
         body = bytearray()
         while len(body) < length:
-            part = self.rfile.read1(min(length - len(body), 1 << 16))
+            part = self.rfile.read1(min(length - len(body), PIECE))
             if not part:
                 break
-            if time.monotonic() > end:
+            if time.monotonic() > until:
                 return None
             body += part
         return bytes(body)
