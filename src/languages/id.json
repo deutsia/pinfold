@@ -470,6 +470,8 @@
 	"import.nothing": "Tempel tautan atau kode dulu.",
 	"import.unknown": "Pinfold tidak mengenali tautan atau kode ini.",
 	"import.fileFailed": "File tidak bisa dibuka. Coba lagi.",
+	"import.cutShort": "Android menutup Pinfold saat Anda memilih file. Pilih lagi file itu.",
+	"import.saveCutShort": "File tidak disimpan karena Android menutup Pinfold sementara itu. Simpan lagi.",
 	"import.codeTitle": "Cari koleksi ini?",
 	"import.codeText": "Kode {code} mengarah ke koleksi di paste.rs, sebuah situs web publik. Pinfold mengambil daftarnya dari sana, lalu gambarnya dari Pinterest.",
 	"import.codeNote": "Seperti situs web lainnya, keduanya bisa melihat alamat IP Anda dan apa yang Anda muat.",

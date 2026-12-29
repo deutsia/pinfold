@@ -1,4 +1,4 @@
-import type { Incoming } from '../device.ts';
+import type { CutShort, Incoming } from '../device.ts';
 import type { NativeCode, PlayerCode, StoreCode } from '../errors.ts';
 import type { RequestKind, RouteState, RouterCode } from '../router.ts';
 import type { Ns, Op } from '../store.ts';
@@ -57,6 +57,8 @@ export interface FakeControl {
 		noVideoFile: boolean;
 		readonly calls: { method: string; args: unknown }[];
 		emitIncoming(i: Incoming): void;
+		/** Android ended the app behind the file dialog. */
+		emitCutShort(c: CutShort): void;
 		/** The user picks another language for the app. 'en-XA' and 'ar-XB' are the test languages. */
 		setLanguage(tag: string): void;
 	};

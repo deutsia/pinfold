@@ -1,4 +1,4 @@
-import type { DevicePlugin, Incoming, PhoneLanguage } from '../device.ts';
+import type { CutShort, DevicePlugin, Incoming, PhoneLanguage } from '../device.ts';
 import { nativeError, pause, type FakeControl } from './control.ts';
 import { storeControl, fakeStore } from './store.ts';
 
@@ -7,6 +7,7 @@ const LANGUAGES = ['en-XA', 'ar-XB', ...Object.keys(import.meta.glob('../../../l
 function createFakeDevice() {
 	const listeners = new Set<(i: Incoming) => void>();
 	const waiting: Incoming[] = [];
+	const cutShortListeners = new Set<(c: CutShort) => void>();
 	const languageListeners = new Set<(l: PhoneLanguage) => void>();
 	// Android picks the one the app has. Here the test languages count as well.
 	const phone = (tag: string): PhoneLanguage => ({ language: LANGUAGES.find((l) => l === tag) ?? LANGUAGES.find((l) => l === tag.split('-')[0]) ?? 'en', locales: [tag] });
@@ -22,6 +23,9 @@ function createFakeDevice() {
 		emitIncoming(i) {
 			if (listeners.size === 0) waiting.push(i);
 			else for (const cb of listeners) cb(i);
+		},
+		emitCutShort(c) {
+			for (const cb of cutShortListeners) cb(c);
 		},
 		setLanguage(tag) {
 			spoken = phone(tag);
@@ -95,11 +99,16 @@ function createFakeDevice() {
 			called('eraseAll');
 			await fakeStore.clear({ ns: Object.keys(storeControl.dump()) as Parameters<typeof fakeStore.clear>[0]['ns'] });
 		},
-		async addListener(event: 'incoming' | 'language', cb: ((i: Incoming) => void) | ((l: PhoneLanguage) => void)) {
+		async addListener(event: 'incoming' | 'cutShort' | 'language', cb: ((i: Incoming) => void) | ((c: CutShort) => void) | ((l: PhoneLanguage) => void)) {
 			if (event === 'language') {
 				const heard = cb as (l: PhoneLanguage) => void;
 				languageListeners.add(heard);
 				return { remove: async () => void languageListeners.delete(heard) };
+			}
+			if (event === 'cutShort') {
+				const told = cb as (c: CutShort) => void;
+				cutShortListeners.add(told);
+				return { remove: async () => void cutShortListeners.delete(told) };
 			}
 			const got = cb as (i: Incoming) => void;
 			listeners.add(got);

@@ -470,6 +470,8 @@
 	"import.nothing": "पहले कोई लिंक या कोड पेस्ट करें।",
 	"import.unknown": "Pinfold इस लिंक या कोड को नहीं पहचानता।",
 	"import.fileFailed": "फ़ाइल नहीं खुल पाई। फिर से कोशिश करें।",
+	"import.cutShort": "जब आप फ़ाइल चुन रहे थे, तब Android ने Pinfold को बंद कर दिया। उसे फिर से चुनें।",
+	"import.saveCutShort": "फ़ाइल सेव नहीं हुई, क्योंकि इस बीच Android ने Pinfold को बंद कर दिया। उसे फिर से सेव करें।",
 	"import.codeTitle": "यह कलेक्शन ढूंढना है?",
 	"import.codeText": "कोड {code} एक सार्वजनिक वेबसाइट paste.rs पर रखे कलेक्शन का है। Pinfold वहां से सूची लेगा और फिर Pinterest से तस्वीरें।",
 	"import.codeNote": "किसी भी वेबसाइट की तरह, इन दोनों को भी आपका IP एड्रेस और आप जो लोड करते हैं, वह दिखता है।",

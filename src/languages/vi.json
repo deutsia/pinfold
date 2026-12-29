@@ -470,6 +470,8 @@
 	"import.nothing": "Hãy dán liên kết hoặc mã trước.",
 	"import.unknown": "Pinfold không nhận ra liên kết hoặc mã này.",
 	"import.fileFailed": "Không mở được tệp. Hãy thử lại.",
+	"import.cutShort": "Android đã đóng Pinfold trong lúc bạn chọn tệp. Hãy chọn lại.",
+	"import.saveCutShort": "Tệp chưa được lưu vì Android đã đóng Pinfold trong lúc đó. Hãy lưu lại.",
 	"import.codeTitle": "Tìm bộ sưu tập này?",
 	"import.codeText": "Mã {code} dẫn đến một bộ sưu tập trên paste.rs, một trang web công cộng. Pinfold lấy danh sách ở đó, rồi lấy ảnh từ Pinterest.",
 	"import.codeNote": "Như mọi trang web, cả hai đều thấy được địa chỉ IP của bạn và những gì bạn tải.",

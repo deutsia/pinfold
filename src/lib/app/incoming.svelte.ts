@@ -52,8 +52,15 @@ export function receive(i: Incoming): void {
 	else if (h.kind === 'short') void openScreen(linkPath(h.url));
 }
 
-/** Android keeps what arrives until this is called, so call it when the screens are there. */
+/** Also says when a file dialog came to nothing. Android keeps what arrives until this is called, so call it when the screens are there. */
 export function listen(): () => void {
-	const listening = Device.addListener('incoming', (i) => receive(i));
-	return () => void listening.then((l) => l.remove()).catch(() => {});
+	const listening = [
+		Device.addListener('incoming', (i) => receive(i)),
+		Device.addListener('cutShort', ({ what }) => {
+			toast(t(what === 'import' ? 'import.cutShort' : 'import.saveCutShort'), { label: t('place.backup'), run: () => openScreen('/import') });
+		})
+	];
+	return () => {
+		for (const l of listening) void l.then((l) => l.remove()).catch(() => {});
+	};
 }

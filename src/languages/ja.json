@@ -470,6 +470,8 @@
 	"import.nothing": "先にリンクかコードを貼り付けてください。",
 	"import.unknown": "このリンクまたはコードは、Pinfoldでは認識できません。",
 	"import.fileFailed": "ファイルを開けませんでした。もう一度お試しください。",
+	"import.cutShort": "ファイルを選んでいる間に、AndroidがPinfoldを終了しました。もう一度選んでください。",
+	"import.saveCutShort": "途中でAndroidがPinfoldを終了したため、ファイルは保存されませんでした。もう一度保存してください。",
 	"import.codeTitle": "このコレクションを探しますか？",
 	"import.codeText": "コード{code}は、公開ウェブサイトpaste.rsにあるコレクションのものです。Pinfoldはpaste.rsからリストを、Pinterestから画像を取得します。",
 	"import.codeNote": "ほかのウェブサイトと同じように、どちらのサイトにもIPアドレスと読み込んだ内容がわかります。",

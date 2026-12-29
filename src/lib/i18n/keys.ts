@@ -458,6 +458,8 @@ export interface Places {
 	'import.nothing': never;
 	'import.unknown': never;
 	'import.fileFailed': never;
+	'import.cutShort': never;
+	'import.saveCutShort': never;
 	'import.codeTitle': never;
 	'import.codeText': 'code';
 	'import.codeNote': never;

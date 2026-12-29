@@ -292,7 +292,9 @@ public class DevicePlugin extends Plugin {
         if (call == null) {
             // The app was ended while the dialog was open, and the text went with it. Do not leave an empty file.
             Context app = getContext().getApplicationContext();
-            if (uri != null) FILES.execute(() -> Documents.discard(app.getContentResolver(), uri));
+            if (uri == null) return;
+            FILES.execute(() -> Documents.discard(app.getContentResolver(), uri));
+            cutShort("export");
             return;
         }
         if (uri == null) {
@@ -315,8 +317,11 @@ public class DevicePlugin extends Plugin {
     @ActivityCallback
     private void importPicked(PluginCall call, ActivityResult result) {
         pickerOpen = false;
-        if (call == null) return;
         Uri uri = picked(result);
+        if (call == null) {
+            if (uri != null) cutShort("import");
+            return;
+        }
         if (uri == null) {
             // A plain null would drop the key.
             call.resolve(new JSObject().put("text", JSONObject.NULL));
@@ -326,6 +331,11 @@ public class DevicePlugin extends Plugin {
             long max = call.getData().opt("maxBytes") instanceof Number n ? n.longValue() : 0;
             return new JSObject().put("text", Documents.read(getContext().getContentResolver(), uri, max));
         });
+    }
+
+    /** The user chose a file, but the page that asked for it is gone. The new page says so once it is there. */
+    private void cutShort(String what) {
+        bridge.execute(() -> notifyListeners("cutShort", new JSObject().put("what", what), true));
     }
 
     private interface IntentMaker {

@@ -334,6 +334,21 @@ test('links from other apps open, words are asked about first, and Back closes t
 	await close();
 });
 
+test('when Android ended the app behind the file dialog, that is said, with the way to try again', async () => {
+	const { page, problems, close } = await open('/', USED);
+	await heading(page, HOME);
+	await page.evaluate(() => window.__pinfold.device.emitCutShort({ what: 'export' }));
+	await page.locator('.toast').getByText("The file wasn't saved").waitFor();
+	await page.evaluate(() => window.__pinfold.device.emitCutShort({ what: 'import' }));
+	await page.locator('.toast').getByText('Android closed Pinfold while you were choosing a file.').waitFor();
+	await page.getByRole('button', { name: 'Backup and import' }).click();
+	await arrive(page, '/import');
+	// Nothing is read or added before the user picks the file again.
+	expect(await page.evaluate(() => window.__pinfold.device.calls.filter((c) => c.method === 'importFile').length)).toBe(0);
+	expect(problems).toEqual([]);
+	await close();
+});
+
 test('a screen that throws does not stop the others, and can be tried again', async () => {
 	const { page, close } = await open('/person/anna', USED);
 	await page.getByRole('navigation').waitFor();

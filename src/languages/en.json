@@ -470,6 +470,8 @@
 	"import.nothing": "Paste a link or a code first.",
 	"import.unknown": "Pinfold doesn't recognize this link or code.",
 	"import.fileFailed": "The file couldn't be opened. Try again.",
+	"import.cutShort": { "description": "Android can end an app while another one, such as the phone's file dialog, is in front. The user had picked a backup or shared file to open.", "other": "Android closed Pinfold while you were choosing a file. Choose it again." },
+	"import.saveCutShort": { "description": "Android can end an app while another one, such as the phone's file dialog, is in front. The user had picked a place for a backup or another file.", "other": "The file wasn't saved, because Android closed Pinfold in the meantime. Save it again." },
 	"import.codeTitle": "Look for this collection?",
 	"import.codeText": { "description": "{code} is a short code in bold letters.", "other": "The code {code} leads to a collection on paste.rs, a public website. Pinfold gets the list there, then the pictures from Pinterest." },
 	"import.codeNote": "Like any website, both can see your internet address and what you load.",

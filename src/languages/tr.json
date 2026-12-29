@@ -470,6 +470,8 @@
 	"import.nothing": "Önce bir bağlantı veya kod yapıştırın.",
 	"import.unknown": "Pinfold bu bağlantıyı veya kodu tanımıyor.",
 	"import.fileFailed": "Dosya açılamadı. Tekrar deneyin.",
+	"import.cutShort": "Siz dosya seçerken Android, Pinfold’u kapattı. Dosyayı yeniden seçin.",
+	"import.saveCutShort": "Android bu sırada Pinfold’u kapattığı için dosya kaydedilmedi. Yeniden kaydedin.",
 	"import.codeTitle": "Bu koleksiyon aransın mı?",
 	"import.codeText": "{code} kodu, herkese açık bir web sitesi olan paste.rs'deki bir koleksiyona götürür. Pinfold önce listeyi oradan, sonra resimleri Pinterest'ten alır.",
 	"import.codeNote": "Her web sitesi gibi ikisi de IP adresinizi ve ne yüklediğinizi görebilir.",

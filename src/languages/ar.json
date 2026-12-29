@@ -470,6 +470,8 @@
 	"import.nothing": "الصق رابطًا أو رمزًا أولًا.",
 	"import.unknown": "لم يتعرّف Pinfold على هذا الرابط أو الرمز.",
 	"import.fileFailed": "تعذّر فتح الملف. حاول مجددًا.",
+	"import.cutShort": "أغلق Android تطبيق Pinfold أثناء اختيارك ملفًا. اختره مجددًا.",
+	"import.saveCutShort": "لم يُحفظ الملف لأن Android أغلق Pinfold في هذه الأثناء. احفظه مجددًا.",
 	"import.codeTitle": "هل تريد البحث عن هذه المجموعة؟",
 	"import.codeText": "يقود الرمز {code} إلى مجموعة على paste.rs، وهو موقع عام. يجلب Pinfold القائمة من هناك، ثم الصور من Pinterest.",
 	"import.codeNote": "ككل المواقع، يمكن لكليهما رؤية عنوان IP الخاص بك وما تحمّله.",

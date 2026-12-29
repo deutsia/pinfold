@@ -470,6 +470,8 @@
 	"import.nothing": "먼저 링크나 코드를 붙여넣어 주세요.",
 	"import.unknown": "Pinfold에서 인식할 수 없는 링크 또는 코드예요.",
 	"import.fileFailed": "파일을 열지 못했어요. 다시 시도해 주세요.",
+	"import.cutShort": "파일을 고르는 동안 Android가 Pinfold를 종료했어요. 파일을 다시 골라 주세요.",
+	"import.saveCutShort": "그사이 Android가 Pinfold를 종료해서 파일을 저장하지 못했어요. 다시 저장해 주세요.",
 	"import.codeTitle": "이 컬렉션을 찾아볼까요?",
 	"import.codeText": "{code} 코드는 공개 웹사이트 paste.rs에 있는 컬렉션으로 연결돼요. Pinfold가 거기서 목록을 받은 다음 Pinterest에서 사진을 가져와요.",
 	"import.codeNote": "다른 웹사이트와 마찬가지로 두 곳 모두 내 인터넷 주소와 불러오는 내용을 볼 수 있어요.",

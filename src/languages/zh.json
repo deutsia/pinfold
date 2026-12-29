@@ -470,6 +470,8 @@
 	"import.nothing": "请先粘贴链接或代码。",
 	"import.unknown": "Pinfold 无法识别这个链接或代码。",
 	"import.fileFailed": "无法打开文件，请重试。",
+	"import.cutShort": "你选择文件时，Android 关闭了 Pinfold。请重新选择。",
+	"import.saveCutShort": "文件未保存，因为 Android 中途关闭了 Pinfold。请重新保存。",
 	"import.codeTitle": "查找这个收藏夹？",
 	"import.codeText": "代码 {code} 指向公共网站 paste.rs 上的一个收藏夹。Pinfold 会先从那里获取列表，再从 Pinterest 获取图片。",
 	"import.codeNote": "和访问任何网站一样，这两个网站都能看到你的 IP 地址和你加载的内容。",

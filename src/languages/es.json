@@ -470,6 +470,8 @@
 	"import.nothing": "Primero pega un enlace o un código.",
 	"import.unknown": "Pinfold no reconoce este enlace o código.",
 	"import.fileFailed": "No se pudo abrir el archivo. Vuelve a intentarlo.",
+	"import.cutShort": "Android cerró Pinfold mientras elegías un archivo. Vuelve a elegirlo.",
+	"import.saveCutShort": "El archivo no se guardó porque Android cerró Pinfold mientras tanto. Guárdalo de nuevo.",
 	"import.codeTitle": "¿Buscar esta colección?",
 	"import.codeText": "El código {code} lleva a una colección en paste.rs, un sitio web público. Pinfold obtiene de allí la lista y después carga las imágenes desde Pinterest.",
 	"import.codeNote": "Como cualquier sitio web, ambos pueden ver tu dirección IP y lo que cargas.",

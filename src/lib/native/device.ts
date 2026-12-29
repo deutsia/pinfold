@@ -6,6 +6,10 @@ export interface PhoneLanguage {
 	language: string;
 	locales: string[];
 }
+/** What the file dialog was open for when Android ended the app behind it. */
+export interface CutShort {
+	what: 'import' | 'export';
+}
 export interface SavedMedia {
 	name: string;
 	bytes: number;
@@ -41,6 +45,7 @@ export interface DevicePlugin {
 	/** clearApplicationUserData(); the process ends. */
 	eraseAll(): Promise<void>;
 	addListener(e: 'incoming', cb: (i: Incoming) => void): Promise<{ remove(): Promise<void> }>; // kept until first listener
+	addListener(e: 'cutShort', cb: (c: CutShort) => void): Promise<{ remove(): Promise<void> }>; // kept until first listener
 	addListener(e: 'language', cb: (l: PhoneLanguage) => void): Promise<{ remove(): Promise<void> }>;
 }
 
