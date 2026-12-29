@@ -24,10 +24,9 @@
 <script lang="ts">
 	import { pieces, t } from '$lib/i18n/index.svelte.ts';
 	import { onDestroy, onMount } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { newTry } from '$lib/api/index.ts';
 	import { ApiError } from '$lib/api/types.ts';
-	import { leaveScreen, screenKey } from '$lib/app/index.ts';
+	import { leaveScreen, replaceIfStill, screenKey } from '$lib/app/index.ts';
 	import { applyBackup } from '$lib/data/backup.ts';
 	import { parseImportField } from '$lib/data/legacy.ts';
 	import { library } from '$lib/data/library.svelte.ts';
@@ -182,7 +181,7 @@
 	}
 
 	/** Leaves this page out of the history, so that going back does not import again. */
-	const leave = (href: string) => goto(href, { replaceState: true });
+	const leave = (href: string) => replaceIfStill(screen, href);
 
 	/** `from` is where the button was. Who has gone on from there meanwhile is told, but not taken away. */
 	async function saved(result: SaveResult, name: string, id: string, from: Step) {

@@ -128,6 +128,16 @@ export const leaveScreen = () =>
 		return step && { step, replace: true };
 	});
 
+/** Nobody has gone on from the screen with this screenKey(), or is on the way. */
+const isStill = (key: string) => screenKey() === key && !navigating.to;
+/** For work that ends after a while: leaves the screen it was started on, if that one is still shown. */
+export const leaveIfStill = (key: string) => move((t) => (isStill(key) && t.before ? { step: t.before, replace: true } : null));
+/** The same, with another screen in its place. */
+export const replaceIfStill = (key: string, path: string) =>
+	inTurn(async () => {
+		if (isStill(key)) await goto(path, { replaceState: true });
+	});
+
 /** What the back button and the back gesture do: close the innermost layer, else leave the screen, else the app. */
 export async function goBack(): Promise<void> {
 	if (overlay.pop()) return;

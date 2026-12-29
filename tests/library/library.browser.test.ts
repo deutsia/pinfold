@@ -853,6 +853,28 @@ test('who goes on while something is saved stays where they are', async () => {
 	await written();
 	await page.getByRole('link', { name: 'Zebra' }).waitFor();
 	await stays('/library');
+
+	// Deleting one, and Back at once
+	await go(page, 'Zebra');
+	await button(page, 'More for this collection').click();
+	written = await slowWrites(page);
+	await button(page, /^Delete collection/).click();
+	await closed(page);
+	await nativeBack(page);
+	await expect.poll(() => path(page)).toBe('/library');
+	await written();
+	await message(page).getByText('Zebra is deleted').waitFor();
+	await stays('/library');
+
+	// The write ends while the move back is still under way
+	await go(page, 'Attic');
+	await button(page, 'More for this collection').click();
+	written = await slowWrites(page);
+	await button(page, /^Delete collection/).click();
+	await closed(page);
+	await Promise.all([nativeBack(page), written()]);
+	await message(page).getByText('Attic is deleted').waitFor();
+	await stays('/library');
 	expect(problems).toEqual([]);
 	await close();
 });

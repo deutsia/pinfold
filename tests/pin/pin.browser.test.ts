@@ -426,6 +426,25 @@ test('hiding a picture on its page goes back to the list, without the picture an
 	await close();
 });
 
+test('Back while a picture is being hidden goes back one screen, not two', async () => {
+	const tile = rawPin(1);
+	const { page, problems, close } = await openFromTile(app, tile);
+	await page.getByRole('button', { name: 'More actions' }).click();
+	await page.evaluate(() => {
+		window.__pinfold.store.writeWaits = new Promise((done) => Object.assign(window, { written: done }));
+	});
+	await page.getByRole('button', { name: 'Hide this picture' }).click();
+	await page.getByRole('dialog').waitFor({ state: 'detached' });
+	await nativeBack(page);
+	await page.waitForURL(`**/pin/${START}`);
+	await page.evaluate(() => (window as unknown as { written(): void }).written());
+	await page.locator('.toast').getByText('Picture hidden').waitFor();
+	await page.waitForTimeout(400);
+	expect(page.url()).toContain(`/pin/${START}`);
+	expect(problems).toEqual([]);
+	await close();
+});
+
 test('hiding a picture that was opened from the library stays on it', async () => {
 	const { page, problems, close } = await app.open('/library/all', { seed: seedOf({ pins: 3 }) });
 	await page.locator('main li .cover').first().click();

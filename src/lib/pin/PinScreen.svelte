@@ -4,7 +4,7 @@
 	import type { Page, Pin, PinId } from '../api/types.ts';
 	import { canFindRelated, isFromInstance, isNumericId } from '../api/index.ts';
 	import { cleanLink } from '../api/urls.ts';
-	import { leaveScreen, mayAskPinterest, noteWhoIsAsked, place, screenKey, waits } from '../app/index.ts';
+	import { leaveIfStill, mayAskPinterest, noteWhoIsAsked, place, screenKey, waits } from '../app/index.ts';
 	import { history } from '../data/history.svelte.ts';
 	import { library } from '../data/library.svelte.ts';
 	import { settings } from '../data/settings.svelte.ts';
@@ -220,7 +220,7 @@
 		{/if}
 	</main>
 
-	<PinActions pin={menu ? pin : null} {index} {stays} onclose={() => (menu = false)} onhidden={() => void (stays || leaveScreen())} />
+	<PinActions pin={menu ? pin : null} {index} {stays} onclose={() => (menu = false)} onhidden={() => void (stays || leaveIfStill(key))} />
 	<LinkSheet url={website} onclose={() => (website = null)} />
 	{#if viewing}
 		<Viewer

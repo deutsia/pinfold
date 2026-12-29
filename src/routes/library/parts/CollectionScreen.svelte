@@ -8,9 +8,9 @@
 <script lang="ts">
 	import { t } from '$lib/i18n/index.svelte.ts';
 	import { onDestroy, tick } from 'svelte';
-	import { afterNavigate, goto } from '$app/navigation';
+	import { afterNavigate } from '$app/navigation';
 	import type { Pin, PinId } from '$lib/api/types.ts';
-	import { leaveScreen, screenKey } from '$lib/app/index.ts';
+	import { leaveIfStill, replaceIfStill, screenKey } from '$lib/app/index.ts';
 	import { library } from '$lib/data/library.svelte.ts';
 	import type { Collection } from '$lib/data/model.ts';
 	import {
@@ -176,8 +176,8 @@
 		if (!collection) return;
 		leaving = true;
 		if (!(await deleteCollection(collection, unsave))) leaving = false;
-		else if (cameFromLibrary) await leaveScreen();
-		else await goto('/library', { replaceState: true });
+		else if (cameFromLibrary) await leaveIfStill(key);
+		else await replaceIfStill(key, '/library');
 	}
 
 	function fromMenu(run: (pin: Pin) => unknown) {
