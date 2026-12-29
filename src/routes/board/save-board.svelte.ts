@@ -15,7 +15,8 @@ import { collectionHref, freeName } from '../library/parts/local.ts';
 const GAP_MS = 500;
 let nextTurn = 0;
 function turn(): Promise<void> {
-	const now = Date.now();
+	// Not the time of day, which may be set back.
+	const now = performance.now();
 	const at = Math.max(now, nextTurn);
 	nextTurn = at + GAP_MS;
 	return new Promise((done) => setTimeout(done, at - now));

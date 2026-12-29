@@ -72,6 +72,18 @@ test('stops when told to, and keeps what is there', async () => {
 	expect(progressOf(made())).toEqual({ number: 3, total: 6, running: false });
 });
 
+test('goes on when the clock of the phone is set back', async () => {
+	await saveBoard('901', 'Kitchen', 6);
+	await vi.waitFor(() => expect(numbers()).toHaveLength(3), 5000);
+	const now = Date.now;
+	const clock = vi.spyOn(Date, 'now').mockImplementation(() => now.call(Date) - 3_600_000);
+	try {
+		await vi.waitFor(() => expect(numbers()).toEqual([1, 2, 3, 4, 5]), 4000);
+	} finally {
+		clock.mockRestore();
+	}
+});
+
 test('a full phone and a deleted collection end it', async () => {
 	await saveBoard('901', 'Kitchen', 6);
 	fakes.store.failWrites = 'STORAGE_FULL';
