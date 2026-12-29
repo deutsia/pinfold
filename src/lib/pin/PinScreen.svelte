@@ -4,8 +4,9 @@
 	import type { Page, Pin, PinId } from '../api/types.ts';
 	import { canFindRelated, isFromInstance, isNumericId } from '../api/index.ts';
 	import { cleanLink } from '../api/urls.ts';
-	import { leaveScreen, place, screenKey } from '../app/index.ts';
+	import { leaveScreen, mayAskPinterest, noteWhoIsAsked, place, screenKey, waits } from '../app/index.ts';
 	import { history } from '../data/history.svelte.ts';
+	import { library } from '../data/library.svelte.ts';
 	import { settings } from '../data/settings.svelte.ts';
 	import { health } from '../instance-health.svelte.ts';
 	import { passPerson } from '../passed.ts';
@@ -34,7 +35,8 @@
 
 	const LONG_TITLE = 120;
 
-	const details = pinDetails(id, knownPin(id, given));
+	const known = knownPin(id, given);
+	const details = pinDetails(id, known);
 	const pin = $derived(details.pin);
 	const key = screenKey();
 	const returned = loadScreen<Pin>(key);
@@ -49,6 +51,19 @@
 		leaveOut: leftOut,
 		initial: returned
 	});
+
+	/**
+	 * Opened while an instance was on, which is off now. Pinterest does not hear of this picture before a tap. One that is
+	 * in the library is on the phone and stays visible.
+	 */
+	const held = $derived(known !== null && waits(key));
+	const saved = library.isSaved(id);
+	$effect(() => noteWhoIsAsked(key));
+	const wait = { text: t('search.instanceOff'), action: t('search.withPinterest'), onaction: withPinterest };
+	function withPinterest() {
+		mayAskPinterest(key);
+		void details.start();
+	}
 
 	let index = $state(0);
 	let moving = $state(untrack(() => !reducedMotion() && !settings.current.lessData));
@@ -81,7 +96,7 @@
 	});
 
 	onMount(() => {
-		void details.start();
+		if (!held) void details.start();
 		const stop = health.watch();
 		return () => {
 			stop();
@@ -124,7 +139,10 @@
 
 <svelte:head><title>{title || t('pin.picture')}</title></svelte:head>
 
-{#if pin}
+{#if held && !saved}
+	<Header title={t('pin.picture')} back />
+	<main data-screen="pin"><State empty={wait} /></main>
+{:else if pin}
 	<main data-screen="pin" data-past={past || undefined}>
 		<div class={['top', { past }]} bind:this={bar}>
 			<IconButton name="back" label={t('all.goBack')} over={!past} onclick={() => window.history.back()} />
@@ -192,7 +210,8 @@
 		{#if canFindRelated(pin)}
 			<h2 class="type-section">{t('pin.similar')}</h2>
 			<div class="beside-camera">
-				<PinGrid {list} screenKey={key} empty={{ text: t('pin.noSimilar') }} label={t('pin.similar')} />
+				{#if held}<State empty={wait} />
+				{:else}<PinGrid {list} screenKey={key} empty={{ text: t('pin.noSimilar') }} label={t('pin.similar')} />{/if}
 			</div>
 		{:else if isFromInstance(pin.id)}
 			<h2 class="type-section">{t('pin.similar')}</h2>

@@ -142,6 +142,8 @@
 	"search.onlineOn": "Підказки ввімкнено",
 	"search.nothingAsked": "Запит порожній.",
 	"search.goTo": "До пошуку",
+	"search.instanceOff": "Сервер вимкнено, тому поки що нічого не завантажено.",
+	"search.withPinterest": "Шукати через Pinterest",
 	"search.clearField": "Очистити поле",
 
 	"link.openPin": "Відкрити цю картинку",

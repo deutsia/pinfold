@@ -142,6 +142,8 @@
 	"search.onlineOn": "Sugerencias activadas",
 	"search.nothingAsked": "No hay nada que buscar.",
 	"search.goTo": "Ir a Buscar",
+	"search.instanceOff": "La instancia está desactivada, así que aún no se ha cargado nada.",
+	"search.withPinterest": "Buscar con Pinterest",
 	"search.clearField": "Borrar el texto",
 
 	"link.openPin": "Abrir esta imagen",

@@ -5,7 +5,7 @@
 	import { page } from '$app/state';
 	import { followName, followTopic, follows } from '$lib/data/follows.svelte.ts';
 	import { topicFrom } from '$lib/data/topics.ts';
-	import { app, screenKey } from '$lib/app/index.ts';
+	import { app, mayAskPinterest, noteWhoIsAsked, screenKey, waits } from '$lib/app/index.ts';
 	import Through from '$lib/app/Through.svelte';
 	import { searchTypes } from '$lib/feed/links.ts';
 	import Results from '$lib/feed/Results.svelte';
@@ -26,18 +26,27 @@
 		return types.find((t) => t.key === asked)?.key ?? 'pins';
 	});
 	// Another search or another kind of results replaces the list without making this screen anew.
-	const key = $derived.by(() => {
-		const { search } = page.url;
-		return `${untrack(screenKey)} ${search} ${type}`;
+	const screen = $derived.by(() => {
+		void page.url;
+		return untrack(screenKey);
 	});
+	const key = $derived(`${screen} ${page.url.search} ${type}`);
+	/** Searched through an instance that is off now. Nothing is sent before a tap. */
+	const held = $derived(waits(screen));
 	const follow = $derived(followTopic(topicFrom(q.slice(0, 100))));
 
 	let text = $state('');
 	let editing = $state(false);
+	/** Other words are being typed, not the ones that only the instance has seen. */
+	let otherWords = $state(false);
 
 	$effect(() => {
 		text = q;
 		editing = false;
+	});
+	$effect(() => {
+		void page.url;
+		noteWhoIsAsked(screen);
 	});
 	$effect(() => {
 		// Back leaves the suggestions before it leaves the results.
@@ -50,9 +59,17 @@
 		);
 	});
 
+	function oninput() {
+		if (!editing) otherWords = false;
+		editing = true;
+		// The field was emptied, or everything in it replaced.
+		if (text.trim().length < 2) otherWords = true;
+	}
+	const withPinterest = () => void mayAskPinterest(screen);
 	function search(words: string) {
-		if (words.trim() === q) editing = false;
-		else void startSearch(words, type);
+		if (words.trim() !== q) return void startSearch(words, type);
+		editing = false;
+		if (held) withPinterest();
 	}
 	const select = (key: string) => goto(resultsPath(q, key as SearchType), { replaceState: true, noScroll: true, keepFocus: true });
 </script>
@@ -61,8 +78,8 @@
 
 <main data-screen="results">
 	<div class="top" {@attach comesBack}>
-		<SearchTop bind:text onsubmit={search} oninput={() => (editing = true)} onback={() => (editing ? overlay.pop() : history.back())} />
-		{#if q !== '' && !editing && types.length > 1}
+		<SearchTop bind:text onsubmit={search} {oninput} onback={() => (editing ? overlay.pop() : history.back())} />
+		{#if q !== '' && !editing && !held && types.length > 1}
 			<div class="tabs">
 				<TabRow label={t('search.kinds')} tabs={types} active={type} onselect={select} />
 			</div>
@@ -73,17 +90,21 @@
 		<State empty={{ text: t('search.nothingAsked'), action: t('search.goTo'), href: '/search' }} />
 	{:else if editing}
 		<h1 class="only-spoken">{t('place.search')}</h1>
-		<div class="panel"><SearchPanel {text} onsearch={search} /></div>
+		<div class="panel"><SearchPanel {text} quiet={held && !otherWords} onsearch={search} /></div>
 	{:else}
 		<h1 class="only-spoken"><bdi>{q}</bdi></h1>
-		<Through />
-		{#if type === 'pins' || type === 'videos'}
-			<div class="follow">
-				<p class="type-small">{t(follows.isFollowed(follow.key) ? 'follow.onHome' : 'follow.offer', { name: followName(follow) })}</p>
-				<FollowButton {follow} kind="line" />
-			</div>
+		{#if held}
+			<State empty={{ text: t('search.instanceOff'), action: t('search.withPinterest'), onaction: withPinterest }} />
+		{:else}
+			<Through />
+			{#if type === 'pins' || type === 'videos'}
+				<div class="follow">
+					<p class="type-small">{t(follows.isFollowed(follow.key) ? 'follow.onHome' : 'follow.offer', { name: followName(follow) })}</p>
+					<FollowButton {follow} kind="line" />
+				</div>
+			{/if}
+			{#key key}<Results {q} {type} screenKey={key} onsearch={(w) => void startSearch(w, type)} />{/key}
 		{/if}
-		{#key key}<Results {q} {type} screenKey={key} onsearch={(w) => void startSearch(w, type)} />{/key}
 	{/if}
 </main>
 

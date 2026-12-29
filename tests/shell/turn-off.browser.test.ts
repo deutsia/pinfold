@@ -35,7 +35,7 @@ async function open(path: string, o: Parameters<typeof seed>[0] = {}) {
 	return opened;
 }
 
-test('a board opens where it was asked for, but only after a yes, and Back leads to the search, which has all kinds again', async () => {
+test('a board opens where it was asked for, but only after a yes, and Back leads to the search, which has all kinds again after a tap', async () => {
 	const { page, problems, close } = await open('/search/results?q=cups&type=boards');
 	await page.locator('main li').first().waitFor();
 	expect(await tabs(page)).toEqual([]);
@@ -58,7 +58,8 @@ test('a board opens where it was asked for, but only after a yes, and Back leads
 	await page.locator('[data-screen=board] [data-pin]').first().waitFor();
 	expect(new URL(page.url()).pathname).toBe('/board/alder/spring-table');
 	await nativeBack(page);
-	await page.locator('[data-screen=results]').waitFor();
+	await button(page, 'Search with Pinterest').click();
+	await page.locator('[data-screen=results] li').first().waitFor();
 	expect(await tabs(page)).toEqual(['Pictures', 'Videos', 'Boards', 'People']);
 	expect(await page.getByRole('tab', { selected: true }).innerText()).toBe('Boards');
 	expect(await page.getByText(/^Pictures from/).count()).toBe(0);

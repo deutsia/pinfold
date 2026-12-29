@@ -142,6 +142,8 @@
 	"search.onlineOn": "Öneriler açık",
 	"search.nothingAsked": "Aranacak bir şey yok.",
 	"search.goTo": "Aramaya git",
+	"search.instanceOff": "Sunucu şu anda kapalı, bu yüzden henüz bir şey yüklenmedi.",
+	"search.withPinterest": "Pinterest ile ara",
 	"search.clearField": "Alanı temizle",
 
 	"link.openPin": "Bu resmi aç",

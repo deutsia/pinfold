@@ -142,6 +142,8 @@
 	"search.onlineOn": "پیشنهادها روشن شد",
 	"search.nothingAsked": "چیزی برای جستجو نوشته نشده.",
 	"search.goTo": "رفتن به جستجو",
+	"search.instanceOff": "سرور اکنون خاموش است، برای همین هنوز چیزی بارگیری نشده است.",
+	"search.withPinterest": "جستجو با Pinterest",
 	"search.clearField": "پاک کردن نوشته",
 
 	"link.openPin": "باز کردن این عکس",

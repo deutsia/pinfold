@@ -142,6 +142,8 @@
 	"search.onlineOn": "تم تفعيل الاقتراحات",
 	"search.nothingAsked": "لم تكتب ما تبحث عنه.",
 	"search.goTo": "الانتقال إلى البحث",
+	"search.instanceOff": "الخادم متوقف الآن، لذلك لم يتم تحميل أي شيء بعد.",
+	"search.withPinterest": "البحث باستخدام Pinterest",
 	"search.clearField": "مسح النص",
 
 	"link.openPin": "فتح هذه الصورة",

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { afterNavigate } from '$app/navigation';
 	import { t } from '$lib/i18n/index.svelte.ts';
+	import { mayAskPinterest, screenKey } from '$lib/app/index.ts';
 	import { Confirm, turnOffQuestion } from '$lib/ui/index.ts';
 	import { instances } from './instances.svelte.ts';
 
@@ -12,7 +13,10 @@
 
 	async function turnOff() {
 		const show = then;
+		// This screen goes on by itself. The ones behind it ask first.
+		const takeBack = mayAskPinterest(screenKey());
 		if (await instances.turnOff()) void show?.();
+		else takeBack();
 	}
 </script>
 

@@ -139,6 +139,8 @@ export interface Places {
 	'search.onlineOn': never;
 	'search.nothingAsked': never;
 	'search.goTo': never;
+	'search.instanceOff': never;
+	'search.withPinterest': never;
 	'search.clearField': never;
 	'link.openPin': never;
 	'link.openBoard': never;

@@ -142,6 +142,8 @@
 	"search.onlineOn": "Подсказки включены",
 	"search.nothingAsked": "Запрос пустой, искать нечего.",
 	"search.goTo": "Перейти к поиску",
+	"search.instanceOff": "Сервер выключен, поэтому пока ничего не загружено.",
+	"search.withPinterest": "Искать через Pinterest",
 	"search.clearField": "Очистить поле",
 
 	"link.openPin": "Открыть эту картинку",

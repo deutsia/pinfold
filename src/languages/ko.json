@@ -142,6 +142,8 @@
 	"search.onlineOn": "추천 검색어를 켰어요",
 	"search.nothingAsked": "검색할 내용이 없어요.",
 	"search.goTo": "검색으로 이동",
+	"search.instanceOff": "지금은 인스턴스가 꺼져 있어서 아직 아무것도 불러오지 않았어요.",
+	"search.withPinterest": "Pinterest에서 검색",
 	"search.clearField": "입력 내용 지우기",
 
 	"link.openPin": "이 사진 열기",

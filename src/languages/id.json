@@ -142,6 +142,8 @@
 	"search.onlineOn": "Saran aktif",
 	"search.nothingAsked": "Belum ada yang dicari.",
 	"search.goTo": "Buka halaman Cari",
+	"search.instanceOff": "Instance sudah nonaktif, jadi belum ada yang dimuat.",
+	"search.withPinterest": "Cari dengan Pinterest",
 	"search.clearField": "Kosongkan kolom",
 
 	"link.openPin": "Buka gambar ini",

@@ -142,6 +142,8 @@
 	"search.onlineOn": "搜索建议已开启",
 	"search.nothingAsked": "还没有输入搜索内容。",
 	"search.goTo": "前往搜索",
+	"search.instanceOff": "实例现已停用，所以还没有加载任何内容。",
+	"search.withPinterest": "用 Pinterest 搜索",
 	"search.clearField": "清空输入框",
 
 	"link.openPin": "打开这张图片",

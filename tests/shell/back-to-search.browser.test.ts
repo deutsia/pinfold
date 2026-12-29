@@ -1,0 +1,245 @@
+import type { Page } from 'playwright-core';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { drawnPin, seed, visit } from '../feed/screens.ts';
+import { nativeBack, settled, startHarness, type Harness } from '../harness/browser.ts';
+
+let app: Harness;
+beforeAll(async () => {
+	app = await startHarness();
+});
+afterAll(() => app?.close());
+
+const ON = { config: { mode: 'instance', base: 'https://pics.example.org', images: 'query' } } as const;
+const LINE = 'The instance is off now, so nothing was loaded yet.';
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const go = (page: Page) => button(page, 'Search with Pinterest');
+const line = (page: Page) => page.getByText(LINE);
+const place = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name });
+/** Everything that asked Pinterest for something: requests of the app, pictures fetched ahead, and pictures. */
+async function open(path: string, o: Parameters<typeof seed>[0] = {}) {
+	const opened = await app.open(path, { seed: seed({ route: ON, ...o }) });
+	const { page } = opened;
+	let pictures = 0;
+	page.on('request', (r) => void (r.url().includes('/_pf/') && pictures++));
+	const sent = async () => {
+		const [api, ahead] = await page.evaluate(() => {
+			const { requests, prefetched } = window.__pinfold.router;
+			return [requests.filter((r) => r.kind !== 'instance-search').length, prefetched.length];
+		});
+		return { api, ahead, pictures };
+	};
+	return { ...opened, sent };
+}
+type Sent = Awaited<ReturnType<typeof open>>['sent'];
+/** Long enough for a search, for suggestions and for the pictures of both. */
+async function staysQuiet(page: Page, sent: Sent, move: () => Promise<unknown>) {
+	await page.waitForTimeout(600);
+	const before = await sent();
+	await move();
+	await line(page).waitFor();
+	await page.waitForTimeout(900);
+	expect(await sent()).toEqual(before);
+}
+async function turnOffInSettings(page: Page) {
+	await visit(page, '/settings/instance');
+	await page.getByRole('switch').click();
+	const yes = page.getByRole('alertdialog').getByRole('button', { name: 'Turn off' });
+	await yes.click();
+	await page.locator('.toast').getByText('Instance turned off').waitFor();
+}
+async function searchFor(page: Page, words: string) {
+	const field = page.getByRole('searchbox');
+	await field.fill(words);
+	await field.press('Enter');
+	await page.waitForURL((u) => u.searchParams.get('q') === words);
+	await settled(page);
+}
+const pictures = (page: Page) => page.locator('main [data-pin]').first().waitFor();
+/** What Pinterest was asked to search for, without further pages. */
+const words = (page: Page) => page.evaluate(() => [...new Set(
+	window.__pinfold.router.requests.filter((r) => r.kind === 'api').map((r) => JSON.parse(new URL(r.url).searchParams.get('data')!).options.query).filter(Boolean))] as string[]);
+/** The instance sends pictures with words, so that there is something to search for under More like this. */
+const withWords = (page: Page) => page.evaluate(() => {
+	const image = (n: number) =>
+		`<img src="https://i.pinimg.com/736x/aa/bb/cc/${String(n).padStart(32, 'a')}.jpg" width="736" height="900" alt="Blue mug ${n}">`;
+	window.__pinfold.router.handler = ({ kind }) =>
+		kind === 'instance-search' ? { status: 200, body: `<form action="search.php"></form>${[1, 2, 3, 4].map(image).join('')}` } : null;
+});
+
+test('several searches in a row, turned off in Settings: each one waits for a tap of its own', async () => {
+	const { page, problems, close, sent } = await open('/search');
+	await searchFor(page, 'red cups');
+	await pictures(page);
+	await searchFor(page, 'blue vases');
+	await pictures(page);
+	await turnOffInSettings(page);
+	await staysQuiet(page, sent, () => nativeBack(page));
+	expect(await page.getByRole('searchbox').inputValue()).toBe('blue vases');
+	expect(await page.getByRole('tab').count()).toBe(0);
+	await go(page).click();
+	await pictures(page);
+	expect(await words(page)).toEqual(['blue vases']);
+	expect(await page.getByRole('tab').count()).toBe(4);
+
+	await staysQuiet(page, sent, () => nativeBack(page));
+	expect(await page.getByRole('searchbox').inputValue()).toBe('red cups');
+	// Words that are typed now are searched at once.
+	await searchFor(page, 'green plates');
+	await pictures(page);
+	expect(await words(page)).toEqual(['blue vases', 'green plates']);
+	await staysQuiet(page, sent, () => nativeBack(page));
+	// The same words count as well, when they are entered again.
+	await page.getByRole('searchbox').press('Enter');
+	await pictures(page);
+	expect(await words(page)).toEqual(['blue vases', 'green plates', 'red cups']);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('turned off on a board: the board opens, the search behind it waits, also when it comes back through the tabs', async () => {
+	const { page, problems, close, sent } = await open('/search');
+	await searchFor(page, 'red cups');
+	await pictures(page);
+	await visit(page, '/board/alder/spring-table');
+	await button(page, 'Turn off the instance').click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Turn off' }).click();
+	await pictures(page);
+	await staysQuiet(page, sent, () => nativeBack(page));
+
+	await place(page, 'Library').click();
+	await page.waitForURL('**/library');
+	await settled(page);
+	await staysQuiet(page, sent, () => place(page, 'Search').click());
+	expect(await words(page)).not.toContain('red cups');
+	await go(page).click();
+	await pictures(page);
+	expect((await words(page)).at(-1)).toBe('red cups');
+
+	// Answered once, it is not asked again.
+	await place(page, 'Library').click();
+	await page.waitForURL('**/library');
+	await place(page, 'Search').click();
+	await pictures(page);
+	expect(await line(page).count()).toBe(0);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('the app starts again on such a search', async () => {
+	const { page, problems, close, sent } = await open('/search');
+	await searchFor(page, 'red cups');
+	await pictures(page);
+	await page.addInitScript(() => {
+		window.__pinfoldSeed!.route = { config: { mode: 'direct' } };
+	});
+	await page.reload();
+	await line(page).waitFor();
+	await page.waitForTimeout(900);
+	expect((await sent()).api + (await sent()).ahead).toBe(0);
+	await go(page).click();
+	await pictures(page);
+	expect(await words(page)).toEqual(['red cups']);
+	// The answer is kept, too.
+	await page.reload();
+	await pictures(page);
+	expect(await line(page).count()).toBe(0);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('no suggestions for the old words, but for new ones', async () => {
+	const { page, close, sent } = await open('/search', { settings: { onlineSuggestions: true } });
+	await searchFor(page, 'red cups');
+	await pictures(page);
+	await turnOffInSettings(page);
+	await staysQuiet(page, sent, () => nativeBack(page));
+	const before = (await sent()).api;
+	const field = page.getByRole('searchbox');
+	await field.press('End');
+	await field.press('Backspace');
+	await page.waitForTimeout(900);
+	expect((await sent()).api).toBe(before);
+	await nativeBack(page);
+	await line(page).waitFor();
+	await field.press('End');
+	await field.press('Backspace');
+	await field.fill('');
+	await field.pressSequentially('plates');
+	await expect.poll(async () => (await sent()).api).toBeGreaterThan(before);
+	const terms = await page.evaluate(() =>
+		window.__pinfold.router.requests.filter((r) => r.kind === 'api').map((r) => JSON.parse(new URL(r.url).searchParams.get('data')!).options.term));
+	expect(terms.every((term) => 'plates'.startsWith(term))).toBe(true);
+	await close();
+});
+
+test('More like this waits, with the picture it was for', async () => {
+	const { page, problems, close, sent } = await open('/search');
+	await withWords(page);
+	await searchFor(page, 'mugs');
+	await page.locator('main [data-pin]').first().click();
+	await page.waitForURL('**/pin/**');
+	await page.getByRole('heading', { name: 'More like this' }).waitFor();
+	await expect.poll(() => page.evaluate(() => window.__pinfold.router.requests.length)).toBe(2);
+	await pictures(page);
+	await turnOffInSettings(page);
+	await staysQuiet(page, sent, () => nativeBack(page));
+	expect(await page.locator('main img').count()).toBe(0);
+	await staysQuiet(page, sent, () => nativeBack(page));
+	expect(await page.getByRole('searchbox').inputValue()).toBe('mugs');
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('More like this after the tap; a saved picture stays on the screen', async () => {
+	const saved = drawnPin(1);
+	const { page, problems, close, sent } = await open(`/pin/${saved.id}`, { saved: [saved] });
+	await page.getByRole('heading', { name: 'More like this' }).waitFor();
+	await pictures(page);
+	await turnOffInSettings(page);
+	await page.waitForTimeout(600);
+	const { api } = await sent();
+	await nativeBack(page);
+	await line(page).waitFor();
+	await page.getByRole('button', { name: /^Saved/ }).first().waitFor();
+	await page.waitForTimeout(900);
+	expect((await sent()).api).toBe(api);
+	await go(page).click();
+	await pictures(page);
+	expect((await sent()).api).toBeGreaterThan(api);
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('a yes on the screen itself is enough for it, but not for the search behind it', async () => {
+	const video = drawnPin(3);
+	const { page, problems, close, sent } = await open('/search', { saved: [video] });
+	await searchFor(page, 'red cups');
+	await pictures(page);
+	await visit(page, `/pin/${video.id}`);
+	await button(page, 'Play video').click();
+	await button(page, 'Turn off the instance').click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Turn off' }).click();
+	await expect.poll(() => page.evaluate(() => window.__pinfold.player.played.length)).toBe(1);
+	expect(await line(page).count()).toBe(0);
+	await staysQuiet(page, sent, () => nativeBack(page));
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('a search made without an instance is simply there again', async () => {
+	const { page, close } = await open('/search', { route: {} });
+	await searchFor(page, 'red cups');
+	await pictures(page);
+	await visit(page, '/settings/instance');
+	await page.getByRole('switch').click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Use it' }).click();
+	await page.locator('.toast').getByText(/^Now using/).waitFor();
+	await page.getByRole('switch').click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Turn off' }).click();
+	await page.locator('.toast').getByText('Instance turned off').waitFor();
+	await nativeBack(page);
+	await pictures(page);
+	expect(await line(page).count()).toBe(0);
+	await close();
+});

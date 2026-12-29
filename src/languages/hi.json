@@ -142,6 +142,8 @@
 	"search.onlineOn": "सुझाव चालू हैं",
 	"search.nothingAsked": "सर्च करने के लिए कुछ नहीं लिखा है।",
 	"search.goTo": "सर्च पर जाएं",
+	"search.instanceOff": "इंस्टेंस अब बंद है, इसलिए अभी कुछ लोड नहीं किया गया है।",
+	"search.withPinterest": "Pinterest से सर्च करें",
 	"search.clearField": "लिखा हुआ हटाएं",
 
 	"link.openPin": "यह तस्वीर खोलें",

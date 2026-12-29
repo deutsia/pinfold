@@ -142,6 +142,8 @@
 	"search.onlineOn": "Vorschläge sind eingeschaltet",
 	"search.nothingAsked": "Es gibt nichts, wonach gesucht werden kann.",
 	"search.goTo": "Zur Suche",
+	"search.instanceOff": "Die Instanz ist jetzt aus, deshalb wurde noch nichts geladen.",
+	"search.withPinterest": "Mit Pinterest suchen",
 	"search.clearField": "Eingabe löschen",
 
 	"link.openPin": "Dieses Bild öffnen",

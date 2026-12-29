@@ -142,6 +142,8 @@
 	"search.onlineOn": "Đã bật gợi ý",
 	"search.nothingAsked": "Chưa có gì để tìm.",
 	"search.goTo": "Đến Tìm kiếm",
+	"search.instanceOff": "Máy chủ hiện đã tắt nên chưa tải gì cả.",
+	"search.withPinterest": "Tìm bằng Pinterest",
 	"search.clearField": "Xóa nội dung đã nhập",
 
 	"link.openPin": "Mở ảnh này",

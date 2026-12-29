@@ -142,6 +142,8 @@
 	"search.onlineOn": "Suggestions are on",
 	"search.nothingAsked": "There is nothing to search for.",
 	"search.goTo": "Go to Search",
+	"search.instanceOff": { "description": "In place of search results or similar pictures that were found with an instance, when the user comes back after turning it off. The button Search with Pinterest follows.", "other": "The instance is off now, so nothing was loaded yet." },
+	"search.withPinterest": { "description": "Button: do this search with Pinterest.", "other": "Search with Pinterest" },
 	"search.clearField": "Clear the field",
 
 	"link.openPin": "Open this picture",

@@ -12,13 +12,18 @@
 	import { LOOK_AROUND, marked, suggestions } from './words.ts';
 
 	/** What is shown under the search field: recent searches and subjects, or suggestions while typing. */
-	let { text, onsearch }: { text: string; onsearch: (q: string) => void } = $props();
+	let { text, quiet = false, onsearch }: {
+		text: string;
+		/** Nothing that is typed may go to Pinterest yet. */
+		quiet?: boolean;
+		onsearch: (q: string) => void;
+	} = $props();
 
 	const online = new OnlineSuggestions();
 	const typed = $derived(text.trim());
 	const link = $derived(pastedLink(typed));
 	const on = $derived(settings.current.onlineSuggestions);
-	const asks = $derived(on && !link && !looksLikeAddress(typed));
+	const asks = $derived(on && !quiet && !link && !looksLikeAddress(typed));
 	const words = $derived(link ? [] : suggestions(typed, searches.list, asks ? online.words : []));
 
 	let canAsk = $state(false);

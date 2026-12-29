@@ -142,6 +142,8 @@
 	"search.onlineOn": "検索候補をオンにしました",
 	"search.nothingAsked": "検索する言葉がありません。",
 	"search.goTo": "検索へ移動",
+	"search.instanceOff": "インスタンスは今オフなので、まだ何も読み込んでいません。",
+	"search.withPinterest": "Pinterestで検索",
 	"search.clearField": "入力を消去",
 
 	"link.openPin": "この画像を開く",
