@@ -75,6 +75,8 @@ final class RouterCore {
     /** So many copies of saved pictures while the connection costs money, until it is free again or the app restarts: about 15 MB. */
     static final int KEEP_METERED = 150;
     private static final int KEEP_TRIES = 5;
+    /** Copies leave this much of the phone's storage free, for new pictures and for other apps. */
+    static final long KEEP_FREE = 500L << 20;
     /** Good instances fail now and then, so one lost picture says nothing. */
     private static final int TEST_PICTURES = 3;
     static final long TEST_AGAIN_MS = 1000;
@@ -472,7 +474,7 @@ final class RouterCore {
         for (HttpUrl url : wanted) {
             if (!kept.needs(url)) continue;
             Transport t = current;
-            if (t == null || metered && meteredLeft.getAndDecrement() <= 0) return;
+            if (t == null || kept.free(env.free) < KEEP_FREE || metered && meteredLeft.getAndDecrement() <= 0) return;
             try (ImageReply r = fetchImage(t, url.toString())) {
                 if (r.status == 200) kept.add(url, r);
                 else if (r.status >= 429 && ++trouble == KEEP_TRIES) return;

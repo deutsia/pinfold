@@ -80,6 +80,7 @@ final class TestNet implements Closeable {
         env.ssl = tls.getSocketFactory();
         env.trust = trust;
         env.online = () -> online;
+        env.free = folder -> Long.MAX_VALUE;
         env.torPort = socks.port();
     }
 

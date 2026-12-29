@@ -1,6 +1,8 @@
 package com.deutsia.pinfold.net;
 
+import java.io.File;
 import java.util.function.BooleanSupplier;
+import java.util.function.ToLongFunction;
 
 import javax.net.SocketFactory;
 import javax.net.ssl.SSLSocketFactory;
@@ -17,6 +19,8 @@ final class Env {
     X509TrustManager trust;
     BooleanSupplier online = () -> true;
     BooleanSupplier metered = () -> false;
+    /** Bytes that are free where this folder is. */
+    ToLongFunction<File> free = File::getUsableSpace;
     /** Used by .onion and .i2p instances. */
     int torPort = 9050;
     int i2pPort = 4444;

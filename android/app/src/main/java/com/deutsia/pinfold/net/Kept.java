@@ -9,6 +9,7 @@ import java.io.OutputStream;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.ToLongFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -56,6 +57,12 @@ final class Kept {
     boolean needs(HttpUrl canonical) {
         String name = name(canonical);
         return name != null && !new File(dir, name).exists();
+    }
+
+    /** What is free on the phone, in bytes. */
+    long free(ToLongFunction<File> of) {
+        // Nothing can be said about a folder that is not there.
+        return dir.isDirectory() || dir.mkdirs() ? of.applyAsLong(dir) : 0;
     }
 
     /** Not visible to open() before all of it is there. */

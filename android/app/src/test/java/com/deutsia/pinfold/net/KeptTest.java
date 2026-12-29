@@ -11,8 +11,14 @@ import org.junit.Test;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
 
+import okhttp3.mockwebserver.Dispatcher;
 import okhttp3.mockwebserver.MockResponse;
+import okhttp3.mockwebserver.RecordedRequest;
+import okhttp3.mockwebserver.SocketPolicy;
+import okio.Buffer;
 
 /** Saved pictures can be seen without a connection. */
 public class KeptTest {
@@ -114,5 +120,54 @@ public class KeptTest {
         net.env.metered = () -> false;
         net.core().keep(many, true);
         assertEquals(many.size(), copies());
+    }
+
+    /** `broken` tells which addresses fail. The result is what was asked for. */
+    private List<String> answer(Predicate<String> broken, MockResponse failure) {
+        List<String> asked = new CopyOnWriteArrayList<>();
+        net.web.setDispatcher(new Dispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest r) {
+                asked.add(r.getPath());
+                return broken.test(r.getPath()) ? failure.clone() : sized(r.getPath().contains("474x") ? 474 : 736);
+            }
+        });
+        return asked;
+    }
+
+    private void cutOff() {
+        answer(p -> true, new MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST));
+    }
+
+    /** A JPEG whose header tells this width. */
+    private static byte[] jpeg(int width) {
+        return TestNet.image(0xFF, 0xD8, 0xFF, 0xE0, 0, 4, 1, 1, 0xFF, 0xC2, 0, 11, 8, 0, 100, width >> 8, width & 0xFF);
+    }
+
+    private static MockResponse sized(int width) {
+        return TestNet.picture().setBody(new Buffer().write(jpeg(width)));
+    }
+
+    private static List<String> pictures(int count) {
+        List<String> all = new ArrayList<>();
+        for (int i = 0; i < count; i++) all.add("https://i.pinimg.com/736x/p" + i + "/a.jpg");
+        return all;
+    }
+
+    @Test
+    public void copiesLeaveRoomOnThePhone() throws Exception {
+        net.direct();
+        List<String> asked = answer(p -> false, null);
+        List<Integer> left = new ArrayList<>(List.of(1, 1, 1));
+        net.env.free = folder -> left.isEmpty() ? RouterCore.KEEP_FREE - 1 : RouterCore.KEEP_FREE + left.remove(0);
+        net.core().keep(pictures(10), true);
+        assertEquals(3, asked.size());
+        assertEquals("those that are there stay", 3, copies());
+        net.core().keep(pictures(10), true);
+        assertEquals(3, asked.size());
+        assertEquals(3, copies());
+        net.env.free = folder -> Long.MAX_VALUE;
+        net.core().keep(pictures(10), true);
+        assertEquals(10, copies());
     }
 }
