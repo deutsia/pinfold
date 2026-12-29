@@ -102,7 +102,7 @@
 	"home.new": "새 사진 {count}장 보기",
 	"home.nothing": "아직 팔로우하는 것이 없어서 오늘은 여러 사진을 섞어 보여 드려요.",
 	"home.paused": "인스턴스가 켜져 있는 동안 사용자와 보드는 일시중지돼서, 오늘은 여러 사진을 섞어 보여 드려요.",
-	"home.followTopics": "주제 팔로우",
+	"home.followTopics": "주제 선택",
 	"home.refresh": "사진 새로고침",
 	"home.whatToShow": "표시할 내용",
 	"home.edit": "수정",

@@ -44,7 +44,7 @@ test('a new user sees pictures on Home without typing, and more when scrolling',
 test('the first topics fill Home; what is unfollowed stays in the list until it is left', async () => {
 	const { page, problems, close } = await app.open('/', { seed: seed() });
 	await page.getByText("You don't follow anything").waitFor();
-	await page.getByRole('link', { name: 'Follow topics' }).click();
+	await page.getByRole('link', { name: 'Pick topics' }).click();
 	await page.getByRole('heading', { name: 'Topics to follow' }).waitFor();
 	const names = () => page.locator('main .title').allInnerTexts();
 	const tile = page.getByRole('button', { name: 'Follow Ceramics', exact: true });

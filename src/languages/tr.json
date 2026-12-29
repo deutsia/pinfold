@@ -102,7 +102,7 @@
 	"home.new": { "one": "{count} yeni resmi göster", "other": "{count} yeni resmi göster" },
 	"home.nothing": "Hiçbir şey takip etmiyorsunuz. İşte bugünün karışımı.",
 	"home.paused": "Sunucu açıkken kişiler ve panolar duraklatılır. İşte bugünün karışımı.",
-	"home.followTopics": "Konu takip et",
+	"home.followTopics": "Konu seç",
 	"home.refresh": "Resimleri yenile",
 	"home.whatToShow": "Neler gösterilsin?",
 	"home.edit": "Düzenle",

@@ -102,7 +102,7 @@
 	"home.new": { "one": "{count} neues Bild anzeigen", "other": "{count} neue Bilder anzeigen" },
 	"home.nothing": "Du folgst noch nichts. Hier ist eine Mischung für heute.",
 	"home.paused": "Personen und Pinnwände sind pausiert, solange eine Instanz eingeschaltet ist. Hier ist eine Mischung für heute.",
-	"home.followTopics": "Themen folgen",
+	"home.followTopics": "Themen auswählen",
 	"home.refresh": "Bilder aktualisieren",
 	"home.whatToShow": "Was angezeigt wird",
 	"home.edit": "Bearbeiten",

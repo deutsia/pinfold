@@ -102,7 +102,7 @@
 	"home.new": "显示 {count} 张新图片",
 	"home.nothing": "你还没有关注任何内容，这里是今天随机挑选的图片。",
 	"home.paused": "使用实例时，用户和图板会暂停更新，这里是今天随机挑选的图片。",
-	"home.followTopics": "关注话题",
+	"home.followTopics": "选择话题",
 	"home.refresh": "刷新图片",
 	"home.whatToShow": "显示内容",
 	"home.edit": "编辑",

@@ -102,7 +102,7 @@
 	"home.new": { "one": "Mostra {count} nuova immagine", "many": "Mostra {count} di nuove immagini", "other": "Mostra {count} nuove immagini" },
 	"home.nothing": "Non segui niente: ecco un misto per oggi.",
 	"home.paused": "Persone e bacheche sono in pausa mentre è attiva un'istanza: ecco un misto per oggi.",
-	"home.followTopics": "Segui argomenti",
+	"home.followTopics": "Scegli argomenti",
 	"home.refresh": "Aggiorna le immagini",
 	"home.whatToShow": "Cosa mostrare",
 	"home.edit": "Modifica",

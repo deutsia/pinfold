@@ -102,7 +102,7 @@
 	"home.new": { "one": "Voir {count} nouvelle image", "many": "Voir {count} de nouvelles images", "other": "Voir {count} nouvelles images" },
 	"home.nothing": "Vous ne suivez rien : voici un mélange du jour.",
 	"home.paused": "Les personnes et les tableaux sont en pause quand une instance est activée : voici un mélange du jour.",
-	"home.followTopics": "Suivre des sujets",
+	"home.followTopics": "Choisir des sujets",
 	"home.refresh": "Actualiser les images",
 	"home.whatToShow": "À afficher",
 	"home.edit": "Modifier",

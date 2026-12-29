@@ -102,7 +102,7 @@
 	"home.new": { "one": "Mostrar {count} nova imagem", "many": "Mostrar {count} de novas imagens", "other": "Mostrar {count} novas imagens" },
 	"home.nothing": "Você não segue nada: aqui vai uma mistura para hoje.",
 	"home.paused": "Pessoas e pastas ficam em pausa enquanto uma instância está ativada: aqui vai uma mistura para hoje.",
-	"home.followTopics": "Seguir temas",
+	"home.followTopics": "Escolher temas",
 	"home.refresh": "Atualizar imagens",
 	"home.whatToShow": "O que mostrar",
 	"home.edit": "Editar",
