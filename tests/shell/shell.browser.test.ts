@@ -549,6 +549,20 @@ test('storage that cannot be read: try again', async () => {
 	await close();
 });
 
+test('full storage at the start says so and does not offer to erase the library', async () => {
+	const { page, close } = await withOld({}, USED, failing('failReads', 'STORAGE_FULL'));
+	await heading(page, "Pinfold can't open your library");
+	await page.getByText("The phone's storage is full. Everything you saved is still here. Free some space, then try again.").waitFor();
+	expect(await page.getByRole('main').getByRole('button').allInnerTexts()).toEqual(['Try again', 'Copy details']);
+	await page.evaluate(() => (window.__pinfold.store.failReads = 'STORAGE_ERROR'));
+	await page.getByRole('button', { name: 'Try again' }).click();
+	await page.getByRole('button', { name: 'Erase everything' }).waitFor();
+	await page.evaluate(() => (window.__pinfold.store.failReads = null));
+	await page.getByRole('button', { name: 'Try again' }).click();
+	await heading(page, HOME);
+	await close();
+});
+
 const LOOKS = [
 	{ theme: 'light', textScale: 1 }, { theme: 'light', textScale: 2 }, { theme: 'dark', textScale: 1 },
 	{ theme: 'dark', textScale: 2 }, { theme: 'black', textScale: 1 }, { theme: 'black', textScale: 2 }

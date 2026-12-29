@@ -3,7 +3,7 @@
 	import { eraseOldCopies } from '../data/migrate.ts';
 	import { Device } from '../native/index.ts';
 	import { Button, Confirm, toast } from '../ui/index.ts';
-	import { boot } from './app.svelte.ts';
+	import { app, boot } from './app.svelte.ts';
 	import { copyDetails } from './details.ts';
 	import OldLibrary from './OldLibrary.svelte';
 	import Trouble from './Trouble.svelte';
@@ -24,11 +24,12 @@
 
 <Trouble
 	title={t('trouble.storage')}
-	text={t('trouble.storageText')}
+	text={t(app.full ? 'trouble.moveFull' : 'trouble.storageText')}
 >
 	<Button kind="main" onclick={() => boot()}>{t('all.tryAgain')}</Button>
 	<Button onclick={() => copyDetails("storage can't be read")}>{t('all.copyDetails')}</Button>
-	<Button kind="danger" onclick={() => (erasing = true)}>{t('erase.everything')}</Button>
+	<!-- With full storage nothing is wrong with the library. -->
+	{#if !app.full}<Button kind="danger" onclick={() => (erasing = true)}>{t('erase.everything')}</Button>{/if}
 	{#snippet more()}
 		<OldLibrary title={t('trouble.olderCopy')} text={t('trouble.olderCopyText')} />
 	{/snippet}

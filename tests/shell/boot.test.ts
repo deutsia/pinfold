@@ -97,6 +97,20 @@ test('a move that fails can be tried again or left for later', async () => {
 	expect(s.app).toMatchObject({ phase: 'ready', report: { status: 'done' } });
 });
 
+test.each([false, true])('full storage is told apart from storage that cannot be read, something to move: %s', async (old) => {
+	if (old) for (const [k, v] of Object.entries(OLD)) localStorage.setItem(k, JSON.stringify(v));
+	const s = await start({ store: [setting('onboarded', true)] });
+	s.fakes.store.failReads = 'STORAGE_FULL';
+	await s.boot();
+	expect([s.app.phase, s.app.full]).toEqual(['unreadable', true]);
+	s.fakes.store.failReads = 'STORAGE_ERROR';
+	await s.boot();
+	expect([s.app.phase, s.app.full]).toEqual(['unreadable', false]);
+	s.fakes.store.failReads = null;
+	await s.boot();
+	expect([s.app.phase, s.app.full]).toEqual(['ready', false]);
+});
+
 test('storage that cannot be read is reported, and another try can succeed', async () => {
 	const s = await start({ store: [setting('onboarded', true)] });
 	s.fakes.store.failReads = 'STORAGE_ERROR';

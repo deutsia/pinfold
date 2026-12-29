@@ -19,6 +19,7 @@ export type Phase =
 	| 'ready';
 
 let phase = $state<Phase>('starting');
+let full = $state(false);
 let firstRun = $state(false);
 let route = $state.raw<RouteState | null>(null);
 let report = $state.raw<MigrationReport | null>(null);
@@ -27,6 +28,10 @@ let listening = false;
 export const app = {
 	get phase() {
 		return phase;
+	},
+	/** The phone has no room left, and `phase` is 'unreadable' only because of that: SQLite needs some to read as well. */
+	get full() {
+		return full;
 	},
 	/** The button on the first screen was not tapped yet. Until then the router lets nothing out. */
 	get firstRun() {
@@ -69,6 +74,11 @@ async function readRoute() {
  */
 export async function boot({ skipMove = false } = {}): Promise<void> {
 	phase = 'starting';
+	full = false;
+	const unreadable = (isFull: boolean) => {
+		full = isFull;
+		phase = 'unreadable';
+	};
 	try {
 		// Before the move, which gives names to old lists.
 		await followLanguage();
@@ -77,21 +87,18 @@ export async function boot({ skipMove = false } = {}): Promise<void> {
 			if (report.status === 'failed') {
 				await readRoute();
 				// The move fails as well when the store does not answer, also for someone who has nothing to move.
-				const answers = await Store.read({ ns: 'meta', limit: 1 }).then(() => true, () => false);
-				phase = answers ? 'move-failed' : 'unreadable';
+				await Store.read({ ns: 'meta', limit: 1 }).then(() => (phase = 'move-failed'), (e) => unreadable(codeOf(e) === 'STORAGE_FULL'));
 				return;
 			}
 		}
-		if (!(await loadData()).ok) {
-			phase = 'unreadable';
-			return;
-		}
+		const loaded = await loadData();
+		if (!loaded.ok) return unreadable(loaded.reason === 'full');
 		showAppearance(settings.current);
 		await readRoute();
 		firstRun = !settings.current.onboarded && route?.blocked === 'unset';
 		phase = 'ready';
-	} catch {
-		phase = 'unreadable';
+	} catch (e) {
+		unreadable(codeOf(e) === 'STORAGE_FULL');
 	}
 }
 
