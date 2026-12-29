@@ -113,11 +113,21 @@ test('limits', async () => {
 	expect(app.backup.readBackup(file({ kind: 'collection', name: 'x', pins: many(3000) })).counts.pins).toBe(3000);
 	expect(problem(file({ kind: 'collection', name: 'x', pins: many(3001) }))).toBe('too-many');
 	expect(problem(file({ kind: 'collection', name: 'x', pins: [], pad: 'ä'.repeat(6_100_000) }))).toBe('too-large');
-	expect(problem(file({ pins: many(20_001).map((p) => ({ pin: p, rank: 1 })) }))).toBe('too-many');
+	expect(problem(file({ pins: many(50_001).map((p) => ({ pin: p, rank: 1 })) }))).toBe('too-many');
 	expect(problem(' '.repeat(50_000_001))).toBe('too-large');
 	const { id } = await app.library.createCollection('Big', many(3001));
 	expect(() => app.backup.exportCollection(id)).toThrow('too-many');
 	expect(app.backup.readBackup(app.backup.exportAll()).counts.pins).toBe(3001);
+});
+
+test('a library of more than 20,000 pictures can be backed up and comes back', async () => {
+	const all = Array.from({ length: 20_001 }, (_, i) => pin(i));
+	await app.library.createCollection('All', all);
+	const text = app.backup.exportAll();
+	const other = await started();
+	await other.backup.applyBackup(other.backup.readBackup(text));
+	expect(ids(other)).toEqual(ids(app));
+	expect(other.library.collections[0].pinIds).toHaveLength(20_001);
 });
 
 test('other files are refused with the reason', () => {

@@ -26,7 +26,8 @@ export class BackupError extends Error {
 
 export const LIMITS = {
 	collection: { pins: 3000, bytes: 12_000_000 },
-	backup: { pins: 20_000, bytes: 50_000_000 }
+	/** The size ends it first: a picture takes about 1,000 bytes. */
+	backup: { pins: 50_000, bytes: 50_000_000 }
 };
 export const FILE_MIME = 'application/json';
 const MAX_FOLLOWS = 5000;
@@ -264,7 +265,8 @@ function restoredPins(saved: BackupPreview['data']['pins']): Entry<Pin>[] {
 
 function mergedCollections(added: Collection[]): Entry<Collection>[] {
 	const merged = collectionTable.entries.map((e) => {
-		const more = added.find((c) => c.id === e.key)?.pinIds.filter((id) => !e.value.pinIds.includes(id)) ?? [];
+		const there = new Set(e.value.pinIds);
+		const more = added.find((c) => c.id === e.key)?.pinIds.filter((id) => !there.has(id)) ?? [];
 		return more.length > 0
 			? { ...e, value: { ...e.value, pinIds: [...e.value.pinIds, ...more], updatedAt: Date.now() } }
 			: e;
