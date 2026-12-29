@@ -9,11 +9,17 @@ export interface PagedList<T extends { id: string }> {
 	readonly moreError: ApiError | null;   // items stay
 	/** How many items were left out, and why. */
 	readonly leftOut: Readonly<Record<LeftOut, number>>;
-	start(): Promise<void>; more(): Promise<void>; retry(): Promise<void>; refresh(): Promise<void>; dispose(): void;
+	start(): Promise<void>;
+	more(): Promise<void>;
+	/** After a failed first load or refresh. What is shown is replaced. */
+	retry(): Promise<void>;
+	/** Asked for at the end of the list: the next page, whatever became of a refresh. */
+	goOn(): Promise<void>;
+	refresh(): Promise<void>; dispose(): void;
 }
 /** What pagedList adds to the agreed interface. */
 export interface PagedListExtras<T> {
-	/** Stopped after several pages without anything new. retry() goes on. */
+	/** Stopped after several pages without anything new. goOn() goes on. */
 	readonly stalled: boolean;
 	readonly refreshing: boolean;
 	/** Stops a running load. The list can be retried. */
@@ -156,7 +162,10 @@ export function pagedList<T extends { id: string }>(o: {
 		async retry() {
 			if (refreshing || phase === 'first' || phase === 'more') return;
 			if (error || phase === 'idle') await run(phase === 'idle' ? 'first' : 'refresh', true);
-			else if (phase === 'ready') await run('more', true);
+			else await list.goOn();
+		},
+		async goOn() {
+			if (phase === 'ready' && !refreshing) await run('more', true);
 		},
 		async refresh() {
 			if (refreshing || phase === 'first') return;
@@ -195,6 +204,6 @@ export function fixedList<T extends { id: string }>(read: () => T[]): PagedList<
 	return {
 		get items() { return items; },
 		phase: 'end', error: null, moreError: null, leftOut: NONE_LEFT_OUT,
-		start: nothing, more: nothing, retry: nothing, refresh: nothing, dispose() {}
+		start: nothing, more: nothing, retry: nothing, goOn: nothing, refresh: nothing, dispose() {}
 	};
 }

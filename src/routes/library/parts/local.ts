@@ -60,7 +60,7 @@ export function savedList(read: () => Pin[]): PagedList<Pin> & Partial<PagedList
 	return {
 		get items() { return list.items; },
 		phase: 'end', error: null, moreError: null, leftOut: NONE_LEFT_OUT,
-		start: list.start, more: list.more, retry: list.retry, refresh: list.refresh, dispose: list.dispose,
+		start: list.start, more: list.more, retry: list.retry, goOn: list.goOn, refresh: list.refresh, dispose: list.dispose,
 		snapshot: (scrollTop, topId) => ({ items: [], cursor: null, scrollTop, topId })
 	};
 }

@@ -61,7 +61,7 @@
 {:else if list.error ?? list.moreError}
 	<State error={list.error ?? list.moreError} onretry={() => list.retry()} />
 {:else if list.stalled}
-	<State empty={{ text: t('all.nothingSoFar') }} onmore={() => void list.retry()} />
+	<State empty={{ text: t('all.nothingSoFar') }} onmore={() => void list.goOn()} />
 {:else if list.phase === 'end'}
 	<State empty={{ text: empty }} />
 {/if}
@@ -71,9 +71,9 @@
 		{#if list.phase === 'more'}
 			<span class="pf-wait"></span>
 		{:else if list.moreError}
-			<State error={list.moreError} compact onretry={() => list.retry()} />
+			<State error={list.moreError} compact onretry={() => list.goOn()} />
 		{:else if list.stalled}
-			<Button wide onclick={() => list.retry()}>{t('all.lookForMore')}</Button>
+			<Button wide onclick={() => list.goOn()}>{t('all.lookForMore')}</Button>
 		{/if}
 	{/if}
 </div>

@@ -26,8 +26,10 @@
 		about?: string;
 		/** One row, for a list whose items stay. */
 		compact?: boolean;
+		/** Only a tap tries again, because what is on the screen is replaced then. */
+		byHand?: boolean;
 	}
-	let { error = null, empty = null, loading = false, onmore, onretry, oncancel, about, compact = false }: Props = $props();
+	let { error = null, empty = null, loading = false, onmore, onretry, oncancel, about, compact = false, byHand = false }: Props = $props();
 
 	const SLOW_MS = 8000;
 	const COLUMNS = [[1.32, 0.95, 1.5, 1.1], [1.02, 1.55, 1.2, 0.9]];
@@ -89,7 +91,7 @@
 
 <svelte:window
 	ononline={() => {
-		if (error?.kind === 'offline') void retry();
+		if (error?.kind === 'offline' && !byHand) void retry();
 	}}
 />
 

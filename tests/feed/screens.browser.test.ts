@@ -157,6 +157,36 @@ test('after a failed refresh, following something or opening a picture leaves Ho
 	await close();
 });
 
+test('when the connection comes back after a failed refresh, nobody loses the pictures they are at', async () => {
+	const { page, problems, close } = await app.open('/search', { seed: seed({ follows: [topic('ceramics')], pins: pins(40) }) });
+	await drawnAnswers(page);
+	await visit(page, '/');
+	await page.locator('main li').first().waitFor();
+	await page.waitForTimeout(800);
+	await page.evaluate(() => (window.__pinfold.router.failWith = 'OFFLINE'));
+	await page.getByRole('button', { name: 'Refresh pictures' }).click();
+	await page.getByText('No connection. Showing what is on this phone.').first().waitFor();
+	await page.evaluate(() => scrollTo(0, 1200));
+	await page.waitForTimeout(400);
+	const place = () => page.evaluate(() => {
+		const shown = [...document.querySelectorAll('main [data-pin]')].filter((e) => {
+			const { top, bottom } = e.getBoundingClientRect();
+			return bottom > 0 && top < innerHeight;
+		});
+		return [scrollY, ...shown.map((e) => e.getAttribute('data-pin')).sort()];
+	});
+	const before = await place();
+	expect(before.length).toBeGreaterThan(3);
+	await page.evaluate(() => {
+		window.__pinfold.router.failWith = null;
+		dispatchEvent(new Event('online'));
+	});
+	await page.waitForTimeout(800);
+	expect(await place()).toEqual(before);
+	expect(problems).toEqual([]);
+	await close();
+});
+
 test('the list of what is followed shows the order that is kept', async () => {
 	const { page, problems, close } = await app.open('/settings/following', { seed: seed({ follows: ['ceramics', 'travel', 'recipes', 'nails'].map(topic) }) });
 	const names = () => page.locator('main .title').allInnerTexts();

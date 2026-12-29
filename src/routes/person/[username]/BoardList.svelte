@@ -49,7 +49,7 @@
 </script>
 
 {#if list.items.length > 0}
-	{#if list.error}<State error={list.error} compact onretry={() => list.retry()} />{/if}
+	{#if list.error}<State error={list.error} compact byHand onretry={() => list.retry()} />{/if}
 	{#if list.refreshing}<span class="pf-wait refreshing"></span>{/if}
 	<ul bind:this={grid} aria-label={t('person.boards')}>
 		{#each list.items as board (board.id)}
@@ -71,9 +71,9 @@
 		{#if list.phase === 'more'}
 			<span class="pf-wait"></span>
 		{:else if list.moreError}
-			<State error={list.moreError} compact onretry={() => list.retry()} />
+			<State error={list.moreError} compact onretry={() => list.goOn()} />
 		{:else if list.stalled}
-			<Button wide onclick={() => list.retry()}>{t('all.lookForMore')}</Button>
+			<Button wide onclick={() => list.goOn()}>{t('all.lookForMore')}</Button>
 		{/if}
 	</div>
 {:else if needsAccount(list.error)}
@@ -81,7 +81,7 @@
 {:else if list.error ?? list.moreError}
 	<State error={list.error ?? list.moreError} onretry={() => list.retry()} />
 {:else if list.stalled}
-	<State empty={{ text: t('person.noBoardsYet') }} onmore={() => void list.retry()} />
+	<State empty={{ text: t('person.noBoardsYet') }} onmore={() => void list.goOn()} />
 {:else if list.phase === 'end'}
 	<State empty={{ text: t('person.noBoards'), action: t('person.seePins'), onaction: onpins }} />
 {:else}

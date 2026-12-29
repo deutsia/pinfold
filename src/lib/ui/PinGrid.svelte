@@ -349,7 +349,7 @@
 </script>
 
 {#if list.error && items.length > 0}
-	<State error={list.error} compact onretry={() => list.retry()} />
+	<State error={list.error} compact byHand onretry={() => list.retry()} />
 {/if}
 {#if list.refreshing}<span class="pf-wait refreshing"></span>{/if}
 
@@ -399,13 +399,13 @@
 	{:else if list.error}
 		<State error={list.error} onretry={() => list.retry()} />
 	{:else if list.moreError}
-		<State error={list.moreError} onretry={() => list.retry()} />
+		<State error={list.moreError} onretry={() => list.goOn()} />
 	{:else if list.phase === 'more'}
 		<State loading="line" oncancel={list.cancel} />
 	{:else if list.refreshing && nothingShown}
 		<State loading oncancel={list.cancel} />
 	{:else if list.stalled}
-		<State empty={nothingShown ?? { text: t('all.nothingSoFar') }} onmore={() => void list.retry()} />
+		<State empty={nothingShown ?? { text: t('all.nothingSoFar') }} onmore={() => void list.goOn()} />
 	{:else if list.phase === 'end'}
 		<State empty={nothingShown ?? empty} />
 	{/if}
@@ -414,9 +414,9 @@
 		{#if list.phase === 'more'}
 			<span class="pf-wait"></span>
 		{:else if list.moreError}
-			<State error={list.moreError} compact onretry={() => list.retry()} />
+			<State error={list.moreError} compact onretry={() => list.goOn()} />
 		{:else if list.stalled}
-			<Button kind="plain" wide onclick={() => list.retry()}>{t('all.lookForMore')}</Button>
+			<Button kind="plain" wide onclick={() => list.goOn()}>{t('all.lookForMore')}</Button>
 		{/if}
 	</div>
 {/if}

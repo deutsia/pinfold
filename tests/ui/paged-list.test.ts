@@ -247,3 +247,24 @@ test('five screens are kept, the least used goes first', () => {
 test('fixedList drops repeats', () => {
 	expect(ids(fixedList(() => page('abab', null).items))).toBe('ab');
 });
+
+test('going on at the end keeps the items, also after a refresh that failed', async () => {
+	let offline = false;
+	const load = vi.fn(async (c: string | null) => {
+		if (offline) throw new ApiError('offline');
+		return page(c === null ? 'ab' : 'cd', c === null ? '2' : null);
+	});
+	const l = pagedList({ load });
+	await done(l.start());
+	offline = true;
+	await done(l.refresh());
+	await done(l.more());
+	expect([l.error?.kind, l.moreError?.kind, ids(l)]).toEqual(['offline', 'offline', 'ab']);
+	offline = false;
+	await done(l.goOn());
+	expect([ids(l), l.moreError]).toEqual(['abcd', null]);
+	expect(load).toHaveBeenLastCalledWith('2', expect.anything());
+	// The message above the list still means the refresh.
+	await done(l.retry());
+	expect([ids(l), l.error]).toEqual(['ab', null]);
+});
