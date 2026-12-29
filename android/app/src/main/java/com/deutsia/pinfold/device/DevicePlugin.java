@@ -64,6 +64,9 @@ public class DevicePlugin extends Plugin {
     }
 
     private interface Work {
+    /** `file` is a copy for the other app, or null. */
+    private record Menu(PluginCall call, Intent send, Uri file) {}
+
         JSObject run() throws Exception;
     }
 
@@ -76,11 +79,14 @@ public class DevicePlugin extends Plugin {
     /** Main thread only. What the page knows about the language. */
     private String told;
 
+    /** Main thread only. A share menu that opens once the app is on the screen again. */
+    private Menu menu;
+    private boolean onScreen;
     @Override
     public void load() {
         Context app = getContext().getApplicationContext();
         TempFiles.cleanOnce(app);
-        AppLock.get(getActivity());
+        AppLock.get(getActivity()).onUnlock(this::openMenu);
         ground = new Ground(getActivity());
         ground.paintLater();
         // A recreated activity gets its first intent again. That link was already handed over.
@@ -209,9 +215,11 @@ public class DevicePlugin extends Plugin {
     @PluginMethod
     public void copyImage(PluginCall call) {
         work(PICTURES, call, () -> {
-            ClipData clip = ClipData.newUri(getContext().getContentResolver(), "", fetchImage(call, TempFiles.CLIPBOARD));
+            Uri uri = fetchImage(call, TempFiles.CLIPBOARD);
+            ClipData clip = ClipData.newUri(getContext().getContentResolver(), "", uri);
             onMain(call, () -> {
                 getContext().getSystemService(ClipboardManager.class).setPrimaryClip(clip);
+                TempFiles.deleteLater(getContext(), TempFiles.CLIPBOARD, uri);
                 call.resolve();
             });
             return null;
@@ -243,7 +251,7 @@ public class DevicePlugin extends Plugin {
         work(FILES, call, () -> {
             String text = required(call, "text");
             if (text.length() > MAX_SHARED_TEXT) throw new DeviceException("TOO_LARGE");
-            share(call, new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text));
+            share(call, new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null);
             return null;
         });
     }
@@ -262,22 +270,53 @@ public class DevicePlugin extends Plugin {
         if (text != null && text.length() <= MAX_SHARED_TEXT) send.putExtra(Intent.EXTRA_TEXT, text);
         // The permission to read goes to the chosen app through the clip.
         send.setClipData(ClipData.newRawUri("", uri));
-        share(call, send);
+        share(call, send, uri);
     }
 
-    private void share(PluginCall call, Intent send) {
+    /**
+     * Android opens nothing for an app that is in the background, and does not say so. Then the menu waits until the user
+     * is back, and has unlocked the app.
+     */
+    private void share(PluginCall call, Intent send, Uri file) {
         onMain(call, () -> {
-            Intent chooser = Intent.createChooser(send, Speech.of(getActivity()).getString(R.string.share_with));
+            Menu older = menu;
+            menu = new Menu(call, send, file);
+            if (older != null) {
+                expire(older);
+                older.call.reject("CANCELLED", "CANCELLED");
+            }
+            openMenu();
+        });
+    }
+
+    @Override
+    protected void handleOnStart() {
+        onScreen = true;
+        openMenu();
+    }
+
+    @Override
+    protected void handleOnStop() {
+        onScreen = false;
+    }
+
+    private void openMenu() {
+        if (menu == null || !onScreen || AppLock.get(getActivity()).isLocked()) return;
+        Menu now = menu;
+        menu = null;
+        expire(now);
+        onMain(now.call, () -> {
+            Intent chooser = Intent.createChooser(now.send, Speech.of(getActivity()).getString(R.string.share_with));
             chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new ComponentName[] {getActivity().getComponentName()});
             getActivity().startActivity(chooser);
-            call.resolve();
+            now.call.resolve();
         });
     }
 
     @PluginMethod
     public void exportFile(PluginCall call) {
         pick(call, "exportPicked", () -> {
-            required(call, "text");
+            text(call);
             return new Intent(Intent.ACTION_CREATE_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE)
                 .setType(required(call, "mime"))
@@ -294,6 +333,10 @@ public class DevicePlugin extends Plugin {
             // backup that was picked to be replaced stays.
             Context app = getContext().getApplicationContext();
             if (uri == null) return;
+    private void expire(Menu m) {
+        if (m.file != null) TempFiles.deleteLater(getContext(), TempFiles.SHARE, m.file);
+    }
+
             FILES.execute(() -> Documents.discardEmpty(app.getContentResolver(), uri));
             cutShort("export");
             return;

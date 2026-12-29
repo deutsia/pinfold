@@ -50,7 +50,9 @@ public class PluginsTest {
     @Rule
     public final TemporaryFolder tmp = new TemporaryFolder();
 
+    private org.robolectric.android.controller.ActivityController<MainActivity> controller;
     private MainActivity activity;
+    private java.util.function.Consumer<Boolean> unlock;
     private Bridge bridge;
     private int calls;
 
@@ -64,7 +66,8 @@ public class PluginsTest {
     @Before
     public void start() {
         AppLockTest.newProcess();
-        activity = Robolectric.buildActivity(MainActivity.class).setup().get();
+        controller = Robolectric.buildActivity(MainActivity.class).setup();
+        activity = controller.get();
         bridge = activity.getBridge();
     }
 
@@ -129,6 +132,47 @@ public class PluginsTest {
         JSONObject said = ask("Device", "language", "{}").data;
         assertEquals("a language without texts is shown in English", "en", said.getString("language"));
         assertTrue(said.getJSONArray("locales").length() > 0);
+    }
+
+    @Test
+    public void theShareMenuWaitsUntilTheAppIsOnTheScreen() throws Exception {
+        controller.pause().stop();
+        Answer older = send("Device", "shareText", "{'text':'older'}");
+        Answer link = send("Device", "shareText", "{'text':'link'}");
+        assertEquals("only the newest waits", "CANCELLED", wait(older).code);
+        for (int i = 0; i < 20; i++) {
+            Thread.sleep(10);
+            idle();
+        }
+        assertNull("Android would drop it", shadowOf(activity).getNextStartedActivity());
+        assertEquals(0, link.count);
+
+        controller.restart().resume();
+        assertNull(wait(link).code);
+        Intent sent = shadowOf(activity).getNextStartedActivity().getParcelableExtra(Intent.EXTRA_INTENT);
+        assertEquals("link", sent.getStringExtra(Intent.EXTRA_TEXT));
+        assertNull(shadowOf(activity).getNextStartedActivity());
+    }
+
+    @Test
+    public void theShareMenuDoesNotOpenOverTheLock() throws Exception {
+        AppLock lock = AppLock.get(activity);
+        lock.prompt = (a, done) -> {
+            unlock = done;
+            return () -> {};
+        };
+        shadowOf(RuntimeEnvironment.getApplication().getSystemService(android.app.KeyguardManager.class)).setIsDeviceSecure(true);
+        lock.setEnabled(activity, true, on -> {});
+        unlock.accept(true);
+        controller.pause().stop();
+        Answer link = send("Device", "shareText", "{'text':'link'}");
+        controller.restart().resume();
+        idle();
+        assertTrue(lock.isLocked());
+        assertNull(shadowOf(activity).getNextStartedActivity());
+        unlock.accept(true);
+        assertNull(wait(link).code);
+        assertNotNull(shadowOf(activity).getNextStartedActivity());
     }
 
     @Test

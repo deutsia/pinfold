@@ -37,6 +37,7 @@ final class TempFiles {
     }
 
     static Uri create(Context context, String kind, String name, Content content) throws IOException {
+    /** Call deleteLater() once it is handed over. */
         // The receiving app sees the file name, so the random part goes into a folder of its own.
         File dir = new File(new File(context.getCacheDir(), kind), UUID.randomUUID().toString());
         Files.createDirectories(dir.toPath());
@@ -50,12 +51,18 @@ final class TempFiles {
             done = true;
             return uri;
         } finally {
-            if (done) new Handler(Looper.getMainLooper()).postDelayed(() -> delete(dir), LIFETIME_MS);
-            else delete(dir);
+            if (!done) delete(dir);
         }
     }
 
     static void delete(File file) {
+    /** With a file from create(). */
+    static void deleteLater(Context context, String kind, Uri uri) {
+        // The last two are its own folder and its name.
+        File dir = new File(new File(context.getCacheDir(), kind), uri.getPathSegments().get(uri.getPathSegments().size() - 2));
+        new Handler(Looper.getMainLooper()).postDelayed(() -> delete(dir), LIFETIME_MS);
+    }
+
         File[] children = file.listFiles();
         if (children != null) for (File child : children) delete(child);
         file.delete();

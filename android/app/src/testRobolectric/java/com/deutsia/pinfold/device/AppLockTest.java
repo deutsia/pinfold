@@ -287,6 +287,9 @@ public class AppLockTest {
         assertEquals("a.json", uri.getLastPathSegment());
         File dir = new File(main.get().getCacheDir(), "share");
         TempFiles.cleanOnce(main.get());
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMinutes(11));
+        assertEquals("not yet handed over", 1, dir.list().length);
+        TempFiles.deleteLater(main.get(), TempFiles.SHARE, uri);
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMinutes(9));
         assertEquals(1, dir.list().length);
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMinutes(2));

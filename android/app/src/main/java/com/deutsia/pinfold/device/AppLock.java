@@ -59,6 +59,7 @@ final class AppLock implements Application.ActivityLifecycleCallbacks {
     private Runnable running;
     private Consumer<Boolean> waiting;
     private LockCover cover;
+    private Runnable onUnlock = () -> {};
     /** The activity in front, if any. */
     private Activity front;
 
@@ -77,6 +78,11 @@ final class AppLock implements Application.ActivityLifecycleCallbacks {
         // The first activity was created before the callbacks were registered.
         instance.adopt(activity);
         return instance;
+    }
+
+    /** Only the last one is called. */
+    void onUnlock(Runnable then) {
+        onUnlock = then;
     }
 
     boolean isEnabled() {
@@ -145,6 +151,7 @@ final class AppLock implements Application.ActivityLifecycleCallbacks {
         locked = false;
         if (cover != null) cover.remove();
         cover = null;
+        onUnlock.run();
     }
 
     private void cover(Activity activity) {
