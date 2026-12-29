@@ -64,12 +64,15 @@
 	let canRetry = $state(false);
 	/** Saved, so there is nothing to come back to. */
 	let done = false;
+	/** The user went on to another screen. */
+	let gone = false;
 	let running: AbortController | null = null;
 
 	onMount(() => {
 		if (incoming && !back) read(incoming);
 	});
 	onDestroy(() => {
+		gone = true;
 		stopAll();
 		if (showing && !done) left = { screen, step };
 	});
@@ -181,32 +184,37 @@
 	/** Leaves this page out of the history, so that going back does not import again. */
 	const leave = (href: string) => goto(href, { replaceState: true });
 
-	async function saved(result: SaveResult, name: string, id: string) {
-		busy = false;
+	/** `from` is where the button was. Who has gone on from there meanwhile is told, but not taken away. */
+	async function saved(result: SaveResult, name: string, id: string, from: Step) {
+		const here = !gone && step === from;
+		if (here) busy = false;
 		if (!result.ok) return toast(notSaved(result));
-		done = true;
 		toast(t('import.saved', { name }));
+		if (!here) return;
+		done = true;
 		await leave(collectionHref(id));
 	}
 
 	async function savePins() {
 		if (busy || step.at !== 'pins') return;
-		const { share, fetch } = step;
+		const from = step;
+		const { share, fetch } = from;
 		busy = true;
 		fetch.stop();
 		const name = freeName(share.name);
 		const { result, id } = await library.createCollection(name, fetch.found);
-		await saved(result, name, id);
+		await saved(result, name, id, from);
 	}
 
 	async function saveFile() {
 		if (busy || step.at !== 'file') return;
-		const { preview } = step;
+		const from = step;
+		const { preview } = from;
 		const { data } = preview;
 		busy = true;
 		const collection = { ...data.collections[0], name: freeName(preview.name) };
 		const result = await applyBackup({ ...preview, data: { ...data, collections: [collection] } });
-		await saved(result, collection.name, collection.id);
+		await saved(result, collection.name, collection.id, from);
 	}
 
 	/** What is missing from the pictures of an old code. */

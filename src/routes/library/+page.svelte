@@ -38,8 +38,9 @@
 	}
 	async function create(name: string) {
 		const { result, id } = await library.createCollection(name);
-		if (result.ok) void goto(collectionHref(id));
-		else toast(notSaved(result));
+		if (!result.ok) toast(notSaved(result));
+		// Who closed the sheet meanwhile is doing something else.
+		else if (naming) void goto(collectionHref(id));
 		return result.ok;
 	}
 </script>

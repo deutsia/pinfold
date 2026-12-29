@@ -18,12 +18,13 @@ function createFakeStore() {
 	const control: FakeControl['store'] & { reset(): void } = {
 		failWrites: null,
 		failReads: null,
+		writeWaits: null,
 		dump: () =>
 			Object.fromEntries(ALL.map((ns) => [ns, Object.fromEntries(tables.get(ns)!)])) as ReturnType<
 				FakeControl['store']['dump']
 			>,
 		reset() {
-			control.failWrites = control.failReads = null;
+			control.failWrites = control.failReads = control.writeWaits = null;
 			for (const ns of ALL) tables.set(ns, new Map());
 			apply(readSeed().store ?? []);
 		}
@@ -39,6 +40,7 @@ function createFakeStore() {
 			return { rows: keys.slice(0, limit).map((k) => ({ k, v: table.get(k)! })) };
 		},
 		async write({ ops }) {
+			if (control.writeWaits) await control.writeWaits;
 			if (control.failWrites) throw nativeError(control.failWrites);
 			if (ops.some((o) => !tables.has(o.ns))) throw nativeError('STORAGE_ERROR');
 			apply(ops);

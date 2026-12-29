@@ -797,6 +797,66 @@ test('an empty library offers a backup from another phone first, with its settin
 	await close();
 });
 
+/** Writes take until the returned function is called. */
+async function slowWrites(page: Page) {
+	await page.evaluate(() => {
+		window.__pinfold.store.writeWaits = new Promise((done) => Object.assign(window, { written: done }));
+	});
+	return () => page.evaluate(() => (window as unknown as { written(): void }).written());
+}
+
+test('who goes on while something is saved stays where they are', async () => {
+	const { page, problems, close } = await open('/library');
+	const search = page.getByRole('navigation').getByRole('button', { name: 'Search' });
+	const stays = async (at: string) => {
+		await page.waitForTimeout(400);
+		expect(path(page)).toBe(at);
+	};
+	// A backup
+	await go(page, 'Backup and import');
+	await page.evaluate((t) => (window.__pinfold.device.importText = t), backupFile());
+	await button(page, 'Restore a backup').click();
+	let written = await slowWrites(page);
+	await button(page, 'Add to my library').click();
+	await nativeBack(page);
+	await button(page, 'Restore a backup').waitFor();
+	await nativeBack(page);
+	await expect.poll(() => path(page)).toBe('/library');
+	await search.click();
+	await page.locator('main input').fill('oak tab');
+	await written();
+	await message(page).getByText('Backup added, with 52 new pictures').waitFor();
+	await stays('/search');
+	expect(await page.locator('main input').inputValue()).toBe('oak tab');
+
+	// A collection from somebody else, only as far as the first step
+	await page.getByRole('navigation').getByRole('button', { name: 'Library' }).click();
+	await go(page, 'Backup and import');
+	await page.evaluate((t) => (window.__pinfold.device.importText = t), collectionFile(3, 'Attic'));
+	await button(page, 'Open a shared file').click();
+	written = await slowWrites(page);
+	await button(page, 'Save to Library').click();
+	await nativeBack(page);
+	await button(page, 'Open a shared file').waitFor();
+	await written();
+	await message(page).getByText('Attic is in your library').waitFor();
+	await stays('/import');
+
+	// A new collection
+	await nativeBack(page);
+	await button(page, 'New collection').click();
+	await page.getByLabel('Name of the collection').fill('Zebra');
+	written = await slowWrites(page);
+	await button(page, 'Create').click();
+	await nativeBack(page);
+	await closed(page);
+	await written();
+	await page.getByRole('link', { name: 'Zebra' }).waitFor();
+	await stays('/library');
+	expect(problems).toEqual([]);
+	await close();
+});
+
 test('why a file could not be opened is said where it can be seen', async () => {
 	const { page, close } = await open('/import');
 	await page.evaluate(() => (window.__pinfold.device.importText = 'hello'));

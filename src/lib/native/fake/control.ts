@@ -44,6 +44,8 @@ export interface FakeControl {
 	store: {
 		failWrites: StoreCode | null;
 		failReads: StoreCode | null;
+		/** Writes are done once this resolves. */
+		writeWaits: Promise<unknown> | null;
 		dump(): Record<Ns, Record<string, string>>;
 	};
 	device: {
