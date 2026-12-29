@@ -10,7 +10,7 @@ import { settings } from '../../src/lib/data/settings.svelte.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
 import { Device } from '../../src/lib/native/index.ts';
 import {
-	CollectionPicker, Field, hidePin, LinkSheet, messages, overlay, Picture, pictureTrouble, PinActions, PinTile, offerUndo, savePin, sharePin, downloadEach, downloadPin, unhide, unsave, pinterestLink, Sheet, State, Switch, toast
+	CollectionPicker, Field, hidePin, LinkSheet, messages, overlay, Picture, pictureTrouble, PinActions, PinTile, offerUndo, savePin, sharePin, copyPicture, downloadEach, downloadPin, unhide, unsave, pinterestLink, Sheet, State, Switch, toast
 } from '../../src/lib/ui/index.ts';
 import { onlyPicture } from '../../src/lib/pin/merge.ts';
 import { samplePin } from './kit/data.ts';
@@ -535,14 +535,14 @@ test('a slow download is there until it is done, also after other messages and o
 	}
 });
 
-test('a second tap on Download or Share does not start it again, but another picture of the pin does', async () => {
+test('a second tap on Download, Share or Copy does not start it again, but another picture of the pin does', async () => {
 	const pin = samplePin(1);
 	const other = { ...pin.image, original: null, sizes: [{ url: 'https://i.pinimg.com/236x/aa/bb/cc/other.jpg', w: 236, h: 300 }] };
 	const two = { ...pin, slides: [pin.image, other] };
 	const count = () => fakes.device.calls.length;
 	fakes.device.slowMs = 20;
 	try {
-		for (const run of [downloadPin, sharePin]) {
+		for (const run of [downloadPin, sharePin, copyPicture]) {
 			fakes.device.calls.length = 0;
 			// The page may know more about the picture by the second tap.
 			const more = { ...pin, image: { ...pin.image, original: null } };
@@ -558,22 +558,41 @@ test('a second tap on Download or Share does not start it again, but another pic
 	}
 });
 
-test('sharing a picture says that it is loading when that takes a while', async () => {
+test.each([['sharing', sharePin, undefined], ['copying', copyPicture, 'Picture copied']] as const)('%s a picture says that it is loading when that takes a while', async (_, run, done) => {
 	vi.useFakeTimers();
 	const text = () => messages.current?.text;
 	try {
 		fakes.device.slowMs = 3000;
-		const shared = sharePin(samplePin(1));
+		const result = run(samplePin(1));
 		await vi.advanceTimersByTimeAsync(400);
 		expect(text()).toBeUndefined();
 		await vi.advanceTimersByTimeAsync(200);
 		expect(text()).toBe('Downloading');
 		await vi.advanceTimersByTimeAsync(3000);
-		expect(await shared).toBe(true);
-		expect(text()).toBeUndefined();
+		expect(await result).toBe(true);
+		expect(text()).toBe(done);
 	} finally {
 		fakes.device.slowMs = 0;
 		vi.useRealTimers();
+	}
+});
+
+test('all pictures of a pin chosen twice are saved once, and Try again still goes on', async () => {
+	const pin = samplePin(1);
+	const two = { ...pin, slides: [pin.image, pin.image] };
+	fakes.device.slowMs = 20;
+	try {
+		expect(await Promise.all([downloadEach(two), downloadEach({ ...two })])).toEqual([true, true]);
+		expect(fakes.device.calls).toHaveLength(2);
+		fakes.device.failWith = 'TIMEOUT';
+		expect(await downloadEach(two)).toBe(false);
+		fakes.device.failWith = null;
+		fakes.device.calls.length = 0;
+		await messages.current?.action?.run();
+		expect(fakes.device.calls).toHaveLength(2);
+	} finally {
+		fakes.device.slowMs = 0;
+		fakes.device.failWith = null;
 	}
 });
 

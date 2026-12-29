@@ -115,7 +115,7 @@ export async function unsave(pins: Pin[]): Promise<boolean> {
 /** When something was last tried with a pin. */
 const tries = new SvelteMap<string, number>();
 let count = 0;
-type Try = 'download' | 'download-all' | 'share';
+type Try = 'download' | 'download-all' | 'share' | 'copy';
 const trying = (what: Try, pin: Pin) => tries.set(`${what} ${pin.id}`, ++count);
 
 /** For a message that something failed: true until it was tried again with each of these, from wherever. */
@@ -193,7 +193,7 @@ const running = new Map<string, Promise<boolean>>();
 /** A second tap while it still runs gets the same run, not another one. */
 function once(what: Try, pin: Pin, run: (pin: Pin) => Promise<boolean>): Promise<boolean> {
 	// Pictures of one pin differ in the name of their file, which is the same for every size.
-	const file = pictureUrls(pin).at(-1)?.replace(/^.*\/|\.\w+$/g, '');
+	const file = what === 'download-all' ? '' : pictureUrls(pin).at(-1)?.replace(/^.*\/|\.\w+$/g, '');
 	const key = `${what} ${pin.id} ${file}`;
 	const now = running.get(key) ?? run(pin).finally(() => running.delete(key));
 	running.set(key, now);
@@ -217,7 +217,9 @@ async function download(pin: Pin): Promise<boolean> {
 }
 
 /** Every picture of a pin that has several. `files` are those that are there already, from the first one on. */
-export async function downloadEach(pin: Pin, files: Downloaded[] = []): Promise<void> {
+export const downloadEach = (pin: Pin, files: Downloaded[] = []): Promise<boolean> => once('download-all', pin, () => each(pin, files));
+
+async function each(pin: Pin, files: Downloaded[]): Promise<boolean> {
 	trying('download-all', pin);
 	const total = picturesOf(pin).length;
 	for (let i = files.length; i < total; i++) {
@@ -229,10 +231,12 @@ export async function downloadEach(pin: Pin, files: Downloaded[] = []): Promise<
 		} catch (e) {
 			over();
 			const what = i > 0 ? t('pin.downloadedSome', { done: i, total }) : t('pin.notDownloaded');
-			return failed(what, onlyPicture(pin, i), e, 'download-all', () => downloadEach(pin, files));
+			await failed(what, onlyPicture(pin, i), e, 'download-all', () => downloadEach(pin, files));
+			return false;
 		}
 	}
 	sayDownloaded(t('pin.downloadDoneAll', { count: total }), files);
+	return true;
 }
 
 async function attempt(run: () => Promise<unknown>, done?: string): Promise<boolean> {
@@ -252,17 +256,22 @@ export const pinterestLink = (pin: Pin): string | null => (isNumericId(pin.id) ?
 /** Most pictures are there sooner, and then only the share menu shows. */
 const SOON_MS = 500;
 
+/** Says that a picture is loading, once that takes a while. Call the result when it is over. */
+function sayIfSlow(): () => void {
+	let over = () => {};
+	const slow = setTimeout(() => (over = working(t('pin.downloading'))), SOON_MS);
+	return () => {
+		clearTimeout(slow);
+		over();
+	};
+}
+
 /** The picture, with its title and the link to Pinterest for apps that take text along. */
 export const sharePin = (pin: Pin): Promise<boolean> => once('share', pin, share);
 
 async function share(pin: Pin): Promise<boolean> {
 	trying('share', pin);
-	let over = () => {};
-	const slow = setTimeout(() => (over = working(t('pin.downloading'))), SOON_MS);
-	const arrived = () => {
-		clearTimeout(slow);
-		over();
-	};
+	const arrived = sayIfSlow();
 	const link = pinterestLink(pin);
 	const text = link ? [pin.title.trim(), link].filter(Boolean).join('\n') : undefined;
 	try {
@@ -278,7 +287,12 @@ async function share(pin: Pin): Promise<boolean> {
 		return false;
 	}
 }
-export const copyPicture = (pin: Pin) => attempt(() => Device.copyImage({ urls: pictureUrls(pin) }), t('pin.copied'));
+
+export const copyPicture = (pin: Pin): Promise<boolean> =>
+	once('copy', pin, () => {
+		const arrived = sayIfSlow();
+		return attempt(() => Device.copyImage({ urls: pictureUrls(pin) }).finally(arrived), t('pin.copied'));
+	});
 
 export async function copyLink(text: string): Promise<void> {
 	try {
