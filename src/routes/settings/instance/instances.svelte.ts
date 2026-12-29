@@ -141,7 +141,10 @@ export const instances = {
 	},
 	/** Puts an address in the list, or in the place of the one it corrects. */
 	keep(base: string, instead: string | null): Promise<SaveResult> {
-		return store(instead && own().includes(instead) ? own().map((b) => (b === instead ? base : b)) : [...own(), base]);
+		if (!instead || !own().includes(instead)) return store([...own(), base]);
+		// The corrected address is still the one that was used last.
+		const { instance } = settings.current;
+		return store(own().map((b) => (b === instead ? base : b)), instead === instance ? base : instance);
 	},
 	async remove(base: string): Promise<void> {
 		const at = own().indexOf(base);

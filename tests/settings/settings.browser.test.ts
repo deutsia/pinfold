@@ -274,6 +274,25 @@ test('an address that does not answer can be tried again, corrected or removed',
 	await close();
 });
 
+test('after an address was corrected, the switch offers the corrected one, not another of the list', async () => {
+	const [one, two] = ['https://one.example.org', 'https://two.example.org'];
+	const { page, click, stored, close } = await open(INSTANCE, {}, [setting('instances', [one, two]), setting('instance', one)]);
+	await router(page, { testCode: 'ROUTE_DOWN' });
+	await click('Use an instance', 'switch');
+	await answer(page, 'Use it');
+	await closed(page);
+	await click('Change address');
+	await page.getByRole('textbox', { name: 'Address' }).fill('uno.example.org');
+	await answer(page, 'Use this instance');
+	await closed(page);
+	await page.getByRole('button', { name: /^uno\.example\.org/ }).getByText('No answer. The instance may be down.').waitFor();
+	expect([await stored('instances'), await stored('instance')]).toEqual([['https://uno.example.org', two], 'https://uno.example.org']);
+	expect(await inUse(page)).toEqual(['Off']);
+	await click('Use an instance', 'switch');
+	await sheetOf(page).getByText('Use uno.example.org?').waitFor();
+	await close();
+});
+
 test('Stop ends a check, and an answer that comes later changes nothing', async () => {
 	const { page, click, close } = await open(INSTANCE);
 	await router(page, { delayMs: 400 });
