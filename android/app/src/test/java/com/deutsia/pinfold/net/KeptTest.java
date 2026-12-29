@@ -447,6 +447,46 @@ public class KeptTest {
     }
 
     @Test
+    public void whatWaitsAlsoWaitsInAnotherSize() throws Exception {
+        List<String> sized = pictures(20);
+        List<String> originals = new ArrayList<>();
+        for (String url : sized) originals.add(url.replace("736x", "originals"));
+        for (List<String> before : List.of(originals, sized)) {
+            List<String> after = before == sized ? originals : sized;
+            net.instance(INSTANCE);
+            cutOff();
+            net.core().keep(before, true);
+            net.direct();
+            List<String> asked = answer(p -> false, null);
+            net.core().keep(after, false);
+            net.core().shutdown();
+            net.restart();
+            net.core().keep(after, true);
+            net.core().keep(before, true);
+            assertEquals(List.of(), asked);
+            assertEquals(0, copies());
+        }
+    }
+
+    @Test
+    public void aCopyStaysUntilThereIsOneInTheSizeThatIsWantedNow() throws Exception {
+        String original = TestNet.JPG.replace("736x", "originals");
+        net.direct();
+        List<String> asked = answer(p -> false, null);
+        net.core().keep(List.of(original), true);
+        net.instance(INSTANCE);
+        net.direct();
+        asked.clear();
+        net.core().keep(List.of(TestNet.JPG), true);
+        assertEquals(List.of(), asked);
+        assertEquals("shown", offline(original));
+        shown(TestNet.JPG);
+        net.core().keep(List.of(TestNet.JPG), true);
+        assertEquals(1, copies());
+        assertEquals("shown", offline(TestNet.JPG));
+    }
+
+    @Test
     public void theFirstChoiceOfPinterestIsNoSwitch() throws Exception {
         List<String> asked = answer(p -> false, null);
         net.core().keep(pictures(5), true);

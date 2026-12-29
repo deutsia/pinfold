@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.ToLongFunction;
@@ -42,6 +43,8 @@ final class Kept {
     /** The widths that Pinterest makes. It does not enlarge, so any other one is the whole width of the picture. */
     private static final Set<Integer> SIZES = Set.of(170, 192, 222, 236, 474, 564, 736);
 
+    /** Ends the name of an original. */
+    private static final String ORIGINAL = "-original";
     /** Ends the name of a note that a picture is gone. */
     private static final String GONE = ".gone";
     private static final long GONE_MS = 28L * 24 * 60 * 60 * 1000;
@@ -63,8 +66,8 @@ final class Kept {
     /** The names of all saved pictures. */
     private final Set<String> wanted = ConcurrentHashMap.newKeySet();
     /**
-     * Those that were saved before an instance was last turned on or off. They are fetched only when somebody looks at
-     * them. Null until it was read.
+     * Those that were saved before an instance was last turned on or off, by picture(). They are fetched only when
+     * somebody looks at them. Null until it was read.
      */
     private Set<String> waiting;
 
@@ -74,18 +77,19 @@ final class Kept {
     }
 
     /** These are saved. With `all` no others are. With `wait` they were saved before an instance was turned on or off. */
-    synchronized void want(Collection<HttpUrl> pictures, boolean all, boolean wait) {
-        Set<String> names = names(pictures);
+    synchronized void want(Collection<HttpUrl> saved, boolean all, boolean wait) {
+        Set<String> names = names(saved);
         if (all) wanted.retainAll(names);
         wanted.addAll(names);
-        boolean changed = all && waiting().retainAll(names);
-        if (wait) changed |= waiting().addAll(names);
+        Set<String> pictures = pictures(names);
+        boolean changed = all && waiting().retainAll(pictures);
+        if (wait) changed |= waiting().addAll(pictures);
         if (changed) storeWaiting();
     }
 
     /** An instance was turned on or off. */
     synchronized void routeSwitched() {
-        if (waiting().addAll(wanted)) storeWaiting();
+        if (waiting().addAll(pictures(wanted))) storeWaiting();
     }
 
     boolean isWanted(HttpUrl canonical) {
@@ -95,7 +99,22 @@ final class Kept {
 
     /** It is not to be fetched before somebody looks at it. */
     synchronized boolean waits(HttpUrl canonical) {
-        return waiting().contains(name(canonical));
+        String name = name(canonical);
+        return name != null && waiting().contains(picture(name));
+    }
+
+    /**
+     * From a name(): the same for the original, too. Which of the two is asked for changes with the width of the screen
+     * and with Less data.
+     */
+    private static String picture(String name) {
+        return name.replace(ORIGINAL, "");
+    }
+
+    private static Set<String> pictures(Collection<String> names) {
+        Set<String> pictures = new HashSet<>();
+        for (String name : names) pictures.add(picture(name));
+        return pictures;
     }
 
     private Set<String> waiting() {
@@ -126,7 +145,7 @@ final class Kept {
         Matcher m = SIZED.matcher(canonical.encodedPath());
         if (!m.matches()) return null;
         String copy = ByteString.encodeUtf8(m.group(2)).sha256().hex();
-        return m.group(1).equals("originals") ? copy + "-original" : copy;
+        return m.group(1).equals("originals") ? copy + ORIGINAL : copy;
     }
 
     private File file(HttpUrl canonical) {
@@ -471,8 +490,12 @@ final class Kept {
         return names;
     }
 
+    /** Until a picture has the copy that is wanted now, one of its original stays, and the other way round. */
     void deleteOthers(Collection<HttpUrl> wanted) {
         Set<String> names = names(wanted);
+        for (String name : List.copyOf(names)) {
+            if (new File(dir, name).length() == 0) names.add(name.endsWith(ORIGINAL) ? picture(name) : name + ORIGINAL);
+        }
         File[] all = dir.listFiles();
         if (all != null) for (File f : all) if (!names.contains(f.getName().replace(GONE, ""))) f.delete();
     }
