@@ -611,6 +611,8 @@
 	"instance.notAnswering": "Не отвечает.",
 	"instance.noPictures": "Сервер находит картинки, но сейчас не может их отправить.",
 	"instance.tapAgain": "Нажмите, чтобы повторить.",
+	"instance.slowPictures": "Картинки сейчас идут медленно.",
+	"instance.tooMany": "Сейчас к нему слишком много запросов. Попробуйте через минуту.",
 	"instance.isOff": "Выключено. Запросы и картинки идут напрямую через Pinterest.",
 	"instance.still": "По-прежнему используется {name}.",
 	"instance.notNeeded": "Для работы Pinfold это не нужно.",

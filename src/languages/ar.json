@@ -611,6 +611,8 @@
 	"instance.notAnswering": "لا يستجيب.",
 	"instance.noPictures": "يعثر على الصور، لكن لا يمكنه إرسالها حاليًا.",
 	"instance.tapAgain": "اضغط لإعادة المحاولة.",
+	"instance.slowPictures": "الصور بطيئة حاليًا.",
+	"instance.tooMany": "يتلقى طلبات كثيرة جدًا حاليًا. حاول مجددًا بعد دقيقة.",
 	"instance.isOff": "متوقف. تأتي نتائج البحث والصور من Pinterest مباشرةً.",
 	"instance.still": "ما زال {name} مستخدَمًا.",
 	"instance.notNeeded": "لا تحتاج إلى هذا لاستخدام Pinfold.",

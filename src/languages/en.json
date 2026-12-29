@@ -611,6 +611,8 @@
 	"instance.notAnswering": { "description": "Under the name of the instance in use. Tap to try again follows.", "other": "Not answering." },
 	"instance.noPictures": "It finds pictures, but can't send them right now.",
 	"instance.tapAgain": "Tap to try again.",
+	"instance.slowPictures": { "description": "Under the name of the instance in use, when no picture had come for 8 seconds.", "other": "Pictures are slow right now." },
+	"instance.tooMany": "It gets too many requests right now. Try again in a minute.",
 	"instance.isOff": "Off. Searches and pictures come straight from Pinterest.",
 	"instance.still": { "description": "After the reason why an instance could not be used. {name} is the instance that stays on.", "other": "Still using {name}." },
 	"instance.notNeeded": "You don't need this to use Pinfold.",

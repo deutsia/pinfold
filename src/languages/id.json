@@ -611,6 +611,8 @@
 	"instance.notAnswering": "Tidak merespons.",
 	"instance.noPictures": "Instance ini menemukan gambar, tetapi sedang tidak bisa mengirimnya.",
 	"instance.tapAgain": "Ketuk untuk mencoba lagi.",
+	"instance.slowPictures": "Gambar sedang lambat.",
+	"instance.tooMany": "Saat ini menerima terlalu banyak permintaan. Coba lagi dalam satu menit.",
 	"instance.isOff": "Nonaktif. Pencarian dan gambar langsung dari Pinterest.",
 	"instance.still": "Masih menggunakan {name}.",
 	"instance.notNeeded": "Anda tidak perlu ini untuk memakai Pinfold.",

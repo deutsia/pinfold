@@ -611,6 +611,8 @@
 	"instance.notAnswering": "پاسخ نمی‌دهد.",
 	"instance.noPictures": "عکس‌ها را پیدا می‌کند، ولی فعلاً نمی‌تواند آن‌ها را بفرستد.",
 	"instance.tapAgain": "برای تلاش دوباره ضربه بزنید.",
+	"instance.slowPictures": "عکس‌ها فعلاً کند می‌آیند.",
+	"instance.tooMany": "فعلاً درخواست‌های زیادی دریافت می‌کند. یک دقیقه بعد دوباره امتحان کنید.",
 	"instance.isOff": "خاموش. جستجوها و عکس‌ها مستقیم از Pinterest می‌آیند.",
 	"instance.still": "هنوز از {name} استفاده می‌شود.",
 	"instance.notNeeded": "برای استفاده از Pinfold به این نیازی ندارید.",

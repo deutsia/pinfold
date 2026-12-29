@@ -6,6 +6,7 @@ import type { Pin } from '../../src/lib/api/types.ts';
 import type { FakeSeed } from '../../src/lib/native/fake/control.ts';
 import type { Op } from '../../src/lib/native/index.ts';
 import { startHarness, type Harness, type OpenOptions } from '../harness/browser.ts';
+import { drawnPin, seed, visit } from '../feed/screens.ts';
 import { drawnPictures } from '../ui/art.ts';
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -802,6 +803,59 @@ test('the bar says whether the instance works by what was asked for anyway, and 
 	await bar(page).getByText('Working', { exact: true }).waitFor();
 	expect(await page.locator('.toast').count()).toBe(0);
 	expect(problems).toEqual([]);
+	await close();
+});
+
+test('after too many requests the bar says to wait, and tapping it asks nothing', async () => {
+	const { page, close } = await open(INSTANCE, PICS);
+	const tap = () => bar(page).getByRole('button', { name: /^pics/ }).click();
+	await router(page, { testCode: 'TOO_MANY' });
+	await tap();
+	await bar(page).getByText('It gets too many requests right now. Try again in a minute.').waitFor();
+	for (let i = 0; i < 3; i++) await tap();
+	expect(await asked(page)).toEqual([0, 1]);
+	await close();
+});
+
+test('after an error of the instance in use, quick taps wait a few seconds, and nothing is said about what it may be', async () => {
+	const { page, close } = await open(INSTANCE, PICS);
+	const tap = () => bar(page).getByRole('button', { name: /^pics/ }).click();
+	await router(page, { testCode: 'BAD_CONTENT' });
+	await tap();
+	await bar(page).getByText('Not answering. Tap to try again.').waitFor();
+	await router(page, { testCode: null });
+	await tap();
+	await bar(page).getByText(/^Checking/).waitFor();
+	await page.waitForTimeout(1500);
+	expect(await asked(page)).toEqual([0, 1]);
+	await bar(page).getByText('Working', { exact: true }).waitFor();
+	expect(await asked(page)).toEqual([0, 2]);
+	await close();
+});
+
+test('while the first instance is checked, that is said once', async () => {
+	const { page, click, close } = await open(INSTANCE);
+	await router(page, { delayMs: 1500 });
+	await click('Use an instance', 'switch');
+	await answer(page, 'Use it');
+	await closed(page);
+	await page.getByRole('switch', { checked: true }).getByText(/^Checking/).waitFor();
+	expect(await page.locator('.list .sub').getByText(/^Checking/).count()).toBe(0);
+	await close();
+});
+
+test('pictures from the phone say nothing about the instance', async () => {
+	const saved = [1, 2, 3, 4].map((n) => drawnPin(n));
+	const { page, close } = await app.open(INSTANCE, { seed: seed({ route: PICS, saved }) });
+	await page.route('**/_pf/**', async (r) => {
+		await new Promise((done) => setTimeout(done, 200));
+		await r.fallback();
+	});
+	await visit(page, '/library');
+	await page.locator('img.shown').nth(2).waitFor();
+	await visit(page, INSTANCE);
+	await bar(page).waitFor();
+	expect(await bar(page).getByText('Working').count()).toBe(0);
 	await close();
 });
 

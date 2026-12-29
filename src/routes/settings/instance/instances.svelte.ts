@@ -1,5 +1,6 @@
 import { page } from '$app/state';
-import { toApiError } from '$lib/api/index.ts';
+import { ApiError, toApiError } from '$lib/api/index.ts';
+import { INSTANCE_PAUSE_MS, refused as refusal } from '$lib/api/request.ts';
 import { app } from '$lib/app/index.ts';
 import { openScreen } from '$lib/app/moves.svelte.ts';
 import type { SaveResult } from '$lib/data/model.ts';
@@ -17,6 +18,9 @@ const PAGE = '/settings/instance';
 let checking = $state<string | null>(null);
 /** The last one that was not turned on, and why. */
 let refused = $state.raw<{ base: string; code: RouterCode } | null>(null);
+/** Another one that gets too many requests is not asked again for a minute. */
+let resting = $state<string | null>(null);
+let rest: ReturnType<typeof setTimeout> | undefined;
 /** Counts the checks, so that one that was stopped or replaced changes nothing. */
 let run = 0;
 
@@ -28,9 +32,14 @@ const checkId = (n: number) => `check-${n}`;
 const store = (bases: string[], last = settings.current.instance): Promise<SaveResult> =>
 	settings.set({ instances: [...new Set(bases)].filter((b) => !isKnown(b)), instance: isKnown(last) || bases.includes(last) ? last : '' });
 
+/** The same pauses as after a search. */
+function errorOf(code: RouterCode): ApiError {
+	if (code === 'TOO_MANY') return refusal(429);
+	const { kind, status } = toApiError(Object.assign(new Error(code), { code }));
+	return new ApiError(kind, status, kind === 'refused' || code === 'BAD_CONTENT' ? INSTANCE_PAUSE_MS : 0);
+}
 /** For the bar. Only what the instance itself did counts: without a connection nothing is known about it. */
-const tell = (code: RouterCode | null) =>
-	health.checked(code === null || code === 'NO_PICTURES' ? null : toApiError(Object.assign(new Error(code), { code })), code === null);
+const tell = (code: RouterCode | null) => health.checked(code === null || code === 'NO_PICTURES' ? null : errorOf(code), code === null);
 
 async function apply(config: RouteConfig, done: string): Promise<boolean> {
 	const last = instanceOf(config) ?? used();
@@ -71,6 +80,8 @@ export const instances = {
 	get refused() {
 		return refused;
 	},
+	/** Too many requests: it is not asked before this is over. */
+	rests: (base: string) => (base === used() ? health.tooMany : base === resting),
 	/** The reason was read. */
 	forget() {
 		refused = null;
@@ -88,11 +99,16 @@ export const instances = {
 	 */
 	async use(base: string): Promise<void> {
 		instances.stop();
+		if (instances.rests(base)) return void (refused = { base, code: 'TOO_MANY' });
 		const mine = ++run;
 		const again = base === used();
 		const epoch = app.route?.epoch;
 		refused = null;
 		checking = base;
+		// After an error it is left alone for a few seconds, also by somebody who taps quickly.
+		const wait = again ? health.restMs() : 0;
+		if (wait > 0) await new Promise((go) => setTimeout(go, wait));
+		if (mine !== run) return;
 		const { code, images } = await Router.testRoute({ id: checkId(mine), config: { mode: 'instance', base }, confirmed: true })
 			.catch(() => ({ code: 'IO' as const, images: null }));
 		if (mine !== run) return;
@@ -105,6 +121,11 @@ export const instances = {
 			const done = base === I2P_INSTANCE ? t('instance.nowUsingI2p') : t('instance.nowUsing', { name: shortAddress(base) });
 			if (await apply({ mode: 'instance', base, images: images ?? undefined }, done)) tell(null);
 			return;
+		}
+		if (!again && code === 'TOO_MANY') {
+			resting = base;
+			clearTimeout(rest);
+			rest = setTimeout(() => (resting = null), errorOf(code).retryAfterMs);
 		}
 		const away = page.url.pathname !== PAGE;
 		// Later the bar goes by what was asked for since.

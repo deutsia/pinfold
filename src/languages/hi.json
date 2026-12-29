@@ -611,6 +611,8 @@
 	"instance.notAnswering": "जवाब नहीं दे रहा है।",
 	"instance.noPictures": "इसे तस्वीरें मिल जाती हैं, लेकिन यह अभी उन्हें भेज नहीं पा रहा है।",
 	"instance.tapAgain": "फिर से कोशिश करने के लिए टैप करें।",
+	"instance.slowPictures": "तस्वीरें अभी धीरे आ रही हैं।",
+	"instance.tooMany": "अभी इसे बहुत ज़्यादा अनुरोध मिल रहे हैं। एक मिनट में फिर से कोशिश करें।",
 	"instance.isOff": "बंद है। सर्च और तस्वीरें सीधे Pinterest से आती हैं।",
 	"instance.still": "अब भी {name} इस्तेमाल हो रहा है।",
 	"instance.notNeeded": "Pinfold इस्तेमाल करने के लिए इसकी ज़रूरत नहीं है।",

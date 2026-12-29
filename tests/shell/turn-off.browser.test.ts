@@ -107,6 +107,20 @@ test('a short link opens, and Back does not lead to it again', async () => {
 	await close();
 });
 
+test('a short link that is typed in Following works after the yes', async () => {
+	const { page, problems, close } = await open('/settings/following');
+	const field = page.getByLabel('Topic, @name or Pinterest link');
+	await field.fill('https://pin.it/abc123');
+	await field.press('Enter');
+	await page.getByText("Short links don't work with an instance.").waitFor();
+	expect(await asked(page)).toBe(0);
+	await yes(page);
+	await page.getByRole('link', { name: 'Open picture' }).waitFor();
+	expect(await button(page, OFF).count()).toBe(0);
+	expect(problems).toEqual([]);
+	await close();
+});
+
 test('the question goes when a link from another app opens another screen', async () => {
 	const { page, close } = await open('/person/birch');
 	await button(page, OFF).click();

@@ -611,6 +611,8 @@
 	"instance.notAnswering": "Yanıt vermiyor.",
 	"instance.noPictures": "Resimleri buluyor, ama şu anda gönderemiyor.",
 	"instance.tapAgain": "Tekrar denemek için dokunun.",
+	"instance.slowPictures": "Resimler şu anda yavaş geliyor.",
+	"instance.tooMany": "Şu anda çok fazla istek alıyor. Bir dakika sonra tekrar deneyin.",
 	"instance.isOff": "Kapalı. Aramalar ve resimler doğrudan Pinterest'ten gelir.",
 	"instance.still": "Hâlâ {name} kullanılıyor.",
 	"instance.notNeeded": "Pinfold'u kullanmak için buna ihtiyacınız yok.",

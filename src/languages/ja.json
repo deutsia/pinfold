@@ -611,6 +611,8 @@
 	"instance.notAnswering": "応答していません。",
 	"instance.noPictures": "画像は見つかりますが、今は送信できないようです。",
 	"instance.tapAgain": "タップで再試行します。",
+	"instance.slowPictures": "今は画像の読み込みに時間がかかっています。",
+	"instance.tooMany": "今はリクエストが多すぎます。1分ほど待ってからもう一度お試しください。",
 	"instance.isOff": "オフ。検索結果と画像はPinterestから直接届きます。",
 	"instance.still": "引き続き{name}を使用しています。",
 	"instance.notNeeded": "Pinfoldを使うのに、この設定は必要ありません。",

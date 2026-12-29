@@ -30,6 +30,8 @@
 		if (base !== null && base === checking) return;
 		// Stay with what is in use. When nothing else is being checked, check that one again.
 		if (base !== null && base === used && !ask) return checking ? instances.stop() : void instances.use(base);
+		// Not asked for now, only the reason is said.
+		if (base !== null && instances.rests(base)) return void instances.use(base);
 		asked = base;
 		without = !used;
 		asking = true;
@@ -98,12 +100,20 @@
 	const removable = (base: string) => own.includes(base) && base !== used;
 	/** What the last search and the last pictures said, or the check by hand. Opening the page asks nothing. */
 	function now(base: string): string | null {
-		if (refused?.base === base) return whyNot(base, refused.code);
+		if (health.tooMany) return t('instance.tooMany');
+		const code = refused?.base === base ? refused.code : null;
+		// These say when to try again.
+		if (code === 'TIMEOUT' || code === 'IO') return whyNot(base, code);
+		// It was a Binternet instance before, so there is no need to wonder what it is.
+		if (code && !['BAD_CONTENT', 'SERVER_ERROR', 'TOO_MANY'].includes(code)) return sentences(whyNot(base, code), t('instance.tapAgain'));
 		if (health.answers === false) return sentences(t(health.searchError ? 'instance.notAnswering' : 'instance.noPictures'), t('instance.tapAgain'));
+		if (health.late) return t('instance.slowPictures');
 		if (health.answers === null) return about(base);
 		// As long as what stands there while another one is on.
 		return t(netOf(base) === 'web' ? 'instance.working' : 'instance.workingHidden');
 	}
+	/** Right under the switch, which says it already. */
+	const saidAbove = (base: string) => base === checking && base === first && !used && !ask;
 	function sub(base: string): string | null {
 		if (base === checking) return t(netOf(base) === 'web' ? 'instance.checking' : 'instance.checkingLong');
 		if (base === used) return now(base);
@@ -146,8 +156,8 @@
 
 		<div class="list" role="group" aria-label={t('instance.list')} aria-live="polite">
 			{#each all as base (base)}
-				<div class={['one', { used: base === used }]} {@attach inSight(base)} {@attach base === used && hold}>
-					<Row title={nameOf(base)} sub={sub(base)} problem={failed(base) && base !== used} checked={base === used} onclick={() => pick(base)}>
+				<div class={['one', { used: base === used, checking: base === checking }]} {@attach inSight(base)} {@attach base === used && hold}>
+					<Row title={nameOf(base)} sub={saidAbove(base) ? null : sub(base)} problem={failed(base) && base !== used} checked={base === used} onclick={() => pick(base)}>
 						{#snippet end()}
 							{#if base === checking}
 								<Button kind="quiet" onclick={instances.stop}>{t('all.stop')}</Button>
@@ -157,9 +167,10 @@
 						{/snippet}
 					</Row>
 					{#if base === checking}<span class="pf-wait"></span>{/if}
+					{#if saidAbove(base)}<p class="only-spoken">{sub(base)}</p>{/if}
 					{#if failed(base) && base !== used}
 						<div class="again">
-							<Button kind="quiet" onclick={() => instances.use(base)}>{t('all.tryAgain')}</Button>
+							<Button kind="quiet" disabled={instances.rests(base)} onclick={() => instances.use(base)}>{t('all.tryAgain')}</Button>
 							{#if removable(base)}<Button kind="quiet" onclick={() => type(base)}>{t('instance.change')}</Button>{/if}
 						</div>
 					{/if}
@@ -226,6 +237,16 @@
 	}
 	.used :global(:is(.main, .sub, .tick, .quiet)) {
 		color: var(--on-accent);
+	}
+	/* With large text Stop goes below the name instead of making it smaller. */
+	.checking :global(.row) {
+		flex-wrap: wrap;
+	}
+	.checking :global(.main) {
+		flex-basis: 11rem;
+	}
+	.checking :global(.quiet) {
+		margin-inline-start: auto;
 	}
 	.sees,
 	li {

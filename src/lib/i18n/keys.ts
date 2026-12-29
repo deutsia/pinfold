@@ -595,6 +595,8 @@ export interface Places {
 	'instance.notAnswering': never;
 	'instance.noPictures': never;
 	'instance.tapAgain': never;
+	'instance.slowPictures': never;
+	'instance.tooMany': never;
 	'instance.isOff': never;
 	'instance.still': 'name';
 	'instance.notNeeded': never;

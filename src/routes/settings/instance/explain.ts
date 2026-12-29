@@ -53,6 +53,11 @@ export function whyNot(base: string, code: RouterCode | null): string {
 			return t('instance.slow');
 		case 'BAD_CONTENT':
 			return t(net === 'web' ? 'instance.notResults' : 'instance.notResultsHidden');
+		case 'TOO_MANY':
+			return t('instance.tooMany');
+		case 'SERVER_ERROR':
+			// The I2P app answers like this for an instance that it can't reach.
+			return t(net === 'web' ? 'fail.instanceRefuses' : 'instance.notResultsHidden');
 		case 'NO_PICTURES':
 			return t('instance.noPictures');
 		case 'TLS':

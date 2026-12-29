@@ -611,6 +611,8 @@
 	"instance.notAnswering": "没有响应。",
 	"instance.noPictures": "它能找到图片，但暂时无法发送。",
 	"instance.tapAgain": "点按重试。",
+	"instance.slowPictures": "图片目前加载较慢。",
+	"instance.tooMany": "当前请求过多，请一分钟后重试。",
 	"instance.isOff": "已停用。搜索和图片直接来自 Pinterest。",
 	"instance.still": "仍在使用 {name}。",
 	"instance.notNeeded": "不设置这一项也能使用 Pinfold。",

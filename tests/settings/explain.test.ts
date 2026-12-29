@@ -79,7 +79,7 @@ test('only I2P and Tor are said to hide the address from the operator', () => {
 test('every reason why an instance was not turned on has its own words', () => {
 	const codes: RouterCode[] = [
 		'BLOCKED', 'NOT_ALLOWED', 'NOT_ON_ROUTE', 'ROUTE_DOWN', 'OFFLINE', 'TIMEOUT', 'CANCELLED', 'TOO_LARGE', 'BAD_CONTENT', 'TLS',
-		'INVALID_ROUTE', 'NEEDS_CONFIRM', 'IO', 'NO_PICTURES'
+		'INVALID_ROUTE', 'NEEDS_CONFIRM', 'IO', 'NO_PICTURES', 'TOO_MANY', 'SERVER_ERROR'
 	];
 	for (const base of [WEB, ONION, 'http://a.i2p']) {
 		for (const code of codes) expect(whyNot(base, code), code).toMatch(/\.$/);

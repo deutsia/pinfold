@@ -611,6 +611,8 @@
 	"instance.notAnswering": "Không phản hồi.",
 	"instance.noPictures": "Máy chủ tìm được ảnh, nhưng hiện không gửi được.",
 	"instance.tapAgain": "Nhấn để thử lại.",
+	"instance.slowPictures": "Ảnh hiện đang tải chậm.",
+	"instance.tooMany": "Hiện có quá nhiều yêu cầu. Hãy thử lại sau một phút.",
 	"instance.isOff": "Đang tắt. Tìm kiếm và ảnh lấy thẳng từ Pinterest.",
 	"instance.still": "Vẫn đang dùng {name}.",
 	"instance.notNeeded": "Bạn không cần mục này để dùng Pinfold.",

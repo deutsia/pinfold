@@ -611,6 +611,8 @@
 	"instance.notAnswering": "Ne répond pas.",
 	"instance.noPictures": "Elle trouve des images, mais ne peut pas les envoyer pour le moment.",
 	"instance.tapAgain": "Touchez pour réessayer.",
+	"instance.slowPictures": "Les images sont lentes pour le moment.",
+	"instance.tooMany": "Elle reçoit trop de demandes pour le moment. Réessayez dans une minute.",
 	"instance.isOff": "Désactivée. Les recherches et les images viennent directement de Pinterest.",
 	"instance.still": "Vous utilisez toujours {name}.",
 	"instance.notNeeded": "Vous n’en avez pas besoin pour utiliser Pinfold.",

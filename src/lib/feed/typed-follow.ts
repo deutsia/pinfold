@@ -9,8 +9,8 @@ import { describe } from '../ui/failure.ts';
 
 const LONGEST = 100;
 
-/** What to follow, or a sentence that says why not. `pin` is the picture a link leads to. */
-export type Typed = { follow: Follow } | { problem: string; pin?: string };
+/** What to follow, or a sentence that says why not. `pin` is the picture a link leads to. `off`: it works without an instance. */
+export type Typed = { follow: Follow } | { problem: string; pin?: string; off?: boolean };
 
 const topic = (words: string): Typed => ({ follow: followTopic(topicFrom(words.slice(0, LONGEST).toWellFormed())) });
 
@@ -46,7 +46,7 @@ async function behindShortLink(url: string): Promise<Typed> {
 		return target ? await behind(target) : { problem: t('link.leadsNowhere') };
 	} catch (e) {
 		const { kind } = toApiError(e);
-		if (kind === 'not-on-route') return { problem: t('link.notWithInstance') };
+		if (kind === 'not-on-route') return { problem: t('link.notWithInstance'), off: true };
 		const why = kind === 'offline' ? t('fail.offline') : kind === 'not-found' ? '' : describe(kind).text;
 		return { problem: sentences(t('link.notOpened', { link: url.replace('https://', '') }), why) };
 	}

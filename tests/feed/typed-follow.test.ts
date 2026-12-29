@@ -67,7 +67,7 @@ test('a link to a picture says so and offers it, also behind a short link', asyn
 test('with an instance on nothing is asked of Pinterest', async () => {
 	const { typed, router } = await begin({ route: { config: { mode: 'instance', base: 'https://pics.example.org', images: 'query' } } });
 	expect(await typed('@birch')).toMatchObject({ follow: { key: 'person:birch' } });
-	expect(await typed('https://pin.it/abc')).toEqual({ problem: "Short links don't work with an instance." });
+	expect(await typed('https://pin.it/abc')).toEqual({ problem: "Short links don't work with an instance.", off: true });
 	expect(router.requests).toEqual([]);
 });
 

@@ -611,6 +611,8 @@
 	"instance.notAnswering": "응답이 없어요.",
 	"instance.noPictures": "사진을 찾기는 하지만 지금은 보내지 못해요.",
 	"instance.tapAgain": "탭하여 다시 시도하세요.",
+	"instance.slowPictures": "지금은 사진이 느리게 오고 있어요.",
+	"instance.tooMany": "지금 요청이 너무 많아요. 1분 후 다시 시도해 주세요.",
 	"instance.isOff": "꺼짐. 검색 결과와 사진은 Pinterest에서 바로 가져와요.",
 	"instance.still": "계속 {name}에서 가져와요.",
 	"instance.notNeeded": "이 설정이 없어도 Pinfold를 사용할 수 있어요.",

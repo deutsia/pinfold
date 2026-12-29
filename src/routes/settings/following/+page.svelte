@@ -11,7 +11,7 @@
 	import { feed } from '$lib/feed/feed.svelte.ts';
 	import { typedFollow } from '$lib/feed/typed-follow.ts';
 	import { ART, type Drawing } from '$lib/ui/art.ts';
-	import { Button, describe, Field, FollowButton, Header, PersonRow, Print, Row, Thumb, toast, toggleFollow, TopicTile } from '$lib/ui/index.ts';
+	import { askTurnOff, Button, describe, Field, FollowButton, Header, PersonRow, Print, Row, Thumb, toast, toggleFollow, TopicTile } from '$lib/ui/index.ts';
 
 	// Not reactive: the rows before this change.
 	let before = follows.list;
@@ -30,12 +30,15 @@
 	let problem = $state<string | null>(null);
 	/** The picture that the link leads to. */
 	let pin = $state<string | null>(null);
+	/** What was typed works once the instance is off. */
+	let needsOff = $state(false);
 	let busy = $state(false);
 	let here = true;
 	onMount(() => () => (here = false));
 
 	function forget() {
 		problem = pin = null;
+		needsOff = false;
 	}
 
 	/** Also ends as promised when the page was left meanwhile. */
@@ -52,6 +55,7 @@
 		} else {
 			problem = found.problem;
 			pin = found.pin ?? null;
+			needsOff = !!found.off;
 		}
 		busy = false;
 	}
@@ -99,6 +103,7 @@
 		<div class="field">
 			<Field label={t('follow.field')} bind:value={text} error={problem} maxlength={500} oninput={forget} onsubmit={add} />
 			{#if pin}<div class="open"><Button href="/pin/{encodeURIComponent(pin)}">{t('follow.openPicture')}</Button></div>{/if}
+			{#if needsOff}<div class="open"><Button onclick={() => askTurnOff(add)}>{t('instance.turnOff')}</Button></div>{/if}
 		</div>
 		<Button type="submit" {busy}>{t('board.follow')}</Button>
 	</form></div>
