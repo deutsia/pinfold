@@ -49,7 +49,7 @@ test('first run: every address leads to the welcome screen, no request is made, 
 	const { page, problems, close } = await open('/pin/123', FRESH);
 	const media: string[] = [];
 	page.on('request', (r) => r.url().includes('/_pf/') && media.push(r.url()));
-	await heading(page, 'Pinterest without the ads');
+	await heading(page, 'Find pictures you love, ad free');
 	expect(await at(page)).toBe('/welcome');
 	await expect.poll(() => page.getByRole('navigation').count()).toBe(0);
 	await page.evaluate(() => {
@@ -531,7 +531,7 @@ test('a screen that throws does not stop the others, and can be tried again', as
 	await heading(page, 'This screen stopped working');
 	await page.evaluate(() => (window as unknown as { heal(): void }).heal());
 	await page.getByRole('button', { name: 'Try again' }).click();
-	await heading(page, 'Pinterest without the ads');
+	await heading(page, 'Find pictures you love, ad free');
 	await close();
 });
 
@@ -672,7 +672,7 @@ const shots = process.env.PINFOLD_SHOTS;
 test.each(LOOKS)('$theme at $textScale x text: axe, control sizes, nothing wider than the screen', async ({ theme, textScale }) => {
 	const look = [setting('theme', theme)];
 	const opened: { name: string; open: () => Promise<{ page: Page; close(): Promise<void> }>; ready: string }[] = [
-		{ name: 'welcome', open: () => open('/', { ...FRESH, store: look }, { textScale }), ready: 'Pinterest without the ads' },
+		{ name: 'welcome', open: () => open('/', { ...FRESH, store: look }, { textScale }), ready: 'Find pictures you love, ad free' },
 		{ name: 'topics', open: () => open('/welcome?step=topics', { store: look }, { textScale }), ready: 'What do you like?' },
 		{ name: 'incoming', open: () => open('/', { store: look }, { textScale }), ready: HOME },
 		{ name: 'instance', open: () => open('/', { store: [...look, setting('onboarded', true)], route: { config: null, blocked: 'damaged' } }, { textScale }), ready: HOME },
