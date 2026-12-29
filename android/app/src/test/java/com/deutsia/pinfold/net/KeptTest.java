@@ -297,6 +297,22 @@ public class KeptTest {
     }
 
     @Test
+    public void anOriginalIsThereAfterARestart() throws Exception {
+        String original = TestNet.JPG.replace("736x", "originals");
+        net.direct();
+        net.web.enqueue(TestNet.picture());
+        net.core().keep(List.of(original), true);
+        net.core().shutdown();
+        net.restart();
+        net.core().block("damaged");
+        assertArrayEquals(TestNet.JPEG, shown(original));
+        // Versions up to 0.2.15 wrote nothing in front of it.
+        Files.write(new File(net.dir, "files/saved").listFiles()[0].toPath(), jpeg(1200));
+        assertArrayEquals(jpeg(1200), shown(original));
+        assertEquals(1, net.web.getRequestCount());
+    }
+
+    @Test
     public void onlySomeAreFetchedAgainAtEachStart() throws Exception {
         net.direct();
         List<String> all = pictures(RouterCore.KEEP_LARGER + 5);

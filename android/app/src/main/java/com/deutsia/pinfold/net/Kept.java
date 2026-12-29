@@ -30,6 +30,7 @@ final class Kept {
     private static final String STAMP = "Pinfold1";
     /** Wide enough for everything. */
     private static final int ANY = Integer.MAX_VALUE;
+    private static final int NO_STAMP = -1;
 
     /** Ends the name of a note that a picture is gone. */
     private static final String GONE = ".gone";
@@ -68,7 +69,7 @@ final class Kept {
         try {
             BufferedInputStream in = new BufferedInputStream(new FileInputStream(file));
             in.mark(STAMP.length() + 4);
-            if (stamped(in) == ANY) in.reset();
+            if (stamped(in) == NO_STAMP) in.reset();
             in.mark(MediaType.HEAD);
             byte[] head = new byte[MediaType.HEAD];
             int n = Math.max(0, in.read(head));
@@ -82,7 +83,7 @@ final class Kept {
         return null;
     }
 
-    /** The width after the stamp, or ANY without a stamp. */
+    /** The width after the stamp, or NO_STAMP. */
     private static int stamped(InputStream in) throws IOException {
         byte[] b = new byte[STAMP.length() + 4];
         int n = 0;
@@ -90,7 +91,7 @@ final class Kept {
         ByteBuffer all = ByteBuffer.wrap(b);
         byte[] stamp = new byte[STAMP.length()];
         all.get(stamp);
-        return n == b.length && new String(stamp, StandardCharsets.ISO_8859_1).equals(STAMP) ? all.getInt() : ANY;
+        return n == b.length && new String(stamp, StandardCharsets.ISO_8859_1).equals(STAMP) ? all.getInt() : NO_STAMP;
     }
 
     boolean needs(HttpUrl canonical) {
@@ -108,7 +109,7 @@ final class Kept {
             try (InputStream in = new FileInputStream(file)) {
                 width = stamped(in);
             }
-            if (width == ANY) {
+            if (width == NO_STAMP) {
                 // Versions up to 0.2.15 did not note the size.
                 try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(file)))) {
                     width = jpegWidth(in);
