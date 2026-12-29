@@ -20,7 +20,9 @@ export class PinFetch {
 	readonly #ids: PinId[];
 	readonly #gap: number;
 	#at = $state(0);
+	/** Unreadable answers in a row, and where the first of them was. Saved pins between them do not end the row. */
 	#row = 0;
+	#rowStart = 0;
 	#abort: AbortController | null = null;
 
 	constructor(ids: PinId[], gap = GAP_MS) {
@@ -43,8 +45,10 @@ export class PinFetch {
 		while (!this.finished && !mine.signal.aborted) {
 			const id = this.#ids[this.#at];
 			const own = library.get(id);
-			if (own && hasPicture(own)) this.found = [...this.found, own];
-			else {
+			if (own && hasPicture(own)) {
+				// It is there already when this goes on before it.
+				if (!this.found.some((p) => p.id === own.id)) this.found = [...this.found, own];
+			} else {
 				if (asked) await pause(this.#gap);
 				if (mine.signal.aborted) break;
 				asked = true;
@@ -60,11 +64,13 @@ export class PinFetch {
 					if (error.kind === 'not-found') {
 						this.gone++;
 						this.#row = 0;
-					} else if (error.kind === 'unreadable' && ++this.#row < UNREADABLE) this.unreadable++;
-					else {
+					} else if (error.kind === 'unreadable' && ++this.#row < UNREADABLE) {
+						if (this.#row === 1) this.#rowStart = this.#at;
+						this.unreadable++;
+					} else {
 						if (error.kind === 'unreadable') {
 							// Ask for these again as well.
-							this.#at -= this.#row - 1;
+							this.#at = this.#rowStart;
 							this.unreadable -= this.#row - 1;
 						}
 						this.error = error;

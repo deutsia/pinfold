@@ -58,6 +58,20 @@ test('one unreadable pin is skipped, three in a row stop it and are asked for ag
 	expect([all.found.length, all.finished]).toEqual([4, true]);
 });
 
+test('saved pins between unreadable ones: all of the unreadable ones are asked for again, and nothing comes twice', async () => {
+	const ids = [LIVE[0], idOf(1), LIVE[1], LIVE[2], '5'];
+	fakes.router.reply = { status: 200, body: '{"x":1}' };
+	const fetch = new PinFetch(ids, 0);
+	await fetch.start();
+	expect([fetch.error?.kind, fetch.done, fetch.unreadable]).toEqual(['unreadable', 0, 0]);
+	expect(askedFor()).toEqual(LIVE);
+	fakes.router.reply = null;
+	await fetch.start();
+	expect(askedFor().slice(3)).toEqual([...LIVE, '5']);
+	expect([fetch.finished, fetch.unreadable]).toEqual([true, 0]);
+	expect(fetch.found.map((p) => p.id).sort()).toEqual([...ids].sort());
+});
+
 test('stopping keeps what was found and can go on', async () => {
 	fakes.router.delayMs = 20;
 	const fetch = new PinFetch(LIVE, 0);
