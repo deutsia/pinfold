@@ -54,7 +54,14 @@ public class DevicePlugin extends Plugin {
     private static final int MAX_SHARED_TEXT = 100_000;
     private static final String RESTORED = "pinfold.device";
 
-    private static final ExecutorService WORKERS = Executors.newFixedThreadPool(3, r -> new Thread(r, "device"));
+    /** Apart from each other: three slow downloads must not hold up a backup, or a picture that is being shared. */
+    private static final ExecutorService DOWNLOADS = workers(3);
+    private static final ExecutorService PICTURES = workers(2);
+    private static final ExecutorService FILES = workers(2);
+
+    private static ExecutorService workers(int count) {
+        return Executors.newFixedThreadPool(count, r -> new Thread(r, "device"));
+    }
 
     private interface Work {
         JSObject run() throws Exception;
@@ -159,7 +166,7 @@ public class DevicePlugin extends Plugin {
 
     private void save(PluginCall call) {
         Context app = getContext().getApplicationContext();
-        work(call, () -> {
+        work(DOWNLOADS, call, () -> {
             String type = required(call, "type");
             if (!type.equals("image") && !type.equals("video")) throw new DeviceException("NOT_SUPPORTED");
             return Downloads.first(Downloads.router(app), urls(call), type.equals("video"), media -> {
@@ -176,7 +183,7 @@ public class DevicePlugin extends Plugin {
 
     @PluginMethod
     public void openMedia(PluginCall call) {
-        work(call, () -> {
+        work(FILES, call, () -> {
             Intent view = Gallery.view(getContext().getContentResolver(), Uri.parse(required(call, "uri")));
             onMain(call, () -> {
                 getActivity().startActivity(view);
@@ -201,7 +208,7 @@ public class DevicePlugin extends Plugin {
 
     @PluginMethod
     public void copyImage(PluginCall call) {
-        work(call, () -> {
+        work(PICTURES, call, () -> {
             ClipData clip = ClipData.newUri(getContext().getContentResolver(), "", fetchImage(call, TempFiles.CLIPBOARD));
             onMain(call, () -> {
                 getContext().getSystemService(ClipboardManager.class).setPrimaryClip(clip);
@@ -213,7 +220,7 @@ public class DevicePlugin extends Plugin {
 
     @PluginMethod
     public void shareImage(PluginCall call) {
-        work(call, () -> {
+        work(PICTURES, call, () -> {
             Uri uri = fetchImage(call, TempFiles.SHARE);
             shareStream(call, uri, getContext().getContentResolver().getType(uri), call.getString("text"));
             return null;
@@ -222,7 +229,7 @@ public class DevicePlugin extends Plugin {
 
     @PluginMethod
     public void shareFile(PluginCall call) {
-        work(call, () -> {
+        work(FILES, call, () -> {
             byte[] text = required(call, "text").getBytes(StandardCharsets.UTF_8);
             Uri uri = TempFiles.create(
                 getContext(), TempFiles.SHARE, Names.clean(call.getString("name")), out -> out.write(text));
@@ -233,7 +240,7 @@ public class DevicePlugin extends Plugin {
 
     @PluginMethod
     public void shareText(PluginCall call) {
-        work(call, () -> {
+        work(FILES, call, () -> {
             String text = required(call, "text");
             if (text.length() > MAX_SHARED_TEXT) throw new DeviceException("TOO_LARGE");
             share(call, new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text));
@@ -285,14 +292,14 @@ public class DevicePlugin extends Plugin {
         if (call == null) {
             // The app was ended while the dialog was open, and the text went with it. Do not leave an empty file.
             Context app = getContext().getApplicationContext();
-            if (uri != null) WORKERS.execute(() -> Documents.discard(app.getContentResolver(), uri));
+            if (uri != null) FILES.execute(() -> Documents.discard(app.getContentResolver(), uri));
             return;
         }
         if (uri == null) {
             call.resolve(new JSObject().put("saved", false));
             return;
         }
-        work(call, () -> {
+        work(FILES, call, () -> {
             Documents.write(getContext().getContentResolver(), uri, required(call, "text"));
             return new JSObject().put("saved", true);
         });
@@ -315,7 +322,7 @@ public class DevicePlugin extends Plugin {
             call.resolve(new JSObject().put("text", JSONObject.NULL));
             return;
         }
-        work(call, () -> {
+        work(FILES, call, () -> {
             long max = call.getData().opt("maxBytes") instanceof Number n ? n.longValue() : 0;
             return new JSObject().put("text", Documents.read(getContext().getContentResolver(), uri, max));
         });
@@ -467,8 +474,8 @@ public class DevicePlugin extends Plugin {
     }
 
     /** Runs slow work apart from the bridge, so a download never holds up the store. A null result means: answered elsewhere. */
-    private void work(PluginCall call, Work work) {
-        WORKERS.execute(() -> {
+    private void work(ExecutorService workers, PluginCall call, Work work) {
+        workers.execute(() -> {
             try {
                 JSObject result = work.run();
                 if (result != null) call.resolve(result);
