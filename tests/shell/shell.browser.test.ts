@@ -86,6 +86,20 @@ test('first run: every address leads to the welcome screen, no request is made, 
 	await close();
 });
 
+test('first run: the welcome screen is never wider than the screen', async () => {
+	for (const [width, locale, textScale] of [[360, 'en-US', 1], [630, 'en-US', 1], [650, 'en-US', 1], [673, 'en-US', 1], [673, 'ar', 1], [700, 'en-US', 1], [760, 'ar', 1.15], [900, 'en-US', 1]] as const) {
+		const { page, close } = await app.open('/welcome', { width, height: 841, locale, textScale });
+		await page.locator('h1').waitFor();
+		const seen = await page.evaluate(() => {
+			scrollBy(200, 0);
+			scrollBy(-400, 0);
+			return [innerWidth, document.documentElement.scrollWidth, scrollX];
+		});
+		expect(seen, `${width} ${locale}`).toEqual([width, width, 0]);
+		await close();
+	}
+});
+
 test('first run: every address leads there, and the topics can be skipped', async () => {
 	const { page, close } = await open('/settings/instance', FRESH);
 	await arrive(page, '/welcome');

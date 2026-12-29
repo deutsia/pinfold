@@ -49,15 +49,10 @@
 		display: flex;
 		flex-direction: column;
 		min-height: 100dvh;
-		max-width: 40rem;
-		margin-inline: auto;
+		align-items: center;
 		padding-top: var(--safe-top);
-	}
-	/* From right to left, the wall's edge would make the page wider than the screen. */
-	@media (max-width: 40rem) {
-		main {
-			overflow-x: clip;
-		}
+		/* The wall's edges would make the page wider than the screen. */
+		overflow-x: clip;
 	}
 	/* Takes what the words leave, and runs off the edges like a wall that goes on. */
 	.wall {
@@ -66,7 +61,7 @@
 		display: grid;
 		grid-template-columns: repeat(3, 1fr);
 		gap: 8px;
-		margin-inline: -28px;
+		width: calc(min(100%, 40rem) + 56px);
 		overflow: hidden;
 		contain: size;
 	}
@@ -90,6 +85,8 @@
 		--fold-wait: 400ms;
 	}
 	.words {
+		width: 100%;
+		max-width: 40rem;
 		padding: 28px calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
 	}
 	h1 {
