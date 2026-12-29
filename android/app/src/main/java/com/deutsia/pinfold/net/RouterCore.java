@@ -11,6 +11,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -74,7 +75,9 @@ final class RouterCore {
     private static final int PREFETCH_MAX = 60;
     /** So many copies of saved pictures while the connection costs money, until it is free again or the app restarts: about 15 MB. */
     static final int KEEP_METERED = 150;
+    /** So many failures in a row, and after so many it goes on somewhere else in the library. */
     private static final int KEEP_TRIES = 5;
+    private static final int KEEP_ELSEWHERE = 2;
     /** Copies leave this much of the phone's storage free, for new pictures and for other apps. */
     static final long KEEP_FREE = 500L << 20;
     /** Good instances fail now and then, so one lost picture says nothing. */
@@ -471,20 +474,26 @@ final class RouterCore {
         boolean metered = env.metered.getAsBoolean();
         if (!metered) meteredLeft.set(KEEP_METERED);
         int trouble = 0;
-        for (HttpUrl url : wanted) {
+        for (int i = 0; i < wanted.size(); i++) {
+            HttpUrl url = wanted.get(i);
             if (!kept.needs(url)) continue;
             Transport t = current;
             if (t == null || kept.free(env.free) < KEEP_FREE || metered && meteredLeft.getAndDecrement() <= 0) return;
+            boolean failed = false;
             try (ImageReply r = fetchImage(t, url.toString())) {
+                if (r.status == 429) return;
                 if (r.status == 200) kept.add(url, r);
-                else if (r.status >= 429 && ++trouble == KEEP_TRIES) return;
-            } catch (RouteException e) {
-                // One picture can be missing or broken. Without a way out all of them would fail.
-                if (NO_WAY_OUT.contains(e.code) || ++trouble == KEEP_TRIES) return;
+                else if (r.status < 429) continue;
+                else failed = true;
             } catch (IOException e) {
-                // The phone is full, or the connection broke in the middle.
-                return;
+                // One picture can be missing or broken. Without a way out all of them would fail.
+                if (e instanceof RouteException && NO_WAY_OUT.contains(((RouteException) e).code)) return;
+                failed = true;
             }
+            trouble = failed ? trouble + 1 : 0;
+            if (trouble == KEEP_TRIES) return;
+            // These may fail every time. The others are not to wait behind them for ever.
+            if (trouble == KEEP_ELSEWHERE) Collections.shuffle(wanted.subList(i + 1, wanted.size()));
         }
     }
 

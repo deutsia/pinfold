@@ -170,4 +170,32 @@ public class KeptTest {
         net.core().keep(pictures(10), true);
         assertEquals(10, copies());
     }
+
+    @Test
+    public void failuresHereAndThereDoNotEndIt() throws Exception {
+        net.direct();
+        answer(p -> p.matches(".*p\\d*0/.*"), new MockResponse().setHeader("Content-Type", "image/jpeg").setBody("<Error>"));
+        net.core().keep(pictures(100), true);
+        assertEquals(90, copies());
+    }
+
+    @Test
+    public void picturesThatAlwaysFailDoNotHoldUpTheOlderOnes() throws Exception {
+        net.direct();
+        List<String> asked = answer(p -> p.matches(".*/p[0-4]/.*"), new MockResponse().setResponseCode(500));
+        net.core().keep(pictures(200), true);
+        assertEquals(195, copies());
+        assertEquals("the newest come first", "/736x/p0/a.jpg", asked.get(0));
+    }
+
+    @Test
+    public void aServerInTroubleIsLeftAlone() throws Exception {
+        net.direct();
+        List<String> asked = answer(p -> true, new MockResponse().setResponseCode(503));
+        net.core().keep(pictures(50), true);
+        assertEquals(5, asked.size());
+        asked = answer(p -> true, new MockResponse().setResponseCode(429));
+        net.core().keep(pictures(50), true);
+        assertEquals(1, asked.size());
+    }
 }
