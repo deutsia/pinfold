@@ -651,6 +651,27 @@ test('a few pictures that never load are no fault of the instance, and keep thei
 	await close();
 });
 
+test.each(['/', '/search/results?q=cups', '/pin/23292123068924021', '/board/alder/spring-table'])('%s: pictures that come late at the end move nothing, and no more are asked for by themselves', async (path) => {
+	const { page, close } = await app.open(path, { seed: seed() });
+	await page.locator('main [data-pin]').first().waitFor();
+	await page.waitForTimeout(800);
+	await page.evaluate(() => {
+		window.__pinfold.router.delayMs = 700;
+		scrollTo(0, 1e6);
+	});
+	await page.waitForTimeout(200);
+	const now = () => page.evaluate(() => ({ top: scrollY, height: document.documentElement.scrollHeight }));
+	const before = await now();
+	await page.waitForTimeout(3500);
+	const after = await now();
+	expect(after.top).toBe(before.top);
+	expect(after.height).toBeGreaterThan(before.height);
+	const sent = (await requests(page)).length;
+	await page.waitForTimeout(2500);
+	expect(await requests(page)).toHaveLength(sent);
+	await close();
+});
+
 test('while nothing comes, scrolling on Home sends no new searches', async () => {
 	const { page, close } = await app.open('/search', {
 		seed: seed({ follows: ['a', 'b', 'c', 'd', 'e'].map(topic), pins: pins(200), route: THROUGH })

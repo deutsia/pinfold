@@ -430,6 +430,11 @@
 <style>
 	.grid {
 		position: relative;
+	}
+	/* The browser would hold on to what stands below, so the page would jump past the pictures that are added and then
+	   load more by itself. What stands above still keeps the place. */
+	.grid,
+	.grid ~ :global(*) {
 		overflow-anchor: none;
 	}
 	ul {

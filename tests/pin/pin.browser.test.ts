@@ -107,6 +107,21 @@ test('details that arrive later do not move or blank the picture, in any frame',
 	await close();
 });
 
+test('details that arrive later do not move the pictures below that are being looked at', async () => {
+	const { page, close } = await openFromTile(app, rawPin(1, { id: '700000000055', description: '' }), {
+		pin: rawPin(1, { description: 'Arrived later. '.repeat(20) }),
+		delayMs: 1500
+	});
+	const top = () => page.evaluate(() => Math.round(document.querySelector('main h2')!.getBoundingClientRect().top));
+	await page.waitForTimeout(300);
+	await page.evaluate(() => scrollTo(0, 900));
+	const before = await top();
+	await page.getByText('Arrived later.').first().waitFor({ state: 'attached' });
+	await page.waitForTimeout(300);
+	expect(Math.abs((await top()) - before)).toBeLessThan(2);
+	await close();
+});
+
 test('from pin to pin and back: the same place in the list, without asking again', async () => {
 	const { page, problems, close } = await openFromTile(app, rawPin(1));
 	await page.locator('li').first().waitFor();
