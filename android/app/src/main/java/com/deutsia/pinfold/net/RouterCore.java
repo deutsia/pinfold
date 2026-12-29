@@ -78,6 +78,8 @@ final class RouterCore {
     private static final int PREFETCH_MAX = 60;
     /** So many copies of saved pictures while the connection costs money, until it is free again or the app restarts: about 15 MB. */
     static final int KEEP_METERED = 150;
+    /** So many are asked for then, also counting those that are gone, which cost next to nothing. */
+    static final int KEEP_METERED_ASKED = 600;
     /** So many failures in a row, and after so many it goes on somewhere else in the library. */
     private static final int KEEP_TRIES = 5;
     private static final int KEEP_ELSEWHERE = 2;
@@ -325,13 +327,13 @@ final class RouterCore {
         return new TestResult(code, "INVALID_ROUTE".equals(code) ? 0 : (System.nanoTime() - start) / 1_000_000, images);
     }
 
-    /** Asks a second time after an answer that a good instance gives now and then, just as a search does. */
-    private static Reply testSearch(Transport t, Flight flight, RouteConfig route) throws RouteException {
     /** Of these only BAD_CONTENT stays the same when it is tried again. */
     private static String refusal(int status) {
         return status == 429 ? "TOO_MANY" : status >= 500 ? "SERVER_ERROR" : "BAD_CONTENT";
     }
 
+    /** Asks a second time after an answer that a good instance gives now and then, just as a search does. */
+    private static Reply testSearch(Transport t, Flight flight, RouteConfig route) throws RouteException {
         HttpUrl url = HttpUrl.get(route.base + "/search.php?q=flowers");
         Reply r = exchange(t, flight, Kind.INSTANCE_SEARCH, url, null);
         if (r.status == 404 || r.status == 429 || !testResults(route, r).isEmpty()) return r;
@@ -509,6 +511,7 @@ final class RouterCore {
 
     /** Shared by all calls of keep(): a board that is being saved makes one for each page. */
     private final AtomicInteger meteredLeft = new AtomicInteger(KEEP_METERED);
+    private final AtomicInteger meteredAsks = new AtomicInteger(KEEP_METERED_ASKED);
 
     /**
      * Fetches a copy of each of these pictures that has none, one after another, and gives up when nothing can be
@@ -523,7 +526,10 @@ final class RouterCore {
         }
         if (all) kept.deleteOthers(wanted);
         boolean metered = env.metered.getAsBoolean();
-        if (!metered) meteredLeft.set(KEEP_METERED);
+        if (!metered) {
+            meteredLeft.set(KEEP_METERED);
+            meteredAsks.set(KEEP_METERED_ASKED);
+        }
         if (!fetchCopies(wanted, kept::needs, metered) || !all || metered || !mayAskForLarger(current)) return;
         // Not always the same ones first, because some may be gone.
         Collections.shuffle(wanted);
@@ -542,18 +548,24 @@ final class RouterCore {
             HttpUrl url = urls.get(i);
             if (!needed.test(url)) continue;
             Transport t = current;
-            if (t == null || kept.free(env.free) < KEEP_FREE || metered && meteredLeft.getAndDecrement() <= 0) return false;
+            if (t == null || kept.free(env.free) < KEEP_FREE) return false;
+            String from = t.route.isInstance() ? t.route.base.toString() : "";
+            if (kept.isGone(url, from)) continue;
+            if (metered && (meteredLeft.get() <= 0 || meteredAsks.getAndDecrement() <= 0)) return false;
             boolean failed = false;
             try (ImageReply r = fetchImage(t, url.toString())) {
                 if (r.status == 429) return false;
                 if (r.status == 200) kept.add(url, r);
-                else if (r.status < 429) continue;
-                else failed = true;
+                else if (r.status < 429) {
+                    if (r.status == 403 || r.status == 404 || r.status == 410) kept.noteGone(url, from);
+                    continue;
+                } else failed = true;
             } catch (IOException e) {
                 // One picture can be missing or broken. Without a way out all of them would fail.
                 if (e instanceof RouteException && NO_WAY_OUT.contains(((RouteException) e).code)) return false;
                 failed = true;
             }
+            if (metered) meteredLeft.getAndDecrement();
             trouble = failed ? trouble + 1 : 0;
             if (trouble == KEEP_TRIES) return false;
             // These may fail every time. The others are not to wait behind them for ever.

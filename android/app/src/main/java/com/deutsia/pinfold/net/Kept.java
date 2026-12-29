@@ -10,6 +10,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
@@ -29,6 +30,11 @@ final class Kept {
     private static final String STAMP = "Pinfold1";
     /** Wide enough for everything. */
     private static final int ANY = Integer.MAX_VALUE;
+
+    /** Ends the name of a note that a picture is gone. */
+    private static final String GONE = ".gone";
+    private static final long GONE_MS = 28L * 24 * 60 * 60 * 1000;
+    private static final long GONE_INSTANCE_MS = 24L * 60 * 60 * 1000;
 
     private final File dir;
 
@@ -133,6 +139,32 @@ final class Kept {
         return ANY;
     }
 
+    private File note(HttpUrl canonical) {
+        return new File(dir, name(canonical) + GONE);
+    }
+
+    /** Remembers that `from` does not have this picture: "" for Pinterest, or the address of an instance. */
+    void noteGone(HttpUrl canonical, String from) {
+        try {
+            Files.write(note(canonical).toPath(), from.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            // Then it is asked for again at the next start.
+        }
+    }
+
+    /** It was not there a short time ago. Nobody else's answer counts. */
+    boolean isGone(HttpUrl canonical, String from) {
+        File note = note(canonical);
+        // An instance may just have been in trouble itself.
+        long age = System.currentTimeMillis() - note.lastModified();
+        if (age < 0 || age > (from.isEmpty() ? GONE_MS : GONE_INSTANCE_MS)) return false;
+        try {
+            return new String(Files.readAllBytes(note.toPath()), StandardCharsets.UTF_8).equals(from);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
     /** What is free on the phone, in bytes. */
     long free(ToLongFunction<File> of) {
         // Nothing can be said about a folder that is not there.
@@ -151,6 +183,7 @@ final class Kept {
                 for (int n; (n = picture.body.read(b)) != -1; ) out.write(b, 0, n);
             }
             if (!part.renameTo(new File(dir, name(canonical)))) throw new IOException("not renamed");
+            note(canonical).delete();
         } finally {
             part.delete();
         }
@@ -160,6 +193,6 @@ final class Kept {
         Set<String> names = new HashSet<>();
         for (HttpUrl u : wanted) names.add(name(u));
         File[] all = dir.listFiles();
-        if (all != null) for (File f : all) if (!names.contains(f.getName())) f.delete();
+        if (all != null) for (File f : all) if (!names.contains(f.getName().replace(GONE, ""))) f.delete();
     }
 }

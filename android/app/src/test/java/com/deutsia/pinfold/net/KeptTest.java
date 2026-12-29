@@ -50,7 +50,7 @@ public class KeptTest {
     }
 
     private int copies() {
-        String[] names = new File(net.dir, "files/saved").list();
+        String[] names = new File(net.dir, "files/saved").list((dir, name) -> !name.endsWith(".gone"));
         return names == null ? 0 : names.length;
     }
 
@@ -194,6 +194,66 @@ public class KeptTest {
         assertEquals("the newest come first", "/736x/p0/a.jpg", asked.get(0));
     }
 
+    private File[] notes() {
+        return new File(net.dir, "files/saved").listFiles((dir, name) -> name.endsWith(".gone"));
+    }
+
+    private void weeksLater() {
+        for (File note : notes()) note.setLastModified(System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000);
+    }
+
+    @Test
+    public void picturesThatAreGoneAreRarelyAskedForAgain() throws Exception {
+        net.direct();
+        for (int status : new int[] {403, 404, 410}) {
+            List<String> asked = answer(p -> p.contains("/p0/"), new MockResponse().setResponseCode(status));
+            net.core().keep(pictures(2), true);
+            net.core().keep(pictures(2), false);
+            assertEquals(1, asked.stream().filter(p -> p.contains("/p0/")).count());
+            weeksLater();
+        }
+        List<String> asked = answer(p -> false, null);
+        net.core().keep(pictures(2), true);
+        assertEquals("it is back", 1, asked.size());
+        assertEquals(2, copies());
+        assertEquals(0, notes().length);
+
+        answer(p -> true, new MockResponse().setResponseCode(404));
+        net.core().keep(List.of(OTHER), false);
+        assertEquals(1, notes().length);
+        net.core().keep(pictures(2), true);
+        assertEquals("no longer saved", 0, notes().length);
+    }
+
+    @Test
+    public void whatOneSaysIsGoneIsStillAskedForElsewhere() throws Exception {
+        net.instance("https://instance.example");
+        List<String> asked = answer(p -> true, new MockResponse().setResponseCode(404));
+        net.core().keep(List.of(TestNet.JPG), true);
+        net.core().keep(List.of(TestNet.JPG), true);
+        assertEquals(1, asked.size());
+        net.direct();
+        net.core().keep(List.of(TestNet.JPG), true);
+        assertEquals(2, asked.size());
+        net.instance("https://instance.example");
+        net.core().keep(List.of(TestNet.JPG), true);
+        assertEquals(3, asked.size());
+    }
+
+    @Test
+    public void picturesThatAreGoneDoNotUseUpWhatAMeteredConnectionMayFetch() throws Exception {
+        net.direct();
+        net.env.metered = () -> true;
+        List<String> asked = answer(p -> !p.matches(".*/p\\d*7/.*"), new MockResponse().setResponseCode(404));
+        net.core().keep(pictures(400), true);
+        assertEquals(40, copies());
+        assertEquals(400, asked.size());
+        List<String> more = new ArrayList<>();
+        for (int i = 0; i < 400; i++) more.add("https://i.pinimg.com/736x/q" + i + "/a.jpg");
+        net.core().keep(more, false);
+        assertEquals("it ends", RouterCore.KEEP_METERED_ASKED, asked.size());
+    }
+
     @Test
     public void aServerInTroubleIsLeftAlone() throws Exception {
         net.direct();
@@ -227,6 +287,7 @@ public class KeptTest {
         net.core().keep(List.of(TestNet.JPG), true);
         assertEquals(0, asked.size());
         net.env.metered = () -> false;
+        weeksLater();
         net.core().keep(List.of(TestNet.JPG), true);
         net.core().keep(List.of(TestNet.JPG), true);
         assertEquals("fetched again once", 1, asked.size());
