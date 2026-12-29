@@ -104,8 +104,22 @@ const move = (find: (t: Trail) => { step: Step; replace: boolean } | null) =>
 		if (next) await show(next.step, next.replace);
 	});
 
-/** For moves that no tap on this screen started. SvelteKit drops a goto() that falls into a running move back. */
-export const openScreen = (path: string) => inTurn(() => goto(path));
+let repeats = $state(0);
+/** How often openScreen() was asked for the screen that was there already. */
+export const askedAgain = () => repeats;
+
+/**
+ * For moves that no tap on this screen started. SvelteKit drops a goto() that falls into a running move back. Sheets and
+ * the viewer belong to what was there before, and the screen that is there already is not put on top of itself.
+ */
+export const openScreen = (path: string) =>
+	inTurn(async () => {
+		overlay.uncover();
+		await changed();
+		const { pathname, search } = new URL(path, location.href);
+		if (pathname + search === here()) repeats++;
+		else await goto(path);
+	});
 
 /** To the screen before this one, whatever is open on this one. */
 export const leaveScreen = () =>

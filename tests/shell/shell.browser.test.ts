@@ -334,6 +334,67 @@ test('links from other apps open, words are asked about first, and Back closes t
 	await close();
 });
 
+test('the link to the screen that is there already adds no second one, and a short link that failed is looked up again', async () => {
+	const { page, problems, close } = await open('/', USED);
+	await heading(page, HOME);
+	const pin: Incoming = { kind: 'link', value: 'https://www.pinterest.com/pin/123456/' };
+	await send(page, pin);
+	await arrive(page, '/pin/123456');
+	await send(page, pin);
+	await page.waitForTimeout(500);
+	await nativeBack(page);
+	await arrive(page, '/');
+
+	const short: Incoming = { kind: 'link', value: 'https://pin.it/abc123' };
+	const led = '/pin/23292123068924021';
+	await page.evaluate(() => (window.__pinfold.router.failWith = 'OFFLINE'));
+	await send(page, short);
+	await page.getByText("pin.it/abc123 couldn't be opened.").waitFor();
+	await page.evaluate(() => (window.__pinfold.router.failWith = null));
+	await send(page, short);
+	await arrive(page, led);
+	// Once more from the picture it led to, and then twice while it is still being looked up.
+	await send(page, short);
+	await page.waitForTimeout(1000);
+	expect(await at(page)).toBe(led);
+	await nativeBack(page);
+	await arrive(page, '/');
+	await page.evaluate(() => (window.__pinfold.router.delayMs = 700));
+	const looked = () => page.evaluate(() => window.__pinfold.router.requests.filter((r) => r.kind === 'short-link').length);
+	const before = await looked();
+	await send(page, short);
+	await page.waitForTimeout(200);
+	await send(page, short);
+	await arrive(page, led);
+	expect(await looked()).toBe(before + 1);
+	await nativeBack(page);
+	await arrive(page, '/');
+	await page.waitForTimeout(1000);
+	expect(await at(page)).toBe('/');
+	expect(problems).toEqual([]);
+	await close();
+});
+
+test('a link from another app closes the sheet with collections and the full screen', async () => {
+	const { page, problems, close } = await open('/pin/123456', USED);
+	await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+	await page.getByRole('button', { name: /^Saved/ }).first().click();
+	await page.getByRole('dialog').waitFor();
+	await send(page, { kind: 'link', value: 'https://www.pinterest.com/alder/spring-table/' });
+	await arrive(page, '/board/alder/spring-table');
+	await page.getByRole('dialog').waitFor({ state: 'detached' });
+	await nativeBack(page);
+	await arrive(page, '/pin/123456');
+
+	await page.getByRole('button', { name: 'Full screen' }).click();
+	await page.locator('.viewer').waitFor();
+	await send(page, { kind: 'link', value: 'https://www.pinterest.com/pin/123456/' });
+	await page.locator('.viewer').waitFor({ state: 'detached' });
+	expect(await at(page)).toBe('/pin/123456');
+	expect(problems).toEqual([]);
+	await close();
+});
+
 test('when Android ended the app behind the file dialog, that is said, with the way to try again', async () => {
 	const { page, problems, close } = await open('/', USED);
 	await heading(page, HOME);

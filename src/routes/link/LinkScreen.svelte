@@ -3,6 +3,8 @@
 	import { goto } from '$app/navigation';
 	import { newTry, toApiError } from '$lib/api/index.ts';
 	import type { ApiError } from '$lib/api/types.ts';
+	import { leaveScreen, place } from '$lib/app/index.ts';
+	import { askedAgain } from '$lib/app/moves.svelte.ts';
 	import { lookUpShortLink, pastedLink } from '$lib/feed/links.ts';
 	import { t } from '$lib/i18n/index.svelte.ts';
 	import { askTurnOff, Header, State } from '$lib/ui/index.ts';
@@ -24,7 +26,9 @@
 		try {
 			const href = await newTry(again, lookUpShortLink(short, leaving.signal));
 			if (leaving.signal.aborted) return;
-			if (href) await goto(href, { replaceState: true });
+			// The same link once more, from the screen it had led to.
+			if (href && href === place.behind) await leaveScreen();
+			else if (href) await goto(href, { replaceState: true });
 			else [nowhere, problem] = [true, null];
 		} catch (e) {
 			if (!leaving.signal.aborted) problem = toApiError(e);
@@ -36,6 +40,17 @@
 		problem = null;
 		return open();
 	}
+
+	// The same link has come from another app again. It is still being looked up when nothing is said about it.
+	const before = askedAgain();
+	$effect(() => {
+		if (askedAgain() === before) return;
+		untrack(() => {
+			if (!problem && !nowhere) return;
+			nowhere = short === null;
+			void openNow();
+		});
+	});
 
 	onMount(() => {
 		void open();

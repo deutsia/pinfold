@@ -23,6 +23,12 @@ export const overlay = {
 		set([...stack, layer]);
 		return () => void set(stack.filter((l) => l !== layer));
 	},
+	/** Closes what lies over the page. Modes of the screen below stay. */
+	uncover(): void {
+		const over = stack.filter((l) => l.covers).reverse();
+		set(stack.filter((l) => !l.covers));
+		for (const l of over) l.close();
+	},
 	/** Closes the innermost layer. False when none is open. */
 	pop(): boolean {
 		const top = stack.at(-1);
