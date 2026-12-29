@@ -67,7 +67,10 @@ export class Feed {
 		return this.#working.length === 0;
 	}
 	get sources(): Source[] {
-		return this.exploring ? exploreSources() : this.#working.map(sourceOf);
+		return this.#sourcesOf(new Date());
+	}
+	#sourcesOf(day: Date): Source[] {
+		return this.exploring ? exploreSources(day) : this.#working.map(sourceOf);
 	}
 
 	/** Call it whenever Home appears or the follows may have changed. */
@@ -264,15 +267,20 @@ export class Feed {
 	#makeAll(pins: Pin[] = []): FullPagedList<Pin> {
 		const quietDone = () => this.#quietDone;
 		let keys: string[] = [];
+		// The mix of the day goes on with the subjects it began with, also after midnight.
+		let day = new Date();
+		let today = day;
 		const load = blend({
-			sources: () => {
+			sources: (first) => {
 				keys = this.#keys();
-				return this.#inOrder();
+				if (first) today = new Date();
+				return this.#inOrder(first ? today : day);
 			},
 			old: (key) => this.#oldPins(key),
 			done: (round) => {
 				this.#done(round);
 				if (!round.first) return;
+				day = today;
 				const origin = { keys, at: Date.now() };
 				if (list === this.#quiet) this.#next = origin;
 				else this.#shown = origin;
@@ -286,7 +294,7 @@ export class Feed {
 				return load(cursor, signal);
 			},
 			leaveOut: leftOut,
-			initial: pins.length > 0 ? { items: pins, cursor: fromTheStart(this.#inOrder()), scrollTop: 0, topId: null } : null
+			initial: pins.length > 0 ? { items: pins, cursor: fromTheStart(this.#inOrder(day)), scrollTop: 0, topId: null } : null
 		});
 		return list;
 	}
@@ -297,8 +305,8 @@ export class Feed {
 	}
 
 	/** New follows first, then the others, starting somewhere else each time, so that everybody gets a turn. */
-	#inOrder(): Source[] {
-		const all = this.sources;
+	#inOrder(day: Date): Source[] {
+		const all = this.#sourcesOf(day);
 		const isNew = (s: Source) => this.#shown.keys.length > 0 && !this.#shown.keys.includes(s.key);
 		const known = all.filter((s) => !isNew(s));
 		const start = known.length > FIRST_ROUND ? ((Math.floor(Date.now() / MAX_AGE_MS) + this.#refreshes) * FIRST_ROUND) % known.length : 0;

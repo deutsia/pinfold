@@ -1,4 +1,4 @@
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import type { Pin } from '../../src/lib/api/index.ts';
 import type { Op } from '../../src/lib/native/index.ts';
 import type { CannedReply, FakeSeed } from '../../src/lib/native/fake/index.ts';
@@ -587,4 +587,35 @@ test('with an instance on, Home has only topics; without any it has the mix of t
 	expect(h.feed.view!.key).toBe('all');
 	h.feed.searchOnly = false;
 	expect(h.feed.sources.map((s) => s.key)).toEqual(['board:ann/cats']);
+});
+
+test('the mix of the day goes on after midnight, and a refresh brings the new day', async () => {
+	vi.useFakeTimers({ now: new Date(2026, 11, 23, 23, 50), toFake: ['Date'] });
+	onTestFinished(() => void vi.useRealTimers());
+	const h = await home();
+	const { topicSearches, topicsOfDay } = await import('../../src/lib/data/topics.ts');
+	const of = (d: number) => topicsOfDay(new Date(2026, 11, d)).flatMap((t) => topicSearches(t.name)).toSorted();
+	const since = (n: number) => [...new Set(h.queries().slice(n))].toSorted();
+	await h.feed.open();
+	const { list } = h.feed.view!;
+	await list.start();
+	const n = list.items.length;
+	const asked = h.queries().length;
+
+	vi.setSystemTime(new Date(2026, 11, 24, 0, 10));
+	await list.more();
+	expect(list.items.length).toBeGreaterThan(n);
+	expect(since(asked)).toEqual(of(23));
+
+	h.fakes.router.failWith = 'OFFLINE';
+	await h.feed.refresh();
+	h.fakes.router.failWith = null;
+	const more = h.queries().length;
+	await list.goOn();
+	expect(since(more)).toEqual(of(23));
+	const last = h.queries().length;
+	await h.feed.refresh();
+	expect(since(last)).toEqual(of(24));
+	await list.goOn();
+	expect(since(last)).toEqual(of(24));
 });

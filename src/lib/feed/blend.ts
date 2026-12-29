@@ -44,15 +44,15 @@ export function interleave(lanes: Pin[][]): Pin[] {
 }
 
 export function blend(o: {
-	/** In the order in which they should be asked. */
-	sources: () => Source[];
+	/** In the order in which they should be asked. `first` when a list starts, false while it goes on. */
+	sources: (first: boolean) => Source[];
 	/** Shown in place of a source that failed on a refresh. */
 	old?: (key: string) => Pin[];
 	done?: (round: Round) => void;
 }): (cursor: string | null, signal: AbortSignal) => Promise<Page<Pin>> {
 	return async (cursor, signal) => {
 		const first = cursor === null;
-		const sources = o.sources();
+		const sources = o.sources(first);
 		const byKey = new Map(sources.map((s) => [s.key, s]));
 		const queue: Waiting[] = first
 			? sources.map((s) => [s.key, null, 0])
