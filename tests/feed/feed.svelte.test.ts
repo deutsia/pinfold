@@ -178,7 +178,7 @@ test('no start begins with the same page as the one before, however much is scro
 			}
 		}
 	}
-});
+}, 30_000); // 288 fresh starts, about 4 s on a free computer
 
 test('a list that is behind does not take a topic back', async () => {
 	const { load, got } = await small(50);

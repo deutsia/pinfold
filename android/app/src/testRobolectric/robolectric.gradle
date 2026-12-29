@@ -1,5 +1,5 @@
 // Runs the store and device tests that need Android's own code (SQLite, windows, permissions), without a phone:
-//   pf_gradle -I android/app/src/testRobolectric/robolectric.gradle :app:testDebugUnitTest
+//   pf_gradle -I $PWD/android/app/src/testRobolectric/robolectric.gradle :app:testDebugUnitTest
 // An init script, so the app's build file needs no change. The first run downloads about 1.4 GB of Android versions, mostly into ~/.m2.
 allprojects {
     plugins.withId('com.android.application') {

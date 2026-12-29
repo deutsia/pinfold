@@ -51,13 +51,13 @@
 
 	/** One address per try: the chosen size twice, then another size if there is one. */
 	function addresses(cssWidth: number): string[] {
-		// There is one copy for all sizes, and it does not come later.
 		const less = settings.current.lessData;
 		const first = pickImage(set, cssWidth, window.devicePixelRatio || 1, use, less);
 		const guess = use === 'full' && !less && !set.original ? originalGuess(set) : null;
 		const chosen = shownUrl(guess ?? first?.url ?? '');
 		const other = set.sizes.findLast((s) => s.url !== first?.url)?.url;
 		const last = shownUrl(guess ? first.url : (other ?? '')) || chosen;
+		// There is one copy for all sizes, and it does not come later.
 		if (own) return chosen ? [chosen] : [];
 		return chosen ? [chosen, guess ? last : chosen, last] : [];
 	}
