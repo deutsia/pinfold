@@ -218,6 +218,50 @@ test('More like this after the tap; a saved picture stays on the screen', async 
 	await close();
 });
 
+test.each([true, false])('a saved picture that waits asks nobody for any size of it (copy on the phone: %s)', async (copy) => {
+	const at = (size: string) => `https://i.pinimg.com/${size}/aa/bb/cc/sample1.jpg`;
+	const sizes = [{ url: at('236x'), w: 236, h: 354 }, { url: at('474x'), w: 474, h: 711 }, { url: at('originals'), w: 1000, h: 1500 }];
+	// The second one is from an instance, so it has no similar pictures.
+	const saved = [drawnPin(1), { ...drawnPin(1), id: 'img_0123456789abcdef' }].map((pin) => ({ ...pin, image: { sizes, original: null } }));
+	for (const pin of saved) {
+		const { page, problems, close } = await open(`/pin/${pin.id}`, { saved: [pin] });
+		await page.locator('.stage img.shown').first().waitFor({ state: 'attached' });
+		await turnOffInSettings(page);
+		const asked: string[] = [];
+		await page.route(/\/_pf\/.*sample1\.jpg/, (route) => {
+			const url = new URL(route.request().url());
+			if (url.search !== '?own') asked.push(url.pathname);
+			return url.search === '?own' && !copy ? route.fulfill({ status: 404 }) : route.fallback();
+		});
+		await nativeBack(page);
+		await line(page).waitFor();
+		await page.addStyleTag({ content: 'main { min-height: 300vh }' });
+		await page.evaluate(() => scrollTo(0, innerHeight * 1.5));
+		await page.locator('.top .who').waitFor();
+		await page.waitForTimeout(4000);
+		await page.evaluate(() => scrollTo(0, 0));
+		await button(page, 'More actions').click();
+		await page.getByRole('dialog').waitFor();
+		await nativeBack(page);
+		await page.getByRole('dialog').waitFor({ state: 'detached' });
+		await button(page, 'Open picture full screen').click({ position: { x: 20, y: 200 } });
+		await page.waitForTimeout(600);
+		expect(await page.locator('.viewer img.shown').count()).toBe(copy ? 1 : 0);
+		await nativeBack(page);
+		expect(asked).toEqual([]);
+		expect(await page.locator('.stage img.shown').count()).toBe(copy ? 1 : 0);
+
+		const load = page.locator('.stage').getByRole('button', { name: 'Load from Pinterest' });
+		expect(await load.count()).toBe(copy ? 0 : 1);
+		await (copy ? go(page) : load).click();
+		await line(page).waitFor({ state: 'detached' });
+		if (!copy) await expect.poll(() => asked.length).toBeGreaterThan(0);
+		await page.locator('.stage img.shown').first().waitFor({ state: 'attached' });
+		expect(problems).toEqual([]);
+		await close();
+	}
+});
+
 test('a saved GIF stands still and further pictures of a saved pin wait, until a tap', async () => {
 	const gif = { ...drawnPin(1), gif: { url: 'https://i.pinimg.com/originals/aa/bb/cc/moving1.gif', w: 400, h: 400 } };
 	const several = { ...drawnPin(2), slides: [2, 21, 22].map((n) => drawnPin(n).image) };

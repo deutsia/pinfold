@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
 	import { untrack } from 'svelte';
 	import type { ImageRef, ImageSet } from '../api/types.ts';
 	import { pickImage } from '../api/urls.ts';
@@ -18,12 +19,14 @@
 		color: string;
 		/** What to put on top. Default: the size that suits the width. Null: nothing. */
 		better?: ImageRef | null;
+		/** Only a copy on the phone may be shown until the user taps, which calls this. Not for `better`. */
+		ask?: () => void;
 		/** The real size of whatever loaded. */
 		onsize?: (w: number, h: number) => void;
 		/** State of the upper picture. */
 		onbetter?: (state: 'loading' | 'ready' | 'failed') => void;
 	}
-	let { set, width, alt = '', color, better, onsize, onbetter }: Props = $props();
+	let { set, width, alt = '', color, better, ask, onsize, onbetter }: Props = $props();
 
 	const only = (ref: ImageRef): ImageSet => ({ sizes: [ref], original: null });
 	const seen = (ref: ImageRef) => ref.url !== '' && seenBefore(shownUrl(ref.url));
@@ -68,7 +71,7 @@
 <div class="layers">
 	{#if below}
 		<div class="layer">
-			<Picture bind:this={lower} bind:failed={underFailed} set={below} use="detail" {width} {alt} {color} quiet {onsize} />
+			<Picture bind:this={lower} bind:failed={underFailed} set={below} use="detail" {width} {alt} {color} own={!!ask} quiet {onsize} />
 		</div>
 	{/if}
 	{#if over}
@@ -81,6 +84,7 @@
 				{width}
 				alt={below ? '' : alt}
 				color={below ? 'transparent' : color}
+				own={!!ask && !better}
 				quiet
 				onsize={(w, h) => {
 					overReady = true;
@@ -89,7 +93,9 @@
 			/>
 		</div>
 	{/if}
-	{#if nothing && usable(set)}<div class="retry"><Retry onclick={retry} /></div>{/if}
+	{#if nothing && usable(set)}
+		<div class="retry"><Retry onclick={ask ?? retry} text={ask && t('link.withPinterest')} /></div>
+	{/if}
 </div>
 
 <style>

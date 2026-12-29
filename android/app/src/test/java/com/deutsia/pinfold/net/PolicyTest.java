@@ -32,8 +32,13 @@ public class PolicyTest {
     @Test
     public void pictureAddresses() {
         assertEquals("https://i.pinimg.com/736x/a%20b.jpg", HostPolicy.canonical("https://localhost/_pf/i.pinimg.com/736x/a%20b.jpg"));
+        for (String added : new String[] {"", "?2", "?own", "?own2"}) {
+            String u = "https://localhost/_pf/i.pinimg.com/736x/a.jpg" + added;
+            assertEquals(u, "https://i.pinimg.com/736x/a.jpg", HostPolicy.canonical(u));
+            assertEquals(u, added.startsWith("?own"), HostPolicy.isCopyOnly(u));
+        }
         for (String u : new String[] {"https://localhost/_pf/evil.example/a.jpg", "https://localhost/_pf/i.pinimg.com",
-            "https://localhost/_pf/i.pinimg.com/a.jpg?x=1", "https://localhost/_pf/i.pinimg.com/a.jpg?1&x", "https://localhost/_pf/i.pinimg.com:444/a.jpg",
+            "https://localhost/_pf/i.pinimg.com/a.jpg?x=1", "https://localhost/_pf/i.pinimg.com/a.jpg?1&x", "https://localhost/_pf/i.pinimg.com/a.jpg?own=1", "https://localhost/_pf/i.pinimg.com/a.jpg?1own", "https://localhost/_pf/i.pinimg.com:444/a.jpg",
             "https://localhost/_pf/u@i.pinimg.com/a.jpg", "https://localhost/_pf/evil.example%2F@i.pinimg.com/a.jpg", "https://localhost/_pf/",
             "https://localhost/_pf/v1.pinimg.com/a.mp4"}) {
             assertNull(u, HostPolicy.canonical(u));

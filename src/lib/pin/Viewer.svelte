@@ -22,10 +22,12 @@
 		start: number;
 		/** Whether a GIF moves. */
 		moving: boolean;
+		/** As in Stage. */
+		ask?: () => void;
 		/** With the picture that was on the screen last. */
 		onclose: (index: number) => void;
 	}
-	let { pin, start, moving, onclose }: Props = $props();
+	let { pin, start, moving, ask, onclose }: Props = $props();
 
 	/** A picture with more points than this can end the app on a weak phone. */
 	const TOO_LARGE = 4096 * 4096;
@@ -46,7 +48,7 @@
 	function best(i: number): ImageRef | null {
 		const set = sets[i];
 		if (i === 0 && pin.gif && moving) return pin.gif;
-		if (settings.current.lessData || tooLarge(set)) return null;
+		if (ask || settings.current.lessData || tooLarge(set)) return null;
 		const guess = originalGuess(set);
 		const ref = set.original ?? (guess ? { url: guess, w: 0, h: 0 } : null);
 		// An original that is no larger than what is there already brings nothing.
@@ -214,6 +216,7 @@
 								width={boxes[i].w}
 								alt={sets.length > 1 ? t('pin.pictureOf', { name: pinName(pin), number: i + 1, total: sets.length }) : pinName(pin)}
 								color={pin.color}
+								{ask}
 								better={best(i)}
 								onsize={(w, h) => {
 									if (measured[i] === undefined) measured = { ...measured, [i]: h / w };

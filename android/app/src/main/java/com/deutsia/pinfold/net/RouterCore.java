@@ -521,6 +521,13 @@ final class RouterCore {
         return copying(now, canonical, fetchImage(now, new Flight(), canonicalUrl));
     }
 
+    /** Only what is on the phone: nobody is asked. */
+    ImageReply openCopy(String canonicalUrl) {
+        HttpUrl canonical = HostPolicy.image(canonicalUrl);
+        ImageReply own = canonical == null ? null : kept.openAny(canonical);
+        return own != null ? own : new ImageReply(404, null, new ByteArrayInputStream(new byte[0]));
+    }
+
     /** What somebody looks at becomes the copy of a saved picture on its way to the screen, so it is not fetched twice. */
     private ImageReply copying(Transport t, HttpUrl canonical, ImageReply r) {
         char from = stamp(t);

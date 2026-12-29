@@ -17,8 +17,11 @@ final class HostPolicy {
 
     /** Where pin.it sends every link. Only this address there knows what a short link leads to. */
     private static final Pattern SHORTENER = Pattern.compile("/url_shortener/[A-Za-z0-9]{1,32}/redirect/");
-    /** The page adds a number to load a picture again whose copy has changed. */
-    private static final Pattern AGAIN = Pattern.compile("\\d{1,9}");
+    /**
+     * The page adds a number to load a picture again whose copy has changed, and `own` in front of it when nobody may be
+     * asked for the picture.
+     */
+    private static final Pattern ADDED = Pattern.compile("\\d{1,9}|own\\d{0,9}");
     private static final Pattern SHARED = Pattern.compile("/s/[A-Za-z0-9_-]{22}");
 
     private HostPolicy() {}
@@ -91,12 +94,18 @@ final class HostPolicy {
     static String canonical(String pageUrl) {
         HttpUrl u = HttpUrl.parse(pageUrl);
         if (u == null || !u.encodedPath().startsWith("/_pf/")) return null;
-        if (u.encodedQuery() != null && !AGAIN.matcher(u.encodedQuery()).matches()) return null;
+        if (u.encodedQuery() != null && !ADDED.matcher(u.encodedQuery()).matches()) return null;
         String rest = u.encodedPath().substring("/_pf/".length());
         int slash = rest.indexOf('/');
         if (slash < 0 || !isImageHost(rest.substring(0, slash))) return null;
         HttpUrl image = image("https://" + rest);
         return image == null ? null : image.toString();
+    }
+
+    /** For an address that canonical() takes: only the copy on the phone is wanted. */
+    static boolean isCopyOnly(String pageUrl) {
+        HttpUrl u = HttpUrl.parse(pageUrl);
+        return u != null && u.encodedQuery() != null && u.encodedQuery().startsWith("own");
     }
 
     /** False for loopback, private, link-local, reserved and multicast addresses, also when wrapped in IPv6. */

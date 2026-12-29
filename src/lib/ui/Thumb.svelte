@@ -3,11 +3,11 @@
 	import Picture from './Picture.svelte';
 
 	/** A small picture beside its name. Without a pin only its place. */
-	let { pin, size }: { pin?: Pin | null; size: number } = $props();
+	let { pin, size, own }: { pin?: Pin | null; size: number; /** As in Picture. */ own?: boolean } = $props();
 </script>
 
 <span class="thumb" style:width="{size}px" style:height="{size}px">
-	{#if pin}<Picture set={pin.image} color={pin.color} width={size} quiet />{/if}
+	{#if pin}<Picture set={pin.image} color={pin.color} width={size} {own} quiet />{/if}
 </span>
 
 <style>

@@ -58,7 +58,7 @@ public class MediaInterceptor extends BridgeWebViewClient {
                 return request.isForMainFrame() ? empty(403) : null;
             case PICTURE:
                 boolean plain = "GET".equals(request.getMethod()) && !request.isForMainFrame();
-                return plain ? picture(HostPolicy.canonical(url)) : empty(403);
+                return plain ? picture(HostPolicy.canonical(url), HostPolicy.isCopyOnly(url)) : empty(403);
             default:
                 return empty(403);
         }
@@ -86,9 +86,9 @@ public class MediaInterceptor extends BridgeWebViewClient {
         return HostPolicy.page(request.getUrl().toString()) != HostPolicy.Page.BUNDLED;
     }
 
-    private WebResourceResponse picture(String canonical) {
+    private WebResourceResponse picture(String canonical, boolean copyOnly) {
         try {
-            ImageReply r = core.openImage(canonical);
+            ImageReply r = copyOnly ? core.openCopy(canonical) : core.openImage(canonical);
             return r.status == 200 ? response(200, r.mime, r.body) : empty(r.status);
         } catch (RouteException e) {
             return empty(ImageReply.statusFor(e.code));

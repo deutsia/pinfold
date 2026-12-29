@@ -28,11 +28,13 @@
 		canHide?: boolean;
 		/** After hiding the picture stays on the screen behind this, because it belongs to the library. */
 		stays?: boolean;
+		/** As in Picture. */
+		own?: boolean;
 		/** The picture or its person was hidden here. */
 		onhidden?: () => void;
 	}
 	/** The one menu of a picture, from a long press and from the three dots. */
-	let { pin, onclose, index, extra, canHide = true, stays = false, onhidden }: Props = $props();
+	let { pin, onclose, index, extra, canHide = true, stays = false, own = false, onhidden }: Props = $props();
 
 	let last: Pin | null = null;
 	const shown = $derived(pin ? (last = pin) : last);
@@ -56,7 +58,7 @@
 </script>
 
 <Sheet open={pin !== null} title={shown ? pinTitle(shown) : ''} {onclose}>
-	{#snippet lead()}<Thumb pin={shown} size={40} />{/snippet}
+	{#snippet lead()}<Thumb pin={shown} size={40} {own} />{/snippet}
 	{#if shown && one}
 		<div class="words">
 			<WordButton

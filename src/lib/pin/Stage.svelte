@@ -22,10 +22,10 @@
 		onopen: () => void;
 		/** False while the full-screen view has the picture. */
 		held?: boolean;
-		/** Whether the pictures next to this one may be fetched before they are looked at. */
-		ahead?: boolean;
+		/** Only copies on the phone may be shown until the user taps, which calls this. A GIF that is started was tapped. */
+		ask?: () => void;
 	}
-	let { pin, index = $bindable(), moving = $bindable(), onopen, held = true, ahead = true }: Props = $props();
+	let { pin, index = $bindable(), moving = $bindable(), onopen, held = true, ask }: Props = $props();
 
 	// Not window.innerWidth: while the phone is turned a WebView can still give the old size there, and nothing follows.
 	let stage: HTMLElement;
@@ -99,7 +99,7 @@
 	// The neighbours are fetched ahead, so that a swipe does not end on a blank.
 	const asked = new Set<string>();
 	$effect(() => {
-		if (!ahead) return;
+		if (ask) return;
 		const urls = [index - 1, index + 1].flatMap((i) => {
 			const set = sets[i];
 			if (!set || !usable(set)) return [];
@@ -136,6 +136,7 @@
 							width={boxes[i].w}
 							alt={sets.length > 1 ? t('pin.pictureOf', { name: alt, number: i + 1, total: sets.length }) : alt}
 							color={pin.color}
+							{ask}
 							better={i === 0 && pin.gif && moving ? pin.gif : undefined}
 							onsize={(w, h) => learn(i, w, h)}
 						/>

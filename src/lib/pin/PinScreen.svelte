@@ -55,7 +55,7 @@
 
 	/**
 	 * Opened while an instance was on, which is off now. Pinterest does not hear of this picture before a tap. One that is
-	 * in the library is on the phone and stays visible. Other ids than numbers come from an instance, and without the
+	 * in the library stays, with its copy if there is one on the phone. Other ids than numbers come from an instance, and without the
 	 * picture there is nothing to ask for.
 	 */
 	const held = $derived((known !== null || isNumericId(id)) && waits(key));
@@ -76,6 +76,8 @@
 		retryFailed(list);
 		void details.start();
 	}
+
+	const ask = $derived(held ? withPinterest : undefined);
 
 	whenAskedAgain(() => {
 		// The list asks for the details as well.
@@ -166,7 +168,7 @@
 			<IconButton name="back" label={t('all.goBack')} over={!past} onclick={() => window.history.back()} />
 			{#if past}
 				<button type="button" class="who" aria-label={t('pin.scrollUp', { name: pinTitle(pin) })} onclick={() => scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })}>
-					<Thumb {pin} size={36} />
+					<Thumb {pin} size={36} own={held} />
 					<span class="name" dir="auto">{pinTitle(pin)}</span>
 				</button>
 				{#if saveGone}<SaveButton {pin} small />{/if}
@@ -174,7 +176,7 @@
 			<IconButton name="more" label={t('all.moreActions')} over={!past} aria-haspopup="dialog" onclick={() => (menu = true)} />
 		</div>
 		<div class="hero" {@attach under((gone) => (past = gone))}>
-			<Stage bind:this={stage} {pin} bind:index bind:moving onopen={() => morph(() => (viewing = true))} held={!viewing} ahead={!held} />
+			<Stage bind:this={stage} {pin} bind:index bind:moving onopen={() => morph(() => (viewing = true))} held={!viewing} {ask} />
 		</div>
 
 		<div class="page">
@@ -232,18 +234,20 @@
 				{:else}<PinGrid {list} screenKey={key} empty={{ text: t('pin.noSimilar') }} label={t('pin.similar')} />{/if}
 			</div>
 		{:else if isFromInstance(pin.id)}
+			{#if held}<State empty={wait} />{/if}
 			<h2 class="type-section">{t('pin.similar')}</h2>
 			<p class="page none">{t('pin.similarInstance')}</p>
 		{/if}
 	</main>
 
-	<PinActions pin={menu ? pin : null} {index} {stays} onclose={() => (menu = false)} onhidden={() => void (stays || leaveIfStill(key))} />
+	<PinActions pin={menu ? pin : null} {index} {stays} own={held} onclose={() => (menu = false)} onhidden={() => void (stays || leaveIfStill(key))} />
 	<LinkSheet url={website} onclose={() => (website = null)} />
 	{#if viewing}
 		<Viewer
 			{pin}
 			start={index}
 			{moving}
+			{ask}
 			onclose={(last) => {
 				void morph(() => {
 					viewing = false;

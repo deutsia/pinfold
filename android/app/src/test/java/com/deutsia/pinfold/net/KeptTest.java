@@ -724,4 +724,27 @@ public class KeptTest {
         assertEquals(List.of("/736x/aa/bb/cc.jpg"), asked);
         assertEquals("shown", offline(TestNet.JPG));
     }
+
+    private String copyOnly(String url) throws Exception {
+        try (ImageReply r = net.core().openCopy(url)) {
+            return r.status == 200 ? "shown" : "" + r.status;
+        }
+    }
+
+    @Test
+    public void whereNobodyMayBeAskedOnlyCopiesAreShown() throws Exception {
+        String original = TestNet.JPG.replace("736x", "originals");
+        net.direct();
+        List<String> asked = answer(p -> false, null);
+        for (String kept : List.of(TestNet.JPG, original)) {
+            net.core().keep(List.of(), true);
+            for (String url : List.of(TestNet.JPG, SMALL, original, "https://i.pinimg.com/75x75_RS/a.jpg", "https://evil.example/a.jpg"))
+                assertEquals("404", copyOnly(url));
+            net.core().keep(List.of(kept), true);
+            asked.clear();
+            for (String url : List.of(TestNet.JPG, SMALL, original)) assertEquals("shown", copyOnly(url));
+            assertEquals("404", copyOnly(OTHER));
+            assertEquals(List.of(), asked);
+        }
+    }
 }

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { t } from '../i18n/index.svelte.ts';
 
-	let { onclick }: { onclick: () => void } = $props();
+	let { onclick, text }: { onclick: () => void; /** For another action. */ text?: string } = $props();
 </script>
 
-<button type="button" {onclick} aria-label={t('pin.retryLabel')}><span class="type-tiny">{t('pin.retry')}</span></button>
+<button type="button" {onclick} aria-label={text ?? t('pin.retryLabel')}><span class="type-tiny">{text ?? t('pin.retry')}</span></button>
 
 <style>
 	button {

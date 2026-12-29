@@ -7,7 +7,7 @@
 	import { health } from '../instance-health.svelte.ts';
 	import { markSeen, seenBefore, takeTurn, watchNear } from './image-queue.ts';
 	import { pictureTrouble } from './picture-trouble.svelte.ts';
-	import { shownUrl } from './renewed.svelte.ts';
+	import { copyOnly, shownUrl } from './renewed.svelte.ts';
 	import Retry from './Retry.svelte';
 
 	interface Props {
@@ -23,12 +23,14 @@
 		/** A failure leaves only the colour. For small pictures, and for callers that draw the retry themselves. */
 		quiet?: boolean;
 		failed?: boolean;
+		/** Only the copy on the phone may be shown, and nobody is asked for this picture. */
+		own?: boolean;
 		/** The real size of the file, once it has loaded. */
 		onsize?: (w: number, h: number) => void;
 	}
 	let {
 		set, use = 'tile', alt = '', color = 'var(--sunk)', ratio, width, quiet = false,
-		failed = $bindable(false), onsize
+		failed = $bindable(false), own = false, onsize
 	}: Props = $props();
 
 	const WAIT_MS = [0, 800, 2500];
@@ -49,12 +51,14 @@
 
 	/** One address per try: the chosen size twice, then another size if there is one. */
 	function addresses(cssWidth: number): string[] {
+		// There is one copy for all sizes, and it does not come later.
 		const less = settings.current.lessData;
 		const first = pickImage(set, cssWidth, window.devicePixelRatio || 1, use, less);
 		const guess = use === 'full' && !less && !set.original ? originalGuess(set) : null;
 		const chosen = shownUrl(guess ?? first?.url ?? '');
 		const other = set.sizes.findLast((s) => s.url !== first?.url)?.url;
 		const last = shownUrl(guess ? first.url : (other ?? '')) || chosen;
+		if (own) return chosen ? [chosen] : [];
 		return chosen ? [chosen, guess ? last : chosen, last] : [];
 	}
 	const possible = $derived(set.sizes.some((s) => shownUrl(s.url) !== ''));
@@ -83,18 +87,19 @@
 		wanted = performance.now();
 		let attempt = 0;
 		let release: (() => void) | undefined;
-		const end = untrack(health.loading);
+		const copy = own;
+		const end = copy ? () => {} : untrack(health.loading);
 		let timer: ReturnType<typeof setTimeout>;
 
 		const go = () => {
 			release = takeTurn(node, () => {
 				fade = !seenBefore(urls[attempt]);
-				src = urls[attempt];
+				src = copy ? copyOnly(urls[attempt]) : urls[attempt];
 			});
 		};
 		settle = (ok) => {
 			release?.();
-			if (ok || attempt === 0) pictureTrouble.report(ok);
+			if (!copy && (ok || attempt === 0)) pictureTrouble.report(ok);
 			if (ok) {
 				markSeen(urls[attempt]);
 				end(true);
@@ -125,7 +130,13 @@
 	});
 
 	$effect(() => {
-		if (failed) return untrack(() => health.gaveUp(identity, wanted, retry));
+		if (failed && !own) return untrack(() => health.gaveUp(identity, wanted, retry));
+	});
+
+	let restricted = untrack(() => own);
+	$effect(() => {
+		if (restricted && !own && untrack(() => failed)) retry();
+		restricted = own;
 	});
 
 	/** An <img> that was taken away goes on loading, and its late event must not count for the one after it. */
@@ -142,7 +153,7 @@
 
 <svelte:window
 	ononline={() => {
-		if (failed) retry();
+		if (failed && !own) retry();
 	}}
 />
 

@@ -180,6 +180,15 @@ final class Kept {
         return null;
     }
 
+    /** The copy, or one of the original of this picture, or the other way round. Null when there is neither. */
+    ImageReply openAny(HttpUrl canonical) {
+        ImageReply copy = open(canonical);
+        if (copy != null) return copy;
+        String path = canonical.encodedPath();
+        String size = path.startsWith("/originals/") ? "/" + USUAL + "x/" : "/originals/";
+        return open(canonical.newBuilder().encodedPath(path.replaceFirst("^/(\\d+x|originals)/", size)).build());
+    }
+
     /** Null when there is none. */
     private static Stamp stamped(InputStream in) throws IOException {
         byte[] b = new byte[STAMP_BYTES];

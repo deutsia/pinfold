@@ -13,6 +13,9 @@ export function shownUrl(canonical: string): string {
 	return n ? `${address}?${n}` : address;
 }
 
+/** From shownUrl(): the copy on this phone and nothing else. Nobody is asked when there is none. */
+export const copyOnly = (address: string) => `${address.replace('?', '?own')}${address.includes('?') ? '' : '?own'}`;
+
 /** The user opened this picture. If its copy came from an instance, Pinterest's own takes its place, also on the screen. */
 export async function renewCopy(canonical: string): Promise<void> {
 	const address = mediaUrl(canonical);
