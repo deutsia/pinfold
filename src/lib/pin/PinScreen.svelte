@@ -66,7 +66,8 @@
 	}
 
 	let index = $state(0);
-	let moving = $state(untrack(() => !reducedMotion() && !settings.current.lessData));
+	/** A GIF has no copy on the phone, only its first picture has. */
+	let moving = $derived(!held && untrack(() => !reducedMotion() && !settings.current.lessData));
 	let menu = $state(false);
 	let viewing = $state(false);
 	let website = $state<string | null>(null);
@@ -156,7 +157,7 @@
 			<IconButton name="more" label={t('all.moreActions')} over={!past} aria-haspopup="dialog" onclick={() => (menu = true)} />
 		</div>
 		<div class="hero" {@attach under((gone) => (past = gone))}>
-			<Stage bind:this={stage} {pin} bind:index bind:moving onopen={() => morph(() => (viewing = true))} held={!viewing} />
+			<Stage bind:this={stage} {pin} bind:index bind:moving onopen={() => morph(() => (viewing = true))} held={!viewing} ahead={!held} />
 		</div>
 
 		<div class="page">

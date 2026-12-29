@@ -211,6 +211,29 @@ test('More like this after the tap; a saved picture stays on the screen', async 
 	await close();
 });
 
+test('a saved GIF stands still and further pictures of a saved pin wait, until a tap', async () => {
+	const gif = { ...drawnPin(1), gif: { url: 'https://i.pinimg.com/originals/aa/bb/cc/moving1.gif', w: 400, h: 400 } };
+	const several = { ...drawnPin(2), slides: [2, 21, 22].map((n) => drawnPin(n).image) };
+	for (const pin of [gif, several]) {
+		const { page, problems, close } = await open(`/pin/${pin.id}`, { saved: [pin] });
+		await page.locator('.stage img.shown').first().waitFor({ state: 'attached' });
+		await turnOffInSettings(page);
+		const asked: string[] = [];
+		page.on('request', (r) => void (/moving1|sample21/.test(r.url()) && asked.push(r.url())));
+		const ahead = () => page.evaluate(() => window.__pinfold.router.prefetched.length);
+		const before = await ahead();
+		await nativeBack(page);
+		await line(page).waitFor();
+		await page.waitForTimeout(900);
+		expect([asked, await ahead()]).toEqual([[], before]);
+		if (pin === gif) await button(page, 'Play the moving picture').click();
+		else await go(page).click();
+		await expect.poll(async () => asked.length + (await ahead()) - before).toBeGreaterThan(0);
+		expect(problems).toEqual([]);
+		await close();
+	}
+});
+
 test('a yes on the screen itself is enough for it, but not for the search behind it', async () => {
 	const video = drawnPin(3);
 	const { page, problems, close, sent } = await open('/search', { saved: [video] });

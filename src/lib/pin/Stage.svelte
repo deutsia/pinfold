@@ -22,8 +22,10 @@
 		onopen: () => void;
 		/** False while the full-screen view has the picture. */
 		held?: boolean;
+		/** Whether the pictures next to this one may be fetched before they are looked at. */
+		ahead?: boolean;
 	}
-	let { pin, index = $bindable(), moving = $bindable(), onopen, held = true }: Props = $props();
+	let { pin, index = $bindable(), moving = $bindable(), onopen, held = true, ahead = true }: Props = $props();
 
 	// Not window.innerWidth: while the phone is turned a WebView can still give the old size there, and nothing follows.
 	let stage: HTMLElement;
@@ -82,6 +84,7 @@
 	// The neighbours are fetched ahead, so that a swipe does not end on a blank.
 	const asked = new Set<string>();
 	$effect(() => {
+		if (!ahead) return;
 		const urls = [index - 1, index + 1].flatMap((i) => {
 			const set = sets[i];
 			if (!set || !usable(set)) return [];
