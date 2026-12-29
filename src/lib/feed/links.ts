@@ -25,7 +25,7 @@ function open(target: Exclude<PinterestTarget, { kind: 'short' }>): PastedLink {
 		case 'profile':
 			return { kind: 'open', title: t('link.openProfile'), sub: `@${target.username}`, href: personPath(target.username) };
 		case 'search':
-			return { kind: 'open', title: t('search.for', { words: target.query }), href: resultsPath(target.query) };
+			return { kind: 'open', title: t('search.for', { words: target.query }), href: resultsPath(target.query, target.type) };
 	}
 }
 

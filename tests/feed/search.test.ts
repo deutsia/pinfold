@@ -34,6 +34,7 @@ test.each([
 	['Look: https://pinterest.de/ann/nice-things/', 'Open this board', '/board/ann/nice-things'],
 	['pinterest.com/ann', 'Open this profile', '/person/ann'],
 	['https://www.pinterest.com/search/pins/?q=red%20vase', 'Search for “red vase”', '/search/results?q=red%20vase&type=pins'],
+	['https://www.pinterest.com/search/boards/?q=cups', 'Search for “cups”', '/search/results?q=cups&type=boards'],
 	['pinfold://import/abc123', 'Open this shared collection', '/import?code=abc123']
 ])('%s', (text, title, href) => expect(pastedLink(text)).toMatchObject({ kind: 'open', title, href }));
 

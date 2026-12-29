@@ -119,13 +119,15 @@ export function cleanLink(url: string): string {
 
 export type PinterestTarget =
 	| { kind: 'pin'; id: PinId } | { kind: 'board'; username: string; slug: string }
-	| { kind: 'profile'; username: string } | { kind: 'search'; query: string } | { kind: 'short'; url: string };
+	| { kind: 'profile'; username: string } | { kind: 'search'; query: string; type?: 'videos' | 'boards' | 'people' } | { kind: 'short'; url: string };
 
 const NOT_PEOPLE = new Set([
 	'about', 'amp', 'business', 'categories', 'discover', 'explore', 'ideas', 'login', 'logout', 'news_hub', 'oauth',
 	'offsite', 'password', 'pin', 'pin-builder', 'resource', 'search', 'secure', 'settings', 'shopping', 'signup',
 	'source', 'terms', 'today', 'topics', 'videos'
 ]);
+/** What Pinterest calls the kinds of results. Any other one is shown as pictures. */
+const SEARCH_KINDS = new Map<string, 'videos' | 'boards' | 'people'>([['videos', 'videos'], ['boards', 'boards'], ['users', 'people']]);
 const PROFILE_TABS = new Set(['pins', 'boards', 'followers', 'following']);
 
 function decoded(part: string): string {
@@ -159,7 +161,8 @@ export function parsePinterestLink(text: string): PinterestTarget | null {
 		}
 		case 'search': {
 			const query = u.searchParams.get('q')?.trim();
-			return query ? { kind: 'search', query } : null;
+			const type = SEARCH_KINDS.get(second.toLowerCase());
+			return query ? { kind: 'search', query, ...(type && { type }) } : null;
 		}
 		case 'ideas':
 			// /ideas/cottage-garden/912345678901/

@@ -21,7 +21,7 @@ export function targetPath(target: Exclude<PinterestTarget, { kind: 'short' }>):
 		case 'profile':
 			return personPath(target.username);
 		case 'search':
-			return resultsPath(target.query);
+			return resultsPath(target.query, target.type);
 	}
 }
 

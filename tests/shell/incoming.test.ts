@@ -35,7 +35,8 @@ test.each([
 	['Look https://www.pinterest.com/pin/123456/?utm=x', '/pin/123456'],
 	['https://de.pinterest.com/someone/my-board/', '/board/someone/my-board'],
 	['https://www.pinterest.com/someone/', '/person/someone'],
-	['https://www.pinterest.com/search/pins/?q=red%20tea', '/search/results?q=red%20tea&type=pins']
+	['https://www.pinterest.com/search/pins/?q=red%20tea', '/search/results?q=red%20tea&type=pins'],
+	['https://www.pinterest.com/search/users/?q=red%20tea', '/search/results?q=red%20tea&type=people']
 ])('%s leads to %s', (value, path) => expect(text(value)).toMatchObject({ kind: 'open', path }));
 
 test('other text becomes a search, other links nothing', () => {
