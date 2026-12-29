@@ -15,7 +15,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -85,6 +89,8 @@ final class RouterCore {
     private static final int KEEP_ELSEWHERE = 2;
     /** So many copies are fetched again in a larger size each time the app starts. */
     static final int KEEP_LARGER = 150;
+    /** A copy that is smaller than asked for waits this long for the larger picture. */
+    static final long LARGER_MS = 2000;
     /** Copies leave this much of the phone's storage free, for new pictures and for other apps. */
     static final long KEEP_FREE = 500L << 20;
     /** Good instances fail now and then, so one lost picture says nothing. */
@@ -478,22 +484,46 @@ final class RouterCore {
         HttpUrl canonical = HostPolicy.image(canonicalUrl);
         Transport t = current;
         boolean larger = canonical != null && kept.isSmaller(canonical) && mayAskForLarger(t);
-        ImageReply own = canonical == null || larger ? null : kept.open(canonical);
-        if (own != null) return own;
-        ImageReply sent = null;
-        RouteException problem = null;
+        ImageReply came = larger ? soon(t, canonicalUrl) : null;
+        if (came != null) return came;
+        // Better small than not at all.
+        ImageReply own = canonical == null ? null : kept.open(canonical);
+        return own != null ? own : fetchImage(larger ? t : route(), new Flight(), canonicalUrl);
+    }
+
+    /** The picture if it begins to arrive within LARGER_MS, otherwise null. */
+    private ImageReply soon(Transport t, String canonicalUrl) {
+        Flight flight = new Flight();
+        CompletableFuture<ImageReply> answer = new CompletableFuture<>();
+        // On a thread of its own, because looking up an address cannot be cancelled.
+        Thread thread = new Thread(() -> {
+            ImageReply r = null;
+            try {
+                r = fetchImage(t, flight, canonicalUrl);
+                if (r.status != 200) r = null;
+            } catch (RouteException | RuntimeException e) {
+                // The copy has to do.
+            }
+            if (answer.complete(r) || r == null) return;
+            try {
+                r.close();
+            } catch (IOException e) {
+                // Nobody waits for it any more.
+            }
+        }, "pinfold-larger");
+        thread.setDaemon(true);
+        thread.start();
         try {
-            sent = fetchImage(larger ? t : route(), canonicalUrl);
-        } catch (RouteException e) {
-            problem = e;
+            return answer.get(LARGER_MS, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException | TimeoutException e) {
+            // Too late.
         }
-        if (larger && (sent == null || sent.status != 200)) {
-            // Better small than not at all.
-            own = kept.open(canonical);
-            if (own != null) return own;
-        }
-        if (problem != null) throw problem;
-        return sent;
+        // It may have come just now.
+        if (!answer.complete(null)) return answer.join();
+        flight.cancel();
+        return null;
     }
 
     /**
@@ -504,8 +534,8 @@ final class RouterCore {
         return t != null && (t.route.isInstance() || !hadInstance);
     }
 
-    private ImageReply fetchImage(Transport t, String canonicalUrl) throws RouteException {
-        ImageReply r = openImage(t, new Flight(), canonicalUrl);
+    private ImageReply fetchImage(Transport t, Flight flight, String canonicalUrl) throws RouteException {
+        ImageReply r = openImage(t, flight, canonicalUrl);
         return r.sent && t.route.isInstance() ? r.whenRead(() -> pictureCame(t)) : r;
     }
 
@@ -553,7 +583,7 @@ final class RouterCore {
             if (kept.isGone(url, from)) continue;
             if (metered && (meteredLeft.get() <= 0 || meteredAsks.getAndDecrement() <= 0)) return false;
             boolean failed = false;
-            try (ImageReply r = fetchImage(t, url.toString())) {
+            try (ImageReply r = fetchImage(t, new Flight(), url.toString())) {
                 if (r.status == 429) return false;
                 if (r.status == 200) kept.add(url, r);
                 else if (r.status < 429) {
@@ -662,7 +692,7 @@ final class RouterCore {
         if (t == null || cacheMax() == 0) return;
         for (String url : urls.subList(0, Math.min(urls.size(), PREFETCH_MAX))) {
             if (t != current) return;
-            try (ImageReply r = fetchImage(t, url)) {
+            try (ImageReply r = fetchImage(t, new Flight(), url)) {
                 byte[] b = new byte[32 << 10];
                 while (r.body.read(b) != -1) {
                     // Reading to the end is what stores it.

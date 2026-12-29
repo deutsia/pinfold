@@ -3,18 +3,23 @@ package com.deutsia.pinfold.net;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
+import java.net.UnknownHostException;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 
+import okhttp3.Dns;
 import okhttp3.mockwebserver.Dispatcher;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.RecordedRequest;
@@ -310,6 +315,40 @@ public class KeptTest {
         Files.write(new File(net.dir, "files/saved").listFiles()[0].toPath(), jpeg(1200));
         assertArrayEquals(jpeg(1200), shown(original));
         assertEquals(1, net.web.getRequestCount());
+    }
+
+    @Test
+    public void aSmallCopyDoesNotWaitLongForALargerOne() throws Exception {
+        net.direct();
+        answer(p -> false, null);
+        net.core().keep(List.of(TestNet.JPG.replace("736x", "474x")), true);
+        net.core().setCache(0L, null);
+        for (SocketPolicy silent : List.of(SocketPolicy.NO_RESPONSE, SocketPolicy.STALL_SOCKET_AT_START)) {
+            answer(p -> true, new MockResponse().setSocketPolicy(silent));
+            long start = System.nanoTime();
+            assertArrayEquals(jpeg(474), shown(TestNet.JPG));
+            assertTrue((System.nanoTime() - start) / 1_000_000 < 3 * RouterCore.LARGER_MS);
+        }
+        // An address that is not found cannot be cancelled.
+        Dns found = net.env.dns;
+        CountDownLatch over = new CountDownLatch(1);
+        net.restart();
+        net.env.dns = host -> {
+            try {
+                over.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                throw new UnknownHostException(host);
+            }
+            return found.lookup(host);
+        };
+        List<String> asked = answer(p -> false, null);
+        long start = System.nanoTime();
+        assertArrayEquals(jpeg(474), shown(TestNet.JPG));
+        assertTrue((System.nanoTime() - start) / 1_000_000 < 3 * RouterCore.LARGER_MS);
+        over.countDown();
+        Thread.sleep(300);
+        assertEquals("given up", List.of(), asked);
+        assertArrayEquals("the next one comes", jpeg(736), shown(TestNet.JPG));
     }
 
     @Test
