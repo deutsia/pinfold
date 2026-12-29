@@ -139,6 +139,34 @@ test('removing from a collection keeps the pins saved; undo restores the order',
 	expect(group(id).pinIds).toEqual(['1001', '1002', '1003', '1005']);
 });
 
+test('what returns goes behind its nearest neighbour from before that is still there, else in front of the next one', () => {
+	const slow = (now: string[], before: string[], gone: Set<string>) => {
+		const result = [...now];
+		before.forEach((id, i) => {
+			if (!gone.has(id) || result.includes(id)) return;
+			const previous = before.slice(0, i).findLast((p) => result.includes(p));
+			const next = before.slice(i + 1).find((p) => result.includes(p));
+			result.splice(previous ? result.indexOf(previous) + 1 : next ? result.indexOf(next) : result.length, 0, id);
+		});
+		return result;
+	};
+	let n = 1;
+	const random = (max: number) => (n = (n * 48_271) % 2_147_483_647) % max;
+	const some = (from: string, share: number) =>
+		[...from].filter(() => random(10) < share).map((id) => ({ id, at: random(1000) })).sort((a, b) => a.at - b.at).map((x) => x.id);
+	for (let i = 0; i < 3000; i++) {
+		const [now, before, gone] = [some('abcdefghij', random(10)), some('abcdefgh', 8), new Set(some('abcdefgh', 6))];
+		expect(app.putBack(now, before, gone)).toEqual(slow(now, before, gone));
+	}
+});
+
+test('many pictures return without a wait', () => {
+	const all = Array.from({ length: 20_000 }, (_, i) => String(i));
+	const start = performance.now();
+	expect(app.putBack([], all, new Set(all))).toEqual(all);
+	expect(performance.now() - start).toBeLessThan(500);
+});
+
 test('a board fills its collection in the order of the board, below what is saved in the meantime', async () => {
 	await app.library.save(pin(2));
 	const { id } = await app.library.createForBoard('Board', { id: '9', total: 4 });

@@ -65,17 +65,21 @@ const without = (ids: PinId[], gone: Set<PinId>) => ids.filter((id) => !gone.has
 
 /** Puts removed ids back where they were, leaving changes made since then in place. */
 export function putBack(now: PinId[], before: PinId[], gone: Set<PinId>): PinId[] {
-	const result = [...now];
 	const present = new Set(now);
-	before.forEach((id, i) => {
-		if (!gone.has(id) || present.has(id)) return;
-		const previous = before.slice(0, i).findLast((p) => present.has(p));
-		const next = before.slice(i + 1).find((p) => present.has(p));
-		const at = previous ? result.indexOf(previous) + 1 : next ? result.indexOf(next) : result.length;
-		result.splice(at, 0, id);
-		present.add(id);
-	});
-	return result;
+	/** What returns behind each id that is still there. */
+	const behind = new Map<PinId, PinId[]>();
+	/** What stood before all of those. */
+	const start: PinId[] = [];
+	let next: PinId | undefined;
+	let last = start;
+	for (const id of new Set(before)) {
+		if (present.has(id)) {
+			next ??= id;
+			behind.set(id, (last = []));
+		} else if (gone.has(id)) last.push(id);
+	}
+	const result = now.flatMap((id) => [...(id === next ? start : []), id, ...(behind.get(id) ?? [])]);
+	return next === undefined ? [...result, ...start] : result;
 }
 
 /** Runs the removal and, if it worked, offers the way back. */
