@@ -70,6 +70,8 @@ final class RouterCore {
     }
 
     static final long MAX_TEXT = 8L << 20;
+    /** A page of results has some ten kilobytes. Home asks for several at once, and all of them have to fit into the memory. */
+    static final long MAX_PAGE = 1L << 20;
     static final long MAX_IMAGE = 40L << 20;
     static final long MAX_VIDEO = 300L << 20;
     static final long DEFAULT_CACHE = 250L << 20;
@@ -420,7 +422,8 @@ final class RouterCore {
         try (Response r = t.send(kind, url, flight, send)) {
             ResponseBody body = r.body();
             Buffer text = new Buffer();
-            try (BufferedSource in = limited(body.source(), body.contentLength(), MAX_TEXT)) {
+            long max = kind == Kind.INSTANCE_SEARCH ? MAX_PAGE : MAX_TEXT;
+            try (BufferedSource in = limited(body.source(), body.contentLength(), max)) {
                 in.readAll(text);
             }
             if (flight.isCancelled()) throw new RouteException("CANCELLED");
@@ -429,11 +432,23 @@ final class RouterCore {
             String location = r.header("Location");
             HttpUrl target = kind == Kind.SHORT_LINK && location != null ? r.request().url().resolve(location) : null;
             return new Reply(r.code(), r.header("Content-Type", ""),
-                text.readString(charset == null ? java.nio.charset.StandardCharsets.UTF_8 : charset),
+                withoutControls(text.readString(charset == null ? java.nio.charset.StandardCharsets.UTF_8 : charset)),
                 target == null ? null : target.toString(), t.epoch);
         } catch (IOException e) {
             throw t.explain(e, flight);
         }
+    }
+
+    /** Spaces instead of control characters, which neither JSON nor HTML needs. On the way to the page each would become six characters. */
+    private static String withoutControls(String text) {
+        StringBuilder out = null;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c >= ' ' || c == '\t' || c == '\n' || c == '\r') continue;
+            if (out == null) out = new StringBuilder(text);
+            out.setCharAt(i, ' ');
+        }
+        return out == null ? text : out.toString();
     }
 
     private static BufferedSource limited(BufferedSource in, long length, long max) throws RouteException {

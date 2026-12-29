@@ -75,6 +75,9 @@ public class RouterPlugin extends Plugin {
             call.reject(e.code, e.code);
         } catch (JSONException | RuntimeException e) {
             call.reject("IO", "IO");
+        } catch (OutOfMemoryError e) {
+            // Of one large answer, which is free again by now. The app goes on without it.
+            call.reject("TOO_LARGE", "TOO_LARGE");
         }
     }
 

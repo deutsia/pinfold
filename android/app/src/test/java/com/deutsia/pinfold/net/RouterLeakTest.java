@@ -631,17 +631,35 @@ public class RouterLeakTest {
         rejects("TOO_LARGE", () -> core.fetchToFile(TestNet.JPG, 1999));
         net.web.enqueue(TestNet.picture().setChunkedBody(new Buffer().write(TestNet.JPEG), 100));
         rejects("TOO_LARGE", () -> core.fetchToFile("https://i.pinimg.com/chunked.jpg", 1999));
-        Buffer zipped = new Buffer();
-        try (java.util.zip.GZIPOutputStream z = new java.util.zip.GZIPOutputStream(zipped.outputStream())) {
-            z.write(new byte[(8 << 20) + 1]);
-        }
-        net.web.enqueue(new MockResponse().setHeader("Content-Encoding", "gzip").setBody(zipped));
+        net.web.enqueue(zipped(new byte[(8 << 20) + 1]));
         rejects("TOO_LARGE", () -> api(core));
         assertFilesGone();
         net.web.enqueue(TestNet.picture());
         Fetched f = core.fetchToFile("https://i.pinimg.com/fits.jpg", 2000);
         assertEquals("image/jpeg jpg 2000", f.mime + " " + f.ext + " " + f.file.length());
         assertTrue(f.file.delete());
+    }
+
+    private static MockResponse zipped(byte[] body) throws IOException {
+        Buffer zipped = new Buffer();
+        try (java.util.zip.GZIPOutputStream z = new java.util.zip.GZIPOutputStream(zipped.outputStream())) {
+            z.write(body);
+        }
+        return new MockResponse().setHeader("Content-Encoding", "gzip").setBody(zipped);
+    }
+
+    /** Several of these at once, each written as six characters for the page, used up the memory of the app. */
+    @Test
+    public void anInstanceCannotFillTheMemoryWithControlCharacters() throws Exception {
+        RouterCore core = net.onion();
+        byte[] body = new byte[1 << 20];
+        Arrays.fill(body, (byte) 1);
+        net.plain.enqueue(zipped(body));
+        assertEquals(" ".repeat(1 << 20), search(core).body);
+        net.plain.enqueue(zipped(new byte[(1 << 20) + 1]));
+        rejects("TOO_LARGE", () -> search(core));
+        net.plain.enqueue(new MockResponse().setBody("<p>a\tb\r\nc\u0000d\u001fé 😀</p>"));
+        assertEquals("<p>a\tb\r\nc d é 😀</p>", search(core).body);
     }
 
     /** Whoever asked can then tell that the storage is full. */
