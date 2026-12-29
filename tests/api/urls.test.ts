@@ -37,6 +37,14 @@ test('a video that is only listed as a stream is looked for as a file, beside it
 	expect(videoFiles(null)).toEqual([]);
 });
 
+test('an original that is HEIC is never shown, because no WebView can', () => {
+	const at = (size: string, w: number, type = 'jpg') => ({ url: `https://i.pinimg.com/${size}/c6/50/ca/a.${type}`, w, h: w });
+	const heic = at('originals', 2947, 'heic');
+	const set = { sizes: [at('474x', 474), at('236x', 236), at('736x', 736), heic], original: heic };
+	for (const use of ['detail', 'full'] as const) expect(pickImage(set, 393, 2.75, use, false).w).toBe(736);
+	expect(pickImage({ sizes: [heic], original: heic }, 393, 2.75, 'detail', false).w).toBe(2947);
+});
+
 test('pickImage and originalGuess with migrated pins', () => {
 	const old: ImageSet = { sizes: [at('236x', 0), at('736x', 0)], original: null };
 	expect(pickImage(old, 170, 1, 'tile', false).url).toContain('/236x/');

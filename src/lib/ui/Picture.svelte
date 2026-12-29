@@ -2,7 +2,7 @@
 	import { t } from '../i18n/index.svelte.ts';
 	import { untrack } from 'svelte';
 	import type { ImageSet } from '../api/types.ts';
-	import { NO_COLOR, originalGuess, pickImage, type ImageUse } from '../api/urls.ts';
+	import { canShow, NO_COLOR, originalGuess, pickImage, type ImageUse } from '../api/urls.ts';
 	import { settings } from '../data/settings.svelte.ts';
 	import { health } from '../instance-health.svelte.ts';
 	import { markSeen, seenBefore, takeTurn, watchNear } from './image-queue.ts';
@@ -55,7 +55,7 @@
 		const first = pickImage(set, cssWidth, window.devicePixelRatio || 1, use, less);
 		const guess = use === 'full' && !less && !set.original ? originalGuess(set) : null;
 		const chosen = shownUrl(guess ?? first?.url ?? '');
-		const other = set.sizes.findLast((s) => s.url !== first?.url)?.url;
+		const other = set.sizes.findLast((s) => s.url !== first?.url && canShow(s))?.url;
 		const last = shownUrl(guess ? first.url : (other ?? '')) || chosen;
 		// There is one copy for all sizes, and it does not come later.
 		if (own) return chosen ? [chosen] : [];

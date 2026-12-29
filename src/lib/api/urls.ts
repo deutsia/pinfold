@@ -62,11 +62,15 @@ function widthOf(ref: ImageRef): number {
 	return named ? Number(named[1]) : Infinity;
 }
 
+/** Some originals are HEIC, which no WebView shows. Their other sizes are JPEG. */
+export const canShow = (ref: ImageRef): boolean => !/\.hei[cf]$/i.test(ref.url);
+
 export function pickImage(set: ImageSet, cssWidth: number, dpr: number, use: ImageUse, lessData: boolean): ImageRef {
-	const largest = set.sizes.at(-1) ?? set.original ?? { url: '', w: 0, h: 0 };
-	if (use === 'full') return (lessData ? null : set.original) ?? largest;
+	const sizes = set.sizes.filter(canShow);
+	const largest = sizes.at(-1) ?? set.sizes.at(-1) ?? set.original ?? { url: '', w: 0, h: 0 };
+	if (use === 'full') return !lessData && set.original && canShow(set.original) ? set.original : largest;
 	const wanted = lessData ? Math.min(cssWidth * dpr, use === 'tile' ? 236 : 474) : cssWidth * dpr;
-	return set.sizes.find((s) => widthOf(s) >= wanted) ?? largest;
+	return sizes.find((s) => widthOf(s) >= wanted) ?? largest;
 }
 
 export function originalGuess(set: ImageSet): string | null {

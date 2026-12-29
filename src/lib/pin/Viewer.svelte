@@ -3,7 +3,7 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { Capacitor, SystemBars } from '@capacitor/core';
 	import type { ImageRef, ImageSet, Pin } from '../api/types.ts';
-	import { mediaUrl, originalGuess } from '../api/urls.ts';
+	import { canShow, mediaUrl, originalGuess } from '../api/urls.ts';
 	import { library } from '../data/library.svelte.ts';
 	import { settings } from '../data/settings.svelte.ts';
 	import { Device } from '../native/index.ts';
@@ -53,7 +53,7 @@
 		const ref = set.original ?? (guess ? { url: guess, w: 0, h: 0 } : null);
 		// An original that is no larger than what is there already brings nothing.
 		const largest = set.sizes.at(-1);
-		if (!ref || !mediaUrl(ref.url) || ref.url === largest?.url || (ref.w > 0 && ref.w <= (largest?.w ?? 0))) return null;
+		if (!ref || !canShow(ref) || !mediaUrl(ref.url) || ref.url === largest?.url || (ref.w > 0 && ref.w <= (largest?.w ?? 0))) return null;
 		return ref;
 	}
 
