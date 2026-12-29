@@ -429,6 +429,7 @@
 	"recent.offer": "Recently viewed is off",
 	"recent.offerText": { "one": "So the picture you opened before was not kept. Turn it on, and from now on the last {count} is listed here. The list stays on this phone.", "other": "So the pictures you opened before were not kept. Turn it on, and from now on the last {count} are listed here. The list stays on this phone." },
 	"recent.offerDays": { "one": "So the pictures you opened before were not kept. Turn it on, and from now on they are listed here for {count} day. The list stays on this phone.", "other": "So the pictures you opened before were not kept. Turn it on, and from now on they are listed here for {count} days. The list stays on this phone." },
+	"recent.offerSession": "So the pictures you opened before were not kept. Turn it on, and from now on they are listed here until Pinfold closes. The list stays on this phone.",
 	"recent.off": { "description": "State of Recently viewed: nothing is listed.", "other": "Off" },
 	"recent.on": { "description": "State of Recently viewed: it is listed, but nothing is there yet.", "other": "On" },
 	"recent.isOn": "It's on",

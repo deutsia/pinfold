@@ -13,6 +13,7 @@ export const DEFAULTS: Settings = {
 	loopShort: true,
 	history: 'off',
 	historyDays: 30,
+	historyOn: 'keep',
 	recentSearches: true,
 	onlineSuggestions: false,
 	suggestionsDeclined: false,
@@ -34,7 +35,8 @@ const CHOICES: { [K in keyof Settings]?: readonly Settings[K][] } = {
 	accent: ['rose', 'leaf', 'ochre', 'sea', 'iris', 'ink'],
 	tileSize: ['small', 'normal', 'large'],
 	history: ['keep', 'session', 'off'],
-	historyDays: [7, 30, 0]
+	historyDays: [7, 30, 0],
+	historyOn: ['keep', 'session']
 };
 
 /** Older versions kept 20 and dropped the rest. There is room for those and more, so that none has to go. */
@@ -97,7 +99,9 @@ export const settingsTable = {
 	get loaded() {
 		return loaded;
 	},
-	change(patch: Partial<Settings>): Change {
+	change(wanted: Partial<Settings>): Change {
+		const { history } = current;
+		const patch = wanted.history === 'off' && history !== 'off' ? { ...wanted, historyOn: history } : wanted;
 		return {
 			ops: Object.entries(patch).map(([k, v]) => ({ ns: 'setting', k, v: JSON.stringify(v) })),
 			apply() {

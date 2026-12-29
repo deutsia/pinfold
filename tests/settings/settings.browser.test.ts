@@ -480,6 +480,24 @@ test('Recently viewed and searches: off and shorter work at once and can be undo
 	await close();
 });
 
+test('Recently viewed comes back the way it was chosen: only until Pinfold closes', async () => {
+	const { page, click, stored, close } = await open('/settings/privacy', {}, [setting('history', 'session'), setting('historyDays', 7)]);
+	await page.getByText('Forgotten when Pinfold closes').waitFor();
+	await click('Recently viewed', 'switch');
+	await expect.poll(() => stored('history')).toBe('off');
+	await visit(page, '/library/recent');
+	await page.getByText(/listed here until Pinfold closes/).waitFor();
+	await click('Turn on');
+	await expect.poll(() => stored('history')).toBe('session');
+	await visit(page, '/settings/privacy');
+	await click('Recently viewed', 'switch');
+	await expect.poll(() => stored('history')).toBe('off');
+	await click('Recently viewed', 'switch');
+	await expect.poll(() => stored('history')).toBe('session');
+	await page.getByText('Forgotten when Pinfold closes').waitFor();
+	await close();
+});
+
 test('a switch only moves when the phone and the store both took the change', async () => {
 	const { page, click, says, stored, calls, close } = await open('/settings/privacy');
 	const on = (name: string) => page.getByRole('switch', { name, exact: true }).getAttribute('aria-checked');

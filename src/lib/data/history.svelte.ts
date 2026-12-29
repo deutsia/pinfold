@@ -26,9 +26,9 @@ async function emptying(run: () => Promise<SaveResult>): Promise<Emptied> {
 	const now = settings.current;
 	const clearAfter = lastClear;
 	const possible = () => {
-		const { history: mode, historyDays } = settings.current;
+		const { history, historyDays } = settings.current;
 		// Turning it on again after a slip brings nothing back by itself, so Undo stays.
-		const sameMode = mode === now.history || (now.history === 'off' && mode === 'keep');
+		const sameMode = history === now.history || (now.history === 'off' && history === mode);
 		return lastClear === clearAfter && sameMode && historyDays === now.historyDays;
 	};
 	const undo = () =>

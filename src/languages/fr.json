@@ -429,6 +429,7 @@
 	"recent.offer": "L’historique est désactivé",
 	"recent.offerText": { "one": "Les images ouvertes jusqu’ici n’ont donc pas été conservées. Activez-le, et la dernière image ouverte s’affichera ici. La liste reste sur ce téléphone.", "many": "Les images ouvertes jusqu’ici n’ont donc pas été conservées. Activez-le, et les {count} dernières s’afficheront ici. La liste reste sur ce téléphone.", "other": "Les images ouvertes jusqu’ici n’ont donc pas été conservées. Activez-le, et les {count} dernières s’afficheront ici. La liste reste sur ce téléphone." },
 	"recent.offerDays": { "one": "Les images ouvertes jusqu’ici n’ont donc pas été conservées. Activez-le, et les prochaines s’afficheront ici pendant {count} jour. La liste reste sur ce téléphone.", "many": "Les images ouvertes jusqu’ici n’ont donc pas été conservées. Activez-le, et les prochaines s’afficheront ici pendant {count} de jours. La liste reste sur ce téléphone.", "other": "Les images ouvertes jusqu’ici n’ont donc pas été conservées. Activez-le, et les prochaines s’afficheront ici pendant {count} jours. La liste reste sur ce téléphone." },
+	"recent.offerSession": "Les images ouvertes jusqu’ici n’ont donc pas été conservées. Activez-le, et les prochaines s’afficheront ici jusqu’à la fermeture de Pinfold. La liste reste sur ce téléphone.",
 	"recent.off": "Désactivé",
 	"recent.on": "Activé",
 	"recent.isOn": "L’historique est activé",

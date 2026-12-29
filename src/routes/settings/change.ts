@@ -61,6 +61,8 @@ export const keepOptions = (): { value: Keep; label: string }[] => [
 	{ value: '0', label: t('recent.last', { count: HISTORY_LIMIT }) }
 ];
 export const keepOf = (s: Settings): Keep => (s.history === 'session' ? 'session' : (String(s.historyDays) as Keep));
+/** What the switch turns on: the choice from before it was turned off. */
+export const lastKeep = (s: Settings): Keep => keepOf({ ...s, history: s.historyOn });
 export function keepPatch(keep: Keep): { history: HistoryMode; historyDays?: 7 | 30 | 0 } {
 	return keep === 'session' ? { history: 'session' } : { history: 'keep', historyDays: Number(keep) as 7 | 30 | 0 };
 }

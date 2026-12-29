@@ -9,7 +9,7 @@
 	import { instanceState } from '$lib/instance.ts';
 	import { Device, Router } from '$lib/native/index.ts';
 	import { Button, Header, Row, Sheet, Switch, toast } from '$lib/ui/index.ts';
-	import { change, changeAppLock, changeCache, changeWindow, keepOf, keepPatch, keepSearches, keepViewed, type Keep } from '../change.ts';
+	import { change, changeAppLock, changeCache, changeWindow, keepOf, keepPatch, keepSearches, keepViewed, lastKeep, type Keep } from '../change.ts';
 	import HowLong from '../HowLong.svelte';
 	import { watchRoute } from '../route.svelte.ts';
 	import { howItWorks } from './explain.ts';
@@ -92,7 +92,7 @@
 		label={t('place.recent')}
 		sub={t(s.history === 'off' ? 'privacy.historyOff' : 'privacy.historyOn')}
 		checked={s.history !== 'off'}
-		onchange={(on) => keepViewed(on ? keepPatch(String(s.historyDays) as Keep) : { history: 'off' })}
+		onchange={(on) => keepViewed(on ? keepPatch(lastKeep(s)) : { history: 'off' })}
 	/>
 	{#if s.history !== 'off'}
 		<Row title={t('privacy.keepFor')} sub={kept(keepOf(s))} arrow onclick={() => (choosing = true)} />

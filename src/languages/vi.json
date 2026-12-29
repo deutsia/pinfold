@@ -429,6 +429,7 @@
 	"recent.offer": "Mục Đã xem gần đây đang tắt",
 	"recent.offerText": "Vì vậy những ảnh bạn mở trước đây không được giữ lại. Khi bật, {count} ảnh gần nhất bạn mở từ giờ sẽ có ở đây. Danh sách chỉ nằm trên điện thoại này.",
 	"recent.offerDays": "Vì vậy những ảnh bạn mở trước đây không được giữ lại. Khi bật, ảnh bạn mở từ giờ sẽ có ở đây trong {count} ngày. Danh sách chỉ nằm trên điện thoại này.",
+	"recent.offerSession": "Vì vậy những ảnh bạn mở trước đây không được giữ lại. Khi bật, ảnh bạn mở từ giờ sẽ có ở đây đến khi Pinfold đóng. Danh sách chỉ nằm trên điện thoại này.",
 	"recent.off": "Đang tắt",
 	"recent.on": "Đang bật",
 	"recent.isOn": "Đang bật",

@@ -429,6 +429,7 @@
 	"recent.offer": "“最近浏览”已关闭",
 	"recent.offerText": "所以之前打开过的图片没有保留。开启后，这里会列出你之后打开的最近 {count} 张图片。列表只保存在这部手机上。",
 	"recent.offerDays": "所以之前打开过的图片没有保留。开启后，你之后打开的图片会在这里保留 {count} 天。列表只保存在这部手机上。",
+	"recent.offerSession": "所以之前打开过的图片没有保留。开启后，你之后打开的图片会在这里保留到 Pinfold 关闭为止。列表只保存在这部手机上。",
 	"recent.off": "已关闭",
 	"recent.on": "已开启",
 	"recent.isOn": "已开启",

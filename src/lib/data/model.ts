@@ -31,6 +31,8 @@ export interface Settings {
 	tileSize: 'small' | 'normal' | 'large';
 	reduceMotion: boolean; lessData: boolean; loopShort: boolean;
 	history: HistoryMode; historyDays: 7 | 30 | 0; recentSearches: boolean;
+	/** What `history` was before it was turned off, for turning it on again. */
+	historyOn: Exclude<HistoryMode, 'off'>;
 	onlineSuggestions: boolean; suggestionsDeclined: boolean; hideAi: boolean; hideShopping: boolean;
 	hideInRecents: boolean; blockScreenshots: boolean; appLock: boolean;
 	askBeforeOpening: boolean; clearCacheOnStart: boolean;

@@ -429,6 +429,7 @@
 	"recent.offer": "„Zuletzt angesehen“ ist ausgeschaltet",
 	"recent.offerText": { "one": "Deshalb ist das Bild, das du vorher geöffnet hast, nicht hier. Schalte die Liste ein, dann steht hier ab jetzt das letzte Bild. Die Liste bleibt auf diesem Handy.", "other": "Deshalb sind Bilder, die du vorher geöffnet hast, nicht hier. Schalte die Liste ein, dann stehen hier ab jetzt die letzten {count}. Die Liste bleibt auf diesem Handy." },
 	"recent.offerDays": { "one": "Deshalb sind Bilder, die du vorher geöffnet hast, nicht hier. Schalte die Liste ein, dann bleiben Bilder, die du öffnest, ab jetzt {count} Tag lang hier. Die Liste bleibt auf diesem Handy.", "other": "Deshalb sind Bilder, die du vorher geöffnet hast, nicht hier. Schalte die Liste ein, dann bleiben Bilder, die du öffnest, ab jetzt {count} Tage lang hier. Die Liste bleibt auf diesem Handy." },
+	"recent.offerSession": "Deshalb sind Bilder, die du vorher geöffnet hast, nicht hier. Schalte die Liste ein, dann bleiben Bilder, die du öffnest, ab jetzt hier, bis Pinfold geschlossen wird. Die Liste bleibt auf diesem Handy.",
 	"recent.off": "Aus",
 	"recent.on": "An",
 	"recent.isOn": "Die Liste ist eingeschaltet",

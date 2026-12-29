@@ -418,6 +418,7 @@ export interface Places {
 	'recent.offer': never;
 	'recent.offerText': 'count';
 	'recent.offerDays': 'count';
+	'recent.offerSession': never;
 	'recent.off': never;
 	'recent.on': never;
 	'recent.isOn': never;

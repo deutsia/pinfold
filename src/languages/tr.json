@@ -429,6 +429,7 @@
 	"recent.offer": "Son görüntülenenler kapalı",
 	"recent.offerText": { "one": "Bu yüzden daha önce açtığınız resimler tutulmadı. Açarsanız bundan sonraki son {count} resim burada listelenir. Liste bu telefonda kalır.", "other": "Bu yüzden daha önce açtığınız resimler tutulmadı. Açarsanız bundan sonraki son {count} resim burada listelenir. Liste bu telefonda kalır." },
 	"recent.offerDays": { "one": "Bu yüzden daha önce açtığınız resimler tutulmadı. Açarsanız bundan sonra açtıklarınız {count} gün boyunca burada listelenir. Liste bu telefonda kalır.", "other": "Bu yüzden daha önce açtığınız resimler tutulmadı. Açarsanız bundan sonra açtıklarınız {count} gün boyunca burada listelenir. Liste bu telefonda kalır." },
+	"recent.offerSession": "Bu yüzden daha önce açtığınız resimler tutulmadı. Açarsanız bundan sonra açtıklarınız Pinfold kapanana kadar burada listelenir. Liste bu telefonda kalır.",
 	"recent.off": "Kapalı",
 	"recent.on": "Açık",
 	"recent.isOn": "Liste açık",

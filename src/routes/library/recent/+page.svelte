@@ -39,6 +39,11 @@
 		mode === 'session' ? t('recent.session') : keptDays === 0 ? t('recent.limit', { count: HISTORY_LIMIT }) : t('recent.days', { count: keptDays })
 	);
 
+	const offer = $derived.by(() => {
+		if (settings.current.historyOn === 'session') return t('recent.offerSession');
+		return keptDays === 0 ? t('recent.offerText', { count: HISTORY_LIMIT }) : t('recent.offerDays', { count: keptDays });
+	});
+
 	let menuPin = $state.raw<Pin | null>(null);
 	let choosing = $state(false);
 	let busy = $state(false);
@@ -58,7 +63,7 @@
 	}
 	async function turnOn() {
 		busy = true;
-		const r = await viewed.setMode('keep');
+		const r = await viewed.setMode(settings.current.historyOn);
 		busy = false;
 		if (!r.ok) toast(notSaved(r));
 	}
@@ -96,7 +101,7 @@
 	{:else if mode === 'off'}
 		<div class="off">
 			<h2 class="type-heading" {@attach fitWords(t('recent.offer'))}>{t('recent.offer')}</h2>
-			<p>{keptDays === 0 ? t('recent.offerText', { count: HISTORY_LIMIT }) : t('recent.offerDays', { count: keptDays })}</p>
+			<p>{offer}</p>
 			<Button kind="main" {busy} onclick={turnOn}>{t('all.turnOn')}</Button>
 		</div>
 	{:else}

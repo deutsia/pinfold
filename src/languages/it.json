@@ -429,6 +429,7 @@
 	"recent.offer": "L'elenco è disattivato",
 	"recent.offerText": { "one": "Per questo l'immagine che hai aperto prima non c'è. Attiva l'elenco e d'ora in poi troverai qui l'ultima. L'elenco resta su questo telefono.", "many": "Per questo le immagini che hai aperto prima non ci sono. Attiva l'elenco e d'ora in poi troverai qui le ultime {count}. L'elenco resta su questo telefono.", "other": "Per questo le immagini che hai aperto prima non ci sono. Attiva l'elenco e d'ora in poi troverai qui le ultime {count}. L'elenco resta su questo telefono." },
 	"recent.offerDays": { "one": "Per questo le immagini che hai aperto prima non ci sono. Attiva l'elenco e quelle che apri d'ora in poi resteranno qui per {count} giorno. L'elenco resta su questo telefono.", "many": "Per questo le immagini che hai aperto prima non ci sono. Attiva l'elenco e quelle che apri d'ora in poi resteranno qui per {count} di giorni. L'elenco resta su questo telefono.", "other": "Per questo le immagini che hai aperto prima non ci sono. Attiva l'elenco e quelle che apri d'ora in poi resteranno qui per {count} giorni. L'elenco resta su questo telefono." },
+	"recent.offerSession": "Per questo le immagini che hai aperto prima non ci sono. Attiva l'elenco e quelle che apri d'ora in poi resteranno qui finché non chiudi Pinfold. L'elenco resta su questo telefono.",
 	"recent.off": "Disattivato",
 	"recent.on": "Attivo",
 	"recent.isOn": "L'elenco è attivo",

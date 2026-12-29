@@ -429,6 +429,7 @@
 	"recent.offer": "“Vistas recentemente” está desativada",
 	"recent.offerText": { "one": "Por isso, a imagem que você abriu antes não foi guardada. Ative a lista, e a partir de agora a última aparece aqui. A lista fica neste telefone.", "many": "Por isso, as imagens que você abriu antes não foram guardadas. Ative a lista, e a partir de agora as últimas {count} aparecem aqui. A lista fica neste telefone.", "other": "Por isso, as imagens que você abriu antes não foram guardadas. Ative a lista, e a partir de agora as últimas {count} aparecem aqui. A lista fica neste telefone." },
 	"recent.offerDays": { "one": "Por isso, as imagens que você abriu antes não foram guardadas. Ative a lista, e as que você abrir a partir de agora ficam aqui por {count} dia. A lista fica neste telefone.", "many": "Por isso, as imagens que você abriu antes não foram guardadas. Ative a lista, e as que você abrir a partir de agora ficam aqui por {count} de dias. A lista fica neste telefone.", "other": "Por isso, as imagens que você abriu antes não foram guardadas. Ative a lista, e as que você abrir a partir de agora ficam aqui por {count} dias. A lista fica neste telefone." },
+	"recent.offerSession": "Por isso, as imagens que você abriu antes não foram guardadas. Ative a lista, e as que você abrir a partir de agora ficam aqui até o Pinfold ser fechado. A lista fica neste telefone.",
 	"recent.off": "Desativada",
 	"recent.on": "Ativada",
 	"recent.isOn": "A lista está ativada",

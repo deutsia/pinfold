@@ -429,6 +429,7 @@
 	"recent.offer": "Terakhir dilihat nonaktif",
 	"recent.offerText": "Karena itu, gambar yang Anda buka sebelumnya tidak dicatat. Jika diaktifkan, mulai sekarang {count} gambar terakhir akan muncul di sini. Daftarnya tetap di ponsel ini.",
 	"recent.offerDays": "Karena itu, gambar yang Anda buka sebelumnya tidak dicatat. Jika diaktifkan, mulai sekarang gambar yang Anda buka akan muncul di sini selama {count} hari. Daftarnya tetap di ponsel ini.",
+	"recent.offerSession": "Karena itu, gambar yang Anda buka sebelumnya tidak dicatat. Jika diaktifkan, mulai sekarang gambar yang Anda buka akan muncul di sini sampai Pinfold ditutup. Daftarnya tetap di ponsel ini.",
 	"recent.off": "Nonaktif",
 	"recent.on": "Aktif",
 	"recent.isOn": "Sudah aktif",

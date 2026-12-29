@@ -309,3 +309,18 @@ test('feed copy: replaced as a whole, limited, dropped when damaged', async () =
 	await app.feed.clear();
 	expect(await app.feed.load()).toBeNull();
 });
+
+test('Recently viewed that was only kept until Pinfold closes is turned on again that way', async () => {
+	await app.settings.set({ history: 'session', historyDays: 7 });
+	await app.history.add(pin(1));
+	const off = await app.history.keep({ history: 'off' });
+	const next = await app.restart();
+	expect(next.settings.current).toMatchObject({ history: 'off', historyOn: 'session', historyDays: 7 });
+	await app.history.setMode(app.settings.current.historyOn);
+	expect(off.possible()).toBe(true);
+	await off.undo();
+	expect([app.settings.current.history, viewed(), disk('history')]).toEqual(['session', ['1001'], []]);
+	await app.settings.set({ history: 'keep' });
+	await app.settings.set({ history: 'off' });
+	expect(app.settings.current.historyOn).toBe('keep');
+});
