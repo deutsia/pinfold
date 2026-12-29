@@ -110,6 +110,10 @@ final class RouterCore {
     private volatile Transport current;
     /** An instance was in use since the app started. */
     private volatile boolean hadInstance;
+    /** Kept.name() of the saved pictures that Pinterest was asked for since no instance is on. */
+    private final Set<String> told = ConcurrentHashMap.newKeySet();
+    /** How often an instance was turned on or off, or another one chosen. */
+    private int switches;
     private String blocked = "unset";
     /** RouteConfig.privacy() of what was used last. Anything that hides less has to be confirmed. */
     private int guard;
@@ -266,15 +270,39 @@ final class RouterCore {
     private String change(RouteConfig route, String reason) {
         Transport old = current;
         Transport next = route == null ? null : new Transport(route, epoch + 1, env, cache);
+        boolean switched = isSwitch(old == null ? null : old.route, blocked, route);
         epoch++;
         blocked = reason;
-        if (route != null && route.isInstance()) hadInstance = true;
+        if (route != null && route.isInstance()) {
+            hadInstance = true;
+            told.clear();
+        }
         current = next;
         if (old != null) old.close();
+        if (switched) {
+            switches++;
+            kept.routeSwitched();
+        }
         for (Transport t : tests) t.close();
         String state = stateJson();
         if (listener != null) listener.accept(state);
         return state;
+    }
+
+    /** Not when somebody chooses Pinterest for the first time: until then nothing could be fetched. */
+    private static boolean isSwitch(RouteConfig old, String blocked, RouteConfig next) {
+        if (old == null) return next != null && (next.isInstance() || !"unset".equals(blocked));
+        if (next == null) return old.isInstance();
+        return !sender(old).equals(sender(next));
+    }
+
+    /** "" for Pinterest, or the address of an instance. */
+    private static String sender(RouteConfig route) {
+        return route.isInstance() ? route.base.toString() : "";
+    }
+
+    private static char stamp(Transport t) {
+        return t.route.isInstance() ? Kept.INSTANCE : Kept.PINTEREST;
     }
 
     private Transport route() throws RouteException {
@@ -483,12 +511,46 @@ final class RouterCore {
     ImageReply openImage(String canonicalUrl) throws RouteException {
         HttpUrl canonical = HostPolicy.image(canonicalUrl);
         Transport t = current;
-        boolean larger = canonical != null && kept.isSmaller(canonical) && mayAskForLarger(t);
+        boolean larger = canonical != null && kept.isSmaller(canonical) && mayAskForLarger(t, canonical);
         ImageReply came = larger ? soon(t, canonicalUrl) : null;
-        if (came != null) return came;
+        if (came != null) return copying(t, canonical, came);
         // Better small than not at all.
         ImageReply own = canonical == null ? null : kept.open(canonical);
-        return own != null ? own : fetchImage(larger ? t : route(), new Flight(), canonicalUrl);
+        if (own != null) return own;
+        Transport now = larger ? t : route();
+        return copying(now, canonical, fetchImage(now, new Flight(), canonicalUrl));
+    }
+
+    /** What somebody looks at becomes the copy of a saved picture on its way to the screen, so it is not fetched twice. */
+    private ImageReply copying(Transport t, HttpUrl canonical, ImageReply r) {
+        char from = stamp(t);
+        boolean keeps = r.status == 200 && kept.isWanted(canonical) && kept.isBetter(canonical, from) && kept.free(env.free) >= KEEP_FREE;
+        return keeps ? kept.copying(canonical, r, from, () -> tell(t, canonical)) : r;
+    }
+
+    private synchronized void tell(Transport t, HttpUrl canonical) {
+        if (t == current && !t.route.isInstance()) told.add(Kept.name(canonical));
+    }
+
+    /**
+     * The user opened this picture. When its copy came from an instance, which may have sent a wrong one, Pinterest's own
+     * takes its place. Never with an instance on. True when it looks different now.
+     */
+    boolean renew(String url) {
+        HttpUrl canonical = HostPolicy.image(url);
+        Transport t = current;
+        if (canonical == null || t == null || t.route.isInstance() || !kept.isDoubtful(canonical)) return false;
+        if (kept.free(env.free) < KEEP_FREE) return false;
+        HttpUrl address = kept.renewal(canonical);
+        try (ImageReply r = fetchImage(t, new Flight(), address.toString())) {
+            if (r.status != 200) return false;
+            boolean changed = kept.renew(address, r);
+            tell(t, canonical);
+            return changed;
+        } catch (IOException e) {
+            // The old one stays. The next time it is opened it is tried again.
+            return false;
+        }
     }
 
     /** The picture if it begins to arrive within LARGER_MS, otherwise null. */
@@ -528,10 +590,13 @@ final class RouterCore {
 
     /**
      * What was looked at through an instance stays on the screen after it is turned off, and Pinterest must not hear of
-     * it before a tap. So the copies have to do until the app starts again.
+     * it before a tap. So the copies have to do until the app starts again, except those that Pinterest sent since.
      */
-    private boolean mayAskForLarger(Transport t) {
-        return t != null && (t.route.isInstance() || !hadInstance);
+    private boolean mayAskForLarger(Transport t, HttpUrl canonical) {
+        if (t == null) return false;
+        if (t.route.isInstance() || !hadInstance) return true;
+        String name = Kept.name(canonical);
+        return name != null && told.contains(name);
     }
 
     private ImageReply fetchImage(Transport t, Flight flight, String canonicalUrl) throws RouteException {
@@ -546,46 +611,63 @@ final class RouterCore {
     /**
      * Fetches a copy of each of these pictures that has none, one after another, and gives up when nothing can be
      * reached. The next call goes on from there. With `all` these are the only ones wanted, so other copies go, and
-     * some of those that are smaller than asked for are fetched again.
+     * some of those that are smaller than asked for are fetched again. What was saved before an instance was turned on or
+     * off is left out: the other side is asked only for what somebody looks at.
      */
     void keep(List<String> urls, boolean all) {
+        keeping(urls, all).run();
+    }
+
+    /** Run the result to do it. It belongs to what is in use now, so a change ends it, also while it waits for its turn. */
+    synchronized Runnable keeping(List<String> urls, boolean all) {
+        Transport t = current;
+        int before = switches;
+        return () -> keep(t, before, urls, all);
+    }
+
+    private void keep(Transport t, int before, List<String> urls, boolean all) {
         List<HttpUrl> wanted = new ArrayList<>();
         for (String url : urls) {
             HttpUrl u = HostPolicy.image(url);
             if (u != null) wanted.add(u);
         }
+        synchronized (this) {
+            kept.want(wanted, all, switches != before);
+        }
         if (all) kept.deleteOthers(wanted);
+        if (t == null) return;
         boolean metered = env.metered.getAsBoolean();
         if (!metered) {
             meteredLeft.set(KEEP_METERED);
             meteredAsks.set(KEEP_METERED_ASKED);
         }
-        if (!fetchCopies(wanted, kept::needs, metered) || !all || metered || !mayAskForLarger(current)) return;
+        if (!fetchCopies(t, wanted, kept::isMissing, metered) || !all || metered) return;
+        Predicate<HttpUrl> tooSmall = url -> mayAskForLarger(t, url) && !kept.isMissing(url) && kept.isBetter(url, stamp(t));
         // Not always the same ones first, because some may be gone.
         Collections.shuffle(wanted);
         List<HttpUrl> small = new ArrayList<>();
         for (HttpUrl url : wanted) {
             if (small.size() == KEEP_LARGER) break;
-            if (kept.isSmaller(url)) small.add(url);
+            if (!kept.waits(url) && tooSmall.test(url)) small.add(url);
         }
-        fetchCopies(small, url -> mayAskForLarger(current) && kept.isSmaller(url), false);
+        fetchCopies(t, small, tooSmall, false);
     }
 
     /** False when it gave up. */
-    private boolean fetchCopies(List<HttpUrl> urls, Predicate<HttpUrl> needed, boolean metered) {
+    private boolean fetchCopies(Transport t, List<HttpUrl> urls, Predicate<HttpUrl> needed, boolean metered) {
         int trouble = 0;
         for (int i = 0; i < urls.size(); i++) {
             HttpUrl url = urls.get(i);
-            if (!needed.test(url)) continue;
-            Transport t = current;
-            if (t == null || kept.free(env.free) < KEEP_FREE) return false;
-            String from = t.route.isInstance() ? t.route.base.toString() : "";
+            if (t != current) return false;
+            if (kept.waits(url) || !needed.test(url)) continue;
+            if (kept.free(env.free) < KEEP_FREE) return false;
+            String from = sender(t.route);
             if (kept.isGone(url, from)) continue;
             if (metered && (meteredLeft.get() <= 0 || meteredAsks.getAndDecrement() <= 0)) return false;
             boolean failed = false;
             try (ImageReply r = fetchImage(t, new Flight(), url.toString())) {
                 if (r.status == 429) return false;
-                if (r.status == 200) kept.add(url, r);
+                if (r.status == 200) kept.add(url, r, stamp(t));
                 else if (r.status < 429) {
                     if (r.status == 403 || r.status == 404 || r.status == 410) kept.noteGone(url, from);
                     continue;

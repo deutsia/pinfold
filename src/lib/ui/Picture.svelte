@@ -2,11 +2,12 @@
 	import { t } from '../i18n/index.svelte.ts';
 	import { untrack } from 'svelte';
 	import type { ImageSet } from '../api/types.ts';
-	import { mediaUrl, NO_COLOR, originalGuess, pickImage, type ImageUse } from '../api/urls.ts';
+	import { NO_COLOR, originalGuess, pickImage, type ImageUse } from '../api/urls.ts';
 	import { settings } from '../data/settings.svelte.ts';
 	import { health } from '../instance-health.svelte.ts';
 	import { markSeen, seenBefore, takeTurn, watchNear } from './image-queue.ts';
 	import { pictureTrouble } from './picture-trouble.svelte.ts';
+	import { shownUrl } from './renewed.svelte.ts';
 	import Retry from './Retry.svelte';
 
 	interface Props {
@@ -51,13 +52,13 @@
 		const less = settings.current.lessData;
 		const first = pickImage(set, cssWidth, window.devicePixelRatio || 1, use, less);
 		const guess = use === 'full' && !less && !set.original ? originalGuess(set) : null;
-		const chosen = mediaUrl(guess ?? first?.url ?? '');
+		const chosen = shownUrl(guess ?? first?.url ?? '');
 		const other = set.sizes.findLast((s) => s.url !== first?.url)?.url;
-		const last = mediaUrl(guess ? first.url : (other ?? '')) || chosen;
+		const last = shownUrl(guess ? first.url : (other ?? '')) || chosen;
 		return chosen ? [chosen, guess ? last : chosen, last] : [];
 	}
-	const possible = $derived(set.sizes.some((s) => mediaUrl(s.url) !== ''));
-	const identity = $derived(set.sizes.map((s) => s.url).join(' ') + (set.original?.url ?? ''));
+	const possible = $derived(set.sizes.some((s) => shownUrl(s.url) !== ''));
+	const identity = $derived(set.sizes.map((s) => shownUrl(s.url)).join(' ') + (set.original?.url ?? ''));
 
 	/** Without a colour of its own it is as pale as everything else that loads. */
 	const pale = $derived(color === NO_COLOR);

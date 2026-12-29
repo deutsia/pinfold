@@ -70,11 +70,14 @@ function createFakeRouter() {
 		requests: [],
 		prefetched: [],
 		kept: [],
+		renewed: [],
+		renews: false,
 		cacheBytes: 0,
 		reset() {
 			control.delayMs = control.cacheBytes = 0;
 			control.routeWaits = control.failWith = control.reply = control.handler = control.testCode = null;
-			control.tested.length = control.requests.length = control.prefetched.length = control.kept.length = 0;
+			control.tested.length = control.requests.length = control.prefetched.length = control.kept.length = control.renewed.length = 0;
+			control.renews = false;
 			const route = readSeed().route ?? {};
 			blocked = route.blocked ?? null;
 			config = blocked ? null : (route.config ?? { mode: 'direct' });
@@ -85,7 +88,7 @@ function createFakeRouter() {
 			here.clear();
 		}
 	};
-	const nameIn = (url: string) => url.slice(url.lastIndexOf('/') + 1);
+	const nameIn = (url: string) => url.slice(url.lastIndexOf('/') + 1).replace(/\?.*/, '');
 	// Before the page itself hears of it, as on a phone.
 	globalThis.document?.addEventListener('load', ({ target }) => {
 		if (!(target instanceof HTMLImageElement) || !target.src.includes('/_pf/')) return;
@@ -237,6 +240,11 @@ function createFakeRouter() {
 		},
 		async keep(o) {
 			control.kept.push(structuredClone(o));
+		},
+		async renew({ url }) {
+			if (config?.mode !== 'direct') return { changed: false };
+			control.renewed.push(url);
+			return { changed: control.renews };
 		},
 		cacheInfo: async () => ({ bytes: control.cacheBytes, maxBytes: cacheMax }),
 		async setCache({ maxBytes }) {

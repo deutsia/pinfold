@@ -521,6 +521,33 @@ test('the order can be turned round, also for the way back', async () => {
 });
 
 /** Thousands of pictures over a year and a bit, two of them without a date. */
+test('a copy that was replaced when the picture was opened shows the new one, also on the way back', async () => {
+	const { page, problems, close } = await open('/library', { pins: 3 });
+	const sources = (where: string, n: number) =>
+		page.locator(`${where} img.shown`).evaluateAll((all, n) => all.map((i) => i.getAttribute('src')!).filter((s) => s.includes(`sample${n}.jpg`)).map((s) => s.split('/').at(-1)), n);
+	const renewed = () => page.evaluate(() => window.__pinfold.router.renewed);
+	await go(page, 'All saved');
+	const tile = (n: number) => page.locator(`main [data-pin="${idOf(n)}"]`).first();
+	await expect.poll(() => sources('main', 1)).toEqual(['sample1.jpg']);
+	expect(await renewed()).toEqual([]);
+
+	// Nothing was wrong with this one.
+	await tile(0).click();
+	await expect.poll(async () => (await renewed()).length).toBe(1);
+	await expect.poll(async () => new Set(await sources('.stage', 0))).toEqual(new Set(['sample0.jpg']));
+	await nativeBack(page);
+
+	await page.evaluate(() => (window.__pinfold.router.renews = true));
+	await tile(1).click();
+	await expect.poll(async () => new Set(await sources('.stage', 1))).toEqual(new Set(['sample1.jpg?1']));
+	expect(await renewed()).toEqual([0, 1].map((n) => expect.stringContaining(`sample${n}.jpg`)));
+	await nativeBack(page);
+	await expect.poll(() => sources('main', 1)).toEqual(['sample1.jpg?1']);
+	expect(await sources('main', 0)).toEqual(['sample0.jpg']);
+	expect(problems).toEqual([]);
+	await close();
+});
+
 const DAY = 86_400_000;
 const years: SeedPlan = { pins: 4000, collections: [['Kitchen', range(0, 5)]], saved: (n) => (n < 3998 ? Date.UTC(2026, 10, 28, 12) - Math.floor(n / 16) * DAY - n : -n) };
 

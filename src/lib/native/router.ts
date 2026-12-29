@@ -32,9 +32,15 @@ export interface RouterPlugin {
 	prefetch(o: { urls: string[] }): Promise<void>;
 	/**
 	 * Fetches copies of saved pictures in the background. They are shown whenever one of their sizes is asked for, also
-	 * without a connection. With `all` these are the only ones wanted, so other copies are deleted.
+	 * without a connection. With `all` these are the only ones wanted, so other copies are deleted. What was given before an
+	 * instance was turned on or off is not fetched then: such a picture gets its copy when it is on the screen.
 	 */
 	keep(o: { urls: string[]; all?: boolean }): Promise<void>;
+	/**
+	 * Call it when the user opens a picture. Without an instance, a copy that one has sent is replaced by Pinterest's own.
+	 * Resolves once that is done or has failed, with whether the copy looks different now.
+	 */
+	renew(o: { url: string }): Promise<{ changed: boolean }>;
 	cacheInfo(): Promise<{ bytes: number; maxBytes: number }>;
 	setCache(o: { maxBytes?: number; clearOnStart?: boolean }): Promise<void>;
 	clearCache(): Promise<void>;

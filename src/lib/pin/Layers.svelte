@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { ImageRef, ImageSet } from '../api/types.ts';
-	import { mediaUrl, pickImage } from '../api/urls.ts';
+	import { pickImage } from '../api/urls.ts';
 	import { settings } from '../data/settings.svelte.ts';
 	import { seenBefore } from '../ui/image-queue.ts';
 	import { Picture } from '../ui/index.ts';
+	import { shownUrl } from '../ui/renewed.svelte.ts';
 	import Retry from '../ui/Retry.svelte';
 	import { usable } from './merge.ts';
 
@@ -25,7 +26,7 @@
 	let { set, width, alt = '', color, better, onsize, onbetter }: Props = $props();
 
 	const only = (ref: ImageRef): ImageSet => ({ sizes: [ref], original: null });
-	const seen = (ref: ImageRef) => ref.url !== '' && seenBefore(mediaUrl(ref.url));
+	const seen = (ref: ImageRef) => ref.url !== '' && seenBefore(shownUrl(ref.url));
 
 	const identity = $derived(set.sizes.map((s) => s.url).join(' '));
 	const under = $derived.by(() => {

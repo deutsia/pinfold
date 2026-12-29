@@ -40,6 +40,9 @@ export interface FakeControl {
 		cacheBytes: number;
 		/** Pictures that were kept count as copies on the phone, others as sent by the instance the first time. */
 		readonly kept: { urls: string[]; all?: boolean }[];
+		/** What renew() was asked for, and whether it says that the copy has changed. */
+		readonly renewed: string[];
+		renews: boolean;
 	};
 	store: {
 		failWrites: StoreCode | null;

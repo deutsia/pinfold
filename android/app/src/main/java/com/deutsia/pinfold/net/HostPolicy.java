@@ -17,6 +17,8 @@ final class HostPolicy {
 
     /** Where pin.it sends every link. Only this address there knows what a short link leads to. */
     private static final Pattern SHORTENER = Pattern.compile("/url_shortener/[A-Za-z0-9]{1,32}/redirect/");
+    /** The page adds a number to load a picture again whose copy has changed. */
+    private static final Pattern AGAIN = Pattern.compile("\\d{1,9}");
     private static final Pattern SHARED = Pattern.compile("/s/[A-Za-z0-9_-]{22}");
 
     private HostPolicy() {}
@@ -88,7 +90,8 @@ final class HostPolicy {
     /** https://localhost/_pf/i.pinimg.com/a.jpg gives https://i.pinimg.com/a.jpg. Null when it is not an allowed picture. */
     static String canonical(String pageUrl) {
         HttpUrl u = HttpUrl.parse(pageUrl);
-        if (u == null || u.encodedQuery() != null || !u.encodedPath().startsWith("/_pf/")) return null;
+        if (u == null || !u.encodedPath().startsWith("/_pf/")) return null;
+        if (u.encodedQuery() != null && !AGAIN.matcher(u.encodedQuery()).matches()) return null;
         String rest = u.encodedPath().substring("/_pf/".length());
         int slash = rest.indexOf('/');
         if (slash < 0 || !isImageHost(rest.substring(0, slash))) return null;

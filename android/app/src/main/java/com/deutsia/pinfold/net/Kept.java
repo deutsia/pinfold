@@ -1,19 +1,21 @@
 package com.deutsia.pinfold.net;
 
 import java.io.BufferedInputStream;
+import java.io.Closeable;
 import java.io.DataInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.ToLongFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -26,11 +28,16 @@ final class Kept {
     /** Pinterest has the same picture in several sizes: /236x/ab/c.jpg, /736x/ab/c.jpg, /originals/ab/c.png. */
     private static final Pattern SIZED = Pattern.compile("/(\\d+x|originals)/(.+?)(?:\\.[A-Za-z]+)?");
 
-    /** Stands before the picture in its file, followed by the width in the address it came from. */
-    private static final String STAMP = "Pinfold1";
+    /** Stands before the picture in its file, followed by who sent it and by the width in the address it came from. */
+    private static final String STAMP = "Pinfold";
+    private static final int STAMP_BYTES = STAMP.length() + 1 + 4;
+    static final char PINTEREST = 'P';
+    /** It may have sent anything instead of the picture. */
+    static final char INSTANCE = 'I';
     /** Wide enough for everything. */
     private static final int ANY = Integer.MAX_VALUE;
-    private static final int NO_STAMP = -1;
+    /** Every picture can be had in this width. */
+    private static final int USUAL = 736;
 
     /** The widths that Pinterest makes. It does not enlarge, so any other one is the whole width of the picture. */
     private static final Set<Integer> SIZES = Set.of(170, 192, 222, 236, 474, 564, 736);
@@ -40,14 +47,82 @@ final class Kept {
     private static final long GONE_MS = 28L * 24 * 60 * 60 * 1000;
     private static final long GONE_INSTANCE_MS = 24L * 60 * 60 * 1000;
 
+    /** Of the copy in a file. */
+    private static final class Stamp {
+        final char from;
+        final int width;
+
+        Stamp(char from, int width) {
+            this.from = from;
+            this.width = width;
+        }
+    }
+
     private final File dir;
+    private final File waitingFile;
+    /** The names of all saved pictures. */
+    private final Set<String> wanted = ConcurrentHashMap.newKeySet();
+    /**
+     * Those that were saved before an instance was last turned on or off. They are fetched only when somebody looks at
+     * them. Null until it was read.
+     */
+    private Set<String> waiting;
 
     Kept(File dir) {
         this.dir = dir;
+        this.waitingFile = new File(dir.getPath() + "-waiting");
+    }
+
+    /** These are saved. With `all` no others are. With `wait` they were saved before an instance was turned on or off. */
+    synchronized void want(Collection<HttpUrl> pictures, boolean all, boolean wait) {
+        Set<String> names = names(pictures);
+        if (all) wanted.retainAll(names);
+        wanted.addAll(names);
+        boolean changed = all && waiting().retainAll(names);
+        if (wait) changed |= waiting().addAll(names);
+        if (changed) storeWaiting();
+    }
+
+    /** An instance was turned on or off. */
+    synchronized void routeSwitched() {
+        if (waiting().addAll(wanted)) storeWaiting();
+    }
+
+    boolean isWanted(HttpUrl canonical) {
+        String name = name(canonical);
+        return name != null && wanted.contains(name);
+    }
+
+    /** It is not to be fetched before somebody looks at it. */
+    synchronized boolean waits(HttpUrl canonical) {
+        return waiting().contains(name(canonical));
+    }
+
+    private Set<String> waiting() {
+        if (waiting != null) return waiting;
+        waiting = new HashSet<>();
+        try {
+            if (waitingFile.exists()) waiting.addAll(Files.readAllLines(waitingFile.toPath()));
+        } catch (IOException e) {
+            // Then they are fetched like all others.
+        }
+        return waiting;
+    }
+
+    private void storeWaiting() {
+        File part = new File(waitingFile.getPath() + ".new");
+        try {
+            Files.createDirectories(dir.toPath());
+            Files.write(part.toPath(), waiting);
+            if (!part.renameTo(waitingFile)) throw new IOException("not renamed");
+        } catch (IOException e) {
+            // It holds until the app is closed.
+            part.delete();
+        }
     }
 
     /** The same for every size. The original stays what it is. Null for cut pictures such as faces. */
-    private static String name(HttpUrl canonical) {
+    static String name(HttpUrl canonical) {
         Matcher m = SIZED.matcher(canonical.encodedPath());
         if (!m.matches()) return null;
         String copy = ByteString.encodeUtf8(m.group(2)).sha256().hex();
@@ -70,9 +145,7 @@ final class Kept {
         File file = file(canonical);
         if (file == null) return null;
         try {
-            BufferedInputStream in = new BufferedInputStream(new FileInputStream(file));
-            in.mark(STAMP.length() + 4);
-            if (stamped(in) == NO_STAMP) in.reset();
+            InputStream in = picture(file);
             in.mark(MediaType.HEAD);
             byte[] head = new byte[MediaType.HEAD];
             int n = Math.max(0, in.read(head));
@@ -86,43 +159,78 @@ final class Kept {
         return null;
     }
 
-    /** The width after the stamp, or NO_STAMP. */
-    private static int stamped(InputStream in) throws IOException {
-        byte[] b = new byte[STAMP.length() + 4];
+    /** Null when there is none. */
+    private static Stamp stamped(InputStream in) throws IOException {
+        byte[] b = new byte[STAMP_BYTES];
         int n = 0;
         for (int i; n < b.length && (i = in.read(b, n, b.length - n)) != -1; ) n += i;
-        ByteBuffer all = ByteBuffer.wrap(b);
-        byte[] stamp = new byte[STAMP.length()];
-        all.get(stamp);
-        return n == b.length && new String(stamp, StandardCharsets.ISO_8859_1).equals(STAMP) ? all.getInt() : NO_STAMP;
+        int end = STAMP.length();
+        if (n < b.length || !new String(b, 0, end, StandardCharsets.ISO_8859_1).equals(STAMP)) return null;
+        return new Stamp((char) b[end], ByteBuffer.wrap(b, end + 1, 4).getInt());
     }
 
-    boolean needs(HttpUrl canonical) {
+    private static Stamp stampOf(File file) throws IOException {
+        try (InputStream in = new FileInputStream(file)) {
+            Stamp stamp = stamped(in);
+            if (stamp != null) return stamp;
+        }
+        // Versions up to 0.2.15 noted nothing.
+        try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(file)))) {
+            int width = jpegWidth(in);
+            return new Stamp('?', SIZES.contains(width) ? width : ANY);
+        }
+    }
+
+    boolean isMissing(HttpUrl canonical) {
         File file = file(canonical);
-        return file != null && !file.exists();
+        // Empty when the phone went off while it was written.
+        return file != null && file.length() == 0;
     }
 
     /** There is a copy, and it is of a smaller size than this one. */
     boolean isSmaller(HttpUrl canonical) {
         File file = file(canonical);
         int wanted = width(canonical);
-        if (file == null || wanted == ANY || !file.exists()) return false;
+        if (file == null || wanted == ANY || file.length() == 0) return false;
         try {
-            int width;
-            try (InputStream in = new FileInputStream(file)) {
-                width = stamped(in);
-            }
-            if (width == NO_STAMP) {
-                // Versions up to 0.2.15 did not note the size.
-                try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(file)))) {
-                    width = jpegWidth(in);
-                    if (!SIZES.contains(width)) return false;
-                }
-            }
-            return width < wanted;
+            return stampOf(file).width < wanted;
         } catch (IOException e) {
             return false;
         }
+    }
+
+    /** What `from` sends for this address is better than what is there. An instance never replaces what may be Pinterest's. */
+    boolean isBetter(HttpUrl canonical, char from) {
+        if (isMissing(canonical)) return true;
+        return isSmaller(canonical) && (from == PINTEREST || sender(canonical) == INSTANCE);
+    }
+
+    /** There is a copy, and it did not come from Pinterest itself, or nobody knows. */
+    boolean isDoubtful(HttpUrl canonical) {
+        File file = file(canonical);
+        return file != null && file.length() > 0 && sender(canonical) != PINTEREST;
+    }
+
+    private char sender(HttpUrl canonical) {
+        try {
+            return stampOf(file(canonical)).from;
+        } catch (IOException e) {
+            return '?';
+        }
+    }
+
+    /** The address to replace a copy from, so that the new one is not smaller. */
+    HttpUrl renewal(HttpUrl canonical) {
+        int width = width(canonical);
+        if (width == ANY) return canonical;
+        int now = ANY;
+        try {
+            now = stampOf(file(canonical)).width;
+        } catch (IOException e) {
+            // As with one that tells nothing.
+        }
+        width = Math.max(width, now == ANY ? USUAL : now);
+        return canonical.newBuilder().encodedPath(canonical.encodedPath().replaceFirst("^/\\d+x/", "/" + width + "x/")).build();
     }
 
     /** ANY for other kinds of pictures. */
@@ -176,27 +284,195 @@ final class Kept {
         return dir.isDirectory() || dir.mkdirs() ? of.applyAsLong(dir) : 0;
     }
 
-    /** Takes the place of a smaller one. Not visible to open() before all of it is there. */
-    void add(HttpUrl canonical, ImageReply picture) throws IOException {
-        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("no folder");
-        File part = File.createTempFile("new", null, dir);
-        try {
-            try (OutputStream out = new FileOutputStream(part)) {
-                out.write(STAMP.getBytes(StandardCharsets.ISO_8859_1));
-                out.write(ByteBuffer.allocate(4).putInt(width(canonical)).array());
-                byte[] b = new byte[32 << 10];
-                for (int n; (n = picture.body.read(b)) != -1; ) out.write(b, 0, n);
+    /** A picture on its way into its file. Not visible to open() before all of it is there. */
+    final class Part implements Closeable {
+        private final HttpUrl canonical;
+        private final char from;
+        private final File file;
+        private final FileOutputStream out;
+
+        Part(HttpUrl canonical, char from) throws IOException {
+            this.canonical = canonical;
+            this.from = from;
+            if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("no folder");
+            file = File.createTempFile("new", null, dir);
+            try {
+                out = new FileOutputStream(file);
+            } catch (IOException e) {
+                file.delete();
+                throw e;
             }
-            if (!part.renameTo(new File(dir, name(canonical)))) throw new IOException("not renamed");
+            try {
+                out.write((STAMP + from).getBytes(StandardCharsets.ISO_8859_1));
+                out.write(ByteBuffer.allocate(4).putInt(width(canonical)).array());
+            } catch (IOException e) {
+                close();
+                throw e;
+            }
+        }
+
+        void write(byte[] b, int off, int n) throws IOException {
+            out.write(b, off, n);
+        }
+
+        private void writeAll(InputStream in) throws IOException {
+            byte[] b = new byte[32 << 10];
+            for (int n; (n = in.read(b)) != -1; ) write(b, 0, n);
+        }
+
+        /** All of it is there. Does nothing when a better copy came meanwhile. */
+        void finish() throws IOException {
+            synchronized (Kept.this) {
+                if (isBetter(canonical, from)) take();
+            }
+        }
+
+        private void take() throws IOException {
+            File old = file(canonical);
+            // Otherwise the phone can go off with the old one gone and the new one not on the disk.
+            if (old.length() > 0) out.getFD().sync();
+            out.close();
+            if (!file.renameTo(old)) throw new IOException("not renamed");
             note(canonical).delete();
-        } finally {
-            part.delete();
+        }
+
+        @Override
+        public void close() throws IOException {
+            try {
+                out.close();
+            } finally {
+                // Gone already when it has become the copy.
+                file.delete();
+            }
         }
     }
 
-    void deleteOthers(Collection<HttpUrl> wanted) {
+    /** Takes the place of a smaller one. */
+    void add(HttpUrl canonical, ImageReply picture, char from) throws IOException {
+        try (Part part = new Part(canonical, from)) {
+            part.writeAll(picture.body);
+            part.finish();
+        }
+    }
+
+    /** Pinterest's own picture takes the place of a doubtful one. False when it is the same. */
+    boolean renew(HttpUrl canonical, ImageReply picture) throws IOException {
+        try (Part part = new Part(canonical, PINTEREST)) {
+            part.writeAll(picture.body);
+            synchronized (this) {
+                if (!isDoubtful(canonical)) return false;
+                boolean same = samePicture(part.file, file(canonical));
+                part.take();
+                return !same;
+            }
+        }
+    }
+
+    private static boolean samePicture(File a, File b) throws IOException {
+        try (InputStream one = picture(a); InputStream two = picture(b)) {
+            int n;
+            do {
+                n = one.read();
+                if (n != two.read()) return false;
+            } while (n != -1);
+            return true;
+        }
+    }
+
+    /** Without the stamp. */
+    private static InputStream picture(File file) throws IOException {
+        InputStream in = new BufferedInputStream(new FileInputStream(file));
+        in.mark(STAMP_BYTES);
+        if (stamped(in) == null) in.reset();
+        return in;
+    }
+
+    /** The same picture, which also becomes the copy once it was read to its end. */
+    ImageReply copying(HttpUrl canonical, ImageReply picture, char from, Runnable then) {
+        Part part;
+        try {
+            part = new Part(canonical, from);
+        } catch (IOException e) {
+            return picture;
+        }
+        return new ImageReply(picture.status, picture.mime, new Copying(picture.body, part, then), picture.sent);
+    }
+
+    private static final class Copying extends FilterInputStream {
+        private final Runnable then;
+        /** Null when it is over. A copy that fails must not disturb the picture on the screen. */
+        private Part part;
+
+        Copying(InputStream in, Part part, Runnable then) {
+            super(in);
+            this.part = part;
+            this.then = then;
+        }
+
+        private void drop() {
+            Part p = part;
+            part = null;
+            try {
+                if (p != null) p.close();
+            } catch (IOException e) {
+                // There is no copy, then.
+            }
+        }
+
+        @Override
+        public int read() throws IOException {
+            byte[] b = new byte[1];
+            return read(b, 0, 1) == -1 ? -1 : b[0] & 0xFF;
+        }
+
+        @Override
+        public int read(byte[] b, int off, int len) throws IOException {
+            int n;
+            try {
+                n = super.read(b, off, len);
+            } catch (IOException e) {
+                drop();
+                throw e;
+            }
+            if (part == null) return n;
+            try {
+                if (n > 0) part.write(b, off, n);
+                if (n == -1) {
+                    part.finish();
+                    drop();
+                    then.run();
+                }
+            } catch (IOException e) {
+                drop();
+            }
+            return n;
+        }
+
+        @Override
+        public long skip(long n) throws IOException {
+            // It would lack a piece.
+            drop();
+            return super.skip(n);
+        }
+
+        @Override
+        public void close() throws IOException {
+            drop();
+            super.close();
+        }
+    }
+
+    private static Set<String> names(Collection<HttpUrl> pictures) {
         Set<String> names = new HashSet<>();
-        for (HttpUrl u : wanted) names.add(name(u));
+        for (HttpUrl u : pictures) {
+            String name = name(u);
+            if (name != null) names.add(name);
+        }
+        return names;
+    }
+
+    void deleteOthers(Collection<HttpUrl> wanted) {
+        Set<String> names = names(wanted);
         File[] all = dir.listFiles();
         if (all != null) for (File f : all) if (!names.contains(f.getName().replace(GONE, ""))) f.delete();
     }

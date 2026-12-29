@@ -207,9 +207,13 @@ test('More like this after the tap; a saved picture stays on the screen', async 
 	await page.getByRole('button', { name: /^Saved/ }).first().waitFor();
 	await page.waitForTimeout(900);
 	expect((await sent()).api).toBe(api);
+	// Nor is its copy replaced, before the tap.
+	const renewed = () => page.evaluate(() => window.__pinfold.router.renewed);
+	expect(await renewed()).toEqual([]);
 	await go(page).click();
 	await pictures(page);
 	expect((await sent()).api).toBeGreaterThan(api);
+	expect(await renewed()).toEqual([expect.stringContaining('sample1.jpg')]);
 	expect(problems).toEqual([]);
 	await close();
 });

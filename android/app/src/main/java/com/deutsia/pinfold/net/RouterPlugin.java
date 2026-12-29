@@ -155,8 +155,13 @@ public class RouterPlugin extends Plugin {
     public void keep(PluginCall call) {
         List<String> urls = urls(call);
         boolean all = Boolean.TRUE.equals(call.getBoolean("all", false));
-        keeping.execute(() -> core.keep(urls, all));
+        keeping.execute(core.keeping(urls, all));
         call.resolve();
+    }
+
+    @PluginMethod
+    public void renew(PluginCall call) {
+        requests.execute(() -> answer(call, () -> new JSObject().put("changed", core.renew(call.getString("url")))));
     }
 
     @PluginMethod

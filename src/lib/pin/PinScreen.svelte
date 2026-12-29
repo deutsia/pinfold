@@ -3,8 +3,8 @@
 	import { onMount, untrack } from 'svelte';
 	import type { Page, Pin, PinId } from '../api/types.ts';
 	import { canFindRelated, isFromInstance, isNumericId } from '../api/index.ts';
-	import { cleanLink } from '../api/urls.ts';
-	import { leaveIfStill, mayAskPinterest, noteWhoIsAsked, place, screenKey, waits, whenAskedAgain } from '../app/index.ts';
+	import { cleanLink, pickImage } from '../api/urls.ts';
+	import { app, leaveIfStill, mayAskPinterest, noteWhoIsAsked, place, screenKey, waits, whenAskedAgain } from '../app/index.ts';
 	import { history } from '../data/history.svelte.ts';
 	import { library } from '../data/library.svelte.ts';
 	import { settings } from '../data/settings.svelte.ts';
@@ -17,6 +17,7 @@
 		State, Thumb, WordButton
 	} from '../ui/index.ts';
 	import { transition } from '../ui/hero.svelte.ts';
+	import { renewCopy } from '../ui/renewed.svelte.ts';
 	import Clamped from './Clamped.svelte';
 	import { knownPin, loadRelated, pinDetails } from './details.svelte.ts';
 	import { onlyPicture, picturesOf, usable } from './merge.ts';
@@ -59,6 +60,14 @@
 	const held = $derived(known !== null && waits(key));
 	const saved = library.isSaved(id);
 	$effect(() => noteWhoIsAsked(key));
+	/** Without an instance, opening a picture also replaces a copy that an instance sent. */
+	const mayRenew = $derived(pin !== null && !held && app.route?.config?.mode === 'direct');
+	$effect(() => {
+		if (!mayRenew) return;
+		untrack(() => {
+			if (pin) void renewCopy(pickImage(pin.image, innerWidth, devicePixelRatio || 1, 'detail', settings.current.lessData).url);
+		});
+	});
 	const wait = { text: t('search.instanceOff'), action: t('search.withPinterest'), onaction: withPinterest };
 	function withPinterest() {
 		mayAskPinterest(key);

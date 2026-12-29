@@ -31,6 +31,7 @@ import okio.ByteString;
 public class KeptTest {
     private static final String SMALL = TestNet.JPG.replace("736x", "236x");
     private static final String OTHER = "https://i.pinimg.com/736x/dd/ee/ff.jpg";
+    private static final String INSTANCE = "https://instance.example";
     private TestNet net;
 
     @Before
@@ -231,18 +232,18 @@ public class KeptTest {
     }
 
     @Test
-    public void whatOneSaysIsGoneIsStillAskedForElsewhere() throws Exception {
-        net.instance("https://instance.example");
+    public void whatTheInstanceSaysIsGoneIsStillThereWhenSomebodyLooksWithoutIt() throws Exception {
+        net.instance(INSTANCE);
         List<String> asked = answer(p -> true, new MockResponse().setResponseCode(404));
         net.core().keep(List.of(TestNet.JPG), true);
         net.core().keep(List.of(TestNet.JPG), true);
         assertEquals(1, asked.size());
         net.direct();
-        net.core().keep(List.of(TestNet.JPG), true);
-        assertEquals(2, asked.size());
-        net.instance("https://instance.example");
-        net.core().keep(List.of(TestNet.JPG), true);
-        assertEquals(3, asked.size());
+        asked = answer(p -> false, null);
+        assertArrayEquals(jpeg(736), shown(TestNet.JPG));
+        assertEquals(1, asked.size());
+        assertEquals("shown", offline(TestNet.JPG));
+        assertEquals(0, notes().length);
     }
 
     @Test
@@ -278,7 +279,6 @@ public class KeptTest {
         net.core().keep(List.of(less), true);
         assertArrayEquals(jpeg(474), shown(SMALL));
         assertEquals(1, asked.size());
-        assertArrayEquals(jpeg(736), shown(TestNet.JPG));
         net.core().setCache(0L, null);
         cutOff();
         assertArrayEquals("without a connection", jpeg(474), shown(TestNet.JPG));
@@ -382,10 +382,13 @@ public class KeptTest {
             assertEquals(0, asked.size());
         }
         Files.write(file.toPath(), jpeg(474));
-        assertArrayEquals(jpeg(736), shown(TestNet.JPG));
         net.core().setCache(0L, null);
         cutOff();
         assertArrayEquals(jpeg(474), shown(TestNet.JPG));
+        answer(p -> false, null);
+        assertArrayEquals(jpeg(736), shown(TestNet.JPG));
+        cutOff();
+        assertArrayEquals("it became the copy", jpeg(736), shown(TestNet.JPG));
     }
 
     @Test
@@ -404,5 +407,235 @@ public class KeptTest {
         net.restart();
         shown(TestNet.JPG);
         assertEquals("a new start is a new visit", 1, asked.size());
+    }
+
+    // An instance is turned on or off
+
+    @Test
+    public void afterASwitchOnlyWhatSomebodyLooksAtIsFetched() throws Exception {
+        List<String> all = pictures(20);
+        net.direct();
+        cutOff();
+        net.core().keep(all, true);
+        assertEquals(0, copies());
+        List<String> asked = answer(p -> false, null);
+        net.instance(INSTANCE);
+        net.core().keep(all, false);
+        assertEquals("not all at once", List.of(), asked);
+        assertArrayEquals(jpeg(736), shown(all.get(3)));
+        assertEquals(1, asked.size());
+        assertEquals(1, copies());
+        assertEquals("shown", offline(all.get(3)));
+
+        // What is saved afterwards gets its copy at once.
+        net.core().keep(List.of(TestNet.JPG), false);
+        assertEquals(2, copies());
+
+        asked.clear();
+        List<String> now = new ArrayList<>(all);
+        now.add(TestNet.JPG);
+        net.core().shutdown();
+        net.restart();
+        net.core().keep(now, true);
+        assertEquals("nor at the next start", List.of(), asked);
+        net.direct();
+        net.core().keep(now, false);
+        assertEquals("nor after it is off", List.of(), asked);
+        assertArrayEquals(jpeg(736), shown(all.get(4)));
+        assertEquals(List.of("/736x/p4/a.jpg"), asked);
+        assertEquals(3, copies());
+    }
+
+    @Test
+    public void theFirstChoiceOfPinterestIsNoSwitch() throws Exception {
+        List<String> asked = answer(p -> false, null);
+        net.core().keep(pictures(5), true);
+        net.direct();
+        net.core().keep(pictures(5), false);
+        assertEquals(5, asked.size());
+        // The same once more changes nothing.
+        net.direct();
+        net.core().keep(List.of(TestNet.JPG), false);
+        assertEquals(6, asked.size());
+    }
+
+    @Test
+    public void theFirstChoiceOfAnInstanceDoesNotSendItTheWholeLibrary() throws Exception {
+        List<String> asked = answer(p -> false, null);
+        net.core().keep(pictures(5), true);
+        net.instance(INSTANCE);
+        net.core().keep(pictures(5), false);
+        assertEquals(List.of(), asked);
+        net.instance("https://evil.example");
+        net.core().keep(pictures(5), false);
+        assertEquals("another instance", List.of(), asked);
+    }
+
+    @Test
+    public void whatWaitsForItsTurnDoesNotGoTheOtherWay() throws Exception {
+        List<String> asked = answer(p -> false, null);
+        net.direct();
+        Runnable waiting = net.core().keeping(pictures(5), true);
+        net.instance(INSTANCE);
+        waiting.run();
+        net.core().keep(pictures(5), false);
+        assertEquals(List.of(), asked);
+        assertArrayEquals(jpeg(736), shown(pictures(1).get(0)));
+        assertEquals(1, copies());
+    }
+
+    @Test
+    public void aSwitchEndsWhatIsUnderWay() throws Exception {
+        net.direct();
+        List<String> asked = new CopyOnWriteArrayList<>();
+        net.web.setDispatcher(new Dispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest r) {
+                asked.add(r.getPath());
+                if (asked.size() == 3) {
+                    try {
+                        net.instance(INSTANCE);
+                    } catch (Exception e) {
+                        throw new AssertionError(e);
+                    }
+                }
+                return sized(736);
+            }
+        });
+        net.core().keep(pictures(10), true);
+        assertEquals(3, asked.size());
+        assertTrue("an instance has other paths: " + asked, asked.stream().allMatch(p -> p.startsWith("/736x/")));
+        net.core().keep(pictures(10), false);
+        assertEquals(3, asked.size());
+    }
+
+    @Test
+    public void onlySavedPicturesAreCopiedAndOnlyWhole() throws Exception {
+        net.direct();
+        answer(p -> false, null);
+        shown(TestNet.JPG);
+        assertEquals("not saved", 0, copies());
+        cutOff();
+        net.core().keep(List.of(OTHER), true);
+        answer(p -> false, null);
+        try (ImageReply r = net.core().openImage(OTHER)) {
+            assertEquals(100, r.body.readNBytes(100).length);
+        }
+        assertEquals("scrolled away", 0, new File(net.dir, "files/saved").list().length);
+        net.core().setCache(0L, null);
+        answer(p -> true, sized(736).setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY));
+        assertThrows(java.io.IOException.class, () -> shown(OTHER));
+        assertEquals("broken off", 0, new File(net.dir, "files/saved").list().length);
+        net.env.free = folder -> RouterCore.KEEP_FREE - 1;
+        answer(p -> false, null);
+        assertArrayEquals(jpeg(736), shown(OTHER));
+        assertEquals("no room", 0, copies());
+        net.env.free = folder -> Long.MAX_VALUE;
+        assertArrayEquals(jpeg(736), shown(OTHER));
+        assertEquals(1, copies());
+    }
+
+    @Test
+    public void aTileIsCopiedSmallAndBecomesLargeWhenThePictureIsOpened() throws Exception {
+        String tile = TestNet.JPG.replace("736x", "474x");
+        net.instance(INSTANCE);
+        cutOff();
+        net.core().keep(List.of(TestNet.JPG), true);
+        List<String> asked = answer(p -> false, null);
+        net.direct();
+        assertArrayEquals(jpeg(474), shown(tile));
+        assertEquals(1, copies());
+        // Pinterest heard of it a moment ago, so it may be asked for the larger one.
+        assertArrayEquals(jpeg(736), shown(TestNet.JPG));
+        assertEquals(1, copies());
+        assertEquals("shown", offline(TestNet.JPG));
+        assertArrayEquals(jpeg(736), shown(tile));
+        assertEquals(2, asked.size());
+        // At the next start none of these are made larger all at once.
+        net.core().keep(List.of(TestNet.JPG.replace("736x", "1200x")), true);
+        assertEquals(2, asked.size());
+    }
+
+    // An instance has sent a wrong picture
+
+    private static final byte[] WRONG = TestNet.image(0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n');
+
+    private void wrongCopy(String url) throws Exception {
+        net.instance(INSTANCE);
+        answer(p -> true, TestNet.picture().setHeader("Content-Type", "image/png").setBody(new Buffer().write(WRONG)));
+        net.core().keep(List.of(url), true);
+        assertArrayEquals(WRONG, shown(url));
+    }
+
+    @Test
+    public void aWrongPictureFromAnInstanceIsReplacedWhenItIsOpenedWithoutIt() throws Exception {
+        wrongCopy(TestNet.JPG);
+        List<String> asked = answer(p -> false, null);
+        assertEquals("never with an instance on", false, net.core().renew(TestNet.JPG));
+        net.direct();
+        assertArrayEquals("seeing it in a list asks nobody", WRONG, shown(SMALL));
+        assertEquals(List.of(), asked);
+        // Not smaller than it was.
+        assertEquals(true, net.core().renew(SMALL));
+        assertEquals(List.of("/736x/aa/bb/cc.jpg"), asked);
+        net.core().block("damaged");
+        assertArrayEquals(jpeg(736), shown(TestNet.JPG));
+        net.direct();
+        assertEquals("once is enough", false, net.core().renew(TestNet.JPG));
+        assertEquals(1, asked.size());
+        assertEquals(1, copies());
+    }
+
+    @Test
+    public void theOldCopyStaysUntilTheNewOneIsWhole() throws Exception {
+        wrongCopy(TestNet.JPG);
+        net.direct();
+        for (MockResponse bad : List.of(new MockResponse().setResponseCode(404), new MockResponse().setResponseCode(503),
+            new MockResponse().setHeader("Content-Type", "image/jpeg").setBody("<html>"),
+            sized(736).setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY))) {
+            answer(p -> true, bad);
+            assertEquals(false, net.core().renew(TestNet.JPG));
+            assertArrayEquals(WRONG, shown(TestNet.JPG));
+            assertEquals("nothing is left over", 1, new File(net.dir, "files/saved").list().length);
+        }
+        net.online = false;
+        assertEquals(false, net.core().renew(TestNet.JPG));
+        net.online = true;
+        assertArrayEquals(WRONG, shown(TestNet.JPG));
+        answer(p -> false, null);
+        assertEquals(true, net.core().renew(TestNet.JPG));
+    }
+
+    @Test
+    public void whatCameFromPinterestIsNotAskedForAgainNorReplacedByAnInstance() throws Exception {
+        net.direct();
+        List<String> asked = answer(p -> false, null);
+        String less = TestNet.JPG.replace("736x", "474x");
+        net.core().keep(List.of(less), true);
+        assertEquals(false, net.core().renew(less));
+        assertEquals("one that is not saved", false, net.core().renew(OTHER));
+        assertEquals(1, asked.size());
+        net.instance(INSTANCE);
+        answer(p -> true, TestNet.picture().setHeader("Content-Type", "image/png").setBody(new Buffer().write(WRONG)));
+        assertArrayEquals("larger on the screen", WRONG, shown(TestNet.JPG));
+        net.core().keep(List.of(TestNet.JPG), true);
+        assertArrayEquals("the copy is still the good one", jpeg(474), shown(less));
+    }
+
+    @Test
+    public void nobodyKnowsWhereCopiesOfOlderVersionsCameFrom() throws Exception {
+        net.direct();
+        File file = new File(net.dir, "files/saved/" + ByteString.encodeUtf8("aa/bb/cc").sha256().hex());
+        file.getParentFile().mkdirs();
+        List<String> asked = answer(p -> false, null);
+        Files.write(file.toPath(), jpeg(736));
+        assertEquals("the same picture", false, net.core().renew(TestNet.JPG));
+        assertEquals(1, asked.size());
+        assertEquals("known from now on", false, net.core().renew(TestNet.JPG));
+        assertEquals(1, asked.size());
+        Files.write(file.toPath(), WRONG);
+        net.core().setCache(0L, null);
+        assertEquals(true, net.core().renew(SMALL));
+        assertArrayEquals(jpeg(736), shown(TestNet.JPG));
     }
 }
