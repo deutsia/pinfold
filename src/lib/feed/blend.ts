@@ -12,6 +12,10 @@ const TRIES = 2;
 const FOR_ALL = new Set<FailureKind>(['route-blocked', 'route-down', 'offline']);
 /** Asking again will not help. */
 const FINAL = new Set<FailureKind>(['not-on-route', 'not-found', 'cancelled']);
+/** The connection, or too many requests: more of them would only make it worse. An instance says so without a status. */
+const isForAll = ({ kind, status }: ApiError) => FOR_ALL.has(kind) || (kind === 'refused' && (status === 429 || status === 0));
+/** It is gone, or only shown with an account. Whoever says so works, and so may the other sources. */
+const isItsOwn = ({ kind, status }: ApiError) => kind === 'not-found' || (kind === 'refused' && (status === 401 || status === 412));
 
 /** A source waiting for its turn: key, bookmark (null = from the start), failures in a row. */
 type Waiting = [key: string, bookmark: string | null, failures: number];
@@ -57,7 +61,7 @@ export function blend(o: {
 		const queue: Waiting[] = first
 			? sources.map((s) => [s.key, null, 0])
 			: (JSON.parse(cursor) as Waiting[]).filter(([key]) => byKey.has(key));
-		const batch = queue.slice(0, first ? FIRST_ROUND : NEXT_ROUND);
+		let batch = queue.slice(0, first ? FIRST_ROUND : NEXT_ROUND);
 
 		type Answer = Page<Pin> | ApiError;
 		const answers: Answer[] = [];
@@ -76,12 +80,23 @@ export function blend(o: {
 				}
 			}
 		};
-		await Promise.all(Array.from({ length: AT_ONCE }, work));
-		if (signal.aborted) throw new ApiError('cancelled');
+		const ask = async () => {
+			await Promise.all(Array.from({ length: AT_ONCE }, work));
+			if (signal.aborted) throw new ApiError('cancelled');
+		};
+		await ask();
 
-		const errors = answers.filter((a) => a instanceof ApiError);
-		if (batch.length > 0 && errors.length === batch.length) {
-			throw errors.find((e) => FOR_ALL.has(e.kind)) ?? errors.find((e) => !FINAL.has(e.kind)) ?? errors[0];
+		const errors = () => answers.filter((a) => a instanceof ApiError);
+		/** Nothing came, and that need not be the fault of these sources. */
+		const allFailed = () =>
+			batch.length > 0 && errors().length === batch.length && (first || errors().some(isForAll) || !errors().some(isItsOwn));
+		// Perhaps only these fail each time. The next ones tell, or nobody would ever get past them.
+		if (!first && allFailed() && !errors().some(isForAll)) {
+			batch = queue.slice(0, 2 * NEXT_ROUND);
+			await ask();
+		}
+		if (allFailed()) {
+			throw errors().find((e) => FOR_ALL.has(e.kind)) ?? errors().find((e) => !FINAL.has(e.kind)) ?? errors()[0];
 		}
 
 		const left = queue.slice(batch.length);

@@ -82,6 +82,56 @@ test('when all fail it throws and reports nothing as done', async () => {
 	expect(done).not.toHaveBeenCalled();
 });
 
+/** A list that starts with 8 sources and goes on with those that are given. */
+async function goingOn(rest: Source[]) {
+	const start = Array.from({ length: 8 }, (_, i) => source(`s${i}`, i * 1000, [1]));
+	const load = blend({ sources: () => [...start, ...rest] });
+	return { load, next: (await load(null, live())).next };
+}
+/** Pinterest shows them only with an account. */
+const needsAccount = (key: string) => ({ key, name: key, load: vi.fn(async (): Promise<Page<Pin>> => { throw new ApiError('refused', 412); }) });
+
+test('further down, people that need an account and boards that are gone do not stand in the way', async () => {
+	const last = source('last', 50_000, [1]);
+	const people = ['w', 'x', 'y'].map(needsAccount);
+	const { load, next } = await goingOn([...people, source('gone', 0, ['not-found']), last]);
+	const one = await load(next, live());
+	expect(one.items).toEqual([]);
+	const two = await load(one.next, live());
+	expect(ids(two)).toEqual(['51000']);
+	expect(two.next).toBeNull();
+	expect(people.map((p) => p.load.mock.calls.length)).toEqual([2, 2, 2]);
+});
+
+test('further down, four that never answer are passed when the next ones do', async () => {
+	const { load, next } = await goingOn([...'wxyz'].map((k) => source(k, 0, ['timeout'])).concat(source('last', 50_000, [1])));
+	const one = await load(next, live());
+	expect(ids(one)).toEqual(['51000']);
+	expect(JSON.parse(one.next!)).toEqual([...'wxyz'].map((k) => [k, null, 1]));
+});
+
+test('further down, nobody is dropped while nothing answers, and too many requests are not made more', async () => {
+	const asked = async (kinds: (FailureKind | ApiError)[]) => {
+		const load = vi.fn();
+		const all = Array.from({ length: 20 }, (_, i): Source => ({
+			key: `x${i}`, name: '',
+			load: async () => {
+				load();
+				const kind = kinds[i % kinds.length];
+				throw kind instanceof ApiError ? kind : new ApiError(kind, 500);
+			}
+		}));
+		const list = await goingOn(all);
+		await expect(list.load(list.next, live())).rejects.toBeInstanceOf(ApiError);
+		return load.mock.calls.length;
+	};
+	expect(await asked(['timeout'])).toBe(8);
+	expect(await asked(['refused'])).toBe(8);
+	expect(await asked([new ApiError('refused', 429)])).toBe(4);
+	expect(await asked(['offline'])).toBeLessThanOrEqual(4);
+	expect(await asked([new ApiError('refused', 412), 'offline'])).toBeLessThanOrEqual(4);
+});
+
 test('without a route the remaining sources are not asked', async () => {
 	const all = Array.from({ length: 8 }, (_, i) => source(`s${i}`, 0, ['route-down']));
 	await expect(blend({ sources: () => all })(null, live())).rejects.toMatchObject({ kind: 'route-down' });
