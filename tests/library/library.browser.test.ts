@@ -93,6 +93,42 @@ test('removing from a collection by the menu keeps the pin, and undo puts it bac
 	await close();
 });
 
+test('the keyboard keeps its place when a selection begins, ends or takes pictures away', async () => {
+	const { page, problems, close } = await open('/library/all');
+	const at = () => page.evaluate(() => {
+		const e = document.activeElement!;
+		return e.closest<HTMLElement>('[data-pin]')?.dataset.pin ?? e.textContent?.trim();
+	});
+	await page.locator('[data-pin]').nth(4).waitFor();
+	const ids = await page.locator('[data-pin]').evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset.pin));
+	const select = page.getByRole('button', { name: 'Select', exact: true });
+	await select.focus();
+	await page.keyboard.press('Enter');
+	await expect.poll(at).toBe('Select all');
+	await nativeBack(page);
+	await expect.poll(at).toBe('Select');
+
+	await page.keyboard.press('Enter');
+	await page.getByRole('checkbox').nth(2).focus();
+	await page.keyboard.press('Enter');
+	await nativeBack(page);
+	await select.waitFor();
+	await expect.poll(at).toBe(ids[2]);
+
+	await button(page, /^Actions for/).nth(3).focus();
+	await page.keyboard.press('Enter');
+	await page.getByRole('dialog').getByRole('button', { name: 'Select' }).focus();
+	await page.keyboard.press('Enter');
+	await closed(page);
+	await expect.poll(at).toBe(ids[3]);
+	await button(page, 'Unsave selected pictures').focus();
+	await page.keyboard.press('Enter');
+	await message(page).waitFor();
+	await expect.poll(at).toBe(ids[4]);
+	expect(problems).toEqual([]);
+	await close();
+});
+
 test('selecting: back ends it, all can be chosen, unsaving all asks first, and it can be undone', async () => {
 	const { page, problems, close } = await open('/library/all', { ...mockLibrary, pins: 60, collections: [['Kitchen', range(0, 20)]] });
 	await button(page, 'Select').click();

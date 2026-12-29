@@ -3,6 +3,9 @@ import { overlay } from './overlay.svelte.ts';
 /** Marks an element under <body> that stays usable while a layer is open, such as the message area. */
 export const ABOVE_LAYERS = 'data-above-layers';
 
+/** Nothing has the focus, or a layer that is closing still does. */
+export const focusIsLost = () => document.activeElement === document.body || !!document.activeElement?.closest('[inert]');
+
 const open: HTMLElement[] = [];
 const madeInert = new Set<Element>();
 

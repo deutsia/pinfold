@@ -33,7 +33,7 @@ export { fitWords } from './fit-words.ts';
 export { toggleFollow } from './follow.ts';
 export { haptic } from './haptic.ts';
 export type { IconName } from './icons.ts';
-export { openLayer } from './layer.ts';
+export { focusIsLost, openLayer } from './layer.ts';
 export { overlay } from './overlay.svelte.ts';
 export * from './pin-actions.ts';
 export * from './pin-info.ts';

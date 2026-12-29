@@ -20,6 +20,7 @@
 	import { Router } from '../native/index.ts';
 	import Button from './Button.svelte';
 	import { scrollRoot } from './image-queue.ts';
+	import { focusIsLost } from './layer.ts';
 	import PinActions from './PinActions.svelte';
 	import PinTile from './PinTile.svelte';
 	import { notSaved } from './pin-actions.ts';
@@ -258,6 +259,32 @@
 			if (anchor && at >= 0) scroller().scrollTop += placed.boxes[at].y - anchor.y;
 			anchor = null;
 		});
+	});
+	// The tile that has the focus can go, or get another button. Then its place has the focus, not the start of the page.
+	const choosing = $derived(selected !== null);
+	let heir: PinId | null = null;
+	$effect.pre(() => {
+		if (filtered) void [hidden.pins, hidden.people];
+		else void items;
+		void choosing;
+		untrack(() => {
+			heir = null;
+			const old = before?.items ?? [];
+			const at = focused === null ? -1 : old.findIndex((p) => p.id === focused);
+			if (at < 0) return;
+			const stay = new Set(items.map((p) => p.id));
+			const active = document.activeElement;
+			if (!stay.has(old[at].id)) heir = (old.slice(at).find((p) => stay.has(p.id)) ?? old.slice(0, at).findLast((p) => stay.has(p.id)))?.id ?? null;
+			// Its menu may be open.
+			else if (box?.contains(active) || active?.closest('[aria-modal]')) heir = focused;
+		});
+	});
+	$effect(() => {
+		void [items, choosing];
+		const id = heir;
+		heir = null;
+		// A sheet that closes now gives the focus back first.
+		if (id !== null) void tick().then(() => (focusIsLost() ? focusTile(id) : undefined));
 	});
 	// Neither must the message above them, when it comes or goes.
 	let boxTop = 0;

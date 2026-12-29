@@ -14,7 +14,7 @@
 	import { library } from '$lib/data/library.svelte.ts';
 	import type { Collection } from '$lib/data/model.ts';
 	import {
-		Button, CollectionRows, Confirm, Header, IconButton, notSaved, overlay, PinActions, PinGrid, Row, Sheet, State, TabRow, toast, unsave
+		Button, CollectionRows, Confirm, focusIsLost, Header, IconButton, notSaved, overlay, PinActions, PinGrid, Row, Sheet, State, TabRow, toast, unsave
 	} from '$lib/ui/index.ts';
 	import { deleteCollection, downloadAll, putInto, putIntoNew, removeFromCollection } from './jobs.ts';
 	import { looseIds, monthsOf, pinCount, pinsOf, savedList } from './local.ts';
@@ -70,7 +70,15 @@
 	const selecting = $derived(selected !== null);
 	// Back ends the selection before it leaves the screen.
 	$effect(() => {
-		if (selecting) return overlay.push(endSelection);
+		if (!selecting) return;
+		const release = overlay.push(endSelection);
+		return () => {
+			release();
+			// The buttons for selected pictures are gone. A picture that was ticked last takes the focus itself.
+			requestAnimationFrame(() => {
+				if (focusIsLost()) tools?.querySelector<HTMLElement>('[data-select]')?.focus({ preventScroll: true });
+			});
+		};
 	});
 	onDestroy(() => (stopped = true));
 
@@ -227,7 +235,7 @@
 						<Button kind="quiet" disabled={job !== null} onclick={chooseAll}>{t(every ? 'select.clear' : 'select.all')}</Button>
 					{:else}
 						{#if all && pins.length > 1}<Button kind="quiet" aria-label={t(oldest ? 'library.sortOldest' : 'library.sortNewest')} onclick={sort}>{t(oldest ? 'library.oldest' : 'library.newest')}</Button>{/if}
-						<Button kind="quiet" disabled={job !== null} onclick={startSelection}>{t('select.start')}</Button>
+						<Button kind="quiet" disabled={job !== null} data-select onclick={startSelection}>{t('select.start')}</Button>
 						{#if canFill}<Button kind="quiet" onclick={() => (filling = true)}>{t('library.addPictures')}</Button>{/if}
 					{/if}
 				</div>

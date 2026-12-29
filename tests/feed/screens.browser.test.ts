@@ -86,6 +86,21 @@ test('the first topics fill Home; what is unfollowed stays in the list until it 
 	await close();
 });
 
+test('after hiding a picture the keyboard goes on at the one in its place', async () => {
+	const { page, problems, close } = await app.open('/search/results?q=cups&type=pins', { seed: seed() });
+	await page.locator('[data-pin]').nth(4).waitFor();
+	const ids = () => page.locator('[data-pin]').evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset.pin));
+	const before = await ids();
+	await page.getByRole('button', { name: /^Actions for/ }).nth(1).focus();
+	await page.keyboard.press('Enter');
+	await page.getByRole('dialog').getByRole('button', { name: 'Hide this picture' }).focus();
+	await page.keyboard.press('Enter');
+	await expect.poll(ids).not.toContain(before[1]);
+	await expect.poll(() => page.evaluate(() => document.activeElement!.closest<HTMLElement>('[data-pin]')?.dataset.pin)).toBe(before[2]);
+	expect(problems).toEqual([]);
+	await close();
+});
+
 test('following from a picture leaves Home where it was and offers the new pictures there', async () => {
 	const { page, problems, close } = await app.open('/search', { seed: seed({ follows: [topic('ceramics')], pins: pins(40) }) });
 	await drawnAnswers(page);
