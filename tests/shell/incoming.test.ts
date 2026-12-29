@@ -2,6 +2,9 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { goto } from '$app/navigation';
 import { handle, incoming, receive } from '../../src/lib/app/incoming.svelte.ts';
+import { searches } from '../../src/lib/data/searches.svelte.ts';
+import { startSearch } from '../../src/lib/feed/search.ts';
+import { messages } from '../../src/lib/ui/toast.svelte.ts';
 import { fakes } from '../../src/lib/native/fake/index.ts';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), afterNavigate() {}, beforeNavigate() {} }));
@@ -47,6 +50,12 @@ test('other text becomes a search, other links nothing', () => {
 	expect(text('   ').kind).toBe('unknown');
 });
 
+test('a damaged link to a shared collection is not offered as a search, because the key may be in it', () => {
+	const key = 'dIoVFYPRRoZ2P_-l_v-Juw';
+	expect(text(`pinfold.deutsia.com/#${key}`)).toMatchObject({ kind: 'open', path: expect.stringMatching(/^\/import\?link=/) });
+	for (const damaged of [`pinfold.deutsia.com/#${key}_`, `${'x '.repeat(80)}pinfold.deutsia.com/#${key}_`]) expect(text(damaged).kind).toBe('unknown');
+});
+
 test('reading a link never makes a request', () => {
 	expect(text('https://pin.it/abc123')).toEqual({ kind: 'short', url: 'https://pin.it/abc123' });
 	expect(fakes.router.requests).toEqual([]);
@@ -64,4 +73,22 @@ test('a link opens at once, a short one on the screen that asks about it, and on
 	expect(incoming.asked?.words).toBe('small garden');
 	incoming.close();
 	expect(go).not.toHaveBeenCalled();
+});
+
+test('the key of a shared collection is never searched for', async () => {
+	const key = 'dIoVFYPRRoZ2P_-l_v-Juw';
+	const add = vi.spyOn(searches, 'add');
+	for (const link of [`pinfold.deutsia.com/#${key}`, `http://pinfold.deutsia.com/#${key}`, `www.pinfold.deutsia.com/#${key}`]) {
+		await startSearch(link);
+		expect(goto).toHaveBeenLastCalledWith(`/import?link=${encodeURIComponent(`https://pinfold.deutsia.com/#${key}`)}`);
+	}
+	vi.mocked(goto).mockClear();
+	for (const damaged of [`pinfold.deutsia.com/#${key}_`, `Look: pinfold.deutsia.com/#${key.slice(1)}`]) {
+		expect(await startSearch(damaged)).toBe(false);
+		expect(messages.current?.text).toBe("Pinfold can't open this link.");
+	}
+	expect(goto).not.toHaveBeenCalled();
+	expect(add).not.toHaveBeenCalled();
+	await startSearch('vases');
+	expect(goto).toHaveBeenCalledWith('/search/results?q=vases&type=pins');
 });

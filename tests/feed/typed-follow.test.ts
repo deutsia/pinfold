@@ -18,6 +18,7 @@ test('a topic is not looked up, and one of our own is recognized', async () => {
 	expect(await typed(' small  garden paths ')).toMatchObject({ follow: { key: 'topic:small garden paths' } });
 	expect(await typed('Ceramics')).toMatchObject({ follow: { topic: { name: 'ceramics' } } });
 	expect(await typed('https://www.pinterest.com/search/pins/?q=linen')).toMatchObject({ follow: { key: 'topic:linen' } });
+	expect(await typed('pinfold.deutsia.com/#dIoVFYPRRoZ2P_-l_v-Juw')).toEqual({ problem: 'This only works with the Pinterest link of a board or person.' });
 	expect(await typed('cats @home')).toMatchObject({ follow: { kind: 'topic' } });
 	expect(router.requests).toEqual([]);
 });

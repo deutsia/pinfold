@@ -16,9 +16,12 @@ export const shareLink = (key: string) => `${SHARE_HOST}/#${key}`;
 export const shareAddress = async (key: string) => `${SHARE_HOST}/s/${base64url((await sha256(`name:${key}`)).subarray(0, 16)).slice(0, 22)}`;
 const cipher = async (key: string) => crypto.subtle.importKey('raw', await sha256(`key:${key}`), 'AES-GCM', false, ['encrypt', 'decrypt']);
 
-const LINK = /(?:https:\/\/pinfold\.deutsia\.com\/?#|pinfold:\/\/c\/)([A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/i;
+// Chats and people leave out the start. Without it, the name must not be the end of another site's address.
+const LINK = /(?:(?:https?:\/\/(?:www\.)?|(?<![\w./@=&?%#-])(?:www\.)?)pinfold\.deutsia\.com\/?#|pinfold:\/\/c\/)([A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/i;
 /** Finds the key in a text with such a link. */
 export const shareKeyIn = (text: string): string | null => LINK.exec(text)?.[1] ?? null;
+/** Also when the link is damaged. Such a text may hold a key, so it must never be sent anywhere as words. */
+export const mentionsShare = (text: string): boolean => /pinfold\.deutsia\.com|pinfold:\/\/c\//i.test(text);
 
 async function through(bytes: Uint8Array<ArrayBuffer>, stream: CompressionStream | DecompressionStream, max: number): Promise<Uint8Array<ArrayBuffer>> {
 	const writer = stream.writable.getWriter();

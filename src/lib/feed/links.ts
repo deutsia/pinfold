@@ -2,6 +2,7 @@ import { t } from '../i18n/index.svelte.ts';
 import { resolveShortLink } from '../api/short-link.ts';
 import type { PinterestTarget } from '../api/urls.ts';
 import { parseIncoming } from '../data/legacy.ts';
+import { mentionsShare } from '../data/share-link.ts';
 import { boardPath, importPath, personPath, resultsPath, targetPath, type SearchType } from '../paths.ts';
 
 export const searchTypes = (): { key: SearchType; label: string }[] => [
@@ -44,7 +45,7 @@ export function pastedLink(text: string): PastedLink | null {
 }
 
 /** Any other address. It must not be sent anywhere as a search while it is being typed. */
-export const looksLikeAddress = (text: string) => /:\/\/|^\s*www\.|^\s*\S+\.\S+\/\S*/i.test(text);
+export const looksLikeAddress = (text: string) => mentionsShare(text) || /:\/\/|^\s*www\.|^\s*\S+\.\S+\/\S*/i.test(text);
 
 /** One request to pin.it. Null when it leads somewhere Pinfold cannot open. */
 export async function lookUpShortLink(url: string, signal?: AbortSignal): Promise<string | null> {

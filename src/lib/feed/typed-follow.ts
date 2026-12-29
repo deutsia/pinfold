@@ -3,6 +3,7 @@ import { resolveShortLink } from '../api/short-link.ts';
 import { parsePinterestLink, type PinterestTarget } from '../api/urls.ts';
 import { followBoard, followPerson, follows, followTopic } from '../data/follows.svelte.ts';
 import type { Follow } from '../data/model.ts';
+import { mentionsShare } from '../data/share-link.ts';
 import { topicFrom } from '../data/topics.ts';
 import { sentences, t } from '../i18n/index.svelte.ts';
 import { describe } from '../ui/failure.ts';
@@ -74,7 +75,7 @@ async function wanted(value: string): Promise<Typed> {
 	if (name) return person(name);
 	if (value === '@') return { problem: t('follow.nothing') };
 	if (value.startsWith('@')) return { problem: t('follow.noName') };
-	return /^https?:\/\//i.test(value) ? { problem: t('follow.otherSite') } : topic(value.replace(/\s+/g, ' '));
+	return /^https?:\/\//i.test(value) || mentionsShare(value) ? { problem: t('follow.otherSite') } : topic(value.replace(/\s+/g, ' '));
 }
 
 /** For a typed topic, an @name or a pasted link. People, boards and short links are looked up, topics are not. */

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
 import { parseIncoming } from '../../src/lib/data/legacy.ts';
-import { pack, shareAddress, shareKeyIn, shareLink, unpack } from '../../src/lib/data/share-link.ts';
+import { mentionsShare, pack, shareAddress, shareKeyIn, shareLink, unpack } from '../../src/lib/data/share-link.ts';
 
 const TEXT = JSON.stringify({ name: 'Küche 🌿', pins: Array.from({ length: 400 }, (_, i) => ({ id: i })) });
 
@@ -30,5 +30,11 @@ test('links are found in a text, and nothing else is', async () => {
 	expect(shareKeyIn(`Look: ${shareLink(key)} nice`)).toBe(key);
 	expect(shareKeyIn(`pinfold://c/${key}`)).toBe(key);
 	expect(parseIncoming(shareLink(key))).toEqual({ kind: 'shared', key });
+	for (const start of ['', 'http://', 'https://www.', 'www.', 'Look: ', '(']) expect(shareKeyIn(`${start}pinfold.deutsia.com/#${key}`)).toBe(key);
+	for (const bad of [`evilpinfold.deutsia.com/#${key}`, `https://evil.example/pinfold.deutsia.com/#${key}`]) expect(shareKeyIn(bad)).toBeNull();
+	for (const damaged of [`pinfold.deutsia.com/#${key.slice(1)}`, `pinfold.deutsia.com/#${key}_`, `Pinfold.deutsia.com/%23${key}`, `pinfold://c/${key}a`]) {
+		expect(shareKeyIn(damaged)).toBeNull();
+		expect(mentionsShare(`Look ${damaged}`)).toBe(true);
+	}
 	for (const bad of [`https://pinfold.deutsia.com/#${key.slice(1)}`, `https://pinfold.deutsia.com/#${key}a`, `https://evil.example/#${key}`]) expect(shareKeyIn(bad)).toBeNull();
 });

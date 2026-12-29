@@ -2,6 +2,7 @@
 import { t } from '../i18n/index.svelte.ts';
 import { parseIncoming } from '../data/legacy.ts';
 import { Device, type Incoming } from '../native/index.ts';
+import { mentionsShare } from '../data/share-link.ts';
 import { importPath, linkPath, resultsPath, targetPath } from '../paths.ts';
 import { toast } from '../ui/index.ts';
 import { openScreen } from './moves.svelte.ts';
@@ -27,7 +28,7 @@ export function handle({ kind, value }: Incoming): Handling {
 		return path ? { kind: 'open', path } : { kind: 'unknown' };
 	}
 	const words = value.replace(/\s+/g, ' ').trim().slice(0, MAX_WORDS).trim();
-	if (kind === 'link' || words === '' || /:\/\//.test(words)) return { kind: 'unknown' };
+	if (kind === 'link' || words === '' || /:\/\//.test(words) || mentionsShare(value)) return { kind: 'unknown' };
 	return { kind: 'words', words, path: resultsPath(words) };
 }
 

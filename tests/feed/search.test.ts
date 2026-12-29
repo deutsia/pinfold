@@ -40,7 +40,7 @@ test.each([
 
 test('words stay words, and other addresses are not sent while typing', () => {
 	for (const t of ['vases', 'st. ives', 'black/white', 'https://example.com/a']) expect(pastedLink(t)).toBeNull();
-	expect(['https://a', 'www.a', 'a.com/b'].every(looksLikeAddress)).toBe(true);
+	expect(['https://a', 'www.a', 'a.com/b', 'Look: pinfold.deutsia.com/#abc'].every(looksLikeAddress)).toBe(true);
 	expect(['st. ives', 'black/white', 'vases'].some(looksLikeAddress)).toBe(false);
 	expect(resultsPath('a&b \ud800')).toBe('/search/results?q=a%26b%20%EF%BF%BD&type=pins');
 });
