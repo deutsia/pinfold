@@ -11,6 +11,9 @@ import android.hardware.biometrics.BiometricPrompt;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -37,6 +40,8 @@ final class AppLock implements Application.ActivityLifecycleCallbacks {
     }
 
     private static final String ENABLED = "appLock";
+    private static final long TOO_FAST_MS = 1_500;
+    private static final long AGAIN_AFTER_MS = 400;
     private static AppLock instance;
 
     final WindowPrivacy privacy;
@@ -54,6 +59,8 @@ final class AppLock implements Application.ActivityLifecycleCallbacks {
     private Runnable running;
     private Consumer<Boolean> waiting;
     private LockCover cover;
+    /** The activity in front, if any. */
+    private Activity front;
 
     private AppLock(Application app) {
         prefs = app.getSharedPreferences("device", Context.MODE_PRIVATE);
@@ -162,17 +169,34 @@ final class AppLock implements Application.ActivityLifecycleCallbacks {
 
     @Override
     public void onActivityResumed(Activity activity) {
+        front = activity;
         if (!locked || !(activity instanceof BridgeActivity)) return;
         // The phone's own lock was removed, which needed that same lock. Staying locked would shut the owner out.
         if (!canAsk()) unlock();
         else if (!asked && running == null) {
             asked = true;
-            ask((AppCompatActivity) activity, ok -> {});
+            askByItself((AppCompatActivity) activity, true);
         }
     }
 
+    /**
+     * Android takes the prompt away again when it still counts the home screen as the app in front, and reports that like a
+     * user who cancels. Nobody is that fast, so then it is asked once more.
+     */
+    private void askByItself(AppCompatActivity activity, boolean first) {
+        long since = SystemClock.uptimeMillis();
+        ask(activity, ok -> {
+            if (ok || !first || SystemClock.uptimeMillis() - since > TOO_FAST_MS) return;
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                if (front == activity && locked && running == null) askByItself(activity, false);
+            }, AGAIN_AFTER_MS);
+        });
+    }
+
     @Override
-    public void onActivityPaused(Activity activity) {}
+    public void onActivityPaused(Activity activity) {
+        if (front == activity) front = null;
+    }
 
     @Override
     public void onActivityStopped(Activity activity) {
