@@ -7,6 +7,8 @@ An unofficial, ad-free Android app for browsing Pinterest. No account needed.
 
 [<img src="https://img.shields.io/badge/Get_it_on_GitHub-181717?style=for-the-badge&logo=github" alt="Get it on GitHub" height="44">](https://github.com/deutsia/pinfold/releases/latest)
 
+[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="75">](https://f-droid.org/packages/com.deutsia.pinfold/)
+
 <img src="assets/home.png" width="30%" alt="Find pictures you love, ad free">
 <img src="assets/library.png" width="30%" alt="Save what you love">
 <img src="assets/dark.png" width="30%" alt="Light, dark or black, in six colors">
@@ -40,7 +42,7 @@ The app lock covers the screen. It does not encrypt what you saved.
 
 ## Install
 
-Get the APK from [Releases](https://github.com/deutsia/pinfold/releases), or add this page to [Obtainium](https://github.com/ImranR98/Obtainium) to get updates. You need Android 8.0 or newer.
+Get it on [F-Droid](https://f-droid.org/packages/com.deutsia.pinfold/), download the APK from [Releases](https://github.com/deutsia/pinfold/releases), or add this page to [Obtainium](https://github.com/ImranR98/Obtainium) to get updates. You need Android 8.0 or newer.
 
 **Coming from 0.1.0?** Uninstall it first. The app has a new signing key, so Android can't update the old one, and what you saved there is lost.
 
